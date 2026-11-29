@@ -131,6 +131,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 - **Disk IO（11/29）**：免費方案硬碟讀寫額度用完會被壓速到很慢。`supabase/check_io.sql`（最吃 IO 的查詢和表格）、`check_gamestate.sql`（哪個遊戲存檔改寫最多）都是唯讀檢查。最新的 SQL 是 update_92。
 - **背景暫停連線（11/30，沒有 SQL）**：省即時訊息額度（11 月用了 289 萬／200 萬、日誌 1.83／1 GB，12/22 起還超過會被限制；站長是學生不能升級付費，要靠省）。App 切到背景 30 秒後 `B.sleep()`（移除小窩頻道 `B._ch` 和全站頻道 `B._lch`；通話中 `CALL`、房間裡 `PT.room` 不斷），回來 `B.wake()` 重新連 → SUBSCRIBED → `resync()` 補訊息／存檔／成員。推播不受影響。
 - **即時頻道重連風暴修正（11/30，沒有 SQL）**：專案設定「只允許私人頻道」，以前小窩頻道私人連線逾時會退回一般頻道 → 被拒絕（Logs 裡的 `PrivateOnly`）→ 3 秒後再試，伺服器慢時一直循環。現在 `B.connect` 只用私人頻道，失敗就退避重連（`B._rtBack` 3 秒起倍增、最多 60 秒、±30% 隨機）；`partyConnect` 的退避記在 `B._pBack`（最多 30 秒，同一條頻道只排一次重連）。
+- **問卷不要一進來就跳（11/30，沒有 SQL）**：`maybeSurvey()` 先看自己在 `members` 的 `created_at`，加入滿 3 天才會問（其他條件照舊：填過、拒絕 2 次、今天問過、站長不問）。
 - **載入太久的說明（11/30，沒有 SQL）**：`start()` 的「喵～載入中…」8 秒後在 `#bootWait` 說「伺服器有點慢（不是你的網路問題）」，20 秒後再說明資料都還在＋「重新整理」按鈕。載入完成畫面換掉就不會出現。
 - **斷線喵（off，11/30，沒有 SQL）**：一般貓（`COLORS` 第 6 隻，大家都能選，`member_cat_guard` 不擋）。pixel.js `offSprite`：用 white 的圖換成 `OFF_PAL` 黑白灰，右上角加 `offWifi()`（`g.offW`，CSS `owArc`／`owX` 一直在找訊號、找不到打叉）。`.picks` 改成一排 6 隻。app.js `maybeOffGift`／`offGiftOpen`：每人第一次在首頁跳舊螢幕連線小動畫（`mw_offSeen`），可以「馬上換上」（`wearCat("off")`）。
 - 睡衣小貓：11/30 前看到「站長去充電」通知的人自動領（`gift_got`、`claim_gift`）。

@@ -2055,6 +2055,9 @@ const App = (function(){
   }
   async function maybeSurvey(){
     if(isAdmin || SV.shown) return;
+    // 剛加入的人先好好玩，加入滿 3 天後才問問卷（以前一進來就跳出來）
+    const mine = members.find(m => m.user_id === me.uid), at = mine && mine.created_at ? new Date(mine.created_at).getTime() : 0;
+    if(!at || Date.now() - at < 3 * 864e5) return;
     await svLoad(); if(!SV.on || SV.done || SV.declines >= 2 || SV.today) return;
     const tryShow = (n) => { if(SV.shown || SV.done) return; if(document.querySelector(".careModal")){ if(n < 40) setTimeout(()=>tryShow(n+1), 1500); return; }
       SV.shown = true; svDeclined = false; svIntro(); };
