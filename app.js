@@ -4342,9 +4342,11 @@ const App = (function(){
     LITE.on = !!((n && n.on !== false && n.lite) || (d && d.lite));
     if(d && d.is_on && d.txt) n = { on:true, text:d.txt };
     let bar = document.getElementById("emNotice");
-    if(!n || !n.on || !n.text){ if(bar){ bar.remove(); document.body.classList.remove("hasNotice"); } return; }
+    // 使用者按 × 收起：同一則公告就不再出現，站長換了新的文字才會再跳出來
+    if(!n || !n.on || !n.text || store.get("mw_ntcHide") === n.text){ if(bar){ bar.remove(); document.body.classList.remove("hasNotice"); } return; }
     if(!bar){ bar = document.createElement("div"); bar.id = "emNotice"; bar.setAttribute("role", "status"); document.body.prepend(bar); }
-    if(bar.dataset.t !== n.text){ bar.dataset.t = n.text; const t = esc(n.text); bar.innerHTML = `<div class="emTrack"><span>${t}</span><span aria-hidden="true">${t}</span></div>`;
+    if(bar.dataset.t !== n.text){ bar.dataset.t = n.text; const t = esc(n.text); bar.innerHTML = `<div class="emTrack"><span>${t}</span><span aria-hidden="true">${t}</span></div><button class="emX" type="button" aria-label="收起公告">×</button>`;
+      bar.querySelector(".emX").addEventListener("click", e => { e.stopPropagation(); store.set("mw_ntcHide", n.text); bar.remove(); document.body.classList.remove("hasNotice"); toast("公告收起來了，有新的公告會再出現"); });
       const sp = bar.querySelector("span"); requestAnimationFrame(() => { const w = sp.offsetWidth || 600; bar.style.setProperty("--emDur", Math.max(12, w / 45) + "s"); }); }
     document.body.classList.add("hasNotice");
   }
