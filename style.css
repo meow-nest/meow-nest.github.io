@@ -4966,12 +4966,9 @@ body[data-kbimg][data-kbline="0"] .ime .k.fn .kv,body[data-kbimg][data-kbline="0
 body[data-kbimg][data-kbdark][data-kbline="0"] .ime .k.fn .kv,body[data-kbimg][data-kbdark][data-kbline="0"] .ime .k.space .kv,body[data-kbimg][data-kbdark][data-kbline="0"] .ime .row.bottom .sw .kv{background:color-mix(in srgb,#fff calc(var(--kb-keya,62%) * .4),transparent)}
 body[data-kbimg][data-kbdark] .ime .row .k.tone .kv{color:#fff}
 /* 緊急公告跑馬燈（notice.json） */
-#emNotice{position:sticky;padding-right:0;top:0;z-index:150;overflow:hidden;white-space:nowrap;background:repeating-linear-gradient(-45deg,#ffd23f 0 14px,#ffc61a 14px 28px);color:#5a3b2e;border-bottom:3px solid #5a3b2e;font-size:15px;line-height:30px;height:32px}
+#emNotice{position:sticky;top:0;z-index:150;overflow:hidden;white-space:nowrap;background:repeating-linear-gradient(-45deg,#ffd23f 0 14px,#ffc61a 14px 28px);color:#5a3b2e;border-bottom:3px solid #5a3b2e;font-size:15px;line-height:30px;height:32px}
 #emNotice .emTrack{display:inline-flex;animation:emRun var(--emDur,25s) linear infinite}
 #emNotice .emTrack span{padding-right:80px;text-shadow:0 1px 0 rgba(255,255,255,.5)}
-#emNotice .emX{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:0;border:2px solid #5a3b2e;border-radius:50%;background:#fff6d6;color:#5a3b2e;font:inherit;font-size:18px;line-height:20px;box-shadow:0 2px 0 #5a3b2e;cursor:pointer;z-index:2}
-#emNotice .emX:active{transform:translateY(-40%);box-shadow:none}
-#emNotice::after{content:"";position:absolute;right:0;top:0;bottom:0;width:40px;background:linear-gradient(90deg,transparent,#ffc61a 45%);pointer-events:none}
 @keyframes emRun{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){#emNotice .emTrack{animation-duration:60s}}
 /* 站長後台：緊急公告 */

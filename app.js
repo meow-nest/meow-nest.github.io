@@ -1702,9 +1702,9 @@ const App = (function(){
     const bar = (pct) => `<div class="pbBar auBar"><i class="${pct>=.85?"low":pct>=.7?"mid":""}" style="width:${Math.round(pct*100)}%"></i></div>`;
     const modeRow = (k) => { const n = M[k]||0, tot = Math.max(1, st.total); return `<div class="admMode"><span>${MODES[k].name}</span><div class="admMB"><i style="width:${Math.round(n/tot*100)}%"></i></div><b>${n}</b></div>`; };
     body.innerHTML = `<div class="admGrid">
-        ${tile(st.total, "小窩", max ? `上限 ${max}` : "")}${tile(st.people, "使用人數")}${tile(st.active1, st.people_based ? "今天上線的人" : "今天有動靜的小窩", st.people_based ? "台灣時間 0 點起" : "")}
+        ${tile(nUse, st.active != null ? "有在用的小窩" : "小窩", max ? `上限 ${max}${st.active != null ? `・全部 ${st.total}` : ""}` : "")}${tile(st.people, "使用人數")}${tile(st.active1, st.people_based ? "今天上線的人" : "今天有動靜的小窩", st.people_based ? "台灣時間 0 點起" : "")}
         ${tile(st.active7, st.people_based ? "這 7 天上線的人" : "這 7 天有動靜的小窩")}${tile(st.new7, "這 7 天新開")}${tile(st.msgs7, "這 7 天訊息")}</div>
-      <div class="box admBox" id="admNotice"><h3>📢 緊急公告／省電模式</h3><div class="k">讀取中…</div></div>
+      <div class="box admBox admFold ${admOpen("notice", false) ? "open" : ""}" data-fold="notice" id="admNotice"><h3 class="admFH">📢 緊急公告／省電模式<small>讀取中…</small><i class="admArr">▾</i></h3><div class="admFB"></div></div>
       <div class="box admBox"><h3>📮 回報信箱 ${st.unread ? `<span class="admBadge">${st.unread}</span>` : ""}</h3>
         <div class="admTabs"><button data-t="new" class="${admTab==="new"?"on":""}">未處理${fbAll.filter(f=>!f.done&&!f.wip).length ? ` ${fbAll.filter(f=>!f.done&&!f.wip).length}` : ""}</button><button data-t="wip" class="${admTab==="wip"?"on":""}">處理中${fbAll.filter(f=>!f.done&&f.wip).length ? ` ${fbAll.filter(f=>!f.done&&f.wip).length}` : ""}</button><button data-t="all" class="${admTab==="all"?"on":""}">全部</button></div>
         <div class="admFb">${(fb||[]).length ? fb.map(f=>`<div class="admFbI ${f.done?"done":""} ${f.wip&&!f.done?"wip":""}" data-id="${f.id}">
@@ -1952,15 +1952,19 @@ const App = (function(){
     let d = null, err = "";
     try{ d = await B.siteNotice(); }catch(e){ err = /site_notice|relation|schema/i.test(String(e && e.message || e)) ? "db" : "net"; }
     if(!$("admNotice")) return;
-    if(err === "db"){ box.innerHTML = `<h3>📢 緊急公告／省電模式</h3><div class="k">資料庫還沒加上這個功能（要先跑 update_92）</div>`; return; }
+    // 可以收合（跟其他後台區塊一樣，記住開關）；標題旁邊顯示現在的狀態
+    const head = (sm) => `<h3 class="admFH">📢 緊急公告／省電模式<small>${sm}</small><i class="admArr">▾</i></h3>`;
+    const foldBind = () => { const h = box.querySelector(".admFH"); if(h) h.addEventListener("click", () => { const open = !box.classList.contains("open"); box.classList.toggle("open", open); admFoldSet("notice", open); SFX.tap(); }); };
+    if(err === "db"){ box.innerHTML = head("還沒開") + `<div class="admFB"><div class="k">資料庫還沒加上這個功能（要先跑 update_92）</div></div>`; foldBind(); return; }
     d = d || { is_on:false, txt:"", lite:false };
-    box.innerHTML = `<h3>📢 緊急公告／省電模式</h3>
+    box.innerHTML = head(d.is_on ? (d.lite ? "公告中・省電中" : "公告中") : d.lite ? "省電中" : "關著") + `<div class="admFB">
       <div class="ntNow ${d.is_on ? "on" : ""}">${d.is_on ? `現在公告中：<b>${esc(d.txt)}</b>` : "現在沒有公告"}${d.lite ? `<br>🔋 省電模式開著（大家的背景更新變慢 3 倍）` : ""}${err ? `<br><small>（讀不到最新狀態，網路或伺服器在卡）</small>` : ""}</div>
       <div class="ntTpl">${NT_TPL.map((t, i) => `<button class="btn sub" data-nt="${i}">${esc(t[0])}</button>`).join("")}</div>
       <textarea id="ntTxt" maxlength="300" rows="3" placeholder="公告內容（最多 300 字），也可以按上面的範本">${esc(d.txt || "")}</textarea>
       <label class="ntLite"><input type="checkbox" id="ntLite" ${d.lite ? "checked" : ""}> 🔋 同時開省電模式（伺服器很卡的時候用）</label>
       <div class="row" style="gap:8px;margin-top:8px"><button class="btn" id="ntGo" style="flex:1">發布公告</button><button class="btn sub" id="ntOff" style="flex:1">${d.is_on || d.lite ? "全部關掉" : "關掉"}</button></div>
-      <div class="k" style="margin-top:6px">發布後大家幾分鐘內就會看到（不用等更新網站）。修好之後記得按「全部關掉」。</div>`;
+      <div class="k" style="margin-top:6px">發布後大家幾分鐘內就會看到（不用等更新網站）。修好之後記得按「全部關掉」。</div></div>`;
+    foldBind();
     const ta = box.querySelector("#ntTxt");
     box.querySelectorAll("[data-nt]").forEach(b => b.addEventListener("click", () => { SFX.tap(); ta.value = NT_TPL[+b.dataset.nt][1]; if(+b.dataset.nt === 0) box.querySelector("#ntLite").checked = true; if(+b.dataset.nt === 2) box.querySelector("#ntLite").checked = false; }));
     const send = async (on) => { const txt = ta.value.trim(), lite = on ? box.querySelector("#ntLite").checked : false;
@@ -4342,11 +4346,9 @@ const App = (function(){
     LITE.on = !!((n && n.on !== false && n.lite) || (d && d.lite));
     if(d && d.is_on && d.txt) n = { on:true, text:d.txt };
     let bar = document.getElementById("emNotice");
-    // 使用者按 × 收起：同一則公告就不再出現，站長換了新的文字才會再跳出來
-    if(!n || !n.on || !n.text || store.get("mw_ntcHide") === n.text){ if(bar){ bar.remove(); document.body.classList.remove("hasNotice"); } return; }
+    if(!n || !n.on || !n.text){ if(bar){ bar.remove(); document.body.classList.remove("hasNotice"); } return; }
     if(!bar){ bar = document.createElement("div"); bar.id = "emNotice"; bar.setAttribute("role", "status"); document.body.prepend(bar); }
-    if(bar.dataset.t !== n.text){ bar.dataset.t = n.text; const t = esc(n.text); bar.innerHTML = `<div class="emTrack"><span>${t}</span><span aria-hidden="true">${t}</span></div><button class="emX" type="button" aria-label="收起公告">×</button>`;
-      bar.querySelector(".emX").addEventListener("click", e => { e.stopPropagation(); store.set("mw_ntcHide", n.text); bar.remove(); document.body.classList.remove("hasNotice"); toast("公告收起來了，有新的公告會再出現"); });
+    if(bar.dataset.t !== n.text){ bar.dataset.t = n.text; const t = esc(n.text); bar.innerHTML = `<div class="emTrack"><span>${t}</span><span aria-hidden="true">${t}</span></div>`;
       const sp = bar.querySelector("span"); requestAnimationFrame(() => { const w = sp.offsetWidth || 600; bar.style.setProperty("--emDur", Math.max(12, w / 45) + "s"); }); }
     document.body.classList.add("hasNotice");
   }
