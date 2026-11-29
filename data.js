@@ -288,6 +288,14 @@
     B.bcast = (payload) => { try { if (B._ch) B._ch.send({ type: "broadcast", event: "g", payload }); } catch (e) {} };
     B.on = (what, h) => { B._h[what].push(h); };
     B.reconnect = () => { if (B.coupleId) B.connect(); };
+    // 省即時訊息額度：App 放在背景一段時間就先斷開小窩頻道和全站頻道（推播通知不受影響），回來再接上
+    B.sleep = () => {
+      B._gen = (B._gen || 0) + 1; clearTimeout(B._rtRetry);
+      if (B._ch) { const c = B._ch; B._ch = null; try { sb.removeChannel(c); } catch (e) {} }
+      if (B._lch && B._lch !== 1) { const c = B._lch; B._lch = null; try { sb.removeChannel(c); } catch (e) {} }
+      B._slept = true;
+    };
+    B.wake = () => { if (!B._slept) return false; B._slept = false; if (B.coupleId) B.connect(); if (B._lobH && !B._lch) B.lobbyConnect(B._lobH); return true; };
     // 登入憑證更新時，即時頻道也要換新的（不然大約一小時後私人頻道會被斷掉）
     try { sb.auth.onAuthStateChange((ev, session) => { if (session && (ev === "TOKEN_REFRESHED" || ev === "SIGNED_IN")) { try { sb.realtime.setAuth(session.access_token); } catch (e) {} } }); } catch (e) {}
     return B;
@@ -361,6 +369,7 @@
     B.track = (meta) => { B._meta = meta; if (B.coupleId) call("track", { cid: B.coupleId, uid: B.uid, meta }); };
     B.on = (what, h) => { B._h[what].push(h); };
     B.reconnect = () => B.connect();
+    B.sleep = () => { B._slept = true; }; B.wake = () => { if (!B._slept) return false; B._slept = false; B.connect(); return true; };
     // 房間（測試用）：事件由測試程式轉送
     B.partyConnect = (id, h) => { B._party = { id, h }; call("pconn", { id, uid: B.uid }); setTimeout(() => h.status(true), 0); };
     B.partyClose = () => { if (B._party) call("pclose", { id: B._party.id, uid: B.uid }); B._party = null; };

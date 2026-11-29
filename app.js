@@ -4647,10 +4647,13 @@ const App = (function(){
     $("decos").innerHTML = [["orange","loaf","left:-8px;top:140px"],["gray","curl","right:-6px;top:340px"],["calico","normal","left:-10px;bottom:150px"],["black","happy","right:-8px;bottom:90px"]].map(([c,k,p])=>`<div class="deco" style="${p}">${sprite(c,k,{soft:true})}</div>`).join("");
     document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>{ const t=b.dataset.go; if(t==="home" && route!=="game" && lastGame) go(lastGame); else go(t); }));
     window.addEventListener("hashchange", ()=>{ if(B && B.coupleId) render(); });
+    let sleepT = 0;
     document.addEventListener("visibilitychange", ()=>{
       if(!B || !B.coupleId) return;
-      if(document.visibilityState==="visible"){ B.track({ name: me.name, cat: me.cat }); B.reconnect(); clearNotifs(); if(chatVisible()) markSeen(); checkFb(); checkStillIn(); }
-      else B.track({ name: me.name, cat: me.cat, away: Date.now() });
+      if(document.visibilityState==="visible"){ clearTimeout(sleepT); if(!(B.wake && B.wake())) B.reconnect(); B.track({ name: me.name, cat: me.cat }); clearNotifs(); if(chatVisible()) markSeen(); checkFb(); checkStillIn(); }
+      else { B.track({ name: me.name, cat: me.cat, away: Date.now() });
+        // 放在背景超過 30 秒就先斷開即時頻道（省即時訊息額度；通話中、跟朋友的房間裡不斷）
+        clearTimeout(sleepT); sleepT = setTimeout(() => { if(document.visibilityState === "hidden" && !CALL && !(PT && PT.room) && B.sleep) B.sleep(); }, 30000); }
     });
     window.addEventListener("pagehide", ()=>{ try{ B.track({ name: me.name, cat: me.cat, away: Date.now() }); }catch(e){} });
     if("serviceWorker" in navigator && !window.__mock){ navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r=>r.update()).catch(()=>{}); navigator.serviceWorker.addEventListener("message", e=>{ if(e.data && e.data.go) go(e.data.go); }); }
