@@ -71,7 +71,7 @@ begin
     if parts is not null and parts[2] > parts[3] then nk := parts[1] || ':' || parts[3] || '-' || parts[2]; end if;
     st := replace(replace(jsonb_uid_pref_old(g.state, o, n, o8, n8)::text, o, n), o8, n8)::jsonb;
     if nk <> g.game then
-      select coalesce(bak, '[]'::jsonb) || jsonb_agg(jsonb_build_object('game', x.game, 'state', x.state)) into bak
+      select coalesce(bak, '[]'::jsonb) || coalesce(jsonb_agg(jsonb_build_object('game', x.game, 'state', x.state)), '[]'::jsonb) into bak
         from game_state x where x.couple_id = cid and x.game = nk;
       delete from game_state where couple_id = cid and game = nk;
       update game_state set game = nk, state = st, version = version + 1 where couple_id = cid and game = g.game;
