@@ -227,8 +227,8 @@ function baseSit(c, face){
 const cache = {};
 // ---- 斷線喵（off）：白貓換成黑白灰線稿色，右上角一個斷掉的 Wi-Fi（g.offW，外面包 .offLive 時會動）----
 const OFF_PAL = {O:'#2b2b2b',Y:'#ffffff',S:'#cfcfcf',D:'#e6e6e6',E:'#202020',W:'#ffffff',P:'#cfcfcf',B:'#dcdcdc',N:'#9a9a9a',M:'#2b2b2b',K:'#888888',H:'#ffffff',T:'#bdbdbd'};
-function offWifi(){
-  const R = (x, y, c, cl) => `<rect class="${cl}" x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`, o = '#2b2b2b', r = '#e0607e';
+function offWifi(dx, dy){
+  const R = (x, y, c, cl) => `<rect class="${cl}" x="${x + dx}" y="${y + dy}" width="1.02" height="1.02" fill="${c}"/>`, o = '#2b2b2b', r = '#e0607e';
   let g = '<g class="offW">';
   [[19,1],[20,0],[21,0],[22,0],[23,1]].forEach(([x,y]) => g += R(x, y, o, 'ow3'));
   [[20,2],[21,1.6],[22,2]].forEach(([x,y]) => g += R(x, y, o, 'ow2'));
@@ -240,7 +240,11 @@ function offSprite(kind, opts){
   const wp = palOf("white"); let sv = sprite("white", kind, opts);
   const map = {}; for(const k in OFF_PAL){ if(wp[k] && !map[wp[k]]) map[wp[k]] = OFF_PAL[k]; }
   sv = sv.replace(/fill="(#[0-9a-fA-F]{3,6})"/g, (m, c) => `fill="${map[c] || map[c.toLowerCase()] || c}"`);
-  return sv.replace('</svg>', offWifi() + '</svg>');
+  // Wi-Fi 放在畫面的右上角（坐著的貓剛好在耳朵旁邊；趴著、捲著的貓上面有空位，放在頭上方）
+  const vb = (sv.match(/viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/) || []).slice(1).map(Number);
+  let dx = 0, dy = 0;
+  if(vb.length === 4 && (kind === "loaf" || kind === "curl")){ dx = vb[0] + vb[2] - 25 - 1; dy = vb[1] + 0.5 + 1; }
+  return sv.replace('</svg>', offWifi(dx, dy) + '</svg>');
 }
 function sprite(c, kind, opts){
   if(c === "off"){ const k2 = "off" + kind + (opts&&opts.soft?'s':'') + (opts&&opts.plain?'p':''); return cache[k2] || (cache[k2] = offSprite(kind, opts)); }
