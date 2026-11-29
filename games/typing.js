@@ -8,7 +8,7 @@
 // 比賽存檔在 game_state「typing」（家人模式會自動變成兩個人的那份、房間是房間的存檔）：{ r 第幾場, lang, idx 句子序號, ph: wait/go/end, by 邀請的人, pl 兩個人, ready:{uid:1}, res:{uid:{ms,acc,n,give,late}} }
 //   進度用廣播 {ty:"p", r, n}（最多每 0.3 秒一次）。自己的紀錄存 localStorage mw_typing＋game_state「typing:uid前8碼」。
 // 排行榜（update_90）：typing_start 先記開始時間 → 打完 typing_submit（伺服器檢查真的過了一分鐘、速度沒超過人類上限）→ typing_rank。
-// 遊戲裡的喵喵鍵盤用 plain（沒有貼上、語音、表情），一次最多收 6 個字；電腦版不能貼上。
+// 遊戲裡的喵喵鍵盤用 plain（沒有貼上、語音、表情），一次最多收 16 個字；電腦版不能貼上。
 // 題庫：手寫的 ZH（68 句，注音在 ZHU）、EN（40 句）＋自動組句 GZH／GEN（句型 GZH_TPL／GEN_TPL，中文約 167 萬種、英文約 10 萬種）。
 // 新增手寫句子：加在 ZH 最後面，同時在 ZHU 最後面加那句的注音（一個字一個音、空白隔開、標點不算）；英文加在 EN 最後面。
 // 自動組句的詞只能加在每一組的最後面（不然同一個編號會變成別的句子，比賽中的兩個人會看到不一樣的句）；中文的詞要附上注音。
@@ -192,6 +192,8 @@ const KROWS = [
   [["ShiftLeft","shift","","w22 dim"],["KeyZ","z","ㄈ"],["KeyX","x","ㄌ"],["KeyC","c","ㄏ"],["KeyV","v","ㄒ"],["KeyB","b","ㄖ"],["KeyN","n","ㄙ"],["KeyM","m","ㄩ"],["Comma",",","ㄝ"],["Period",".","ㄡ"],["Slash","/","ㄥ"]],
   [["Space","ฅ 喵 ฅ","ฅ 一聲 ฅ","space"]],
 ];
+// 大螢幕放大（zoom.js）時，事件座標要用放大後的畫面像素（不然喵喵鍵盤的「聰明觸控」會以為按到旁邊的鍵）
+const ZM = () => { try{ return window.__zoom ? (+window.__zoom() || 1) : 1; }catch(e){ return 1; } };
 const CODE2Z = {};
 KROWS.flat().forEach(([c, e, z]) => { if(z && z.length === 1) CODE2Z[c] = z; });
 
@@ -302,7 +304,7 @@ App.registerGame({
       const phys = e => { if(e.ctrlKey || e.metaKey || e.altKey) return; let b = null;
         if(e.key === "Backspace") b = kbEl.querySelector('.k[data-a="back"]'); else if(e.key === " ") b = kbEl.querySelector('.k[data-a="space"]'); else if(e.key === "Enter") b = kbEl.querySelector('.k[data-a="enter"]'); else if(e.key === "Escape"){ done(); return; } else if(e.repeat) return;
         else { const keys = [...kbEl.querySelectorAll(".row:not(.bottom) .k")], z = CODE2Z[e.code]; b = (z && keys.find(k => k.dataset.k === z)) || (e.key.length === 1 && keys.find(k => (k.dataset.k || "").toLowerCase() === e.key.toLowerCase())) || null; }
-        if(!b) return; e.preventDefault(); const r = b.getBoundingClientRect(), ev = { bubbles:true, cancelable:true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 7, isPrimary: true, pointerType: "touch" };
+        if(!b) return; e.preventDefault(); const r = b.getBoundingClientRect(), ev = { bubbles:true, cancelable:true, clientX: (r.left + r.width / 2) * ZM(), clientY: (r.top + r.height / 2) * ZM(), pointerId: 7, isPrimary: true, pointerType: "touch" };
         b.dispatchEvent(new PointerEvent("pointerdown", ev)); b.dispatchEvent(new PointerEvent("pointerup", ev)); b.dispatchEvent(new PointerEvent("pointercancel", ev)); };
       document.addEventListener("keydown", phys);
       const done = () => { SFX.tap(); stop(); back(); };
@@ -379,7 +381,7 @@ App.registerGame({
       }
       kb = ctx.keyboard(host.querySelector("#tyKb"), { plain: true, startMode: o.lang === "en" ? "en" : "zh", enterLabel: "喵～",
         textBefore: () => T.join(""),
-        commit: t => { t = [...String(t)]; if(o.lang === "zh") t = t.filter(c => !/\s/.test(c)); else t = t.map(c => c.toLowerCase()); if(!t.length || t.length > 6) return; const p = T.length; T = T.concat(t); changed(p); },   // 一次最多一個詞（不能貼一整句）；中文按空白送出時多打的空白不算
+        commit: t => { t = [...String(t)]; if(o.lang === "zh") t = t.filter(c => !/\s/.test(c)); else t = t.map(c => c.toLowerCase()); if(!t.length || t.length > 16) return; const p = T.length; T = T.concat(t); changed(p); },   // 可以一個字一個字打，也可以打一整串注音一次送出（鍵盤最多組 12 個音）；中文按空白送出時多打的空白不算
         backspace: () => { if(T.length){ T.pop(); paint(); o.onChar && o.onChar(ok + cmp()); } },
         send: () => {} });
       // 喵喵鍵盤每次重畫按鍵後，把提示重新加上去
@@ -387,7 +389,7 @@ App.registerGame({
       mo = new MutationObserver(() => { if(q) return; q = requestAnimationFrame(() => { q = 0; if(!kbEl.querySelector(".tyH")) showHint(); }); });
       mo.observe(kbEl, { childList:true, subtree:true });
       // 電腦：實體鍵盤按哪個鍵，就幫你按喵喵鍵盤上的那一顆（注音用大千排列），畫面上的鍵會跟著動、有聲音
-      const press = b => { const r = b.getBoundingClientRect(), ev = { bubbles:true, cancelable:true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 7, isPrimary: true, pointerType: "touch" };
+      const press = b => { const r = b.getBoundingClientRect(), ev = { bubbles:true, cancelable:true, clientX: (r.left + r.width / 2) * ZM(), clientY: (r.top + r.height / 2) * ZM(), pointerId: 7, isPrimary: true, pointerType: "touch" };
         b.dispatchEvent(new PointerEvent("pointerdown", ev)); b.dispatchEvent(new PointerEvent("pointerup", ev)); b.dispatchEvent(new PointerEvent("pointercancel", ev)); };
       phys = e => {
         if(dead || e.ctrlKey || e.metaKey || e.altKey || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
@@ -401,7 +403,7 @@ App.registerGame({
         if(!b) return;
         e.preventDefault(); press(b); };
       document.addEventListener("keydown", phys);
-      if(window.__mock) window.__tyDbg = { type: t => { const p = T.length; T = T.concat([...t]); changed(p); }, back: () => { T.pop(); paint(); } };   // 測試用
+      if(window.__mock) window.__tyDbg = { cur: () => cur, type: t => { const p = T.length; T = T.concat([...t]); changed(p); }, back: () => { T.pop(); paint(); } };   // 測試用
       function finish(){ if(dead) return; dead = true; o.onDone && o.onDone(); }
       paint();
       return {
