@@ -1286,9 +1286,13 @@ const App = (function(){
   function kbImgPos(){ try{ return JSON.parse(store.get("mw_kbimg_pos")||"null"); }catch(e){ return null; } }
   function applyKbImg(){
     const img = store.get("mw_kbimg"), on = store.get("mw_kbphoto") === "1" && !!img, b = document.body;
+    if(store.get("mw_kbline") === "0") b.dataset.kbline = "0"; else delete b.dataset.kbline;   // 按鍵框線關掉：只剩字（像手機內建鍵盤）
     if(!on){ delete b.dataset.kbimg; b.style.removeProperty("--kb-img"); return; }
     b.dataset.kbimg = "1"; b.style.setProperty("--kb-img", `url("${img}")`);
-    const p = kbImgPos(); b.style.setProperty("--kb-fog", p && p.fog != null ? Math.max(0, Math.min(70, +p.fog)) / 100 : .25);
+    const p = kbImgPos(), fg = p && p.fog != null ? Math.max(-70, Math.min(70, +p.fog)) : 25;   // 正的＝蓋一層淡色（配色的底色）、負的＝調暗（字變白）
+    b.style.setProperty("--kb-fog", Math.max(0, fg) / 100); b.style.setProperty("--kb-dim", Math.max(0, -fg) / 100);
+    if(fg < 0) b.dataset.kbdark = "1"; else delete b.dataset.kbdark;
+    const ka = +store.get("mw_kbkeya"); b.style.setProperty("--kb-keya", (store.get("mw_kbkeya") != null && !isNaN(ka) ? Math.max(0, Math.min(100, ka)) : 62) + "%");
   }
   function kbImgShrink(src, max, lim){ return new Promise(res => { const im = new Image(); im.onload = () => { const sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
       c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
@@ -1303,7 +1307,7 @@ const App = (function(){
   }
   function kbImgEditor(src, pos){
     return new Promise(done => {
-      const p0 = Object.assign({ x:0, y:0, s:1, fog:25 }, pos || {});
+      const p0 = Object.assign({ x:0, y:0, s:1, fog:25 }, pos || {}); if(p0.fog < 0) p0.fog = 0;
       const ref = document.querySelector(".ime"), ar = ref && ref.offsetHeight > 80 ? ref.offsetWidth / ref.offsetHeight : 1.35;
       const keys = ["ㄅㄉˇˋㄓ", "ㄆㄊㄍㄐㄔ", "ㄇㄋㄎㄑㄕ"].map(r => `<div class="kbpR">${[...r].map(c => `<b>${c}</b>`).join("")}</div>`).join("");
       const o = modal(`<h3 class="wpH">${icon("camera")} 調整鍵盤照片</h3>
@@ -1457,13 +1461,18 @@ const App = (function(){
       ${KB_TOGS.map(([k,n])=>`<div class="kbOpt"><span>${n}</span><button class="tog ${store.get(k)!=="0"?"on":""}" data-tog="${k}"><i></i></button></div>`).join("")}
       <h4>配色</h4><div class="isThm">${KB_THEMES.map(([id,n,bg,ac])=>`<button data-t="${id}" class="${(store.get("mw_kb")||"strawberry")===id?"on":""}"><span class="sw" style="background:${bg}"><i style="background:${ac}"></i></span>${n}</button>`).join("")}</div>
       <div class="kbOpt kbPhoto"><span>背景照片<small>只存在這支手機</small></span><div class="seg" data-kbph>${store.get("mw_kbimg") ? `<button data-v="on" class="${store.get("mw_kbphoto")==="1"?"on":""}">開</button><button data-v="off" class="${store.get("mw_kbphoto")==="1"?"":"on"}">關</button><button data-v="adj">調整</button>` : `<button data-v="pick">選照片</button>`}</div></div>
+      ${store.get("mw_kbimg") && store.get("mw_kbphoto")==="1" ? `<div class="kbOpt kbSl"><span>照片深淺</span><i>暗</i><input type="range" min="-70" max="70" step="1" data-kbsh value="${(kbImgPos()||{}).fog ?? 25}"><i>淡</i></div>
+      <div class="kbOpt kbSl"><span>按鍵底色</span><i>透明</i><input type="range" min="0" max="100" step="1" data-kbka value="${store.get("mw_kbkeya") ?? 62}"><i>實心</i></div>` : ""}
+      <div class="kbOpt"><span>按鍵框線</span><button class="tog ${store.get("mw_kbline")!=="0"?"on":""}" data-tog="mw_kbline"><i></i></button></div>
       <h4>打字動畫</h4><div class="isAnm">${KB_ANIMS.map(([id,n])=>`<button data-a="${id}" class="${(store.get("mw_anim")||"jelly")===id?"on":""}">${n}</button>`).join("")}</div>
       <div class="isTip">長按「，」有更多標點・點兩下 ⇧ 鎖定大寫・按住 ⌫ 越刪越快・在空白鍵上左右滑可以移動游標</div>`;
     kbSndBind(host);
     host.querySelectorAll("[data-kbcar] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_caret", b.dataset.v); caretRefresh(); SFX.kb("key"); host.querySelectorAll("[data-kbcar] button").forEach(x=>x.classList.toggle("on", x===b)); }));
     host.querySelectorAll("[data-kbsz] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbsize", b.dataset.v); applyKbSize(); SFX.kb("key"); host.querySelectorAll("[data-kbsz] button").forEach(x=>x.classList.toggle("on", x===b)); redraw(); }));
-    host.querySelectorAll("[data-tog]").forEach(b=>b.addEventListener("click", ()=>{ const k = b.dataset.tog, on = store.get(k)==="0"; store.set(k, on?"1":"0"); b.classList.toggle("on", on); SFX.kb("key"); if(k==="mw_kbvib" && on) haptic(); if(k==="mw_kbnum"||k==="mw_kbhint") redraw(); }));
+    host.querySelectorAll("[data-tog]").forEach(b=>b.addEventListener("click", ()=>{ const k = b.dataset.tog, on = store.get(k)==="0"; store.set(k, on?"1":"0"); b.classList.toggle("on", on); SFX.kb("key"); if(k==="mw_kbvib" && on) haptic(); if(k==="mw_kbnum"||k==="mw_kbhint") redraw(); if(k==="mw_kbline") applyKbImg(); }));
     host.querySelectorAll(".isThm [data-t]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kb", b.dataset.t); applyKbTheme(); host.querySelectorAll(".isThm button").forEach(x=>x.classList.toggle("on", x===b)); SFX.kb("pick"); }));
+    { const sh = host.querySelector("[data-kbsh]"); if(sh) sh.addEventListener("input", () => { const p = Object.assign({ x:0, y:0, s:1 }, kbImgPos() || {}); p.fog = +sh.value; store.set("mw_kbimg_pos", JSON.stringify(p)); applyKbImg(); }); }
+    { const ka = host.querySelector("[data-kbka]"); if(ka) ka.addEventListener("input", () => { store.set("mw_kbkeya", String(+ka.value)); applyKbImg(); }); }
     host.querySelectorAll("[data-kbph] [data-v]").forEach(b=>b.addEventListener("click", async ()=>{ const v = b.dataset.v; SFX.kb("key");
       const again = () => { const sc = host.scrollTop; kbQuickSettings(host, close, redraw); host.scrollTop = sc; };
       if(v === "on" || v === "off"){ store.set("mw_kbphoto", v === "on" ? "1" : "0"); applyKbImg(); again(); return; }
