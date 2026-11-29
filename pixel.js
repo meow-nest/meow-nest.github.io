@@ -174,7 +174,7 @@ function wave(rows){
 }
 
 
-const COLORS = ["orange","white","calico","black","gray"];
+const COLORS = ["orange","white","calico","black","gray","off"];   // off＝斷線喵（11/30 伺服器很卡時站長送大家的，大家都能選）
 // ---- 生日限定「壽星貓」：九種顏色，壽星每年可以挑一隻 ----
 const BD_BASE = [".OO.OO.......OVQQ.........", "ORROhRO.....OAVQQ...O.....", "ORRRRRO.....OVAO...OYO....", "ORRRRROO...OAVAO..OYYO....", ".ORRROYYOO.OVAVAOOYYYO....", "..OROYPYYYOAVAVAYYYPYO....", "...OYYPPPYOQQQQQQOPPYYO...", "...OYPPPIIYSYSYSYYPPPYO...", "...OYYIIIIIYYYYYYYYYYYO...", "..OOYYIIIIIYYYYYYYYYYYO...", "..OYYYYYIIYYYYYYYYYYYYYO..", ".OYYYYYYYYYYYYYYYYYYYYYYO.", ".OYYYYYEEYYYYYYYYEEYYYYYO.", ".OYYYYEHEEYYYYYYEHEEYYYSO.", ".OYYYYEEEEYYWWYYEEEEYYYSO.", ".OSYYYEELEWWWWWWEELEYYYSO.", ".OSYBBYEEWWWWWWWWEEYYBBSYO", "..OSYYYYYWWWWWWWWYYYYYSOYO", "..OSSYYYYWWWWWWWWYYYYSSYYO", "...OSSYWWWWWWWWWWWWSSSSYO.", "....OSSWWWWWFWWWWWWSSOOO..", ".....OOWWWWWCWWWWWWOO.....", "......OSWOOOOOOOWWSO......", ".......OOKKKKKKKOWO.......", "........OKQKKQKKOO........", "........ODDDDDDDO.........", "........ODDDDDDDO.........", ".........OOOOOOO.........."];
 const BD_DIFF = {"surprised":{"15":".OSYYYEEEEWWWWWWEEEEYYYSO.","17":"..OSYYYYYWWWMMWWWYYYYYSOYO","18":"..OSSYYYYWWWMMWWWYYYYSSYYO"},"happy":{"12":".OYYYYYYYYYYYYYYYYYYYYYYO.","13":".OYYYYYEEYYYYYYYYEEYYYYSO.","14":".OYYYYEYYEYYWWYYEYYEYYYSO.","15":".OSYYYYYYYWWWWWWYYYYYYYSO.","16":".OSYBBYYYWWWWWWWWYYYYBBSYO"},"love":{"12":".OYYYYKYYKYYYYYYKYYKYYYYO.","13":".OYYYYKKKKYYYYYYKKKKYYYSO.","14":".OYYYYKKKKYYWWYYKKKKYYYSO.","15":".OSYYYYKKYWWWWWWYKKYYYYSO.","16":".OSYBBYYYWWWWWWWWYYYYBBSYO"},"sleep":{"12":".OYYYYYYYYYYYYYYYYYYYYYYO.","13":".OYYYYYYYYYYYYYYYYYYYYYSO.","15":".OSYYYYYYYWWWWWWYYYYYYYSO.","16":".OSYBBYYYWWWWWWWWYYYYBBSYO"},"angry":{"12":".OYYYYEYYYYYYYYYYYYEYYYYO.","13":".OYYYYYEEYYYYYYYYEEYYYYSO.","14":".OYYYYYYEEYYWWYYEEYYYYYSO.","15":".OSYYYYYYYWWWWWWYYYYYYYSO.","16":".OSYBBYYYWWWWWWWWYYYYBBSYO"},"cry":{"12":".OYYYYYYYYYYYYYYYYYYYYYYO.","13":".OYYYYEEEEYYYYYYEEEEYYYSO.","14":".OYYYYYYYYYYWWYYYYYYYYYSO.","15":".OSYYYTYYTWWWWWWTYYTYYYSO.","16":".OSYBBTYYTWWWWWWTYYTYBBSYO"}};
@@ -210,7 +210,7 @@ function bdSprite(c, kind, plain){
   if(plain) rows = rows.slice(0, 25);
   return pix(rows, pal, {pad: 1}).replace("</svg>", bdMouth(face, pal) + "</svg>");
 }
-const CNAME = Object.assign({orange:"橘貓",white:"白灰斑貓",calico:"三花貓",black:"黑貓",gray:"灰貓",star:"博士貓",pj:"睡衣小貓"}, Object.fromEntries(BD_IDS.map((id, i) => [id, "壽星貓・" + BD_COL[i][0]])));
+const CNAME = Object.assign({orange:"橘貓",white:"白灰斑貓",calico:"三花貓",black:"黑貓",gray:"灰貓",off:"斷線喵",star:"博士貓",pj:"睡衣小貓"}, Object.fromEntries(BD_IDS.map((id, i) => [id, "壽星貓・" + BD_COL[i][0]])));
 const PC_IDS = Array.from({length:12}, (_, i) => "pc" + (i + 1));   // 乞丐貓（poorcat.js）
 const PC_N = ["奶油","橘子","灰灰","雪白","可可","黑糖","虎斑","蜜桃","檸檬","薄荷","天空","薰衣草"];
 const isPc = c => /^pc([1-9]|1[0-2])$/.test(c || "");
@@ -225,7 +225,25 @@ function baseSit(c, face){
   return r;
 }
 const cache = {};
+// ---- 斷線喵（off）：白貓換成黑白灰線稿色，右上角一個斷掉的 Wi-Fi（g.offW，外面包 .offLive 時會動）----
+const OFF_PAL = {O:'#2b2b2b',Y:'#ffffff',S:'#cfcfcf',D:'#e6e6e6',E:'#202020',W:'#ffffff',P:'#cfcfcf',B:'#dcdcdc',N:'#9a9a9a',M:'#2b2b2b',K:'#888888',H:'#ffffff',T:'#bdbdbd'};
+function offWifi(){
+  const R = (x, y, c, cl) => `<rect class="${cl}" x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`, o = '#2b2b2b', r = '#e0607e';
+  let g = '<g class="offW">';
+  [[19,1],[20,0],[21,0],[22,0],[23,1]].forEach(([x,y]) => g += R(x, y, o, 'ow3'));
+  [[20,2],[21,1.6],[22,2]].forEach(([x,y]) => g += R(x, y, o, 'ow2'));
+  g += R(21, 3.4, o, 'ow1');
+  [[24,0],[23,1],[22,2],[21,3],[20,4]].forEach(([x,y]) => g += R(x, y, r, 'owX'));
+  return g + '</g>';
+}
+function offSprite(kind, opts){
+  const wp = palOf("white"); let sv = sprite("white", kind, opts);
+  const map = {}; for(const k in OFF_PAL){ if(wp[k] && !map[wp[k]]) map[wp[k]] = OFF_PAL[k]; }
+  sv = sv.replace(/fill="(#[0-9a-fA-F]{3,6})"/g, (m, c) => `fill="${map[c] || map[c.toLowerCase()] || c}"`);
+  return sv.replace('</svg>', offWifi() + '</svg>');
+}
 function sprite(c, kind, opts){
+  if(c === "off"){ const k2 = "off" + kind + (opts&&opts.soft?'s':'') + (opts&&opts.plain?'p':''); return cache[k2] || (cache[k2] = offSprite(kind, opts)); }
   c = COLORS.includes(c) || SPECIAL.includes(c) ? c : "orange";
   const key = c+kind+(opts&&opts.soft?'s':'')+(opts&&opts.plain?'p':'');
   if(cache[key]) return cache[key];

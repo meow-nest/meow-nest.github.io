@@ -2659,6 +2659,23 @@ const App = (function(){
     for(let i = 0; i < 600; i++){ if(route === "home" && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
     if(route === "home") pcGiftOpen(false);
   }
+  // 斷線喵（off，11/30）：伺服器很卡的時候站長送大家的貓，每個人第一次看到跳一次小動畫（mw_offSeen）
+  async function maybeOffGift(){
+    if(store.get("mw_offSeen") === "1") return;
+    for(let i = 0; i < 600; i++){ if(route === "home" && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
+    if(route !== "home" || store.get("mw_offSeen") === "1") return;
+    offGiftOpen();
+  }
+  function offGiftOpen(){
+    store.set("mw_offSeen", "1");
+    const o = modal(`<div class="offGift"><div class="ogScr"><div class="ogBar"><i></i></div><div class="ogTxt" id="ogT">連線中…</div><div class="ogCat">${sprite("off", "normal")}</div></div>
+      <h3>斷線喵來報到！</h3><p>小窩最近卡卡的，站長送大家一隻<b>斷線喵</b> 🐾<br>連不上的時候，就讓牠陪你等一下吧～</p>
+      <button class="btn" id="ogWear" style="width:100%">馬上換上斷線喵</button><button class="btn sub" id="ogLater" style="width:100%;margin-top:8px">之後再說（設定 → 我的貓）</button></div>`, "offGiftM");
+    const T = o.querySelector("#ogT"), C = o.querySelector(".ogCat"), steps = [[900, "連線中…", "normal"], [1900, "連線失敗 ✕", "surprised"], [2900, "再試一次…", "normal"], [3900, "還是連不上…", "cry"], [5000, "算了，先睡一下 💤", "sleep"], [6400, "斷線喵 來了！", "happy"]];
+    steps.forEach(([t, txt, f]) => setTimeout(() => { if(!o.isConnected) return; T.textContent = txt; C.innerHTML = sprite("off", f); C.classList.remove("hop"); void C.offsetWidth; C.classList.add("hop"); if(f === "happy"){ SFX.level && SFX.level(); o.querySelector(".offGift").classList.add("done"); } else SFX.tap(); }, t));
+    o.querySelector("#ogWear").addEventListener("click", async () => { SFX.select(); o.remove(); await wearCat("off"); toast(`${sprite("off", "happy")} 換上斷線喵了！`); });
+    o.querySelector("#ogLater").addEventListener("click", () => { SFX.tap(); o.remove(); });
+  }
   async function wearCat(c){ me.cat = c; store.set("mw_cat", c); try{ await B.updateMe({ cat: c }); }catch(e){} B.track({ name: me.name, cat: c }); lastHdr = ""; renderHeader(); }
   function giftHtml(n){
     if(!n.gift) return "";
@@ -4582,6 +4599,7 @@ const App = (function(){
     setTimeout(()=>lvCheckin().catch(()=>{}), 1500);
     bdLoad().then(()=>setTimeout(()=>maybeBday().catch(()=>{}), 2500)).catch(()=>{});
     setTimeout(()=>maybePcGift().catch(()=>{}), 3200);
+    setTimeout(()=>maybeOffGift().catch(()=>{}), 4200);
     setTimeout(checkFb, 2400);
     setInterval(refreshTiles, 60000);
     if(!NO_MEDIA){ setTimeout(cleanupVoices, 8000); setInterval(cleanupVoices, 3*3600e3); }

@@ -99,7 +99,7 @@ body.compact #top .mid{padding-bottom:26px}
 /* forms / settings / onboarding */
 .form{padding:16px;text-align:center;display:flex;flex-direction:column;gap:10px}
 .form input{width:100%;font-size:18px;padding:10px;border:3px solid var(--line);text-align:center;outline:none;background:var(--card);border-radius:0;user-select:text;-webkit-user-select:text}
-.picks{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.picks{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 .picks button{border:3px solid #e3cfba;background:var(--card);padding:0;aspect-ratio:1/1}
 .picks button.on{border-color:var(--line);background:var(--pinkL);box-shadow:3px 3px 0 var(--shadow)}
 .picks svg{width:100%;height:100%;display:block}
@@ -4978,3 +4978,24 @@ body[data-kbimg][data-kbdark] .ime .row .k.tone .kv{color:#fff}
 #admNotice .ntTpl .btn{padding:4px 10px;font-size:13px}
 #admNotice textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
 #admNotice .ntLite{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px}
+/* 斷線喵（off）：右上角的 Wi-Fi 一直在找訊號，找不到就打叉 */
+.offW .ow1,.offW .ow2,.offW .ow3{animation:owArc 2.8s steps(1) infinite}
+.offW .ow2{animation-delay:.3s}.offW .ow3{animation-delay:.6s}
+.offW .owX{animation:owX 2.8s steps(1) infinite}
+@keyframes owArc{0%{opacity:.15}12%{opacity:1}68%{opacity:.25}100%{opacity:.15}}
+@keyframes owX{0%,62%{opacity:0}68%,80%{opacity:1}84%{opacity:0}88%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.offW rect{animation:none!important}}
+/* 斷線喵禮物小動畫 */
+.offGiftM .cmBox{max-width:340px}
+.offGift{text-align:center}
+.offGift .ogScr{background:#f4f4f4;border:4px solid #2b2b2b;box-shadow:inset 0 0 0 4px #fff;padding:12px 10px 4px;margin-bottom:10px;position:relative;overflow:hidden}
+.offGift .ogScr::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.04) 0 2px,transparent 2px 4px);pointer-events:none}
+.offGift .ogBar{height:10px;border:2px solid #2b2b2b;background:#fff;margin:0 20px 8px}
+.offGift .ogBar i{display:block;height:100%;background:#9a9a9a;animation:ogLoad 1.9s steps(8) infinite}
+.offGift.done .ogBar i{animation:none;width:100%;background:#7ccfa0}
+@keyframes ogLoad{0%{width:0}70%{width:72%}100%{width:72%}}
+.offGift .ogTxt{font-size:15px;color:#2b2b2b;min-height:20px}
+.offGift .ogCat{width:150px;height:150px;margin:0 auto}.offGift .ogCat svg{width:100%;height:100%}
+.offGift .ogCat.hop{animation:ogHop .45s steps(4)}
+@keyframes ogHop{0%{transform:translateY(0)}40%{transform:translateY(-12px)}100%{transform:translateY(0)}}
+.offGift h3{margin:6px 0 4px}.offGift p{font-size:14px;margin:0 0 10px}
