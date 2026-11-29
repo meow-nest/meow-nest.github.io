@@ -265,7 +265,7 @@ App.registerGame({
         if(!S) render(); else if(!silent) ctx.toast(err); }
     }
     // 每分鐘行情跳一次：整分過 3 秒去拿新的
-    function schedule(){ clearTimeout(timer); const ms = 60000 - (Date.now() % 60000) + 3000; timer = setTimeout(async () => { if(!alive) return; if(document.visibilityState === "visible") await load(true); schedule(); }, ms); }
+    function schedule(){ clearTimeout(timer); const ms = 60000 - (Date.now() % 60000) + 3000; timer = setTimeout(async () => { if(!alive) return; if(document.visibilityState === "visible" && !(window.__lite && window.__lite() && new Date().getMinutes() % 3)) await load(true); schedule(); }, ms); }   // 省電模式：3 分鐘自動更新一次
     const onVis = () => { if(alive && document.visibilityState === "visible") load(true); };
     document.addEventListener("visibilitychange", onVis);
 

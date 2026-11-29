@@ -508,7 +508,7 @@ const App = (function(){
         box.querySelectorAll("[data-wk]").forEach(b => b.addEventListener("click", () => { const x = xs.find(z => z.key === b.dataset.wk); if(!x) return; SFX.tap(); WATCH = x; go("watch"); }));
       }
     }
-    famLiveT = setTimeout(famLiveLoad, 15000);
+    famLiveT = setTimeout(famLiveLoad, 20000 * LF());
   }
   // ---- 家人模式「全家一起玩」：你畫我猜、賓果、釣魚大賽（存檔用 遊戲:fam，大家共用）----
   const FAM_ALL = ["draw", "bingo", "fishing"];
@@ -1674,7 +1674,7 @@ const App = (function(){
   async function viewAdmin(v){
     v.innerHTML = `<div class="adm"><div class="box admHead"><div><h2>👑 ${isBoss() ? "站長後台" : "管理員後台"}</h2><span class="k" id="admAt">讀取中…</span></div><button class="btn sub" id="admRf">🔄 更新</button></div><div id="admBody"><div class="box k" style="text-align:center">讀取中…</div></div></div>`;
     $("admRf").addEventListener("click", ()=>{ SFX.tap(); drawAdmin(); });
-    clearInterval(admTimer); admTimer = setInterval(()=>{ if(route==="home" && isAdmin && document.visibilityState==="visible") drawAdmin(true); else if(route!=="home") clearInterval(admTimer); }, 60000);
+    clearInterval(admTimer); admTimer = setInterval(()=>{ if(route==="home" && isAdmin && document.visibilityState==="visible"){ if(liteGate("adm", 180000)) drawAdmin(true); } else if(route!=="home") clearInterval(admTimer); }, 60000);
     drawAdmin();
   }
   let admLastKey = "";
@@ -2334,7 +2334,7 @@ const App = (function(){
       catch(e){ PT.wErr = /party_waiting|function|schema cache/i.test(String(e && e.message || e)) ? "db" : "net"; }
       ptWaitPaint();
     }
-    PT.wt = setTimeout(ptWaitTick, 5000);
+    PT.wt = setTimeout(ptWaitTick, 5000 * LF());
   }
   function ptWaitPaint(){
     const L = $("ptWaitL"); if(!L) return;
@@ -2397,7 +2397,7 @@ const App = (function(){
     PT.busy = false; ptPaint(); if(!PT.room) ptWaitTick();
   }
   function ptPollSet(){ const want = PT.view && ptPub() && ptMembers().length < 2;
-    if(want && !PT.poll){ PT.poll = setInterval(() => { if(document.visibilityState === "visible") ptRefresh(); }, 4000); }
+    if(want && !PT.poll){ PT.poll = setInterval(() => { if(document.visibilityState === "visible" && liteGate("ptp", 4000)) ptRefresh(); }, 4000); }
     if(!want && PT.poll){ clearInterval(PT.poll); PT.poll = 0; } }
   async function ptMatch(game){
     if(PT.busy) return; PT.busy = true; SFX.tap();
@@ -4275,9 +4275,14 @@ const App = (function(){
       speedTestUI(box);
     }catch(e){}
   }
+  // 省電模式：notice.json 的 lite=true 時，背景自動問伺服器的頻率都變慢 3 倍（伺服器 Disk IO 用完時用）
+  const LITE = { on:false, t:{} }; window.__lite = () => LITE.on;
+  const LF = () => LITE.on ? 3 : 1;
+  function liteGate(key, ms){ const now = Date.now(); if(now - (LITE.t[key] || 0) < ms * LF() - 300) return false; LITE.t[key] = now; return true; }
   // 緊急公告：讀網站上的 notice.json（放在 GitHub，不經過資料庫，伺服器卡住也看得到），on=true 時最上面跑馬燈；改成 false 再推上去就會消失
   async function noticeLoad(){
     let n = null; try{ const r = await fetch("notice.json", { cache:"no-store" }); if(r.ok) n = await r.json(); }catch(e){}
+    LITE.on = !!(n && n.lite);
     let bar = document.getElementById("emNotice");
     if(!n || !n.on || !n.text){ if(bar){ bar.remove(); document.body.classList.remove("hasNotice"); } return; }
     if(!bar){ bar = document.createElement("div"); bar.id = "emNotice"; bar.setAttribute("role", "status"); document.body.prepend(bar); }
@@ -4482,7 +4487,7 @@ const App = (function(){
     $("top").classList.remove("hidden"); $("nav").classList.remove("hidden");
     B.on("msg", addMessage);
     B.on("bc", p=>{ if(p && p.from !== me.uid && (!p.to || p.to === me.uid)) bcSubs.slice().forEach(h=>{ try{ h(p); }catch(e){} }); });
-    setInterval(famLivePoll, 15000); setTimeout(famLivePoll, 3000); finvWatch();
+    setInterval(() => { if(liteGate("flp", 30000)) famLivePoll(); }, 15000); setTimeout(famLivePoll, 3000); finvWatch();
     document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") famLivePoll(); });
     // 全家一起玩：誰在場、遊戲廣播
     B.on("bc", p=>{ if(!p || p.to !== "__fam" || p.from === me.uid || !isFam()) return;
@@ -4506,7 +4511,7 @@ const App = (function(){
       if(!connected && Date.now() - lastUp > 15000){ lastUp = Date.now(); B.reconnect(); }
       // 省流量：即時連線正常時不用一直問，只有斷線中、或超過 30 秒都沒收到任何即時消息時才確認一次
       const quiet = Date.now() - lastRt > 30000;
-      if(route === "game" && curGame && stateSubs[curGame.id] && stateSubs[curGame.id].length && (!connected || quiet)){ const g = curGame.id; lastRt = Date.now();
+      if(route === "game" && curGame && stateSubs[curGame.id] && stateSubs[curGame.id].length && (!connected || quiet) && liteGate("wt", 10000)){ const g = curGame.id; lastRt = Date.now();
         try{ const r = await B.getState(g); if(r && (!stateCache[g] || r.version > stateCache[g].version)){ stateCache[g] = { version:r.version, state:r.state }; emitState(g); } }catch(e){} }
     }, 10000);
     window.addEventListener("online", ()=>{ if(B && B.coupleId) B.reconnect(); });
@@ -4548,7 +4553,7 @@ const App = (function(){
     clearInterval(truceTimer); truceTimer = setInterval(tickTruce, 1000);
     B.track({ name: me.name, cat: me.cat });
     // 回報「我還在」：打開、回到畫面時一次，開著的話每 2 分鐘一次（後台的上線人數、現在在線用）
-    let seenT = 0; const touchSeen = () => { if(!B.touchSeen || Date.now() - seenT < 1.1e5) return; seenT = Date.now(); B.touchSeen().catch(e=>{ seenT = /touch_seen|function|404/i.test(String(e&&e.message||e)) ? Date.now() + 36e5 : 0; }); };   // 資料庫還沒更新的話，1 小時後再試
+    let seenT = 0; const touchSeen = () => { if(!B.touchSeen || Date.now() - seenT < 2.9e5 * LF()) return; seenT = Date.now(); B.touchSeen().catch(e=>{ seenT = /touch_seen|function|404/i.test(String(e&&e.message||e)) ? Date.now() + 36e5 : 0; }); };   // 資料庫還沒更新的話，1 小時後再試
     touchSeen(); setInterval(()=>{ if(document.visibilityState==="visible") touchSeen(); }, 1.2e5);
     document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") touchSeen(); });
     B.connect(); lobbyStart();
