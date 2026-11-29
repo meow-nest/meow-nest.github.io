@@ -4745,3 +4745,154 @@ body[data-wall="photo"] .chat .list{background:linear-gradient(rgba(255,255,255,
 @keyframes hGoGlow{0%,100%{box-shadow:3px 3px 0 var(--shadow)}50%{box-shadow:3px 3px 0 var(--shadow),0 0 0 4px rgba(255,111,156,.35)}}
 .hPgBar .hArr.wide{font-size:15px;padding:0 14px;height:34px;background:var(--pink);color:#fff;border-color:var(--line)}
 .hPgBar .hArr.fresh{animation:hGoNudge 1s ease-in-out infinite}
+
+/* ==== 喵喵打字（games/typing.js）：打字機風格。顏色都寫死（星空夜貓也一樣好看）==== */
+.tyRoot{--tyL:#4a3328;--tyScr:#1d1a2b;--tyOk:#9ff5d8;--tyPend:#8d86b3;--tyBad:#ff7a8a;color:#4a3328}
+.tyDeck{position:relative;display:flex;flex-direction:column;gap:12px;padding:14px 12px 16px;background:#f6e7d4;border:3px solid var(--tyL);border-radius:14px;box-shadow:0 6px 0 var(--tyL),inset 0 0 0 3px #fff6ea;
+  background-image:radial-gradient(rgba(74,51,40,.07) 1px,transparent 1.5px);background-size:9px 9px}
+.tyDeck.play{gap:8px;padding:10px 10px 12px}
+/* 標題：四顆會輪流被按下去的鍵帽 */
+.tyTitle{display:flex;justify-content:center;gap:8px;padding-top:4px}
+.tyTitle i{font-style:normal;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#4a3328;background:#fff8ec;border:3px solid var(--tyL);border-radius:9px;
+  box-shadow:inset 0 -6px 0 #ead8c0,0 5px 0 var(--tyL);animation:tyTk 2.4s calc(var(--i) * .18s) ease-in-out infinite}
+.tyTitle i:nth-child(2n){background:#ffe3ec;box-shadow:inset 0 -6px 0 #f7bfd0,0 5px 0 var(--tyL)}
+@keyframes tyTk{0%,60%,100%{transform:none}66%{transform:translateY(4px);box-shadow:inset 0 -3px 0 #ead8c0,0 1px 0 var(--tyL)}}
+/* 螢幕 */
+.tyMon{position:relative;margin-top:30px;background:#efe2cf;border:3px solid var(--tyL);border-radius:12px;padding:9px;box-shadow:0 4px 0 var(--tyL),inset 0 -5px 0 #dccab0}
+.tyMon.play{margin-top:34px}
+.tyScr{position:relative;background:var(--tyScr);border:3px solid var(--tyL);border-radius:8px;padding:10px 12px;min-height:96px;overflow:hidden;color:#d9d3f2;
+  box-shadow:inset 0 0 26px rgba(120,240,210,.12)}
+.tyScr:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);border-radius:5px}
+.tyScr.flash{animation:tyFlash .45s}@keyframes tyFlash{0%{box-shadow:inset 0 0 40px rgba(159,245,216,.6)}100%{box-shadow:inset 0 0 26px rgba(120,240,210,.12)}}
+.tyPeek{position:absolute;right:22px;top:-40px;width:58px;line-height:0;z-index:2}.tyPeek svg{width:100%;height:auto}
+.tyPeek:after{content:"";position:absolute;left:4px;right:4px;bottom:-2px;height:8px;background:#efe2cf;border:3px solid var(--tyL);border-bottom:0;border-radius:6px 6px 0 0;display:none}
+.tyLed{position:absolute;right:12px;bottom:3px;width:6px;height:6px;background:#6be3b8;box-shadow:0 0 6px #6be3b8;animation:tyLed 2s steps(2) infinite}@keyframes tyLed{50%{opacity:.35}}
+.tyTerm p{margin:0;font-size:14px;line-height:1.75;color:#d9d3f2}.tyTerm p>span{color:#ff9ec4;margin-right:4px}.tyTerm b{font-weight:400;color:var(--tyOk);font-size:18px;text-shadow:0 0 6px rgba(159,245,216,.5)}.tyTerm i{font-style:normal;color:var(--tyPend)}
+.tyTerm.center{text-align:center;padding:14px 0}.tyTerm .blink{animation:tyBlink 1s steps(2) infinite}@keyframes tyBlink{50%{opacity:.3}}
+/* 鍵帽按鈕 */
+.tyCap{position:relative;font:inherit;cursor:pointer;color:#4a3328;background:#fff8ec;border:3px solid var(--tyL);border-radius:10px;padding:10px 12px 12px;
+  box-shadow:inset 0 -6px 0 #ead8c0,0 5px 0 var(--tyL);transition:transform .06s,box-shadow .06s;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.tyCap:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 -3px 0 #ead8c0,0 1px 0 var(--tyL)}
+.tyCapT{display:flex;flex-direction:column;align-items:center;font-size:17px;line-height:1.2}.tyCapT small{font-size:11px;opacity:.72;margin-top:2px}
+.tyCap em{position:absolute;right:7px;top:4px;font-style:normal;font-size:9px;opacity:.6}
+.tyCap.pink{background:#ff9ec4;color:#fff;box-shadow:inset 0 -6px 0 #e0709a,0 5px 0 var(--tyL);text-shadow:1px 1px 0 #d9638a}.tyCap.pink:active:not(:disabled){box-shadow:inset 0 -3px 0 #e0709a,0 1px 0 var(--tyL)}
+.tyCap.mint{background:#8fe0c9;color:#24493f;box-shadow:inset 0 -6px 0 #5cc2a6,0 5px 0 var(--tyL)}.tyCap.mint:active:not(:disabled){box-shadow:inset 0 -3px 0 #5cc2a6,0 1px 0 var(--tyL)}
+.tyCap.big .tyCapT{font-size:22px}.tyCap.big{padding:14px 12px 16px}
+.tyCap.sq{width:64px;height:58px;padding:4px}.tyCap.sq .tyCapT{font-size:20px}
+.tyCap.sm{padding:5px 12px 8px}.tyCap.sm .tyCapT{font-size:13px}
+.tyCap.on{background:#4a3328;color:#fff;box-shadow:inset 0 -5px 0 #2e1f18,0 5px 0 var(--tyL)}
+.tyCap:disabled{opacity:.55;cursor:default}
+.tyMenu{display:flex;flex-direction:column;gap:12px}.tyRow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tySw{display:flex;justify-content:center;gap:12px}
+.tyFoot{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#7a6250;text-align:center}
+.tyFoot2{font-size:11px;color:#9a8270;text-align:center}
+.tyHintSw{display:inline-flex;align-items:center;gap:4px;background:#fff8ec;border:2px solid var(--tyL);border-radius:6px;padding:2px 8px;cursor:pointer}.tyHintSw input{accent-color:#ff6f9c;margin:0}
+/* 遊戲中的上方列 */
+.tyBar{display:flex;align-items:center;gap:8px;font-size:14px}.tyBar span{flex:1;text-align:center}
+.tyBar b{min-width:42px;font-weight:400;text-align:center;font-size:22px;color:#ff6f9c}.tyBar b.tk{animation:nbBump .3s}
+.tyX{font:inherit;font-size:12px;color:#4a3328;background:#fff8ec;border:2px solid var(--tyL);border-radius:7px;padding:3px 8px;box-shadow:0 3px 0 var(--tyL);cursor:pointer}
+.tyX:active{transform:translateY(2px);box-shadow:0 1px 0 var(--tyL)}
+.tyTime{position:relative;height:12px;border:3px solid var(--tyL);border-radius:6px;background:#fff8ec;overflow:hidden}
+.tyTime i{position:absolute;left:0;top:0;bottom:0;width:100%;background:repeating-linear-gradient(90deg,#8fe0c9 0 8px,#6fd3b7 8px 16px)}.tyTime i.low{background:repeating-linear-gradient(90deg,#ff9ec4 0 8px,#ff6f9c 8px 16px)}
+/* 螢幕裡的字 */
+.tyStat{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--tyPend);margin-bottom:4px}.tyStat b{font-weight:400;color:var(--tyOk);font-size:14px}.tyStat .go{color:#ff9ec4;animation:tyBlink 1s steps(2) infinite}
+.tyLine{position:relative;font-size:25px;line-height:1.25;letter-spacing:1px;word-break:break-all;padding-top:20px;min-height:46px}
+.tyLine.en{font-size:21px;letter-spacing:0;word-break:normal;padding-top:4px}
+.tyLine span{position:relative;display:inline-block;color:var(--tyPend);margin-bottom:12px}
+.tyLine.en span{margin-bottom:4px}
+.tyLine span rt{position:absolute;left:50%;bottom:100%;margin-bottom:3px;transform:translateX(-50%);font-size:12px;line-height:14px;letter-spacing:1px;white-space:nowrap;color:#1d1a2b;background:#9ff5d8;border-radius:4px;padding:1px 5px;font-family:inherit;z-index:2}
+.tyLine span rt:after{content:"";position:absolute;left:50%;top:100%;margin-left:-3px;border:3px solid transparent;border-top-color:#9ff5d8}
+.tyLine span.g{display:inline-block;white-space:nowrap;margin-bottom:0}
+.tyLine span.ok{color:var(--tyOk);text-shadow:0 0 6px rgba(159,245,216,.45)}
+.tyLine span.pu{color:#4f4a6e}.tyLine span.pu.ok{color:#7fbfae;text-shadow:none}
+.tyLine span.bad{color:var(--tyBad);background:rgba(255,122,138,.16)}
+.tyLine span.bad b{position:absolute;left:0;right:0;top:-13px;font-weight:400;font-size:10px;line-height:11px;text-align:center;color:var(--tyBad)}
+.tyLine span.xtra{text-decoration:line-through}
+.tyLine span.cur{color:var(--tyScr);background:#ff9ec4;border-radius:3px;animation:tyCur 1s steps(2) infinite}
+@keyframes tyCur{50%{background:#ffc9db}}
+.tyNext{margin-top:2px;font-size:11px;color:#5d5781;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px dashed #3a3554;padding-top:5px}
+.tySpark{position:absolute;inset:0;pointer-events:none}
+.tySpark i{position:absolute;width:4px;height:4px;background:var(--tyOk);animation:tySp .45s ease-out forwards}.tySpark i.bad{background:var(--tyBad)}
+@keyframes tySp{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.tyIn{position:absolute;left:0;bottom:0;width:100%;height:30px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none}
+.blurred .tyScr:before{content:"點一下畫面繼續打字";position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(29,26,43,.78);color:#ff9ec4;font-size:15px}
+.tyTip{font-size:11px;color:#9a8270;text-align:center;margin-top:4px}
+.tyKb{min-height:200px}.tyKb.off{pointer-events:none;opacity:.5}
+/* 喵喵鍵盤上的提示 */
+.tyKb .k.tyH{outline:3px solid #35c9a0;outline-offset:-2px;animation:tyHG 1s ease-in-out infinite;z-index:1}
+.tyKb .k.tyH[data-o]:after{content:attr(data-o);position:absolute;right:1px;top:1px;min-width:13px;height:13px;padding:0 2px;border-radius:7px;background:#35c9a0;color:#fff;font-size:9px;line-height:13px;text-align:center}
+@keyframes tyHG{50%{outline-color:#9ff5d8;box-shadow:0 0 10px #9ff5d8}}
+/* 電腦版的鍵盤 */
+.tyKbd{background:#4a3328;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px;box-shadow:0 5px 0 #2e1f18,inset 0 2px 0 #6b4d3d;user-select:none}
+.tyKr{display:flex;gap:5px}
+.tyK{position:relative;flex:1 1 0;min-width:0;height:36px;background:#fff8ec;border-radius:6px;box-shadow:inset 0 -5px 0 #e2cfb4,0 3px 0 #2e1f18;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#4a3328;transition:transform .05s,box-shadow .05s,background .2s}
+.tyK b{font-weight:400;font-size:16px;line-height:1}.tyK small{position:absolute;left:4px;top:2px;font-size:8px;color:#a08670;text-transform:uppercase}
+.tyKbd.en .tyK b{text-transform:uppercase;font-size:14px}
+.tyK.w15{flex-grow:1.5}.tyK.w18{flex-grow:1.8}.tyK.w22{flex-grow:2.2}.tyK.space{flex-grow:1;max-width:62%;margin:0 auto;height:30px}.tyK.dim b{font-size:9px;color:#a08670}
+.tyK.dn{transform:translateY(3px);box-shadow:inset 0 -2px 0 #e2cfb4,0 0 0 #2e1f18}
+.tyK.hit{background:#ffd7e4}
+.tyK.hint{background:#c8f5e8;animation:tyHG 1s ease-in-out infinite;outline:2px solid #35c9a0}
+.tyK em{position:absolute;right:2px;top:2px;font-style:normal;font-size:9px;color:#fff;background:#35c9a0;border-radius:6px;padding:0 3px;line-height:12px}.tyK em:empty{display:none}
+.tyRip{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid #ff9ec4;border-radius:50%;animation:tyRip .42s ease-out forwards;pointer-events:none}
+@keyframes tyRip{to{transform:scale(4.5);opacity:0}}
+/* 比賽跑道 */
+.tyTrack{display:flex;flex-direction:column;gap:5px}
+.tyLane{display:flex;align-items:center;gap:6px}
+.tyName{width:52px;flex:none;font-size:12px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tyLane.me .tyName{color:#e0577f}
+.tyLane em{width:34px;font-style:normal;font-size:11px;color:#7a6250}
+.tyRoad{position:relative;flex:1;height:36px;border:3px solid var(--tyL);border-radius:8px;background:#8a8f9e;overflow:hidden;box-shadow:inset 0 3px 0 #6f7484}
+.tyDash{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:repeating-linear-gradient(90deg,#f6e7d4 0 10px,transparent 10px 20px)}
+.tyRoad:after{content:"";position:absolute;right:28px;top:0;bottom:0;width:8px;background:repeating-conic-gradient(#fff 0 25%,#3b2a24 0 50%) 0 0/8px 8px}
+.tyRunner{position:absolute;bottom:-1px;width:30px;line-height:0;transition:left .3s;z-index:2}.tyRunner svg{width:100%;height:auto}
+.tyRunner.run{animation:tyRun .28s steps(2) infinite}@keyframes tyRun{50%{transform:translateY(-3px)}}
+.tyGoal{position:absolute;right:3px;top:50%;width:22px;transform:translateY(-50%);line-height:0;z-index:1}.tyGoal svg{width:100%;height:auto}
+.tyCount{font-size:72px;text-align:center;color:#ff9ec4;text-shadow:0 0 14px rgba(255,158,196,.6);line-height:1;padding:12px 0 4px}.tyCount.pop{animation:nbBump .4s}
+.tyCountS{text-align:center;font-size:12px;color:var(--tyPend);padding-bottom:8px}
+/* 成績單：從螢幕下面印出來 */
+.tyEnd{position:absolute;inset:0;z-index:20;background:rgba(74,51,40,.55);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:16px 12px;gap:14px;overflow:auto;animation:fadeIn .2s}
+.tyEnd.static{position:relative;inset:auto;background:none;padding:0}
+.tyRcpt{width:min(100%,300px);overflow:hidden;filter:drop-shadow(3px 5px 0 rgba(0,0,0,.18))}
+.tyRcIn{position:relative;background:#fffdf6;color:#4a3328;padding:16px 16px 22px;animation:tyPrint 1.1s steps(14) both;
+  -webkit-mask:linear-gradient(#000,#000) 0 8px/100% calc(100% - 16px) no-repeat,radial-gradient(circle 5px at 6px 0,transparent 4.5px,#000 5px) 0 0/12px 8px repeat-x,radial-gradient(circle 5px at 6px 8px,transparent 4.5px,#000 5px) 0 100%/12px 8px repeat-x;
+          mask:linear-gradient(#000,#000) 0 8px/100% calc(100% - 16px) no-repeat,radial-gradient(circle 5px at 6px 0,transparent 4.5px,#000 5px) 0 0/12px 8px repeat-x,radial-gradient(circle 5px at 6px 8px,transparent 4.5px,#000 5px) 0 100%/12px 8px repeat-x}
+@keyframes tyPrint{from{transform:translateY(-100%)}to{transform:none}}
+.tyRcH{text-align:center;font-size:16px;letter-spacing:2px;border-bottom:2px dashed #d9c4a8;padding-bottom:6px}
+.tyRcD{text-align:center;font-size:10px;color:#a08670;margin:5px 0 4px}
+.tyRcBig{text-align:center;font-size:52px;line-height:1.05;color:#ff6f9c;margin:4px 0 8px}.tyRcBig small{font-size:14px;color:#a08670;margin-left:4px}
+.tyRcR{display:flex;align-items:baseline;gap:4px;font-size:13px;margin:4px 0}.tyRcR i{flex:1;border-bottom:2px dotted #d9c4a8}.tyRcR b{font-weight:400}
+.tyRcN{margin-top:8px;text-align:center;font-size:12px;color:#e0577f;border-top:2px dashed #d9c4a8;padding-top:7px}
+.tyStamp{position:absolute;right:8px;top:34px;width:70px;height:70px;border:3px solid #e8586e;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-14deg);color:#e8586e;opacity:.88;animation:tyStamp .35s 1.2s cubic-bezier(.3,1.6,.5,1) both}
+.tyStamp svg{width:36px;height:auto;filter:sepia(1) hue-rotate(-40deg) saturate(3) opacity(.8)}.tyStamp b{font-weight:400;font-size:12px;line-height:1}.tyStamp.no{display:none}
+@keyframes tyStamp{from{transform:rotate(-14deg) scale(2.4);opacity:0}}
+.tyEndB{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%;max-width:320px}.tyEndB .tyCap{flex:1}
+/* 排行榜 */
+.tySw.dev{gap:8px}
+.tyRL{display:flex;flex-direction:column;gap:10px}
+.tyPod{display:flex;align-items:flex-end;justify-content:center;gap:6px;padding-top:26px}
+.tyPd{position:relative;width:31%;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.tyPd .c{width:46px;line-height:0}.tyPd .c svg{width:100%;height:auto}.tyPd.p1 .c{width:58px}
+.tyPd b{font-weight:400;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tyPd em{font-style:normal;font-size:12px;color:#e0577f}
+.tyPdB{width:100%;border:3px solid var(--tyL);border-radius:8px 8px 0 0;background:#fff8ec;box-shadow:inset 0 -6px 0 #ead8c0;display:flex;align-items:center;justify-content:center;font-size:22px;color:#4a3328}
+.tyPd.p1 .tyPdB{height:64px;background:#ffd04a;box-shadow:inset 0 -6px 0 #e0a020}.tyPd.p2 .tyPdB{height:46px;background:#e6e9f0;box-shadow:inset 0 -6px 0 #c3c8d4}.tyPd.p3 .tyPdB{height:34px;background:#f3c9a0;box-shadow:inset 0 -6px 0 #d9a070}
+.tyPd.empty{opacity:.4}
+.tyCrown{position:absolute;top:-22px;left:50%;width:26px;margin-left:-13px;line-height:0}.tyCrown svg{width:100%;height:auto}
+.tyRks{display:flex;flex-direction:column;gap:5px}
+.tyRk{display:flex;align-items:center;gap:8px;background:#fff8ec;border:2px solid var(--tyL);border-radius:8px;padding:4px 8px;box-shadow:0 3px 0 var(--tyL)}
+.tyRkN{width:28px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:400;background:#4a3328;color:#fff;border-radius:5px;font-size:13px}
+.tyRk .c{width:30px;line-height:0}.tyRk .c svg{width:100%;height:auto}.tyRk .n{flex:1;font-size:14px}
+.tyRk em{font-style:normal;text-align:right;color:#e0577f;font-size:16px}.tyRk em small{display:block;font-size:10px;color:#a08670}
+.tyRk.me{background:#ffe3ec}
+.tyGap{text-align:center;color:#a08670}
+.tyKeys,.tyGaK{display:flex}
+.tyGaK{flex-wrap:wrap;gap:3px}.tyGaK i{font-style:normal;width:22px;height:22px;display:flex;align-items:center;justify-content:center;background:#fff8ec;color:#4a3328;border:2px solid #4a3328;border-radius:5px;box-shadow:0 3px 0 #4a3328;font-size:12px}
+/* 喵喵打字的特效 */
+.tyPop{position:absolute;left:50%;top:38%;z-index:30;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;font-size:20px;color:#fff;background:#4a3328;border:3px solid #fff8ec;border-radius:10px;padding:4px 14px;box-shadow:0 4px 0 rgba(0,0,0,.25);animation:tyPopA 1.3s cubic-bezier(.3,1.5,.5,1) forwards}
+.tyMon .tyPop{top:-6px;font-size:15px;padding:2px 10px}
+.tyPop.gold{background:#ffd04a;color:#4a3328;border-color:#4a3328}.tyPop.mint{background:#8fe0c9;color:#24493f;border-color:#4a3328}.tyPop.pink{background:#ff6f9c;border-color:#4a3328}
+.tyPop.big{font-size:54px;background:none;border:0;box-shadow:none;color:#ff6f9c;text-shadow:3px 0 #fff,-3px 0 #fff,0 3px #fff,0 -3px #fff,5px 6px 0 #4a3328;top:45%}
+@keyframes tyPopA{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}15%{transform:translate(-50%,-50%) scale(1.12);opacity:1}25%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1;transform:translate(-50%,-70%)}100%{opacity:0;transform:translate(-50%,-110%)}}
+.tyConf{position:absolute;top:-10px;width:8px;height:8px;z-index:40;pointer-events:none;animation:tyConfA 2s ease-in forwards}
+@keyframes tyConfA{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--x),620px) rotate(var(--r));opacity:.2}}
+.tyDeck{overflow:hidden}
+.tyScr.shake{animation:tyShake .25s}@keyframes tyShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}

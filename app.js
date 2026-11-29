@@ -2060,9 +2060,9 @@ const App = (function(){
   }
 
   // ---------- 跟其他小窩的朋友開房間一起玩（更新 40）----------
-  const PARTY_GAMES = ["draw","pool","gomoku","chess","banqi","battleship"];
+  const PARTY_GAMES = ["draw","typing","pool","gomoku","chess","banqi","battleship"];
   // 單人小窩隨機配對陌生人（更新 66）：只開放雙人、不用打字的遊戲；只能用固定短句
-  const MATCH_GAMES = ["gomoku","pool","chess","banqi","battleship"];
+  const MATCH_GAMES = ["typing","gomoku","pool","chess","banqi","battleship"];   // 喵喵打字打的是固定的句子，不能自己打字聊天，所以可以配對
   const QP = [["happy","你好～"],["love","好厲害！"],["surprised","哇！"],["cry","嗚嗚我輸了"],["happy","再玩一局？"],["wave","謝謝你陪我玩～"],["sleep","我先去休息囉"],["normal","等我一下"]];
   const PT = { room:null, online:new Set(), subs:[], bcs:[], msubs:[], psubs:[], rs:{}, view:false, conn:null, mounted:null, loaded:false, busy:false, leaveArm:0, poll:0, waitAt:0 };
   const ptPub = () => !!(PT.room && PT.room.pub);

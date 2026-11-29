@@ -191,7 +191,7 @@ const IME = (function(){
       if(n === 0) n = 1; for(let i = 0; i < n; i++) opt.backspace();
     }
     function setAssoc(text){ assoc = null; if(mode!=="zh" || !dict) return; const ch = [...String(text||"")].pop(); if(!ch || !/[\u3400-\u9fff]/.test(ch)) return; if(!assocIdx) buildAssoc(); const l = assocIdx.get(ch); assoc = l && l.length ? l : null; }
-    function autoCap(){ if(mode!=="en" || caps) return; const t = textBefore(); if(t===null) return; const want = t==="" || /[.!?]\s$/.test(t) || /\n$/.test(t); if(want!==shift){ shift = want; draw(); } }
+    function autoCap(){ if(mode!=="en" || caps || opt.plain) return; const t = textBefore(); if(t===null) return; const want = t==="" || /[.!?]\s$/.test(t) || /\n$/.test(t); if(want!==shift){ shift = want; draw(); } }
     function recentAdd(t){ let r = []; try{ r = JSON.parse(LS_.get("mw_recent_ins")||"[]"); }catch(e){} r = [t].concat(r.filter(x=>x!==t)).slice(0,24); LS_.set("mw_recent_ins", JSON.stringify(r)); }
     function recentList(){ try{ return JSON.parse(LS_.get("mw_recent_ins")||"[]"); }catch(e){ return []; } }
     const st = { syl: [], cur: {i:"",m:"",f:""} };
@@ -268,7 +268,7 @@ const IME = (function(){
           candEl.scrollLeft = 0; if(moreEl) moreEl.hidden = true;
           return;
         }
-        const canPaste = !!(navigator.clipboard && navigator.clipboard.readText);
+        const canPaste = !opt.plain && !!(navigator.clipboard && navigator.clipboard.readText);   // opt.plain：打字遊戲用，沒有貼上、語音、表情
         const gear = opt.settings ? `<button class="sysk setk${LS_.get("mw_kbSetSeen")?"":" new"}" aria-label="鍵盤設定">${art("gear")}<span>設定</span></button>` : "";
         const idle = `${gear}<span class="hint">${dictReady ? (mode==="zh"?"免聲調也能打":mode==="en"?"⇧ 點兩下＝大寫鎖定":"") : "字典載入中…"}</span>${canPaste?`<button class="sysk pastek">📋 貼上</button>`:""}${opt.toSys?`<button class="sysk syskb">📱 手機鍵盤</button>`:""}${opt.hide?`<button class="sysk hidek">收起 ▾</button>`:""}`;
         if(candEl._idle !== idle){ candEl.innerHTML = idle; candEl._idle = idle; } else if(!candEl.querySelector(".hint")) candEl.innerHTML = idle;
@@ -335,7 +335,7 @@ const IME = (function(){
       if(mode==="zh" && curStr()){ finishSyl(""); opt.fx("key"); refresh(); return; }
       if(mode==="zh" && composing()){ commitAll(); return; }
       const now = Date.now(), t = textBefore();
-      if(mode==="en" && now - lastSpaceAt < 450 && t!==null && /[A-Za-z0-9] $/.test(t)){ opt.backspace(); opt.commit(". "); lastSpaceAt = 0; opt.fx("key"); autoCap(); return; }
+      if(mode==="en" && !opt.plain && now - lastSpaceAt < 450 && t!==null && /[A-Za-z0-9] $/.test(t)){ opt.backspace(); opt.commit(". "); lastSpaceAt = 0; opt.fx("key"); autoCap(); return; }
       lastSpaceAt = now; opt.commit(" "); opt.fx("key"); autoCap();
     }
     function back(){
@@ -376,7 +376,7 @@ const IME = (function(){
       const kPick = key(opt.kaomoji ? "^ω^" : "☺","fn sw"+(mode==="pick"?" on":""), mode==="pick" ? "mode:"+lastText : "mode:pick");
       const en = (isText?mode:lastText)==="en";
       const kPunct = key(en?",":"，","fn punct","punct", en?",":"，", en?PUNCT_EN:PUNCT_ZH);
-      h += `<div class="row bottom">${k123}${kLang}${kPick}${kPunct}${key(art("mic")||"🎤","fn mic","mic","")}${key("ฅ 空白 ฅ","space","space")}${mode==="zh"||mode==="pick"?key("⌫","fn","back"):""}${key(composing()?"確定":(opt.enterLabel||"傳送 ฅ"),"send","enter")}</div>`;
+      h += `<div class="row bottom">${k123}${kLang}${opt.plain ? "" : kPick}${kPunct}${opt.plain ? "" : key(art("mic")||"🎤","fn mic","mic","")}${key("ฅ 空白 ฅ","space","space")}${mode==="zh"||mode==="pick"?key("⌫","fn","back"):""}${key(composing()?"確定":(opt.enterLabel||"傳送 ฅ"),"send","enter")}</div>`;
       body.innerHTML = h; kRects = null; likelyEls = []; keyMap = new Map(); zhKeys = [];
       for(const k of body.querySelectorAll(".k")){ if(k.closest(".row.bottom")){ if(k.dataset.a==="space") keyMap.set(" ", k); else if(k.dataset.a==="enter") enterEl = k; continue; } if(!k.dataset.a && k.closest(".row")){ keyMap.set(k.dataset.k, k); zhKeys.push(k); } }
       body.querySelectorAll("[data-pt]").forEach(b=>b.addEventListener("click", ()=>{ pickTab = b.dataset.pt; opt.fx("key"); draw(); }));
