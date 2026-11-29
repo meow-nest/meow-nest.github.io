@@ -4272,7 +4272,38 @@ const App = (function(){
           await reg.showNotification("喵喵小窩 本機測試", { body:"看得到這則，代表手機可以顯示喵喵小窩的通知", tag:"meow-localtest", icon:"icons/n/text.png", badge:"icons/badge-96.png", vibrate:[60,40,60], renotify:true });
           out.textContent = "已經叫手機顯示了：有跳出來嗎？（沒有的話，是手機或瀏覽器把它藏起來了）";
         }catch(err){ out.textContent = "顯示失敗：" + (err && err.message || err); } });
+      speedTestUI(box);
     }catch(e){}
+  }
+  // 連線測速（隱藏診斷）：網路下載速度＋小窩伺服器回應時間，分辨是網路卡還是伺服器卡
+  function speedTestUI(box){
+    const w = document.createElement("div"); w.className = "pdgSpd"; w.style.cssText = "margin-top:8px";
+    w.innerHTML = `<button class="btn sub" type="button" style="padding:4px 10px;font-size:13px">📶 連線測速</button><div class="pdgSR" style="margin-top:4px;line-height:1.6"></div>`;
+    box.appendChild(w);
+    const b = w.querySelector("button"), out = w.querySelector(".pdgSR");
+    b.addEventListener("click", async e => { e.stopPropagation(); if(b.disabled) return; b.disabled = true; out.innerHTML = "測試中…（大約 5～10 秒）";
+      const r = await speedTest().catch(() => null); b.disabled = false;
+      if(!r){ out.textContent = "測不出來，可能完全連不上網路"; return; }
+      const net = r.kbps == null ? "連不上" : r.kbps >= 500 ? "快" : r.kbps >= 100 ? "普通" : "慢", sv = r.ms == null ? "連不上" : r.ms <= 800 ? "正常" : r.ms <= 2500 ? "有點慢" : "很慢";
+      const why = r.kbps == null && r.ms == null ? "網路好像斷了，檢查 Wi‑Fi／行動網路"
+        : (r.kbps == null || r.kbps < 100) && (r.ms == null || r.ms > 800) ? "👉 是<b>網路</b>在卡（網路慢，伺服器也跟著慢）"
+        : r.ms == null || r.ms > 2500 ? "👉 網路正常，是<b>小窩伺服器</b>在卡"
+        : r.ms > 800 ? "👉 網路正常，伺服器有點慢（可能剛好很多人在用）"
+        : r.kbps < 100 ? "👉 是<b>網路</b>在卡" : "👉 都正常！卡的話可能是剛更新完第一次打開，關掉再開一次";
+      out.innerHTML = `網路下載：<b>${r.kbps == null ? "連不上" : r.kbps >= 1000 ? (r.kbps/1000).toFixed(1) + " MB/s" : r.kbps + " KB/s"}</b>（${net}）<br>伺服器回應：<b>${r.ms == null ? "連不上" : (r.ms/1000).toFixed(2) + " 秒"}</b>（${sv}）<br>${why}`; });
+  }
+  async function speedTest(){
+    const to = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+    let kbps = null, ms = null;
+    try{ const ac = new AbortController(), t = performance.now(), r = await to(fetch("style.css?__speed=" + Date.now(), { cache:"no-store", signal: ac.signal }), 12000);
+      if(r.ok){ let got = 0;   // 最多量 8 秒，網路慢也量得出速度
+        if(r.body && r.body.getReader){ const rd = r.body.getReader(); while(true){ const left = 8000 - (performance.now() - t); if(left <= 0){ ac.abort(); break; }
+            const x = await Promise.race([rd.read(), new Promise(ok => setTimeout(() => ok({ wait:1 }), left))]); if(x.wait){ ac.abort(); break; } if(x.done) break; got += x.value.byteLength; } }
+        else got = (await to(r.arrayBuffer(), 8000)).byteLength;
+        const sec = (performance.now() - t) / 1000; if(got > 0) kbps = Math.round(got / 1024 / Math.max(.05, sec)); } }catch(e){}
+    try{ const ts = []; for(let i = 0; i < 3; i++){ const t = performance.now(); await to(B.getState("daily"), 10000); ts.push(performance.now() - t); }
+      ts.sort((a, b) => a - b); ms = Math.round(ts[1]); }catch(e){}
+    return { kbps, ms };
   }
   function pushState(){
     if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return isIOS && !standalone ? "ios-home" : "unsupported";
