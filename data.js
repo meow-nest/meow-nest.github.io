@@ -232,13 +232,11 @@
       let ok = false;
       ch.subscribe(status => {
         if (status === "SUBSCRIBED") { ok = true; B._rtBack = 0; }
-        // 已經連上之後又斷掉（手機網路切換、登入憑證過期…）：等一下自動重新連，越等越久，最多 20 秒
-        if (ok && (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") && B._ch === ch) {
-          B._rtBack = Math.min(20000, (B._rtBack || 1000) * 2); clearTimeout(B._rtRetry);
-          B._rtRetry = setTimeout(() => { if (B._ch === ch) B.connect(); }, B._rtBack); }
-        if (priv && !ok && (status === "CHANNEL_ERROR" || status === "TIMED_OUT") && B._ch === ch) { B._rtPrivate = false; B.connect(); return; }
-        // 一般頻道被拒絕（站長關掉了公開頻道）：等一下改回私人頻道重新連
-        if (!priv && status === "CHANNEL_ERROR" && B._ch === ch) { B._rtPrivate = true; clearTimeout(B._rtRetry); B._rtRetry = setTimeout(() => { if (B._ch === ch) B.connect(); }, 3000); }
+        // 連不上或斷掉：等一下再連，越等越久（最多 60 秒，加一點隨機，避免大家同時重連把伺服器塞爆）
+        // 專案只允許私人頻道，所以不再退回一般頻道（以前會退回 → 被拒絕 → 再試，伺服器慢的時候一直循環）
+        if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT" || (ok && status === "CLOSED")) && B._ch === ch) {
+          B._rtBack = Math.min(60000, (B._rtBack || 1500) * 2); clearTimeout(B._rtRetry);
+          B._rtRetry = setTimeout(() => { if (B._ch === ch) B.connect(); }, B._rtBack * (0.7 + Math.random() * 0.6)); }
         B._h.status.forEach(h => h(status)); if (status === "SUBSCRIBED" && B._meta) ch.track(B._meta);
       });
       B._ch = ch;
@@ -252,11 +250,13 @@
       ch.on("postgres_changes", { event: "*", schema: "public", table: "party_members", filter: `room_id=eq.${id}` }, () => h.members());
       ch.on("broadcast", { event: "g" }, m => { if (m && m.payload) h.bc(m.payload); });
       ch.on("presence", { event: "sync" }, () => { const st = ch.presenceState(); h.presence(Object.keys(st)); });
-      let back = 0;
+      let retry = 0;
       ch.subscribe(status => {
         if (B._pch !== ch) return;
-        if (status === "SUBSCRIBED") { back = 0; ch.track({ at: Date.now() }).catch(() => {}); h.status(true); }
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { h.status(false); back = Math.min(20000, (back || 1000) * 2); setTimeout(() => { if (B._pch === ch) B.partyConnect(id, h); }, back); }
+        if (status === "SUBSCRIBED") { B._pBack = 0; ch.track({ at: Date.now() }).catch(() => {}); h.status(true); }
+        // 斷掉：等一下再連（記在 B._pBack，重連後才會越等越久，最多 30 秒；同一條頻道只排一次）
+        if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") && !retry) { h.status(false); B._pBack = Math.min(30000, (B._pBack || 1000) * 2);
+          retry = setTimeout(() => { if (B._pch === ch) B.partyConnect(id, h); }, B._pBack * (0.7 + Math.random() * 0.6)); }
       });
       B._pch = ch;
     };
