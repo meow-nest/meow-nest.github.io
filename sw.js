@@ -1,5 +1,5 @@
 // 喵喵小窩 service worker：負責跳通知、點通知打開 App
-const CACHE = "meow-pub-v313";
+const CACHE = "meow-pub-v314";
 const SHELL = ["./", "index.html"];   // 其他檔案用到時才存（帶版本號，存在 ASSET 裡，更新時沒改到的不用重新下載）
 const ASSET = "meow-pub-assets";
 
@@ -9,7 +9,7 @@ self.addEventListener("activate", e => { e.waitUntil((async () => { for (const k
 // 首頁永遠先問網路（更新才會馬上出現）；帶版本號的檔案、字型、圖示內容不會變，直接用手機裡存好的，開啟才快
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.origin !== location.origin || u.searchParams.has("__speed")) return;   // 測速用的不經過快取
+  if (e.request.method !== "GET" || u.origin !== location.origin || u.searchParams.has("__speed") || /\/notice\.json$/.test(u.pathname)) return;   // 測速用的不經過快取
   const net = () => fetch(e.request, { cache: "no-cache" }).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)).catch(() => {}); } return r; });
   const fixed = e.request.mode !== "navigate" && (u.searchParams.has("v") || /\/(fonts|icons)\//.test(u.pathname) || /zhuyin\.txt$/.test(u.pathname));
   if (fixed) {

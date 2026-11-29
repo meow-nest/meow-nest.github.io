@@ -4275,6 +4275,16 @@ const App = (function(){
       speedTestUI(box);
     }catch(e){}
   }
+  // 緊急公告：讀網站上的 notice.json（放在 GitHub，不經過資料庫，伺服器卡住也看得到），on=true 時最上面跑馬燈；改成 false 再推上去就會消失
+  async function noticeLoad(){
+    let n = null; try{ const r = await fetch("notice.json", { cache:"no-store" }); if(r.ok) n = await r.json(); }catch(e){}
+    let bar = document.getElementById("emNotice");
+    if(!n || !n.on || !n.text){ if(bar){ bar.remove(); document.body.classList.remove("hasNotice"); } return; }
+    if(!bar){ bar = document.createElement("div"); bar.id = "emNotice"; bar.setAttribute("role", "status"); document.body.prepend(bar); }
+    if(bar.dataset.t !== n.text){ bar.dataset.t = n.text; const t = esc(n.text); bar.innerHTML = `<div class="emTrack"><span>${t}</span><span aria-hidden="true">${t}</span></div>`;
+      const sp = bar.querySelector("span"); requestAnimationFrame(() => { const w = sp.offsetWidth || 600; bar.style.setProperty("--emDur", Math.max(12, w / 45) + "s"); }); }
+    document.body.classList.add("hasNotice");
+  }
   // 連線測速（隱藏診斷）：網路下載速度＋小窩伺服器回應時間，分辨是網路卡還是伺服器卡
   function speedTestUI(box){
     const w = document.createElement("div"); w.className = "pdgSpd"; w.style.cssText = "margin-top:8px";
@@ -4290,7 +4300,7 @@ const App = (function(){
         : r.ms == null || r.ms > 2500 ? "👉 網路正常，是<b>小窩伺服器</b>在卡"
         : r.ms > 800 ? "👉 網路正常，伺服器有點慢（可能剛好很多人在用）"
         : r.kbps < 100 ? "👉 是<b>網路</b>在卡" : "👉 都正常！卡的話可能是剛更新完第一次打開，關掉再開一次";
-      out.innerHTML = `網路下載：<b>${r.kbps == null ? "連不上" : r.kbps >= 1000 ? (r.kbps/1000).toFixed(1) + " MB/s" : r.kbps + " KB/s"}</b>（${net}）<br>伺服器回應：<b>${r.ms == null ? "連不上" : (r.ms/1000).toFixed(2) + " 秒"}</b>（${sv}）<br>${why}`; });
+      out.innerHTML = `網路下載：<b>${r.kbps == null ? "連不上" : r.kbps >= 1000 ? (r.kbps/1000).toFixed(1) + " MB/s" : r.kbps + " KB/s"}</b>（${net}）<br>伺服器回應：<b>${r.ms == null ? "連不上" : (r.ms/1000).toFixed(2) + " 秒"}</b>（${sv}）<br>${why}${r.err ? `<br><small style="opacity:.75">讀資料的錯誤：${esc(r.err)}</small>` : ""}<br><small style="opacity:.75">伺服器健康檢查：${esc(r.hs)}</small>`; });
   }
   async function speedTest(){
     const to = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
@@ -4301,9 +4311,15 @@ const App = (function(){
             const x = await Promise.race([rd.read(), new Promise(ok => setTimeout(() => ok({ wait:1 }), left))]); if(x.wait){ ac.abort(); break; } if(x.done) break; got += x.value.byteLength; } }
         else got = (await to(r.arrayBuffer(), 8000)).byteLength;
         const sec = (performance.now() - t) / 1000; if(got > 0) kbps = Math.round(got / 1024 / Math.max(.05, sec)); } }catch(e){}
+    let err = "", hs = "";
     try{ const ts = []; for(let i = 0; i < 3; i++){ const t = performance.now(); await to(B.getState("daily"), 10000); ts.push(performance.now() - t); }
-      ts.sort((a, b) => a - b); ms = Math.round(ts[1]); }catch(e){}
-    return { kbps, ms };
+      ts.sort((a, b) => a - b); ms = Math.round(ts[1]); }
+    catch(e){ err = e && e.message === "timeout" ? "等了 10 秒沒有回應" : String(e && (e.message || e.code || e.status) || e).slice(0, 120); }
+    // 直接問伺服器的健康檢查（不用登入），看得到 HTTP 狀態碼
+    try{ const cfg = window.MEOW_CONFIG || {}, t = performance.now(), r = await to(fetch(cfg.SUPABASE_URL + "/auth/v1/health", { headers:{ apikey: cfg.SUPABASE_ANON_KEY }, cache:"no-store" }), 10000);
+      hs = `HTTP ${r.status}・${((performance.now() - t)/1000).toFixed(2)} 秒`; }
+    catch(e){ hs = e && e.message === "timeout" ? "等了 10 秒沒有回應" : "連不上（" + String(e && e.message || e).slice(0, 60) + "）"; }
+    return { kbps, ms, err, hs };
   }
   function pushState(){
     if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return isIOS && !standalone ? "ios-home" : "unsupported";
@@ -4560,6 +4576,7 @@ const App = (function(){
   // ---------- start ----------
   async function start(){
     setupHaptic(); applyTheme(); applyFont(); applyKbTheme(); applyKbSize(); applyWall();
+    noticeLoad(); setInterval(noticeLoad, 120000); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") noticeLoad(); });
     document.addEventListener("pointerdown", e=>{ if(e.button>0) return;
       if(e.target.closest && e.target.closest(".ime")){ if(kbVib()) haptic(); return; }   // keyboard: own sound + animation
       tapFx(e.clientX,e.clientY); haptic(); SFX.tap(); }, {passive:true});
