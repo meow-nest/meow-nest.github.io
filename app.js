@@ -77,6 +77,17 @@ const App = (function(){
       game:{ n:"電玩", fn(c,o,t,k){ const f={k0:PENTA[0],k1:PENTA[1],k2:PENTA[2],k3:PENTA[3],sp:784,del:520,ent:PENTA[4]}[k]; if(k==="del"){ kOsc(c,o,t,{f,to:300,dur:.05,vol:.5,type:"square",lp:2000}); return; } kOsc(c,o,t,{f,dur:.035,vol:.5,type:"square",lp:4000}); kOsc(c,o,t+.01,{f:f*2,dur:.02,vol:.2,type:"triangle"}); if(k==="ent") kOsc(c,o,t+.05,{f:f*1.5,dur:.06,vol:.4,type:"square",lp:4000}); } },
       soft:{ n:"輕輕的", fn(c,o,t,k){ kNoise(c,o,t,{dur:k==="sp"?.03:.018,lp:k==="sp"?900:1600,vol:.7,decay:5}); if(k==="ent") kOsc(c,o,t+.02,{f:1320,dur:.08,vol:.15}); } },
       // ↓ 11/22 加的「真的鍵盤」系列（按下＋放開兩聲都錄在一起；G 是讓大小跟上面那些差不多）
+      paw:{ n:"軟Q肉球", nw:"2026-11-29", fn(c,o,t,k){ const f={k0:300,k1:330,k2:360,k3:390,sp:220,del:190,ent:420}[k]; kOsc(c,o,t,{f,to:f*.55,dur:.07,tt:.06,vol:.55,att:.006}); kNoise(c,o,t,{dur:.035,lp:700,vol:.35,decay:4}); if(k==="ent") kOsc(c,o,t+.08,{f:f*1.3,to:f*.7,dur:.07,vol:.4,att:.006}); } },
+      jelly:{ n:"果凍", nw:"2026-11-29", fn(c,o,t,k){ const f={k0:330,k1:370,k2:415,k3:466,sp:262,del:220,ent:523}[k]; kOsc(c,o,t,{f,to:f*1.6,dur:.05,tt:.04,vol:.45}); kOsc(c,o,t+.045,{f:f*1.5,to:f*.95,dur:.06,tt:.05,vol:.35}); kOsc(c,o,t+.1,{f:f*1.05,to:f*1.25,dur:.06,tt:.05,vol:.18}); } },
+      bird:{ n:"啾啾小鳥", nw:"2026-11-29", fn(c,o,t,k){ const f={k0:2600,k1:2800,k2:3000,k3:3200,sp:2200,del:3400,ent:2900}[k]; if(k==="del"){ kOsc(c,o,t,{f,to:f*.6,dur:.06,vol:.28}); return; } kOsc(c,o,t,{f,to:f*1.5,dur:.045,tt:.035,vol:.28}); if(k==="ent"||k==="sp"){ kOsc(c,o,t+.07,{f:f*1.1,to:f*1.7,dur:.05,tt:.04,vol:.24}); } if(k==="ent") kOsc(c,o,t+.14,{f:f*1.2,to:f*1.8,dur:.06,tt:.05,vol:.22}); } },
+      fizz:{ n:"氣泡水", nw:"2026-11-29", fn(c,o,t,k){ kNoise(c,o,t,{dur:k==="sp"?.14:.08,hp:5200,vol:.22,decay:2}); const f={k0:1400,k1:1600,k2:1800,k3:2000,sp:1200,del:1000,ent:2200}[k]; kOsc(c,o,t+.01,{f,to:f*2.2,dur:.035,tt:.03,vol:.3}); kOsc(c,o,t+.045,{f:f*1.4,to:f*2.8,dur:.03,tt:.025,vol:.2}); if(k==="ent") kOsc(c,o,t+.08,{f:f*1.7,to:f*3,dur:.03,tt:.025,vol:.2}); } },
+      rain:{ n:"雨滴", nw:"2026-11-29", fn(c,o,t,k){ const f={k0:1900,k1:2150,k2:2400,k3:2650,sp:1500,del:1300,ent:2900}[k]; kNoise(c,o,t,{dur:.012,hp:3000,vol:.3,decay:4}); kOsc(c,o,t,{f,to:f*1.35,dur:.04,tt:.03,vol:.14}); kNoise(c,o,t+.004,{dur:.06,bp:900,q:1,vol:.06,decay:3}); if(k==="ent") kOsc(c,o,t+.07,{f:f*1.2,to:f*1.6,dur:.05,tt:.04,vol:.12}); } },
+      musicbox:{ n:"八音盒", nw:"2026-11-29", len:.75, fn(c,o,t,k){ const f={k0:1047,k1:1175,k2:1319,k3:1568,sp:784,del:698,ent:2093}[k]; kOsc(c,o,t,{f,dur:.6,vol:.28}); kOsc(c,o,t,{f:f*3,dur:.07,vol:.08}); kNoise(c,o,t,{dur:.006,hp:6000,vol:.15,decay:5}); if(k==="ent"){ kOsc(c,o,t+.09,{f:f*1.26,dur:.5,vol:.2}); kOsc(c,o,t+.18,{f:f*1.5,dur:.45,vol:.18}); } } },
+      harp:{ n:"豎琴", nw:"2026-11-29", len:.75, fn(c,o,t,k){ const f={k0:523,k1:587,k2:659,k3:784,sp:392,del:349,ent:880}[k]; kOsc(c,o,t,{f,dur:.65,vol:.38,type:"triangle",att:.003}); kOsc(c,o,t,{f:f*2,dur:.35,vol:.1,att:.003}); if(k==="ent") for(const [i,m] of [[1,1.26],[2,1.5],[3,2]]) kOsc(c,o,t+i*.06,{f:f*m,dur:.45,vol:.24,type:"triangle",att:.003}); } },
+      guitar:{ n:"吉他", nw:"2026-11-29", len:.75, fn(c,o,t,k){ const f={k0:196,k1:220,k2:247,k3:294,sp:165,del:147,ent:196}[k]; kNoise(c,o,t,{dur:.012,bp:f*8,q:2,vol:.25,decay:4}); kOsc(c,o,t,{f,dur:.5,vol:.36,type:"sawtooth",lp:1500,att:.003}); kOsc(c,o,t,{f:f*2,dur:.3,vol:.16,type:"triangle",att:.003}); if(k==="ent") for(const [i,m] of [[1,1.26],[2,1.5],[3,2]]) kOsc(c,o,t+i*.025,{f:f*m,dur:.5,vol:.24,type:"sawtooth",lp:1600,att:.003}); } },
+      kalimba:{ n:"拇指琴", nw:"2026-11-29", len:.75, fn(c,o,t,k){ const f={k0:784,k1:880,k2:1047,k3:1175,sp:587,del:523,ent:1319}[k]; kOsc(c,o,t,{f,dur:.5,vol:.36}); kOsc(c,o,t,{f:f*5.9,dur:.04,vol:.06}); kNoise(c,o,t,{dur:.015,bp:f,q:8,vol:.2,decay:4}); if(k==="ent") kOsc(c,o,t+.1,{f:f*1.5,dur:.45,vol:.28}); } },
+      coin:{ n:"金幣", nw:"2026-11-29", len:.5, fn(c,o,t,k){ const f={k0:988,k1:1047,k2:1109,k3:1175,sp:784,del:659,ent:988}[k]; if(k==="del"){ kOsc(c,o,t,{f,to:f*.5,dur:.07,vol:.30,type:"square",lp:3000}); return; } if(k==="ent"){ kOsc(c,o,t,{f,dur:.06,vol:.30,type:"square",lp:4000}); kOsc(c,o,t+.06,{f:f*1.335,dur:.3,vol:.30,type:"square",lp:4000}); return; } kOsc(c,o,t,{f:f*1.335,dur:.05,vol:.3,type:"square",lp:3500}); } },
+      laser:{ n:"雷射", nw:"2026-11-29", fn(c,o,t,k){ const f={k0:1800,k1:2000,k2:2200,k3:2400,sp:1400,del:900,ent:2600}[k]; if(k==="del"){ kOsc(c,o,t,{f:300,to:1200,dur:.08,vol:.3,type:"square",lp:2500}); return; } kOsc(c,o,t,{f,to:f*.15,dur:.09,vol:.3,type:"square",lp:3000}); if(k==="ent") kOsc(c,o,t+.07,{f:f*1.2,to:f*.2,dur:.12,vol:.18,type:"square",lp:3000}); } },
       kBlue:{ n:"青軸", real:1, fn(c,o,t,k){ const m=KPM[k]; o=kG(c,o,3.5);
         kNoise(c,o,t,{dur:.008,bp:5600*m,q:4,vol:.55,decay:5}); kNoise(c,o,t+.012,{dur:.008,bp:4300*m,q:5,vol:.35,decay:5});
         kNoise(c,o,t+.012,{dur:.015,bp:2100*m,q:2,vol:.12}); kNoise(c,o,t+.07,{dur:.006,bp:5000*m,q:4,vol:.16,decay:5}); } },
@@ -97,6 +108,24 @@ const App = (function(){
       kWood:{ n:"木頭鍵帽", real:1, fn(c,o,t,k){ const m=KPM[k]; o=kG(c,o,3.1);
         kNoise(c,o,t,{dur:.06,bp:760*m,q:9,vol:.6,decay:4}); kOsc(c,o,t,{f:760*m,to:700*m,dur:.05,vol:.12});
         kNoise(c,o,t,{dur:.015,bp:1650*m,q:6,vol:.18,decay:5}); kNoise(c,o,t+.09,{dur:.03,bp:900*m,q:8,vol:.15,decay:5}); } },
+      kBrown:{ n:"茶軸", nw:"2026-11-29", real:1, fn(c,o,t,k){ const m=KPM[k]; o=kG(c,o,3.8);
+        kNoise(c,o,t,{dur:.008,bp:2600*m,q:3,vol:.28,decay:5}); kNoise(c,o,t+.006,{dur:.03,bp:1250*m,q:4,vol:.45,decay:5}); kOsc(c,o,t+.006,{f:560*m,to:400*m,dur:.03,vol:.08,att:.004});
+        kNoise(c,o,t+.085,{dur:.014,bp:1500*m,q:4,vol:.1,decay:5}); } },
+      kThock:{ n:"低音軸", nw:"2026-11-29", real:1, fn(c,o,t,k){ const m=KPM[k]; o=kG(c,o,2.1);
+        kNoise(c,o,t,{dur:.055,lp:420*m,vol:.6,decay:4}); kOsc(c,o,t,{f:150*m,to:105*m,dur:.07,vol:.28,att:.004}); kNoise(c,o,t,{dur:.012,bp:950*m,q:3,vol:.12,decay:5});
+        kNoise(c,o,t+.09,{dur:.03,lp:500*m,vol:.18,decay:5}); } },
+      kMetal:{ n:"金屬鍵帽", nw:"2026-11-29", real:1, fn(c,o,t,k){ const m=KPM[k]; o=kG(c,o,3.6);
+        kNoise(c,o,t,{dur:.014,bp:4200*m,q:6,vol:.4,decay:5}); kOsc(c,o,t,{f:4200*m,dur:.16,vol:.05}); kOsc(c,o,t,{f:6750*m,dur:.08,vol:.03}); kNoise(c,o,t+.004,{dur:.025,lp:900*m,vol:.2,decay:5});
+        kNoise(c,o,t+.08,{dur:.008,bp:4800*m,q:6,vol:.12,decay:5}); } },
+      kGlass:{ n:"玻璃鍵帽", nw:"2026-11-29", real:1, fn(c,o,t,k){ const m=KPM[k]; o=kG(c,o,2.4);
+        kOsc(c,o,t,{f:5200*m,dur:.07,vol:.1}); kOsc(c,o,t,{f:7900*m,dur:.035,vol:.04}); kNoise(c,o,t,{dur:.012,bp:5200*m,q:12,vol:.3,decay:5}); kNoise(c,o,t,{dur:.02,lp:1200*m,vol:.12,decay:5}); } },
+      kOld:{ n:"古董打字機", nw:"2026-11-29", real:1, len:.75, fn(c,o,t,k){ const m=KPM[k]; o=kG(c,o,3.2);
+        if(k==="ent"){ kOsc(c,o,t,{f:2093,dur:.55,vol:.16}); kOsc(c,o,t,{f:5650,dur:.15,vol:.04}); for(let i=0;i<7;i++) kNoise(c,o,t+.12+i*.035,{dur:.01,bp:2600-i*120,q:3,vol:.22-i*.02,decay:5}); return; }
+        kNoise(c,o,t,{dur:.012,bp:2300*m,q:2,vol:.6,decay:5}); kNoise(c,o,t+.004,{dur:.05,lp:520*m,vol:.45,decay:4}); kOsc(c,o,t,{f:3900*m,dur:.12,vol:.03});
+        kNoise(c,o,t+.06,{dur:.008,bp:3100*m,q:3,vol:.18,decay:5}); } },
+      kMahjong:{ n:"麻將牌", nw:"2026-11-29", real:1, len:.5, fn(c,o,t,k){ const m=KPM[k]; o=kG(c,o,3.8);
+        const clack=(tt,v,mm)=>{ kNoise(c,o,tt,{dur:.006,bp:3400*mm,q:6,vol:.7*v,decay:5}); kNoise(c,o,tt+.002,{dur:.02,bp:2500*mm,q:5,vol:.35*v,decay:5}); kOsc(c,o,tt,{f:2900*mm,to:2650*mm,dur:.035,vol:.08*v}); };
+        clack(t,1,m); if(k==="ent"){ clack(t+.07,.7,m*1.06); clack(t+.11,.55,m*.95); clack(t+.17,.45,m*1.03); } else if(k==="sp") clack(t+.05,.5,m*1.04); } },
     };
     let kbGain=null; const kbBufs={}, kbBusy={};
     const kbStyle=()=>{ const s=store.get("mw_kbsfx"); if(s) return s; return store.get("mw_kbsnd")==="0" ? "off" : "pop"; };
@@ -113,7 +142,7 @@ const App = (function(){
         ? kbSample(S.sample).then(full=>Promise.all(KS.map(k=>{ const r=SAMP_RATE[k], whole=k==="ent", dur=whole?full.duration:Math.min(full.duration,.27);
             return one(k, Math.ceil(sr*(dur/r+.02)), oc=>{ const src=oc.createBufferSource(); src.buffer=full; src.playbackRate.value=r; const g=oc.createGain(); const T=dur/r, v=S.sGain||1;
               g.gain.setValueAtTime(v,0); g.gain.setValueAtTime(v,Math.max(0,T-(whole?.1:.06))); g.gain.linearRampToValueAtTime(0,T); src.connect(g); g.connect(oc.destination); src.start(0, 0, dur); }); })))
-        : Promise.all(KS.map(k=>one(k, Math.ceil(sr*(st==="type"&&k==="ent"||st==="piano"?.75:.4)), oc=>S.fn(oc,oc.destination,0,k))));
+        : Promise.all(KS.map(k=>one(k, Math.ceil(sr*(S.len||(st==="type"&&k==="ent"||st==="piano"?.75:.4))), oc=>S.fn(oc,oc.destination,0,k))));
       job.catch(()=>{}).then(()=>{ kbBusy[st]=0; if(Object.keys(res).length===7) kbBufs[st]=res; else if(S.sample) kbBusy[st]=0; }); }
     let kbLast=0;
     function kb(kind, style){ const st=style||kbStyle(); if(st==="off") return; const S=KB_SOUNDS[st]||KB_SOUNDS.pop, c=ensure(); if(!c) return;
@@ -1274,7 +1303,7 @@ const App = (function(){
 
 
   // ---------- 鍵盤設定（設定頁和鍵盤上的齒輪共用） ----------
-  const kbSndHtml = () => { const cur = SFX.kbStyle(), E = Object.entries(SFX.KB_SOUNDS), btn = ([k,n]) => `<button data-snd="${k}" class="${cur===k?"on":""}">${k==="off"?"":`<i class="kbWave"><b></b><b></b><b></b></i>`}${n}</button>`;
+  const kbSndHtml = () => { const cur = SFX.kbStyle(), E = Object.entries(SFX.KB_SOUNDS), nw = k => { const d = SFX.KB_SOUNDS[k] && SFX.KB_SOUNDS[k].nw; return d && Date.now() - new Date(d.replace(/-/g,"/")).getTime() < 14*864e5; }, btn = ([k,n]) => `<button data-snd="${k}" class="${cur===k?"on":""}">${nw(k)?`<em class="kbNew">NEW</em>`:""}${k==="off"?"":`<i class="kbWave"><b></b><b></b><b></b></i>`}${n}</button>`;
     return `<div class="kbSnd">${[["off","關"]].concat(E.filter(([,v])=>!v.real).map(([k,v])=>[k,v.n])).map(btn).join("")}</div>
     <div class="kbSndSub">真的鍵盤</div><div class="kbSnd">${E.filter(([,v])=>v.real).map(([k,v])=>[k,v.n]).map(btn).join("")}</div>
     <div class="kbOpt"><span>音量</span><div class="seg" data-kbvol>${[["s","小"],["m","中"],["l","大"]].map(([v,n])=>`<button data-v="${v}" class="${(store.get("mw_kbvol")||"m")===v?"on":""}">${n}</button>`).join("")}</div></div>`; };
