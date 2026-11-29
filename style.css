@@ -4911,3 +4911,17 @@ body.tyWide #app{max-width:1000px}
 .tySide>.tyTip{grid-column:1/-1}
 .tySide>.tyKb{margin-top:26px}
 .tySide .tyStat{position:absolute;top:10px;left:12px;right:12px}
+/* 家人模式：邀請一起玩 */
+.finvBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 8px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink);background:#fff6d6;border:3px solid var(--line);box-shadow:3px 3px 0 var(--shadow);cursor:pointer}
+.finvBtn svg{width:20px;height:20px}
+.finvBtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
+body[data-theme=night] .finvBtn{color:#5a3b1c;border-color:#5a3b1c}
+.msg.sys.finvMsg .bub{padding:10px 12px;max-width:92%}
+.finvMsg .btn{padding:6px 18px;font-size:15px}
+.finvMsg .fiTip{font-size:11px;opacity:.75}
+.finvMsg .fiSt{display:flex;align-items:center;gap:6px;font-size:13px}
+.finvMsg .fiSt svg{width:30px;height:30px}
+.finvMsg .fiSt i{font-style:normal;font-size:11px;color:#c76b8a}
+.finvMsg .fiSt.wait{animation:fiBlink 1.4s steps(2) infinite}
+.finvMsg .fiSt.off{opacity:.6}
+@keyframes fiBlink{50%{opacity:.45}}

@@ -241,7 +241,7 @@ const App = (function(){
   async function notifyPartner(text){ const p=partner(); if(!p || isOnline(p.user_id)) return; try{ const row=await B.send(text,"game",me.name,me.cat); addMessage(row); }catch(e){} }
 
   const ctx = { get me(){return me}, partner, isOnline, nameOf, catOf, players, sprite, icon, SFX, burst, toast, floatSvg, esc,
-    getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); famAnnounce(g); return update(gk(g), fn); }, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("home") };
+    getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("home") };
   ctx.rawGetState = getState; ctx.rawOnState = onState;
   // 用自己的名字在聊天室說一句話（例如轉盤結果「傳給 ta」）；成功回傳 true
   ctx.say = async text => { try{ const row = await B.send(String(text).slice(0, 500), "text", me.name, me.cat); addMessage(row); return true; }catch(e){ return false; } };
@@ -551,6 +551,7 @@ const App = (function(){
     if(!isFam() || others().length < 2 || !WATCHABLE.includes(g)) return;
     const p = partner(); if(!p) return;
     const key = gk(g), lk = "mw_famAnn:" + key, now = Date.now();
+    if(Object.values(FINV).some(x => x.g === g && x.b && now - x.at < 30 * 60000 && [x.a, x.b].includes(me.uid) && [x.a, x.b].includes(p.user_id))) return;   // 已經有「邀請一起玩」那則了
     try{ if(now - (+localStorage.getItem(lk) || 0) < 30 * 60000) return; localStorage.setItem(lk, String(now)); }catch(e){ return; }
     const dup = () => messages.some(m => m.kind === "watch" && String(m.media || "").includes(key) && Date.now() - new Date(m.created_at).getTime() < 30 * 60000);
     if(dup()) return;
@@ -588,6 +589,69 @@ const App = (function(){
     const a = o && members.find(m => m.user_id === o.a), b = o && members.find(m => m.user_id === o.b);
     if(!o || !a || !b || !WATCHABLE.includes(o.g)){ toast("找不到這場遊戲了"); return; }
     SFX.tap(); WATCH = { key: o.k, g: o.g, a, b }; go("watch");
+  }
+  // ---- 家人模式「邀請一起玩」：在遊戲裡按邀請 → 聊天室貼一則，第一個按「一起玩」的家人直接跟你玩，後來的人去觀戰 ----
+  // 誰搶到了記在共用存檔 faminv（{v:{邀請id:{g,a,b,at}}}，用 cas 比對版本，兩個人同時按也只有一個人搶到）
+  let FINV = {}, finvSub = null;
+  const FINV_TTL = 30 * 60000;
+  const finvKey = (g, a, b) => g + ":" + [a, b].map(u => String(u).slice(0, 8)).sort().join("-");
+  function finvWatch(){
+    if(finvSub || !isFam()) return;
+    finvSub = onState("faminv", st => { FINV = (st && st.v) || {};
+      finvCheck(); if(chatVisible()) drawList(false); });
+    getState("faminv").then(r => { FINV = (r && r.state && r.state.v) || {}; finvCheck(); if(chatVisible()) drawList(false); }).catch(() => {});
+  }
+  // 我邀請的、有人加入了、還沒處理過的（手機關著的時候被加入，下次打開也會換成跟 ta 玩）
+  function finvCheck(){
+    let done = []; try{ done = JSON.parse(localStorage.getItem("mw_finvDone") || "[]"); }catch(e){}
+    for(const id in FINV){ const x = FINV[id]; if(x.a !== me.uid || !x.b || done.includes(id) || Date.now() - (x.at || 0) > FINV_TTL) continue;
+      done.push(id); try{ localStorage.setItem("mw_finvDone", JSON.stringify(done.slice(-40))); }catch(e){}
+      finvGotJoin(x); }
+  }
+  // 我邀請的人來了：換成跟 ta 一起玩，還在遊戲裡就重新開這個遊戲
+  function finvGotJoin(x){
+    const f = members.find(m => m.user_id === x.b); if(!f) return;
+    const gm = games.find(z => z.id === x.g);
+    if(buddyId !== x.b){ buddyId = x.b; try{ localStorage.setItem("mw_buddy", x.b); }catch(e){} lastHdr = ""; wasOnline = null; renderHeader(); }
+    SFX.match();
+    if(route === "game" && curGame && curGame.id === x.g){ toast(`${sprite(f.cat || "orange", "happy")} ${esc(f.name)} 來跟你一起玩了！`, 3500); render(); return; }
+    const o = modal(`<div class="soloWarn">${sprite(f.cat || "orange", "wave")}</div><h3>${esc(f.name)} 來了！</h3><p style="text-align:center">要一起玩「${esc(gm ? gm.name : x.g)}」</p>
+      <button class="btn" id="fiGo" style="width:100%">去玩</button><button class="btn sub" id="fiNo" style="width:100%;margin-top:8px">等一下</button>`);
+    o.querySelector("#fiGo").addEventListener("click", () => { o.remove(); go("game-" + x.g); });
+    o.querySelector("#fiNo").addEventListener("click", () => o.remove());
+  }
+  const finvCan = g => isFam() && others().length >= 1 && PAIR_GAMES.has(g.id) && !g.solo && !famAllOn(g.id);
+  let finvLast = {};
+  async function finvSend(g){
+    const t = Date.now(); if(t - (finvLast[g.id] || 0) < 60000){ toast("剛剛已經邀請過了，等大家回應一下～"); return; }
+    finvLast[g.id] = t; SFX.tap();
+    const id = t.toString(36) + Math.random().toString(36).slice(2, 6);
+    try{ const row = await B.send(`${me.name} 正在玩「${g.name}」，誰要來一起玩？`, "watch", me.name, me.cat, JSON.stringify({ inv: id, g: g.id, a: me.uid, at: t })); addMessage(row);
+      toast("已經在聊天室邀請家人了！<br>第一個按「一起玩」的人會直接跟你玩", 3500); }
+    catch(e){ finvLast[g.id] = 0; toast("邀請沒有送出去，再試一次"); }
+  }
+  async function finvJoin(o){
+    const a = members.find(m => m.user_id === o.a), gm = games.find(z => z.id === o.g);
+    if(!a || !gm){ toast("找不到這場遊戲了"); return; }
+    if(Date.now() - (+o.at || 0) > FINV_TTL){ toast("這個邀請已經過期了"); return; }
+    SFX.tap();
+    let got = null;
+    const ns = await update("faminv", st => { st = st && st.v ? st : { v: {} }; const x = st.v[o.inv];
+      if(x && x.b){ got = x; return undefined; }
+      const now = Date.now(); st.v[o.inv] = { g: o.g, a: o.a, b: me.uid, at: now };
+      const ks = Object.keys(st.v).filter(k => now - (st.v[k].at || 0) < 2 * FINV_TTL).sort((p, q) => st.v[q].at - st.v[p].at).slice(0, 30);
+      st.v = Object.fromEntries(ks.map(k => [k, st.v[k]])); return st; });
+    if(ns && ns.v[o.inv] && ns.v[o.inv].b === me.uid){ FINV = ns.v;
+      if(buddyId !== o.a){ buddyId = o.a; try{ localStorage.setItem("mw_buddy", o.a); }catch(e){} lastHdr = ""; wasOnline = null; }
+      if(sheetOpen) closeSheet();
+      toast(`跟 ${esc(a.name)} 一起玩「${esc(gm.name)}」！`); go("game-" + o.g); return; }
+    if(!got){ toast("沒有連上，再試一次"); return; }
+    const b = members.find(m => m.user_id === got.b);
+    if(got.b === me.uid){ if(buddyId !== o.a){ buddyId = o.a; try{ localStorage.setItem("mw_buddy", o.a); }catch(e){} lastHdr = ""; wasOnline = null; } if(sheetOpen) closeSheet(); go("game-" + o.g); return; }
+    if(!b){ toast("這場已經有人了"); return; }
+    if(!WATCHABLE.includes(o.g)){ toast(`${esc(b.name)} 先到了，已經在跟 ${esc(a.name)} 玩囉<br>「${esc(gm.name)}」不能觀戰，下次早一點～`, 4000); return; }
+    toast(`${esc(b.name)} 先到了，帶你去觀戰！`); if(sheetOpen) closeSheet();
+    WATCH = { key: finvKey(o.g, o.a, got.b), g: o.g, a, b }; go("watch");
   }
   function viewWatch(v){
     const W = WATCH, g = W && games.find(z => z.id === W.g);
@@ -868,7 +932,15 @@ const App = (function(){
     const mine = m.sender===me.uid;
     if(m.kind==="game") return `<div class="msg sys"><div class="bub">${/^[🏳🤝💗]/u.test(m.body)||m.body.includes("心情")?"":"🎮 "}${esc(m.body)}</div></div>`;
     if(m.kind==="ping") return "";
-    if(m.kind==="watch"){ let o = null; try{ o = JSON.parse(m.media || ""); }catch(e){} const inIt = o && (o.a === me.uid || o.b === me.uid);
+    if(m.kind==="watch"){ let o = null; try{ o = JSON.parse(m.media || ""); }catch(e){}
+      if(o && o.inv){ const x = FINV[o.inv], old = Date.now() - (+o.at || 0) > FINV_TTL, gm = games.find(z => z.id === o.g), b = x && x.b && members.find(z => z.user_id === x.b), mineInv = o.a === me.uid;
+        let st;
+        if(b) st = `<div class="fiSt">${sprite(catOf(o.a), "happy")}<i>VS</i>${sprite(b.cat || "white", "happy")}<span>${esc(b.user_id === me.uid ? "你" : b.name)} 加入了</span></div>${!mineInv && b.user_id !== me.uid && WATCHABLE.includes(o.g) && !old ? `<button class="btn sub" data-finv="${esc(m.media)}">去觀戰</button>` : ""}`;
+        else if(old) st = `<div class="fiSt off">邀請過期了</div>`;
+        else if(mineInv) st = `<div class="fiSt wait">等家人加入中…</div>`;
+        else st = `<button class="btn" data-finv="${esc(m.media)}">一起玩${gm ? "「" + esc(gm.name) + "」" : ""}</button><small class="fiTip">第一個按的人一起玩${WATCHABLE.includes(o.g) ? "，晚到的可以觀戰" : ""}</small>`;
+        return `<div class="msg sys watchMsg finvMsg"><div class="bub">${esc(m.body)}${st}</div></div>`; }
+      const inIt = o && (o.a === me.uid || o.b === me.uid);
       return `<div class="msg sys watchMsg"><div class="bub">${esc(m.body)}${o && !inIt ? `<button class="btn" data-watch="${esc(m.media)}">去觀戰</button>` : ""}</div></div>`; }
     if(m.kind==="memo" && String(m.body||"").startsWith("📮") && m.sender===me.uid && partner()) return "";   // 這則是推播給另一個人的
     // 站長小窩有好幾個人時，伺服器會給每個人各存一則（為了每支手機都收到推播）：畫面上同一則只顯示一次
@@ -955,6 +1027,7 @@ const App = (function(){
     bindVoiceLongPress($("list")); bindSwipeReply($("list")); drawPinBar(); drawReplyBar(); $("list").addEventListener("click", e=>{ const im=e.target.closest(".pic img"); if(im && im.src){ viewPhoto(im.src); return; }
       if(e.target.closest("[data-goalbum]")){ go("album"); return; }
       { const w = e.target.closest("[data-watch]"); if(w){ famWatchOpen(w.dataset.watch); return; } }
+      { const w = e.target.closest("[data-finv]"); if(w){ let o = null; try{ o = JSON.parse(w.dataset.finv); }catch(e){} if(o) finvJoin(o); return; } }
       const cb = e.target.closest("[data-callback]"); if(cb){ startCall(cb.dataset.callback==="1"); return; }
       if(e.target.closest("[data-gonotes]")){ SFX.tap(); go("game-notes"); return; }
       if(e.target.closest("[data-gofb]")){ askFeedback(); return; }
@@ -1076,7 +1149,7 @@ const App = (function(){
     finally{ olderLoading = false; }
   }
   function drawList(force, keep){
-    const L=$("list"); if(!L) return;
+    const L=$("list"); if(!L) return; finvWatch();
     const atBottom = force || (L.scrollHeight - L.scrollTop - L.clientHeight < 80);
     let html="", lastDay="";
     if(!messages.length) html = `<div class="day">還沒有訊息，先打個招呼吧 🐾</div>`;
@@ -3115,7 +3188,7 @@ const App = (function(){
   function bindVoiceLongPress(L){
     let t = null, el = null;
     const clear = () => { clearTimeout(t); t = null; };
-    L.addEventListener("pointerdown", e=>{ const b = e.target.closest("[data-mid]"); if(!b || e.target.closest(".letterBub,[data-makeup],[data-goalbum],[data-watch]")) return; el = b; clear();
+    L.addEventListener("pointerdown", e=>{ const b = e.target.closest("[data-mid]"); if(!b || e.target.closest(".letterBub,[data-makeup],[data-goalbum],[data-watch],[data-finv]")) return; el = b; clear();
       t = setTimeout(()=>{ t = null; b._lp = true; const v = b.querySelector("[data-voice]"); if(v) v._lp = true; haptic(); msgMenu(+b.dataset.mid); }, 520); });
     ["pointerup","pointercancel","pointerleave","scroll"].forEach(ev=>L.addEventListener(ev, clear, {passive:true}));
     L.addEventListener("pointermove", e=>{ if(t && el && (Math.abs(e.movementX)+Math.abs(e.movementY) > 6)) clear(); });
@@ -4209,6 +4282,7 @@ const App = (function(){
       const fAll = famAllOn(g.id);
       if(famAllOk(g.id)){ $("gArea").insertAdjacentHTML("beforebegin", `<div class="famAllSw"><button data-fa="0" class="${fAll ? "" : "on"}">${g.id === "fishing" ? "自己釣" : `跟 ${esc((partner()||{}).name || "家人")} 兩個人`}</button><button data-fa="1" class="${fAll ? "on" : ""}">全家一起玩</button></div>`);
         v.querySelectorAll("[data-fa]").forEach(b => b.addEventListener("click", () => { if((b.dataset.fa === "1") === fAll) return; SFX.tap(); try{ sessionStorage.setItem("mw_famAll_" + g.id, b.dataset.fa); }catch(e){} render(); })); }
+      finvWatch(); if(finvCan(g)){ $("gArea").insertAdjacentHTML("beforebegin", `<button class="finvBtn" id="bFinv">${icon("chat")}<span>在聊天室邀請家人一起玩</span></button>`); $("bFinv").addEventListener("click", () => finvSend(g)); }
       g.mount($("gArea"), fAll ? famAllCtx(g.id) : ctx);
       const fab=document.createElement("button"); fab.id="fab"; fab.className="fab"; fab.innerHTML=`${icon("chat")}<b id="fabBadge" class="hidden">0</b>`; fab.addEventListener("click", openSheet); document.body.appendChild(fab); if(!curGame || curGame.id !== "notes") stkFab();
     } else if(route==="games" && isAdmin){ lastGame = null; viewHome(v, true);
@@ -4264,7 +4338,7 @@ const App = (function(){
     $("top").classList.remove("hidden"); $("nav").classList.remove("hidden");
     B.on("msg", addMessage);
     B.on("bc", p=>{ if(p && p.from !== me.uid && (!p.to || p.to === me.uid)) bcSubs.slice().forEach(h=>{ try{ h(p); }catch(e){} }); });
-    setInterval(famLivePoll, 15000); setTimeout(famLivePoll, 3000);
+    setInterval(famLivePoll, 15000); setTimeout(famLivePoll, 3000); finvWatch();
     document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") famLivePoll(); });
     // 全家一起玩：誰在場、遊戲廣播
     B.on("bc", p=>{ if(!p || p.to !== "__fam" || p.from === me.uid || !isFam()) return;
@@ -4275,7 +4349,10 @@ const App = (function(){
     B.on("members", async()=>{ const sig = () => members.map(x=>[x.user_id,x.name,x.cat].join("|")).join(","); const s0 = sig(); members = await B.members(); renderHeader(); if(route==="home"){ if(sig() !== s0) render(); } else if(chatVisible()){ if(sig() === s0) markReadDom(); else drawList(false); } });
     B.on("msg", ()=>{ lastRt = Date.now(); }); B.on("bc", ()=>{ lastRt = Date.now(); });
     B.on("state", (game, version, state)=>{ lastRt = Date.now(); },);
-    B.on("state", (game, version, state)=>{ if(!stateCache[game] || version > stateCache[game].version){ stateCache[game]={version,state}; emitState(game); } });
+    B.on("state", (game, version, state)=>{ if(!stateCache[game] || version > stateCache[game].version){
+        // 家人模式：對方真的下了一步（不是自己存的）才在聊天室說「誰跟誰在玩」，只是打開遊戲不會說
+        if(stateCache[game] && isFam()){ const i = String(game).indexOf(":"); if(i > 0 && game === gk(game.slice(0, i))) famAnnounce(game.slice(0, i)); }
+        stateCache[game]={version,state}; emitState(game); } });
     // someone whose app is in the background counts as offline, so they still get notifications
     B.on("presence", list=>{ online = new Set(list.filter(x=>!x.away).map(x=>x.uid)); renderHeader(); (ctx._presence||[]).forEach(h=>h()); });
     B.on("status", s=>{ connected = s==="SUBSCRIBED"; if(connected) lastUp = Date.now(); if(s==="SUBSCRIBED") resync(); });
@@ -4305,6 +4382,7 @@ const App = (function(){
       if(route==="home") render(); }).catch(()=>{});
     try{ const rm = await getState("room"); roomMode = validMode(rm && rm.state && rm.state.mode); roomWing = rm && rm.state && rm.state.wing === "devil" ? "devil" : "angel"; roomWc = validWc(rm && rm.state && rm.state.wc); roomDc = validDc(rm && rm.state && rm.state.dc); }catch(e){}
     if(justCreated && pendingMode!=="couple"){ roomMode = pendingMode; await update("room", st=>Object.assign(st||{}, { mode:pendingMode })); }
+    finvWatch();
     onState("room", st=>{ const m = validMode(st && st.mode), w = st && st.wing === "devil" ? "devil" : "angel", wc = validWc(st && st.wc), dc = validDc(st && st.dc); if(m!==roomMode || w!==roomWing || wc!==roomWc || dc!==roomDc){ roomMode = m; roomWing = w; roomWc = wc; roomDc = dc; render(); } });
     for(const g of ["daily","pet","fishing","album","notes"]) await getState(g).catch(()=>{});
     onState("album", onAlbumState);
