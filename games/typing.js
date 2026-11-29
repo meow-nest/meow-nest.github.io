@@ -545,7 +545,8 @@ App.registerGame({
           setKeys(null);
           const mine = s.by === me;
           main.innerHTML = mine ? `${monitor(`<div class="tyTerm center"><p>已經邀請 <b>${esc(nm(other()))}</b></p><p class="blink">等 ta 按接受…</p></div>`, { face: "normal" })}<div class="tyMenu">${cap("取消，重新選", { cls: "cream", attr: 'id="tyCancel"' })}</div>`
-            : `${monitor(`<div class="tyTerm center"><p><b>${esc(nm(s.by))}</b> 邀請你比賽！</p><p>${LANGS[s.lang].n}・一共 3 句</p><p class="blink">先打完的贏</p></div>`, { face: "surprised" })}<div class="tyMenu">${cap("接受比賽", { cls: "pink big", attr: 'id="tyAcc"', hk: "Enter ⏎" })}${cap("換一種", { cls: "cream", attr: 'id="tyCancel"' })}</div>`;
+            : `${monitor(`<div class="tyTerm center"><p><b>${esc(nm(s.by))}</b> 邀請你比賽！</p><p>${LANGS[s.lang].n}・一共 3 句</p><p class="blink">先打完的贏</p></div>`, { face: "surprised" })}<div class="tyMenu">${cap("接受比賽", { cls: "pink big", attr: 'id="tyAcc"', hk: "Enter ⏎" })}${cap("換一種", { cls: "cream", attr: 'id="tyCancel"' })}${cap("鍵盤設定・先試打看看", { cls: "cream sm", attr: 'id="tyKbSet3"' })}</div>`;
+          const k3 = main.querySelector("#tyKbSet3"); if(k3) k3.addEventListener("click", () => { SFX.tap(); kbSetup(race, true); });
           const a = main.querySelector("#tyAcc"); if(a){ a.addEventListener("click", () => { SFX.tap(); accept(); }); setKeys(e => { if(e.key === "Enter"){ e.preventDefault(); accept(); } }); }
           main.querySelector("#tyCancel").addEventListener("click", async () => { SFX.tap(); const rr = s.r; s = Object.assign({}, s, { ph: "end", pl: [] }); toPick();
             await ctx.update("typing", x => x && x.r === rr && x.ph === "wait" ? Object.assign(x, { ph: "end", pl: [], cancel: me }) : undefined); });
@@ -610,6 +611,6 @@ App.registerGame({
   },
   unmount(){ if(this._stop) this._stop(); },
 });
-if(window.GameArt) window.GameArt.typing = () => `<span class="gaL" style="left:2%;bottom:4%;width:38%">${Pix.sprite("orange","happy")}</span><span class="gaL tyGaK" style="right:2%;top:14%;width:58%"><i>喵</i><i>ㄇ</i><i>Ａ</i><i>ㄠ</i></span>`;
+if(window.GameArt) window.GameArt.typing = () => `<span class="gaL" style="left:0;bottom:2%;width:46%">${Pix.sprite("orange","happy")}</span><span class="gaL tyGaK" style="right:2%;top:8%;width:46%"><i>喵</i><i>ㄇ</i><i>Ａ</i><i>ㄠ</i></span>`;
 window.__typing = { ZH, EN, ZHU, prep, speed, sentOf, pickIdx, gsent };
 })();

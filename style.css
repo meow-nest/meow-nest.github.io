@@ -4898,3 +4898,6 @@ body[data-wall="photo"] .chat .list{background:linear-gradient(rgba(255,255,255,
 .tyScr.shake{animation:tyShake .25s}@keyframes tyShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 body.tyPlaying #fab{display:none}
 .tyFree{min-height:60px}
+/* 喵喵打字的遊戲卡圖：右邊 2×2 鍵帽 */
+.ga .gaL.tyGaK{display:flex;flex-wrap:wrap;gap:6%;align-content:flex-start}
+.ga .gaL.tyGaK i{width:44%;height:auto;aspect-ratio:1;font-size:11px;border-width:2px;border-radius:4px;box-shadow:0 2px 0 #4a3328}
