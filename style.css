@@ -4925,3 +4925,10 @@ body[data-theme=night] .finvBtn{color:#5a3b1c;border-color:#5a3b1c}
 .finvMsg .fiSt.wait{animation:fiBlink 1.4s steps(2) infinite}
 .finvMsg .fiSt.off{opacity:.6}
 @keyframes fiBlink{50%{opacity:.45}}
+/* 家人模式：全家打卡 */
+.dyFam{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 8px}
+.dyF{display:flex;flex-direction:column;align-items:center;width:52px;padding:4px 2px;border:2px dashed var(--line);border-radius:10px;opacity:.6}
+.dyF.ok{border-style:solid;opacity:1;background:var(--mintL)}
+.dyF svg{width:34px;height:34px}
+.dyF b{font-size:11px;font-weight:normal;max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dyF i{font-style:normal;font-size:11px;color:var(--pink)}

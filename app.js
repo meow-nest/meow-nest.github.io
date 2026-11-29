@@ -2932,7 +2932,13 @@ const App = (function(){
   const prevDay = k => { const [y,m,d] = k.split("-").map(Number); const x = new Date(y, m-1, d-1, 12); return x.getFullYear()+"-"+(x.getMonth()+1)+"-"+x.getDate(); };
   function greetSlot(){ const h = new Date().getHours(); return h>=4 && h<16 ? "m" : "n"; }   // 早安 4:00～15:59、晚安 16:00～隔天 3:59（11/27 起沒有空檔）
   const SLOT = { m:["☀️","早安"], n:["🌙","晚安"] };
-  function dayDone(st, k, slot){ const p = partner(); const x = st && st.days && st.days[k] && st.days[k][slot]; return !!(x && p && x[me.uid] && x[p.user_id]); }
+  // 家人模式：全家一起打卡（那天已經在小窩的家人都說了才算一天）；情侶／閨蜜／兄弟照舊是兩個人
+  const kNum = k => k.split("-").reduce((t,v)=>t*100+ +v, 0);
+  function famGreeters(k){ const all = [{ user_id: me.uid, name: me.name, cat: me.cat }].concat(others());
+    return all.filter(m => m.user_id === me.uid || !m.created_at || kNum(dayKeyOf(new Date(m.created_at).getTime())) <= kNum(k)); }
+  function dayDone(st, k, slot){ const x = st && st.days && st.days[k] && st.days[k][slot];
+    if(isFam()){ const ps = famGreeters(k); return !!(x && ps.length >= 2 && ps.every(m => x[m.user_id])); }
+    const p = partner(); return !!(x && p && x[me.uid] && x[p.user_id]); }
   function streak(st, slot){
     let k = dayKeyOf(), n = 0;
     if(!dayDone(st, k, slot)) k = prevDay(k);
@@ -2947,12 +2953,23 @@ const App = (function(){
       const broke = n===0 && best>0;
       return `<div class="dyRow ${broke?"broke":""}"><span class="dyIc">${broke?sprite(me.cat||"orange","cry"):SLOT[sl][0]}</span><span class="dyTx"><b>${SLOT[sl][1]}${n?` 連續 🔥${n} 天`:broke?"・斷掉了…今天重新開始吧":"・還沒開始"}</b><i>你 ${x[me.uid]?"✔":"—"}・${esc(p.name)} ${x[p.user_id]?"✔":"—"}${best?`・最高 ${best} 天`:""}</i></span></div>`;
     };
+    if(isFam()) return famDailyCard(st, k, slot);
     let btn;
     if(!slot) btn = `<button class="btn sub" disabled>晚上 7 點後可以說晚安 🌙</button>`;
     else { const x = (st && st.days && st.days[k] && st.days[k][slot]) || {};
       btn = x[me.uid] ? `<button class="btn sub" disabled>${SLOT[slot][0]} 你今天說過${SLOT[slot][1]}了${x[p.user_id]?" 💗":"，等 ta"}</button>`
                       : `<button class="btn" id="dyBtn">${SLOT[slot][0]} 跟 ${esc(p.name)} 說${SLOT[slot][1]}</button>`; }
     return `<div class="box daily" id="dailyBox"><div class="careHd">📅 早安晚安打卡<span>兩個人都說了才算一天 · 每次 +2 🐟</span></div>${row("m")}${row("n")}${btn}</div>`;
+  }
+  function famDailyCard(st, k, slot){
+    const ps = famGreeters(k), x = (st && st.days && st.days[k] && st.days[k][slot]) || {}, said = ps.filter(m => x[m.user_id]).length;
+    const row = sl => { const n = streak(st, sl), best = st && st.best && st.best[sl] || 0, broke = n===0 && best>0;
+      return `<div class="dyRow ${broke?"broke":""}"><span class="dyIc">${broke?sprite(me.cat||"orange","cry"):SLOT[sl][0]}</span><span class="dyTx"><b>全家${SLOT[sl][1]}${n?` 連續 🔥${n} 天`:broke?"・斷掉了…今天重新開始吧":"・還沒開始"}</b>${best?`<i>最高紀錄 ${best} 天</i>`:""}</span></div>`; };
+    const cats = `<div class="dyFam">${ps.map(m => { const ok = !!x[m.user_id], mine = m.user_id === me.uid;
+      return `<span class="dyF ${ok?"ok":""}">${sprite(m.cat || "orange", ok ? (slot==="n" ? "sleep" : "happy") : "normal")}<b>${esc(mine ? "我" : m.name)}</b><i>${ok ? "✔" : "…"}</i></span>`; }).join("")}</div>`;
+    const btn = x[me.uid] ? `<button class="btn sub" disabled>${SLOT[slot][0]} 你今天說過${SLOT[slot][1]}了${said >= ps.length ? " 💗" : `，還差 ${ps.length - said} 人`}</button>`
+                          : `<button class="btn" id="dyBtn">${SLOT[slot][0]} 跟全家說${SLOT[slot][1]}</button>`;
+    return `<div class="box daily" id="dailyBox"><div class="careHd">📅 全家早安晚安打卡<span>全家都說了才算一天 · 現在 ${said} / ${ps.length} 人</span></div>${row("m")}${row("n")}${cats}${btn}</div>`;
   }
   function bindDaily(root){ const b = root.querySelector("#dyBtn"); if(b) b.addEventListener("click", sayGreet); }
   async function sayGreet(){
@@ -2962,7 +2979,7 @@ const App = (function(){
       st = st || { days:{}, done:0, best:{} }; st.days = st.days||{}; st.best = st.best||{};
       const d = st.days[k] = st.days[k] || {}, x = d[slot] = d[slot] || {};
       if(x[me.uid]) return undefined;
-      x[me.uid] = Date.now(); completed = !!x[p.user_id];
+      x[me.uid] = Date.now(); completed = isFam() ? famGreeters(k).length >= 2 && famGreeters(k).every(m => x[m.user_id]) : !!x[p.user_id];
       if(completed){ st.done = (st.done||0)+1; }
       const kn = q => q.split("-").reduce((t,v)=>t*100+ +v, 0); const keys = Object.keys(st.days).sort((a,b)=>kn(b)-kn(a)); for(const old of keys.slice(60)) delete st.days[old];
       return st;
@@ -2972,10 +2989,12 @@ const App = (function(){
     if(completed && n > ((ns.best||{})[slot]||0)){ await update("daily", st=>{ if(!st) return undefined; st.best = st.best||{}; if(n <= (st.best[slot]||0)) return undefined; st.best[slot] = n; return st; }); }
     SFX.select();
     const [ic, word] = SLOT[slot];
-    const body = completed ? `${ic} ${me.name} 也說${word}了！${word}連續 🔥${n} 天・小魚乾 +2 🐟` : `${ic} ${me.name} 說${word}！${slot==="m"?"今天也要加油喔":"好好睡喔"} 💗`;
+    const fam = isFam(), left = fam ? famGreeters(k).filter(m => !(ns.days[k][slot]||{})[m.user_id]).length : 0;
+    const body = completed ? (fam ? `${ic} ${me.name} 也說${word}了！全家都到齊，${word}連續 🔥${n} 天` : `${ic} ${me.name} 也說${word}了！${word}連續 🔥${n} 天・小魚乾 +2 🐟`)
+      : `${ic} ${me.name} 說${word}！${slot==="m"?"今天也要加油喔":"好好睡喔"} 💗${fam && left ? `（還差 ${left} 人）` : ""}`;
     try{ const row = await B.send(body, "greet", me.name, me.cat); addMessage(row); }catch(e){}
-    if(completed){ SFX.level(); burst(); toast(`${sprite(me.cat||"orange","love")} ${word}連續 ${n} 天！我們的貓多了 2 條小魚乾`, 3500); }
-    else toast(`${sprite(me.cat||"orange", slot==="m"?"wave":"sleep")} 已經跟 ${esc(p.name)} 說${word}，等 ta 也說就算一天`);
+    if(completed){ SFX.level(); burst(); toast(fam ? `${sprite(me.cat||"orange","love")} 全家都說${word}了！連續 ${n} 天` : `${sprite(me.cat||"orange","love")} ${word}連續 ${n} 天！我們的貓多了 2 條小魚乾`, 3500); }
+    else toast(fam ? `${sprite(me.cat||"orange", slot==="m"?"wave":"sleep")} 已經跟全家說${word}，還差 ${left} 人就算一天` : `${sprite(me.cat||"orange", slot==="m"?"wave":"sleep")} 已經跟 ${esc(p.name)} 說${word}，等 ta 也說就算一天`);
   }
   function onMood(st){
     const prev = moodSt; moodSt = st;
