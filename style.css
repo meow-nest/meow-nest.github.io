@@ -4971,3 +4971,10 @@ body[data-kbimg][data-kbdark] .ime .row .k.tone .kv{color:#fff}
 #emNotice .emTrack span{padding-right:80px;text-shadow:0 1px 0 rgba(255,255,255,.5)}
 @keyframes emRun{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){#emNotice .emTrack{animation-duration:60s}}
+/* 站長後台：緊急公告 */
+#admNotice .ntNow{background:#f4ede4;border:2px dashed var(--line);padding:8px 10px;font-size:13px;margin-bottom:8px;color:#5a3b2e}
+#admNotice .ntNow.on{background:#fff6d6;border-style:solid}
+#admNotice .ntTpl{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+#admNotice .ntTpl .btn{padding:4px 10px;font-size:13px}
+#admNotice textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+#admNotice .ntLite{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px}

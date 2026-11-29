@@ -1704,6 +1704,7 @@ const App = (function(){
     body.innerHTML = `<div class="admGrid">
         ${tile(st.total, "小窩", max ? `上限 ${max}` : "")}${tile(st.people, "使用人數")}${tile(st.active1, st.people_based ? "今天上線的人" : "今天有動靜的小窩", st.people_based ? "台灣時間 0 點起" : "")}
         ${tile(st.active7, st.people_based ? "這 7 天上線的人" : "這 7 天有動靜的小窩")}${tile(st.new7, "這 7 天新開")}${tile(st.msgs7, "這 7 天訊息")}</div>
+      <div class="box admBox" id="admNotice"><h3>📢 緊急公告／省電模式</h3><div class="k">讀取中…</div></div>
       <div class="box admBox"><h3>📮 回報信箱 ${st.unread ? `<span class="admBadge">${st.unread}</span>` : ""}</h3>
         <div class="admTabs"><button data-t="new" class="${admTab==="new"?"on":""}">未處理${fbAll.filter(f=>!f.done&&!f.wip).length ? ` ${fbAll.filter(f=>!f.done&&!f.wip).length}` : ""}</button><button data-t="wip" class="${admTab==="wip"?"on":""}">處理中${fbAll.filter(f=>!f.done&&f.wip).length ? ` ${fbAll.filter(f=>!f.done&&f.wip).length}` : ""}</button><button data-t="all" class="${admTab==="all"?"on":""}">全部</button></div>
         <div class="admFb">${(fb||[]).length ? fb.map(f=>`<div class="admFbI ${f.done?"done":""} ${f.wip&&!f.done?"wip":""}" data-id="${f.id}">
@@ -1737,7 +1738,7 @@ const App = (function(){
       <div class="box admBox admFold ${admOpen("survey", true) ? "open" : ""}" data-fold="survey"><h3 class="admFH">📋 意見問卷<small id="admSvN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admSv"><div class="k">讀取中…</div></div></div>`;
     body.querySelectorAll(".admFH").forEach(h=>h.addEventListener("click", ()=>{ const box = h.closest(".admFold"), k = box.dataset.fold, open = !box.classList.contains("open");
       box.classList.toggle("open", open); admFoldSet(k, open); SFX.tap(); }));
-    admSurvey(); admReports(); admNestWatch();
+    admSurvey(); admReports(); admNestWatch(); admNotice();
     { const r = $("admBdR"); if(r) r.addEventListener("click", async ()=>{ const c = $("admBdC").value.trim(), n = $("admBdN").value.trim(); if(!c || !n){ toast("邀請碼和暱稱都要填"); return; }
         if(!confirm(`確定要清掉「${n}」的生日嗎？`)) return; r.disabled = true;
         try{ const x = await B.rpc("admin_bday_reset", { p_code:c, p_name:n }); toast(x && x.ok ? "清掉了，ta 可以重新填生日了" : "找不到這個人，檢查一下邀請碼和暱稱"); }catch(e){ toast("資料庫還沒加上壽星貓的設定（更新 46）"); }
@@ -1938,6 +1939,38 @@ const App = (function(){
     o.querySelector("#svOk").addEventListener("click", ()=>o.remove());
     const u = o.querySelector("#svUse"); if(u) u.addEventListener("click", async ()=>{ u.disabled = true; me.cat = "star"; store.set("mw_cat","star");
       try{ await B.updateMe({ cat:"star" }); }catch(e){} B.track({ name:me.name, cat:"star" }); lastHdr = ""; renderHeader(); o.remove(); toast(`${sprite("star","wave")} 換好了，博士貓來囉！`); if(view==="settings") render(); });
+  }
+  // 站長後台：自己發緊急公告（最上面的跑馬燈）、開關省電模式（update_92）
+  const NT_TPL = [
+    ["伺服器很卡", "🐾 緊急公告：小窩現在比較卡，是伺服器太累了，站長正在修理中！先不要一直重新整理，聊天和遊戲紀錄都不會不見喔～修好會再通知大家 🧡"],
+    ["維修中", "🔧 小窩正在維修中，有些功能可能暫時不能用，修好會再通知大家，謝謝耐心等待 🐾"],
+    ["修好了", "🎉 小窩修好囉！謝謝大家的耐心等待，有任何問題可以到設定的「回報問題」告訴站長 🧡"],
+  ];
+  async function admNotice(){
+    const box = $("admNotice"); if(!box) return;
+    if(box.contains(document.activeElement) && document.activeElement.tagName === "TEXTAREA") return;   // 正在打字就先不重畫
+    let d = null, err = "";
+    try{ d = await B.siteNotice(); }catch(e){ err = /site_notice|relation|schema/i.test(String(e && e.message || e)) ? "db" : "net"; }
+    if(!$("admNotice")) return;
+    if(err === "db"){ box.innerHTML = `<h3>📢 緊急公告／省電模式</h3><div class="k">資料庫還沒加上這個功能（要先跑 update_92）</div>`; return; }
+    d = d || { is_on:false, txt:"", lite:false };
+    box.innerHTML = `<h3>📢 緊急公告／省電模式</h3>
+      <div class="ntNow ${d.is_on ? "on" : ""}">${d.is_on ? `現在公告中：<b>${esc(d.txt)}</b>` : "現在沒有公告"}${d.lite ? `<br>🔋 省電模式開著（大家的背景更新變慢 3 倍）` : ""}${err ? `<br><small>（讀不到最新狀態，網路或伺服器在卡）</small>` : ""}</div>
+      <div class="ntTpl">${NT_TPL.map((t, i) => `<button class="btn sub" data-nt="${i}">${esc(t[0])}</button>`).join("")}</div>
+      <textarea id="ntTxt" maxlength="300" rows="3" placeholder="公告內容（最多 300 字），也可以按上面的範本">${esc(d.txt || "")}</textarea>
+      <label class="ntLite"><input type="checkbox" id="ntLite" ${d.lite ? "checked" : ""}> 🔋 同時開省電模式（伺服器很卡的時候用）</label>
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn" id="ntGo" style="flex:1">發布公告</button><button class="btn sub" id="ntOff" style="flex:1">${d.is_on || d.lite ? "全部關掉" : "關掉"}</button></div>
+      <div class="k" style="margin-top:6px">發布後大家幾分鐘內就會看到（不用等更新網站）。修好之後記得按「全部關掉」。</div>`;
+    const ta = box.querySelector("#ntTxt");
+    box.querySelectorAll("[data-nt]").forEach(b => b.addEventListener("click", () => { SFX.tap(); ta.value = NT_TPL[+b.dataset.nt][1]; if(+b.dataset.nt === 0) box.querySelector("#ntLite").checked = true; if(+b.dataset.nt === 2) box.querySelector("#ntLite").checked = false; }));
+    const send = async (on) => { const txt = ta.value.trim(), lite = on ? box.querySelector("#ntLite").checked : false;
+      if(on && !txt){ toast("先寫公告內容喔"); return; }
+      box.querySelectorAll("button").forEach(b => b.disabled = true);
+      try{ await B.rpc("admin_notice_set", { p_on: on, p_text: on ? txt : (ta.value.trim() || ""), p_lite: lite }); SFX.select(); toast(on ? "公告發布了！大家幾分鐘內會看到" : "公告關掉了"); }
+      catch(e){ toast("沒有成功：" + esc(String(e && e.message || e).slice(0, 60))); }
+      await noticeLoad(true); admNotice(); };
+    box.querySelector("#ntGo").addEventListener("click", () => send(true));
+    box.querySelector("#ntOff").addEventListener("click", () => send(false));
   }
   // 站長：隨機配對被檢舉的人，可以禁止 ta 配對（更新 68）
   // 站長後台：快被刪掉的等人小窩＋最近被刪的小窩（update_88）
@@ -4280,9 +4313,14 @@ const App = (function(){
   const LF = () => LITE.on ? 3 : 1;
   function liteGate(key, ms){ const now = Date.now(); if(now - (LITE.t[key] || 0) < ms * LF() - 300) return false; LITE.t[key] = now; return true; }
   // 緊急公告：讀網站上的 notice.json（放在 GitHub，不經過資料庫，伺服器卡住也看得到），on=true 時最上面跑馬燈；改成 false 再推上去就會消失
-  async function noticeLoad(){
+  let NOTICE_DB = null;
+  async function noticeLoad(force){
     let n = null; try{ const r = await fetch("notice.json", { cache:"no-store" }); if(r.ok) n = await r.json(); }catch(e){}
-    LITE.on = !!(n && n.lite);
+    // 站長在後台發的公告（update_92，存在資料庫 site_notice）：大約每 4 分鐘讀一次（省電模式 12 分鐘），站長按發布時馬上讀
+    if(B && B.siteNotice && (force || liteGate("ntc", 240000))){ try{ NOTICE_DB = await B.siteNotice(); }catch(e){} }
+    const d = NOTICE_DB;
+    LITE.on = !!((n && n.on !== false && n.lite) || (d && d.lite));
+    if(d && d.is_on && d.txt) n = { on:true, text:d.txt };
     let bar = document.getElementById("emNotice");
     if(!n || !n.on || !n.text){ if(bar){ bar.remove(); document.body.classList.remove("hasNotice"); } return; }
     if(!bar){ bar = document.createElement("div"); bar.id = "emNotice"; bar.setAttribute("role", "status"); document.body.prepend(bar); }

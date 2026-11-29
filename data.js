@@ -144,6 +144,7 @@
       const { data, error } = await sb.storage.from("photos").remove(paths);
       if (error) throw error; return (data || []).length;
     };
+    B.siteNotice = async () => { const { data, error } = await sb.from("site_notice").select("is_on,txt,lite,updated_at").eq("id", 1).maybeSingle(); if (error) throw error; return data; };
     B.siteUsage = async () => {
       const { data, error } = await sb.rpc("site_usage");
       if (error || !data) return null; return data;
@@ -323,6 +324,7 @@
     B.images = async () => call("images", { cid: B.coupleId });
     B.quotaMB = async () => (window.__quotaMB || null);
     B.siteUsage = async () => (window.__site || null);
+    B.siteNotice = async () => (window.__siteNotice || call("siteNotice", {}).catch(() => null));
     B.listVoices = async () => call("listv", { cid: B.coupleId });
     B.removeFiles = async (paths) => call("rmfiles", { paths });
     B.uploadVoice = async (blob) => { const dataUrl = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); return call("upload", { cid: B.coupleId, dataUrl, path: B.coupleId + "/v/" + Date.now() + ".webm" }); };
