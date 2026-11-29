@@ -1281,7 +1281,70 @@ const App = (function(){
   function applyTheme(){ const t = store.get("mw_theme") || "cream"; if(t==="cream") delete document.body.dataset.theme; else document.body.dataset.theme = t;
     const d = SITE_THEMES.find(x=>x[0]===t); const m = document.querySelector('meta[name="theme-color"]'); if(m && d) m.setAttribute("content", d[2]); }
   function applyFont(){ if(store.get("mw_font")==="sys") document.body.dataset.font="sys"; else delete document.body.dataset.font; }
-  function applyKbTheme(){ document.body.dataset.kb = store.get("mw_kb") || "strawberry"; }
+  function applyKbTheme(){ document.body.dataset.kb = store.get("mw_kb") || "strawberry"; applyKbImg(); }
+  // 鍵盤背景用自己的照片（只存在這支手機）：mw_kbimg＝裁好的圖、mw_kbimg_src＝原圖（給重新調整）、mw_kbimg_pos＝{x,y,s,fog}、mw_kbphoto＝"1" 開
+  function kbImgPos(){ try{ return JSON.parse(store.get("mw_kbimg_pos")||"null"); }catch(e){ return null; } }
+  function applyKbImg(){
+    const img = store.get("mw_kbimg"), on = store.get("mw_kbphoto") === "1" && !!img, b = document.body;
+    if(!on){ delete b.dataset.kbimg; b.style.removeProperty("--kb-img"); return; }
+    b.dataset.kbimg = "1"; b.style.setProperty("--kb-img", `url("${img}")`);
+    const p = kbImgPos(); b.style.setProperty("--kb-fog", p && p.fog != null ? Math.max(0, Math.min(70, +p.fog)) / 100 : .25);
+  }
+  function kbImgShrink(src, max, lim){ return new Promise(res => { const im = new Image(); im.onload = () => { const sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+      c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      let q = .8, d = c.toDataURL("image/jpeg", q); while(d.length > lim && q > .35){ q -= .12; d = c.toDataURL("image/jpeg", q); } res(d); }; im.onerror = () => res(null); im.src = src; }); }
+  function pickKbPhoto(){
+    return new Promise(res => { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+      inp.onchange = async () => { const f = inp.files && inp.files[0]; if(!f) return res(false); const url = URL.createObjectURL(f);
+        const data = await kbImgShrink(url, 1000, 350000); URL.revokeObjectURL(url);
+        if(!data){ toast("這張照片讀不出來，換一張試試"); return res(false); }
+        kbImgEditor(data, null).then(res); };
+      inp.click(); });
+  }
+  function kbImgEditor(src, pos){
+    return new Promise(done => {
+      const p0 = Object.assign({ x:0, y:0, s:1, fog:25 }, pos || {});
+      const ref = document.querySelector(".ime"), ar = ref && ref.offsetHeight > 80 ? ref.offsetWidth / ref.offsetHeight : 1.35;
+      const keys = ["ㄅㄉˇˋㄓ", "ㄆㄊㄍㄐㄔ", "ㄇㄋㄎㄑㄕ"].map(r => `<div class="kbpR">${[...r].map(c => `<b>${c}</b>`).join("")}</div>`).join("");
+      const o = modal(`<h3 class="wpH">${icon("camera")} 調整鍵盤照片</h3>
+        <div class="wpFrame kbpF" id="kpF"><img id="kpI" alt="" draggable="false"><div class="wpFog" id="kpFog"></div><div class="kbpKeys">${keys}</div>
+          <div class="wpHint" id="kpHint">拖曳移動・兩指放大縮小</div></div>
+        <label class="wpRow"><span>大小</span><input type="range" id="kpS" min="100" max="400" step="1" value="${Math.round(p0.s*100)}"></label>
+        <label class="wpRow"><span>白霧</span><input type="range" id="kpG" min="0" max="70" step="1" value="${p0.fog}"></label>
+        <div class="wpBtns"><button class="btn sub" id="kpC">置中</button><button class="btn sub" id="kpNew">換一張</button></div>
+        <div class="row" style="gap:8px;margin-top:8px"><button class="btn sub" id="kpX" style="flex:1">取消</button><button class="btn" id="kpOk" style="flex:1">完成</button></div>`, "wpModal kbpModal");
+      const F = o.querySelector("#kpF"), I = o.querySelector("#kpI"), S = o.querySelector("#kpS"), G = o.querySelector("#kpG"), fogEl = o.querySelector("#kpFog");
+      let st = { x:p0.x, y:p0.y, s:p0.s, fog:p0.fog }, iw = 1, ih = 1, fw = 1, fh = 1, fin = false;
+      { const bw = Math.min(340, (F.parentElement.clientWidth || 320)); F.style.width = Math.round(bw) + "px"; F.style.height = Math.round(bw / ar) + "px"; }
+      const finish = v => { if(fin) return; fin = true; o.remove(); done(v); };
+      const dims = () => { const r = F.getBoundingClientRect(); fw = r.width; fh = r.height; const base = Math.max(fw/iw, fh/ih); return { dw: iw*base*st.s, dh: ih*base*st.s }; };
+      const draw = () => { const { dw, dh } = dims(), mx = Math.max(0, (dw - fw) / 2) / fw, my = Math.max(0, (dh - fh) / 2) / fh;
+        st.x = Math.max(-mx, Math.min(mx, st.x)); st.y = Math.max(-my, Math.min(my, st.y));
+        I.style.width = dw + "px"; I.style.height = dh + "px"; I.style.left = (fw/2 - dw/2 + st.x*fw) + "px"; I.style.top = (fh/2 - dh/2 + st.y*fh) + "px";
+        fogEl.style.background = `rgba(255,255,255,${st.fog/100})`; };
+      I.onload = () => { iw = I.naturalWidth || 1; ih = I.naturalHeight || 1; draw(); }; I.src = src;
+      const pts = new Map(); let g0 = null; const hint = () => { const h = o.querySelector("#kpHint"); if(h) h.remove(); };
+      F.addEventListener("pointerdown", e => { e.preventDefault(); F.setPointerCapture && F.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x:e.clientX, y:e.clientY }); g0 = null; hint(); });
+      F.addEventListener("pointermove", e => { if(!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
+        if(pts.size === 1){ st.x += (e.clientX - prev.x) / fw; st.y += (e.clientY - prev.y) / fh; draw(); }
+        else { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if(!g0) g0 = { d, s: st.s }; else { st.s = Math.max(1, Math.min(4, g0.s * d / Math.max(10, g0.d))); S.value = Math.round(st.s*100); draw(); } } });
+      const up = e => { pts.delete(e.pointerId); g0 = null; }; F.addEventListener("pointerup", up); F.addEventListener("pointercancel", up);
+      F.addEventListener("wheel", e => { e.preventDefault(); st.s = Math.max(1, Math.min(4, st.s * (e.deltaY < 0 ? 1.08 : 1/1.08))); S.value = Math.round(st.s*100); draw(); hint(); }, { passive:false });
+      S.addEventListener("input", () => { st.s = +S.value / 100; draw(); }); G.addEventListener("input", () => { st.fog = +G.value; draw(); });
+      o.querySelector("#kpC").addEventListener("click", () => { SFX.tap(); st.x = 0; st.y = 0; draw(); });
+      o.querySelector("#kpNew").addEventListener("click", () => { SFX.tap(); finish(false); pickKbPhoto().then(done); });
+      o.querySelector("#kpX").addEventListener("click", () => { SFX.tap(); finish(false); });
+      o.addEventListener("click", e => { if(e.target === o) finish(false); });
+      o.querySelector("#kpOk").addEventListener("click", () => {
+        const { dw, dh } = dims(), CW = 720, CH = Math.round(CW * fh / fw), k = CW / fw, c = document.createElement("canvas"); c.width = CW; c.height = CH; const x = c.getContext("2d");
+        x.fillStyle = "#fff8f2"; x.fillRect(0, 0, CW, CH); x.drawImage(I, (fw/2 - dw/2 + st.x*fw) * k, (fh/2 - dh/2 + st.y*fh) * k, dw * k, dh * k);
+        let q = .8, data = c.toDataURL("image/jpeg", q); while(data.length > 300000 && q > .35){ q -= .12; data = c.toDataURL("image/jpeg", q); }
+        try{ localStorage.removeItem("mw_kbimg"); }catch(e){}
+        store.set("mw_kbimg", data); if(store.get("mw_kbimg") !== data){ toast("手機空間不夠，存不下這張照片 🥺"); return; }
+        store.set("mw_kbimg_src", src); if(store.get("mw_kbimg_src") !== src){ try{ localStorage.removeItem("mw_kbimg_src"); }catch(e){} }
+        store.set("mw_kbimg_pos", JSON.stringify(st)); store.set("mw_kbphoto", "1"); applyKbImg(); SFX.select(); finish(true); });
+    });
+  }
   const WALLS = [["paws","貓掌"],["night","星空"],["aqua","魚缸"],["sky","雲朵"],["sakura","櫻花"],["picnic","野餐布"],["meadow","小花園"],["dots","點點"],["photo","我的照片"]];
   function applyWall(){
     const w = store.get("mw_wall") || "paws", img = store.get("mw_wall_img");
@@ -1393,6 +1456,7 @@ const App = (function(){
       <div class="kbOpt"><span>按鍵大小</span><div class="seg" data-kbsz>${[["s","小"],["m","中"],["l","大"]].map(([v,n])=>`<button data-v="${v}" class="${(store.get("mw_kbsize")||"m")===v?"on":""}">${n}</button>`).join("")}</div></div>
       ${KB_TOGS.map(([k,n])=>`<div class="kbOpt"><span>${n}</span><button class="tog ${store.get(k)!=="0"?"on":""}" data-tog="${k}"><i></i></button></div>`).join("")}
       <h4>配色</h4><div class="isThm">${KB_THEMES.map(([id,n,bg,ac])=>`<button data-t="${id}" class="${(store.get("mw_kb")||"strawberry")===id?"on":""}"><span class="sw" style="background:${bg}"><i style="background:${ac}"></i></span>${n}</button>`).join("")}</div>
+      <div class="kbOpt kbPhoto"><span>背景照片<small>只存在這支手機</small></span><div class="seg" data-kbph>${store.get("mw_kbimg") ? `<button data-v="on" class="${store.get("mw_kbphoto")==="1"?"on":""}">開</button><button data-v="off" class="${store.get("mw_kbphoto")==="1"?"":"on"}">關</button><button data-v="adj">調整</button>` : `<button data-v="pick">選照片</button>`}</div></div>
       <h4>打字動畫</h4><div class="isAnm">${KB_ANIMS.map(([id,n])=>`<button data-a="${id}" class="${(store.get("mw_anim")||"jelly")===id?"on":""}">${n}</button>`).join("")}</div>
       <div class="isTip">長按「，」有更多標點・點兩下 ⇧ 鎖定大寫・按住 ⌫ 越刪越快・在空白鍵上左右滑可以移動游標</div>`;
     kbSndBind(host);
@@ -1400,6 +1464,11 @@ const App = (function(){
     host.querySelectorAll("[data-kbsz] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbsize", b.dataset.v); applyKbSize(); SFX.kb("key"); host.querySelectorAll("[data-kbsz] button").forEach(x=>x.classList.toggle("on", x===b)); redraw(); }));
     host.querySelectorAll("[data-tog]").forEach(b=>b.addEventListener("click", ()=>{ const k = b.dataset.tog, on = store.get(k)==="0"; store.set(k, on?"1":"0"); b.classList.toggle("on", on); SFX.kb("key"); if(k==="mw_kbvib" && on) haptic(); if(k==="mw_kbnum"||k==="mw_kbhint") redraw(); }));
     host.querySelectorAll(".isThm [data-t]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kb", b.dataset.t); applyKbTheme(); host.querySelectorAll(".isThm button").forEach(x=>x.classList.toggle("on", x===b)); SFX.kb("pick"); }));
+    host.querySelectorAll("[data-kbph] [data-v]").forEach(b=>b.addEventListener("click", async ()=>{ const v = b.dataset.v; SFX.kb("key");
+      const again = () => { const sc = host.scrollTop; kbQuickSettings(host, close, redraw); host.scrollTop = sc; };
+      if(v === "on" || v === "off"){ store.set("mw_kbphoto", v === "on" ? "1" : "0"); applyKbImg(); again(); return; }
+      const ok = v === "pick" ? await pickKbPhoto() : await kbImgEditor(store.get("mw_kbimg_src") || store.get("mw_kbimg"), store.get("mw_kbimg_src") ? kbImgPos() : null);
+      if(ok) again(); }));
     host.querySelectorAll(".isAnm [data-a]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_anim", b.dataset.a); host.querySelectorAll(".isAnm button").forEach(x=>x.classList.toggle("on", x===b)); SFX.kb("key"); }));
   }
   function kbArt(){ const p=palOf(me.cat||"orange"); return { paw: icon("bigpaw",{F:p.Y,O:p.O,P:'#f7a7b8'}), heart: icon("heart"), star: icon("star"), cat: sprite(me.cat||"orange","happy"), mic: icon("mic"), gear: icon("gear") }; }

@@ -4932,3 +4932,17 @@ body[data-theme=night] .finvBtn{color:#5a3b1c;border-color:#5a3b1c}
 .dyF svg{width:34px;height:34px}
 .dyF b{font-size:11px;font-weight:normal;max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dyF i{font-style:normal;font-size:11px;color:var(--pink)}
+/* 鍵盤背景照片（mw_kbphoto）：照片＋白霧在 .ime 後面，按鍵半透明 */
+body[data-kbimg] .ime{background:linear-gradient(color-mix(in srgb,var(--kb-bg) calc(var(--kb-fog,.25) * 100%),transparent),color-mix(in srgb,var(--kb-bg) calc(var(--kb-fog,.25) * 100%),transparent)),var(--kb-img) center/cover no-repeat;border-radius:6px}
+body[data-kbimg] .ime .kv{background:color-mix(in srgb,var(--kb-key) 62%,transparent);text-shadow:0 0 3px var(--kb-key),0 0 2px var(--kb-key)}
+body[data-kbimg] .ime .row .k.tone .kv{background:color-mix(in srgb,var(--kb-tone) 68%,transparent)}
+body[data-kbimg] .ime .k.fn .kv{background:color-mix(in srgb,var(--kb-fn) 68%,transparent)}
+body[data-kbimg] .ime .k.space .kv{background:color-mix(in srgb,var(--kb-key) 62%,transparent)}
+body[data-kbimg] .ime .k.fn.on .kv,body[data-kbimg] .ime .k.send .kv{background:var(--kb-accent);text-shadow:none}
+body[data-kbimg] .ime-top{background:color-mix(in srgb,var(--kb-top) 80%,transparent)}
+.kbOpt.kbPhoto span small{display:block;font-size:10px;color:var(--kb-muted)}
+.kbpModal{z-index:300}
+.kbpF{background:#fff8f2}
+.kbpKeys{position:absolute;left:6%;right:6%;top:18%;display:flex;flex-direction:column;gap:6%;pointer-events:none}
+.kbpR{display:flex;gap:4px}
+.kbpR b{flex:1;font-weight:400;text-align:center;padding:6px 0;font-size:15px;color:#5a3b2e;background:rgba(255,255,255,.62);border:2px solid #5a3b2e;border-radius:8px;text-shadow:0 0 3px #fff}
