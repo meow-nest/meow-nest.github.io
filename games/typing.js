@@ -288,13 +288,18 @@ App.registerGame({
       const r = d.getBoundingClientRect(), room = window.innerHeight - gh - 8;
       const top = r.height <= room ? window.scrollY + r.top - gh - 4 : window.scrollY + r.bottom - window.innerHeight + 6;
       if(Math.abs(top - window.scrollY) > 4) window.scrollTo({ top: Math.max(0, top), behavior: "auto" }); }, 60);
+    // 打字中：藏右下角聊天按鈕（會蓋到鍵盤）；電腦寬螢幕：螢幕在左、鍵盤在右（body.tyWide 讓整個畫面變寬）
+    const wide = () => dev === "p" && window.innerWidth >= 860;
+    const play = host => { document.body.classList.add("tyPlaying"); if(host && wide()){ document.body.classList.add("tyWide"); host.classList.add("tySide"); } };
+    const unplay = host => { document.body.classList.remove("tyPlaying", "tyWide"); if(host) host.classList.remove("tySide"); };
+    const toTop = () => { const host = el.querySelector(".tyDeck"); if(!host) return; const g = document.querySelector(".gtop"), gh = g && getComputedStyle(g).position === "sticky" ? g.getBoundingClientRect().height : 0, r = host.getBoundingClientRect(); if(r.top < gh) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - gh - 4), behavior: "smooth" }); };
     // ---------- 鍵盤設定・試打 ----------
     function kbSetup(back, open){
       stop(); setKeys(null);
       el.innerHTML = `<div class="tyDeck play"><div class="tyBar"><button class="tyX" id="tyBack">✕ 好了</button><span>鍵盤設定・試打</span><b></b></div><div id="tyHost"></div></div>`;
       const host = el.querySelector("#tyHost");
       host.innerHTML = monitor(`<div class="tyStat"><span>隨便打打看，這裡不算成績</span></div><div class="tyLine tyFree" id="tyFree"></div><div class="tyNext">按鍵盤上的「設定」可以換按鍵聲音、音量、配色、按鍵大小、打字動畫，跟聊天室是同一套設定</div>`, { cls: "play", face: "happy" }) + `<div class="tyKb" id="tyKb"></div>`;
-      let T = []; document.body.classList.add("tyPlaying");
+      let T = []; play(host);
       const line = host.querySelector("#tyFree"), paint = () => { line.innerHTML = esc(T.join("")) + '<span class="cur">&nbsp;</span>'; };
       const kbEl = host.querySelector("#tyKb");
       const kb = ctx.keyboard(kbEl, { plain: true, startMode: lang === "en" ? "en" : "zh", enterLabel: "喵～",
@@ -308,7 +313,7 @@ App.registerGame({
         b.dispatchEvent(new PointerEvent("pointerdown", ev)); b.dispatchEvent(new PointerEvent("pointerup", ev)); b.dispatchEvent(new PointerEvent("pointercancel", ev)); };
       document.addEventListener("keydown", phys);
       const done = () => { SFX.tap(); stop(); back(); };
-      stop = () => { document.removeEventListener("keydown", phys); document.body.classList.remove("tyPlaying"); stop = () => {}; };
+      stop = () => { document.removeEventListener("keydown", phys); unplay(host); stop = () => {}; };
       el.querySelector("#tyBack").addEventListener("click", done);
       if(open) setTimeout(() => { const g = kbEl.querySelector(".setk"); if(g) g.click(); }, 250);   // 直接打開鍵盤設定
     }
@@ -316,7 +321,7 @@ App.registerGame({
     // ---------- 打字區（一分鐘挑戰和比賽共用）----------
     // o: { lang, idx:[句子序號], status:html, onStart, onChar(n), onDone }
     function typer(host, o){
-      document.body.classList.add("tyPlaying");   // 打字時把右下角的聊天按鈕藏起來（會蓋到鍵盤）
+      play(host);
       let si = 0, cur = prep(o.lang, o.idx[0]), T = [], ok = 0, bad = 0, started = 0, dead = false, comp = false, streak = 0, lastBad = 0;
       host.innerHTML = `${monitor(`<div class="tyStat" id="tyStat">${o.status || ""}</div><div class="tyLine${o.lang === "en" ? " en" : ""}" id="tyLine"></div><div class="tyNext" id="tyNext"></div><div class="tySpark" id="tySpark"></div>
 `, { cls: "play" })}
@@ -405,11 +410,11 @@ App.registerGame({
       document.addEventListener("keydown", phys);
       if(window.__mock) window.__tyDbg = { cur: () => cur, type: t => { const p = T.length; T = T.concat([...t]); changed(p); }, back: () => { T.pop(); paint(); } };   // 測試用
       function finish(){ if(dead) return; dead = true; o.onDone && o.onDone(); }
-      paint();
+      paint(); fit();
       return {
         stats: () => { const n = ok + cmp(); return { n, bad, ms: started ? performance.now() - started : 0, acc: n + bad ? Math.round(n / (n + bad) * 100) : 100, started: !!started }; },
         status: h => { const s = host.querySelector("#tyStat"); if(s) s.innerHTML = h; },
-        stop: () => { dead = true; document.body.classList.remove("tyPlaying"); if(phys) document.removeEventListener("keydown", phys); if(mo) mo.disconnect(); const k = host.querySelector("#tyKb"); if(k) k.classList.add("off"); },
+        stop: () => { dead = true; unplay(host); if(phys) document.removeEventListener("keydown", phys); if(mo) mo.disconnect(); const k = host.querySelector("#tyKb"); if(k) k.classList.add("off"); },
       };
     }
 
@@ -431,13 +436,14 @@ App.registerGame({
       const idx = pickIdx(lang, R((Date.now() % 2147483646) + 1), 60), LIM = 60000;
       el.innerHTML = `<div class="tyDeck play"><div class="tyBar"><button class="tyX" id="tyQuit">✕ 不玩了</button><span>${LANGS[lang].n}・一分鐘挑戰</span><b id="tyT">60</b></div><div class="tyTime"><i id="tyBar"></i></div><div id="tyHost"></div></div>`;
       let raf = 0, gone = false, t0 = 0;
-      const stat = sp => `<span>速度 <b>${sp}</b> ${LANGS[lang].unit}</span>`;
+      const stat = sp => `<span>速度 <b>${sp}</b> ${LANGS[lang].unit}</span><span>剩 <b class="tyLeft">${t0 ? Math.max(0, Math.ceil((LIM - (performance.now() - t0)) / 1000)) : 60}</b> 秒</span>`;   // 螢幕裡也看得到剩幾秒（電腦螢幕比較矮時上面那條會被捲走）
       const ty = typer(el.querySelector("#tyHost"), { lang, idx, status: stat(0) + `<span class="go">開始打字才計時・可以先按鍵盤上的「設定」</span>`,
         onStart: () => { t0 = performance.now(); tick(); ctx.rpc("typing_start", { p_lang: lang, p_dev: dev }).catch(() => {}); },   // 打第一個字才開始計時，也同時跟伺服器說開始了（排行榜要檢查真的打了一分鐘）
         onChar: n => { if(t0) ty.status(stat(speed(lang, n, Math.max(4000, performance.now() - t0)))); } });
       fit();
       function tick(){ if(gone) return; const left = Math.max(0, LIM - (performance.now() - t0));
         const bar = el.querySelector("#tyBar"); if(bar){ bar.style.width = (left / LIM * 100) + "%"; bar.classList.toggle("low", left < 10000); }
+        const lf = el.querySelector(".tyLeft"); if(lf) lf.textContent = Math.ceil(left / 1000);
         const tt = el.querySelector("#tyT"); if(tt){ const v = Math.ceil(left / 1000); if(tt.textContent != v){ tt.textContent = v; if(v <= 5 && v > 0){ tt.classList.remove("tk"); void tt.offsetWidth; tt.classList.add("tk"); SFX.tone && SFX.tone(880, .05, { vol:.1, type:"square" }); } } }
         if(left <= 0){ end(); return; } raf = requestAnimationFrame(tick); }
       el.querySelector("#tyQuit").addEventListener("click", () => { SFX.tap(); lobby(); });
@@ -449,6 +455,7 @@ App.registerGame({
         if(rec) S.best[key] = { s:sp, a:st.acc, t:Date.now() };
         keep(); sync(); sfx.go(); setTimeout(() => sfx.print(14), 150); if(rec){ setTimeout(sfx.stamp, 1250); setTimeout(() => confetti(50), 1300); }
         const host = el.querySelector(".tyDeck"); if(!host) return;
+        toTop();   // 成績單從整台的上面印出來：捲回上面
         const box = document.createElement("div"); box.className = "tyEnd";
         box.innerHTML = receipt({ mode: LANGS[lang].n + "・" + DEVS[dev], big: sp, unit: LANGS[lang].unit, face: rec ? "love" : "happy",
             rows: [["打對", st.n + " " + LANGS[lang].u2], ["打錯", st.bad + " 次"], ["正確率", st.acc + "%"], ["最快紀錄", (rec ? sp : old ? old.s : "—") + " " + LANGS[lang].unit]],
@@ -567,6 +574,7 @@ App.registerGame({
           main.innerHTML = `<div class="tyEnd static">${receipt({ mode: "比賽・" + LANGS[s.lang].n, big: w === me ? "贏了！" : w ? "輸了…" : "平手", unit: "", face: w === me ? "love" : "cry",
               rows: (s.pl || []).map(row).concat(mr.acc != null ? [["我的正確率", mr.acc + "%"]] : []), stamp: w === me ? "勝利" : "" })}
             <div class="tyEndB">${cap("再比一場", { cls: "mint", attr: 'id="tyRe"', hk: "Enter" })}${cap("回去", { cls: "cream", attr: 'id="tyBk"', hk: "Esc" })}</div></div>`;
+          toTop();
           main.querySelector("#tyRe").addEventListener("click", () => { SFX.tap(); s = Object.assign({}, s, { ph: "end", pl: [] }); toPick(); track(); });
           main.querySelector("#tyBk").addEventListener("click", () => { SFX.tap(); lobby(); });
           setKeys(e => { if(e.key === "Enter"){ e.preventDefault(); main.querySelector("#tyRe").click(); } else if(e.key === "Escape") lobby(); });
@@ -607,7 +615,7 @@ App.registerGame({
         : monitor(`<div class="tyTerm center"><p>還沒有人上榜</p><p class="blink">第一名就是你的！</p></div>`, { face: "happy" });
     }
 
-    this._stop = () => { alive = false; stop(); document.body.classList.remove("tyPlaying"); document.removeEventListener("keydown", onKey); };
+    this._stop = () => { alive = false; stop(); unplay(null); document.removeEventListener("keydown", onKey); };
     if(ctx.party) race(); else lobby();
     ctx.getState(KEY).then(r => { if(!alive || !r || !r.state) return; const c = norm(r.state); for(const k in c.best) if(!S.best[k] || c.best[k].s > S.best[k].s) S.best[k] = c.best[k]; S.win = Math.max(S.win, c.win); S.race = Math.max(S.race, c.race); keep(); if(el.querySelector(".tyTitle")) lobby(); }).catch(() => {});
   },
