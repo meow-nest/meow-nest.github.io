@@ -1721,6 +1721,7 @@ const App = (function(){
         ${on && on.now != null ? `<div class="auTop" style="margin-top:8px"><span>現在在線 <b>${on.now}</b> 人 / 同時上限 ${on.limit||200}</span><span>${Math.round(on.now/(on.limit||200)*100)}%</span></div>${bar(on.now/(on.limit||200))}
         <div class="k admNote">今天最多同時 <b>${on.peak1}</b> 人・這 7 天最多 <b>${on.peak7}</b> 人${on.peak7 >= (on.limit||200)*.75 ? `<br><span class="waitWarn">快接近同時在線上限了，可以考慮升級 Supabase 方案</span>` : ""}</div>`
         : `<div class="k admNote" style="margin-top:8px">在線人數：資料庫還沒加上這個設定（更新 21）</div>`}
+        <div class="k admNote" id="admKnock"></div>
         <div class="k admNote" id="admIdleN">${st.idle60 ? `有 ${st.idle60} 個小窩超過 60 天沒人用，滿 90 天會自動刪除` : "沒有小窩快滿 90 天沒人用"}</div></div></div>
       <div class="box admBox admFold ${admOpen("users", false) ? "open" : ""}" data-fold="users" id="admUsers"><h3 class="admFH">👥 使用者<small>${st.people} 人</small><i class="admArr">▾</i></h3><div class="admFB">
         ${us ? `<input id="admQ" class="admQ" placeholder="搜尋暱稱或邀請碼" value="${esc(admQ)}" autocomplete="off">
@@ -1738,7 +1739,7 @@ const App = (function(){
       <div class="box admBox admFold ${admOpen("survey", true) ? "open" : ""}" data-fold="survey"><h3 class="admFH">📋 意見問卷<small id="admSvN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admSv"><div class="k">讀取中…</div></div></div>`;
     body.querySelectorAll(".admFH").forEach(h=>h.addEventListener("click", ()=>{ const box = h.closest(".admFold"), k = box.dataset.fold, open = !box.classList.contains("open");
       box.classList.toggle("open", open); admFoldSet(k, open); SFX.tap(); }));
-    admSurvey(); admReports(); admNestWatch(); admNotice();
+    admSurvey(); admReports(); admNestWatch(); admNotice(); admKnock();
     { const r = $("admBdR"); if(r) r.addEventListener("click", async ()=>{ const c = $("admBdC").value.trim(), n = $("admBdN").value.trim(); if(!c || !n){ toast("邀請碼和暱稱都要填"); return; }
         if(!confirm(`確定要清掉「${n}」的生日嗎？`)) return; r.disabled = true;
         try{ const x = await B.rpc("admin_bday_reset", { p_code:c, p_name:n }); toast(x && x.ok ? "清掉了，ta 可以重新填生日了" : "找不到這個人，檢查一下邀請碼和暱稱"); }catch(e){ toast("資料庫還沒加上壽星貓的設定（更新 46）"); }
@@ -1980,6 +1981,13 @@ const App = (function(){
   // 站長後台：快被刪掉的等人小窩＋最近被刪的小窩（update_88）
   const DEL_WHY = { wait14:"等人超過 14 天", idle90:"90 天沒人用", empty:"沒有人的空小窩", self:"自己按刪除", left:"最後一個人離開", join:"加入別的小窩", admin:"站長刪除" };
   let admDelTab = "soon";
+  // 客滿時按「跟站長抗議」的人數（更新 97）
+  async function admKnock(){
+    const el = $("admKnock"); if(!el) return;
+    let r; try{ r = await B.rpc("admin_full_knocks"); }catch(e){ el.textContent = ""; return; }
+    if(!r || !r.week){ el.textContent = "還沒有人因為客滿開不了小窩"; return; }
+    el.innerHTML = `<b style="color:var(--pinkT)">今天有 ${r.today||0} 位</b>想開小窩但客滿、跟站長抗議了（這 7 天 ${r.week} 位）`;
+  }
   async function admNestWatch(){
     const box = $("admDel"); if(!box) return;
     let r; try{ r = await B.rpc("admin_nest_watch", {}); }catch(e){ box.innerHTML = `<div class="k">${/admin_nest_watch|function/i.test(String(e.message||e)) ? "資料庫還沒加上這個功能（更新 88）" : "讀不到，等一下再試"}</div>`; return; }
@@ -4517,9 +4525,18 @@ const App = (function(){
       <p>最近來了好多新朋友 🧡 為了讓大家都玩得順，<b>暫時先不開新的小窩</b>，伺服器喘口氣之後會再開放。</p>
       <div class="sfOk">${icon("heart")}<span><b>要加入另一半的小窩？</b><br>用對方給你的<b>邀請碼</b>加入，不受影響喔！</span></div>
       <p class="k">過幾天再回來看看，或問問分享網址給你的人最新消息～</p>
-      <button class="btn" type="button" id="sfClose">好喔，我晚點再來</button></div>`;
+      <button class="btn" type="button" id="sfClose">好喔，我晚點再來</button>
+      <button class="btn sub sfMail" type="button" id="sfKnock">${icon("mail")}<span>跟站長抗議！</span></button>
+      <a class="sfMailTxt" href="about.html#contact" target="_blank" rel="noopener">想說更多？寫信給站長</a></div>`;
     document.body.appendChild(o);
     o.querySelector("#sfClose").addEventListener("click", () => o.remove());
+    // 跟站長抗議：記一筆（更新 97），站長後台會看到今天有幾位想開小窩但客滿
+    const kb = o.querySelector("#sfKnock");
+    kb.addEventListener("click", async () => {
+      if(kb.disabled) return; kb.disabled = true; kb.querySelector("span").textContent = "傳送中…";
+      try{ await B.rpc("full_knock"); kb.classList.add("done"); kb.querySelector("span").textContent = "站長收到你的抗議了！"; SFX.tap && SFX.tap(); }
+      catch(e){ kb.disabled = false; kb.querySelector("span").textContent = "跟站長抗議！"; toast("現在傳不出去，可以用下面的「寫信給站長」"); }
+    });
     o.addEventListener("click", e => { if(e.target === o) o.remove(); });
   }
   function onboarding(prefCode, errMsg){
