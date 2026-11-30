@@ -212,6 +212,14 @@
     // 即時頻道用「私人頻道」：只有這個小窩的人能加入（資料庫的 realtime 規則會檢查，更新 23）
     // 資料庫還沒更新時私人頻道會失敗，就先退回一般頻道，不會斷線
     B._rtPrivate = true;
+    // 資料庫有沒有跑過更新 95（有的話用「資料庫主動廣播」，沒有就照舊 postgres_changes）。問一次就記住；問不到（伺服器卡）下次連線再問
+    B._rtDb = undefined;
+    B.rtDbCheck = async () => {
+      if (B._rtDb !== undefined) return B._rtDb;
+      try { const { data, error } = await sb.rpc("rt_db_ver"); if (!error) B._rtDb = (data || 0) >= 1;
+        else if (/rt_db_ver|function|schema cache|PGRST202/i.test(error.message || error.code || "")) B._rtDb = false; } catch (e) {}
+      return !!B._rtDb;
+    };
     B.connect = async () => {
       if (B._ch) { sb.removeChannel(B._ch); B._ch = null; }
       const gen = B._gen = (B._gen || 0) + 1;
@@ -219,10 +227,19 @@
       if (gen !== B._gen) return;   // 等待期間又重新連線了，用新的那次就好
       const priv = B._rtPrivate;
       const f = `couple_id=eq.${B.coupleId}`;
+      await B.rtDbCheck(); if (gen !== B._gen) return;
       const ch = sb.channel("couple-" + B.coupleId, { config: { private: priv, presence: { key: B.uid } } });
-      ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: f }, p => B._h.msg.forEach(h => h(p.new)));
-      ch.on("postgres_changes", { event: "*", schema: "public", table: "game_state", filter: f }, p => { const r = p.new; if (r && r.game) B._h.state.forEach(h => h(r.game, r.version, r.state)); });
-      ch.on("postgres_changes", { event: "*", schema: "public", table: "members", filter: f }, () => B._h.members.forEach(h => h()));
+      if (B._rtDb) {
+        // 更新 95：資料庫有變動時自己往這個頻道廣播（event "db"），不用再請資料庫幫每支手機盯著表格
+        ch.on("broadcast", { event: "db" }, m => { const p = m && m.payload; if (!p) return;
+          if (p.t === "msg" && p.r) B._h.msg.forEach(h => h(p.r));
+          else if (p.t === "st" && p.g) B._h.state.forEach(h => h(p.g, p.v, p.s));
+          else if (p.t === "mem") B._h.members.forEach(h => h()); });
+      } else {
+        ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: f }, p => B._h.msg.forEach(h => h(p.new)));
+        ch.on("postgres_changes", { event: "*", schema: "public", table: "game_state", filter: f }, p => { const r = p.new; if (r && r.game) B._h.state.forEach(h => h(r.game, r.version, r.state)); });
+        ch.on("postgres_changes", { event: "*", schema: "public", table: "members", filter: f }, () => B._h.members.forEach(h => h()));
+      }
       ch.on("broadcast", { event: "g" }, m => { const p = m && m.payload; if (p) B._h.bc.forEach(h => h(p)); });   // fast game sync (not stored)
       ch.on("presence", { event: "sync" }, () => {
         const st = ch.presenceState(); const list = [];
@@ -245,9 +262,15 @@
     B.partyConnect = async (id, h) => {
       B.partyClose();
       try { const { data } = await sb.auth.getSession(); if (data && data.session) sb.realtime.setAuth(data.session.access_token); } catch (e) {}
+      await B.rtDbCheck();
       const ch = sb.channel("party-" + id, { config: { private: true, presence: { key: B.uid } } });
-      ch.on("postgres_changes", { event: "UPDATE", schema: "public", table: "party_rooms", filter: `id=eq.${id}` }, p => { const r = p.new; if (r) h.state(r.version, r.state); });
-      ch.on("postgres_changes", { event: "*", schema: "public", table: "party_members", filter: `room_id=eq.${id}` }, () => h.members());
+      if (B._rtDb) {
+        ch.on("broadcast", { event: "db" }, m => { const p = m && m.payload; if (!p) return;
+          if (p.t === "st") h.state(p.v, p.s); else if (p.t === "mem") h.members(); });
+      } else {
+        ch.on("postgres_changes", { event: "UPDATE", schema: "public", table: "party_rooms", filter: `id=eq.${id}` }, p => { const r = p.new; if (r) h.state(r.version, r.state); });
+        ch.on("postgres_changes", { event: "*", schema: "public", table: "party_members", filter: `room_id=eq.${id}` }, () => h.members());
+      }
       ch.on("broadcast", { event: "g" }, m => { if (m && m.payload) h.bc(m.payload); });
       ch.on("presence", { event: "sync" }, () => { const st = ch.presenceState(); h.presence(Object.keys(st)); });
       let retry = 0;
