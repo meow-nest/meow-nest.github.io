@@ -4999,3 +4999,16 @@ body[data-kbimg][data-kbdark] .ime .row .k.tone .kv{color:#fff}
 .offGift .ogCat.hop{animation:ogHop .45s steps(4)}
 @keyframes ogHop{0%{transform:translateY(0)}40%{transform:translateY(-12px)}100%{transform:translateY(0)}}
 .offGift h3{margin:6px 0 4px}.offGift p{font-size:14px;margin:0 0 10px}
+
+/* 小窩額滿 */
+.sfBox{text-align:center;position:relative}
+.sfBox h3{margin:6px 0 8px;font-size:20px}
+.sfBox p{line-height:1.6;margin:6px 0}
+.sfCats{display:flex;justify-content:center;align-items:flex-end;gap:2px;margin-top:4px}
+.sfCats svg{width:64px;height:64px}
+.sfCats svg:nth-child(2){width:76px;height:76px;animation:sfBob 1.6s ease-in-out infinite}
+@keyframes sfBob{50%{transform:translateY(-4px)}}
+.sfSign{display:inline-block;margin-top:-4px;padding:3px 14px;background:#ffd24d;color:#5a3b2e;border:2px solid #5a3b2e;box-shadow:0 3px 0 #5a3b2e;font-size:15px;transform:rotate(-3deg)}
+.sfOk{display:flex;gap:8px;align-items:center;text-align:left;background:#fff0f4;color:#5a3b2e;border:2px dashed #e98aa6;padding:8px 10px;margin:10px 0;line-height:1.5}
+.sfOk svg{width:28px;height:28px;flex:none}
+#sfClose{width:100%;margin-top:6px}

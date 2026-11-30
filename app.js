@@ -4505,6 +4505,23 @@ const App = (function(){
 
   // ---------- onboarding ----------
   let pendingMode = "couple";
+  // 小窩額滿（開新小窩被 limit_couples 擋下）：跳一個可愛的說明，告訴大家「用邀請碼加入另一半的小窩」不受影響
+  function siteFullShow(){
+    const old = document.getElementById("siteFull"); if(old) old.remove();
+    try{ const hk = document.querySelector(".ime .hidek"); if(hk) hk.click(); if(document.activeElement) document.activeElement.blur(); }catch(e){}   // 先把鍵盤收起來
+    const o = document.createElement("div"); o.id = "siteFull"; o.className = "careModal";
+    o.innerHTML = `<div class="cmBox sfBox">
+      <div class="sfCats">${sprite("orange","sleep")}${sprite("off","surprised")}${sprite("calico","sleep")}</div>
+      <div class="sfSign">客滿中</div>
+      <h3>喵喵小窩的位子滿了！</h3>
+      <p>最近來了好多新朋友 🧡 為了讓大家都玩得順，<b>暫時先不開新的小窩</b>，伺服器喘口氣之後會再開放。</p>
+      <div class="sfOk">${icon("heart")}<span><b>要加入另一半的小窩？</b><br>用對方給你的<b>邀請碼</b>加入，不受影響喔！</span></div>
+      <p class="k">過幾天再回來看看，或問問分享網址給你的人最新消息～</p>
+      <button class="btn" type="button" id="sfClose">好喔，我晚點再來</button></div>`;
+    document.body.appendChild(o);
+    o.querySelector("#sfClose").addEventListener("click", () => o.remove());
+    o.addEventListener("click", e => { if(e.target === o) o.remove(); });
+  }
   function onboarding(prefCode, errMsg){
     $("nav").classList.add("hidden"); $("top").classList.add("hidden");
     let pick = me.cat||"orange";
@@ -4536,7 +4553,7 @@ const App = (function(){
     const pm=$("privMore"); if(pm) pm.addEventListener("click", ()=>{ $("privFull").classList.toggle("hidden"); pm.textContent = $("privFull").classList.contains("hidden") ? "看完整說明" : "收起來"; });
     let inAppOk = false;
     const bc=$("bCreate"); if(bc) bc.addEventListener("click", async()=>{ const n=getName(); if(!n) return;
-      if(inAppName && !inAppOk){ inAppOk = true; const w=v.querySelector(".inAppWarn"); if(w){ w.classList.add("shake"); w.scrollIntoView({block:"center",behavior:"smooth"}); } bc.textContent="還是要在這裡開？再按一次"; return; } bc.disabled=true; try{ save(n); await B.createCouple(n,pick); await enterNest(true); }catch(e){ bc.disabled=false; $("err").textContent = /site_full/.test(String(e.message||e)) ? "喵喵小窩的位子已經滿了 🥺 請跟分享網址給你的人說一聲" : "建立失敗："+(e.message||e); } });
+      if(inAppName && !inAppOk){ inAppOk = true; const w=v.querySelector(".inAppWarn"); if(w){ w.classList.add("shake"); w.scrollIntoView({block:"center",behavior:"smooth"}); } bc.textContent="還是要在這裡開？再按一次"; return; } bc.disabled=true; try{ save(n); await B.createCouple(n,pick); await enterNest(true); }catch(e){ bc.disabled=false; if(/site_full/.test(String(e.message||e))){ $("err").textContent = ""; siteFullShow(); } else $("err").textContent = "建立失敗："+(e.message||e); } });
     const biw=$("bInstW"); if(biw) biw.addEventListener("click", doInstall);
     const bh=$("bHave"); if(bh) bh.addEventListener("click", ()=>{ $("joinBox").classList.remove("hidden"); bh.classList.add("hidden"); $("cd").focus(); });
     const bj=$("bJoin"); if(bj) bj.addEventListener("click", async()=>{ const n=getName(); if(!n) return; const c=$("cd").value.trim().toUpperCase(); if(c.length!==6){ $("err").textContent="邀請碼是 6 碼喔"; return; } bj.disabled=true;

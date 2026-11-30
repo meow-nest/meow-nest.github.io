@@ -13,7 +13,7 @@ async function op(page, name, a){
   switch(name){
     case 'hello': page.__uid=a.uid; return true;
     case 'membership': { const m=DB.members[a.uid]; return m?{couple_id:m.couple_id,code:DB.couples[m.couple_id].code,name:m.name,cat:m.cat}:null; }
-    case 'create': { const cid='c'+(++mid); const code='AB12CD'; DB.couples[cid]={code}; DB.members[a.uid]={user_id:a.uid,couple_id:cid,name:a.name,cat:a.cat,created_at:Date.now()}; return {couple_id:cid,code}; }
+    case 'create': { if(DB.siteFull) throw new Error('site_full'); const cid='c'+(++mid); const code='AB12CD'; DB.couples[cid]={code}; DB.members[a.uid]={user_id:a.uid,couple_id:cid,name:a.name,cat:a.cat,created_at:Date.now()}; return {couple_id:cid,code}; }
     case 'join': { const cid=Object.keys(DB.couples).find(k=>DB.couples[k].code===a.code.toUpperCase()); if(!cid) return {error:'code_not_found'};
       for(const m of mem(cid)) if(m.name===a.name && m.user_id!==a.uid) delete DB.members[m.user_id];
       if(mem(cid).filter(m=>m.user_id!==a.uid).length>=(DB.famMax||6)-1) return {error:'full'};
