@@ -2382,7 +2382,7 @@ const App = (function(){
       catch(e){ PT.wErr = /party_waiting|function|schema cache/i.test(String(e && e.message || e)) ? "db" : "net"; }
       ptWaitPaint();
     }
-    PT.wt = setTimeout(ptWaitTick, 5000 * LF());
+    PT.wt = setTimeout(ptWaitTick, 12000 * LF());
   }
   function ptWaitPaint(){
     const L = $("ptWaitL"); if(!L) return;
@@ -2445,7 +2445,8 @@ const App = (function(){
     PT.busy = false; ptPaint(); if(!PT.room) ptWaitTick();
   }
   function ptPollSet(){ const want = PT.view && ptPub() && ptMembers().length < 2;
-    if(want && !PT.poll){ PT.poll = setInterval(() => { if(document.visibilityState === "visible" && liteGate("ptp", 4000)) ptRefresh(); }, 4000); }
+    // 等人的時候每 10 秒報到一次（伺服器 30 秒沒報到才不配；以前 4 秒一次，人多時很吃資料庫）。不跟省電模式加倍，不然會超過 30 秒
+    if(want && !PT.poll){ PT.poll = setInterval(() => { if(document.visibilityState === "visible") ptRefresh(); }, 10000); }
     if(!want && PT.poll){ clearInterval(PT.poll); PT.poll = 0; } }
   async function ptMatch(game){
     if(PT.busy) return; PT.busy = true; SFX.tap();
@@ -4607,7 +4608,9 @@ const App = (function(){
       if(!connected && Date.now() - lastUp > 15000){ lastUp = Date.now(); B.reconnect(); }
       // 省流量：即時連線正常時不用一直問，只有斷線中、或超過 30 秒都沒收到任何即時消息時才確認一次
       const quiet = Date.now() - lastRt > 30000;
-      if(route === "game" && curGame && stateSubs[curGame.id] && stateSubs[curGame.id].length && (!connected || quiet) && liteGate("wt", 10000)){ const g = curGame.id; lastRt = Date.now();
+      // 11/30 省資料庫：單人遊戲不用問；即時連線正常時，90 秒都沒消息才問一次（以前 30 秒就開始每 10 秒問）
+      const longQuiet = Date.now() - lastRt > 90000;
+      if(route === "game" && curGame && !curGame.solo && stateSubs[curGame.id] && stateSubs[curGame.id].length && (connected ? (longQuiet && liteGate("wt", 60000)) : liteGate("wt", 10000))){ const g = curGame.id; lastRt = Date.now();
         try{ const r = await B.getState(g); if(r && (!stateCache[g] || r.version > stateCache[g].version)){ stateCache[g] = { version:r.version, state:r.state }; emitState(g); } }catch(e){} }
     }, 10000);
     window.addEventListener("online", ()=>{ if(B && B.coupleId) B.reconnect(); });
@@ -4694,7 +4697,7 @@ const App = (function(){
       if(document.visibilityState==="visible"){ clearTimeout(sleepT); if(!(B.wake && B.wake())) B.reconnect(); B.track({ name: me.name, cat: me.cat }); clearNotifs(); if(chatVisible()) markSeen(); checkFb(); checkStillIn(); }
       else { B.track({ name: me.name, cat: me.cat, away: Date.now() });
         // 放在背景超過 30 秒就先斷開即時頻道（省即時訊息額度；通話中、跟朋友的房間裡不斷）
-        clearTimeout(sleepT); sleepT = setTimeout(() => { if(document.visibilityState === "hidden" && !CALL && !(PT && PT.room) && B.sleep) B.sleep(); }, 30000); }
+        clearTimeout(sleepT); sleepT = setTimeout(() => { if(document.visibilityState === "hidden" && !CALL && !(PT && PT.room) && B.sleep) B.sleep(); }, 180000); }   // 背景 3 分鐘才斷線（以前 30 秒：切出去又回來就要重新連線＋重抓全部資料，人多時很吃資料庫）
     });
     window.addEventListener("pagehide", ()=>{ try{ B.track({ name: me.name, cat: me.cat, away: Date.now() }); }catch(e){} });
     if("serviceWorker" in navigator && !window.__mock){ navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r=>r.update()).catch(()=>{}); navigator.serviceWorker.addEventListener("message", e=>{ if(e.data && e.data.go) go(e.data.go); }); }
