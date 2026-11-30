@@ -149,11 +149,8 @@
       const { data, error } = await sb.rpc("site_usage");
       if (error || !data) return null; return data;
     };
-    B.quotaMB = async () => {
-      const { data, error } = await sb.from("couples").select("quota_mb").eq("id", B.coupleId).maybeSingle();
-      if (error || !data || data.quota_mb == null) return null;   // column not added yet → old behaviour
-      return data.quota_mb;
-    };
+    // couples.quota_mb 從來沒有加進資料庫，以前每次都問 → 資料庫一直記錯誤日誌（吃日誌額度）。現在直接用預設值。
+    B.quotaMB = async () => null;
     B.images = async () => {
       const { data, error } = await sb.from("messages").select("id,sender,name,cat,media,created_at").eq("couple_id", B.coupleId).eq("kind", "image").order("id", { ascending: false }).limit(5000);
       if (error) throw error; return data || [];

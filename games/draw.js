@@ -269,12 +269,17 @@ App.registerGame({
     }
     function redraw(){
       if(!g) return; g.fillStyle = BG; g.fillRect(0,0,cv.width,cv.height);
-      const all = (s && s.strokes || []).concat(myPend); all.forEach(st=>paintStroke(st)); if(cur) paintStroke(cur);
+      const all = (s && s.strokes || []).concat(myPend); all.forEach(st=>paintStroke(st));
+      if(s && s.phase === "draw" && !isDrawer()){ pruneLive(); Object.keys(liveS).forEach(id => paintStroke(liveS[id])); }   /* 還沒存檔的即時筆畫也畫上 */
+      if(cur) paintStroke(cur);
       drawn = s ? s.strokes.length : 0; drawnKey = strokeKey();
     }
     const strokeKey = () => s ? s.round+":"+(s.strokes[0] ? (s.strokes[0].id || ptsOf(s.strokes[0]).slice(0,4).join(",")) : "") : "";
+    // 已經存進存檔的（或上一回合的）即時筆畫就不用再記著
+    function pruneLive(){ if(!s) return; const have = new Set((s.strokes || []).map(st => String(st.id || "").split("_")[0]));
+      Object.keys(liveS).forEach(id => { if(have.has(id) || liveS[id].r !== s.round || s.phase !== "draw") delete liveS[id]; }); }
     function animateNew(){
-      if(!g || !s) return;
+      if(!g || !s) return; pruneLive();
       if(s.strokes.length < drawn || strokeKey()!==drawnKey){ redraw(); return; }
       const news = s.strokes.slice(drawn); drawn = s.strokes.length;
       if(news.some(st => typeOf(st) === "fill" || typeOf(st) === "mark")){ redraw(); return; }
@@ -295,7 +300,7 @@ App.registerGame({
       if(!["pen","mark","er"].includes(m.t || "pen")) return;
       // 別人傳來的即時筆畫先檢查一下，太誇張的直接丟掉（避免被亂傳的資料卡住）
       if(!Array.isArray(m.p) || m.p.length > 400 || m.p.some(v => typeof v !== "number" || !isFinite(v)) || (m.sz != null && !(+m.sz > 0 && +m.sz <= 80)) || (m.c != null && (typeof m.c !== "string" || m.c.length > 30)) || (!liveS[m.id] && Object.keys(liveS).length > 500)) return;
-      let L = liveS[m.id]; if(!L){ L = liveS[m.id] = { t: m.t, c: m.c, sz: m.sz, p: [], snap: m.t === "mark" ? g.getImageData(0, 0, cv.width, cv.height) : null }; live.add(m.id); }
+      let L = liveS[m.id]; if(!L){ L = liveS[m.id] = { t: m.t, c: m.c, sz: m.sz, p: [], snap: m.t === "mark" ? g.getImageData(0, 0, cv.width, cv.height) : null }; live.add(m.id); } L.r = m.r;
       const from = Math.max(0, L.p.length - 2); L.p.push(...m.p);
       if(L.snap){ g.putImageData(L.snap, 0, 0); paintStroke(L); } else paintSeg(L, from);
     }
@@ -357,16 +362,23 @@ App.registerGame({
     // strokes are saved one batch at a time: while one save is on its way, new strokes wait and go together in the next one.
     // (saving every stroke at once made the two phones fight over the same version and could freeze the game)
     let saveQ = [], saving = false;
-    function commit(parts){ myPend.push(...parts); saveQ.push(...parts); flushSave(); }
+    // 省即時訊息額度：畫的時候對方已經用即時筆畫看到了，存檔可以晚一點、幾筆一起存
+    //（停筆 1.5 秒、或累積 4 秒就存；回合結束前一定先存）
+    let saveT = null, saveFirst = 0;
+    function commit(parts){ myPend.push(...parts); saveQ.push(...parts); const t = Date.now(); if(!saveFirst) saveFirst = t;
+      clearTimeout(saveT); if(t - saveFirst >= 4000 || saveQ.length >= 30) flushSave(); else saveT = setTimeout(flushSave, 1500); }
     async function flushSave(){
-      if(saving || !saveQ.length) return; saving = true;
+      clearTimeout(saveT); saveT = null;
+      if(saving || !saveQ.length) return; saving = true; saveFirst = 0;
       const batch = saveQ.splice(0), packed = batch.map(st => { const o = { id: st.id, t: st.t, c: st.c }; if(st.sz != null) o.sz = st.sz; if(st.w != null) o.w = st.w; if(st.e) o.e = st.e; o.q = encP(st.p); return o; });
       const ns = await upd(x=>{ if(!x || x.phase!=="draw" || x.drawer!==me()) return undefined; x.strokes.push(...packed); if(x.strokes.length>400) x.strokes = x.strokes.slice(-400); return x; }).catch(()=>null);
       saving = false; myPend = myPend.filter(q=>!batch.includes(q));
       if(!ns){ if(s && s.phase === "draw"){ redraw(); ctx.toast("剛剛畫的沒存到，再畫一次 🙏"); } }
       if(saveQ.length) setTimeout(flushSave, 60);
     }
-    function undo(){
+    // 先把還沒存的筆畫存好（復原、清空、回合結束前用）
+    async function settleSave(){ for(let i = 0; i < 50 && (saving || saveQ.length); i++){ if(!saving) await flushSave(); else await new Promise(r => setTimeout(r, 80)); } }
+    async function undo(){ await settleSave();
       upd(x=>{ if(!x || x.phase!=="draw" || !x.strokes.length) return undefined;
         const last = x.strokes.pop(), base2 = last && last.id ? String(last.id).split("_")[0] : null, gone = [last];
         if(base2) while(x.strokes.length && String(x.strokes[x.strokes.length-1].id||"").split("_")[0] === base2) gone.unshift(x.strokes.pop());
@@ -427,7 +439,7 @@ App.registerGame({
             $("#drRedo").addEventListener("click", ()=>{ if(!redoStack.length){ ctx.toast("沒有可以重做的"); return; } SFX.tap(); redo(); });
             $("#drFull").addEventListener("click", ()=>{ SFX.tap(); box.classList.toggle("drFull"); document.body.classList.toggle("drFullOn", box.classList.contains("drFull")); $("#drFull").textContent = box.classList.contains("drFull") ? "↙ 縮小" : "⛶ 大畫布"; requestAnimationFrame(setupCanvas); });
             let clrArm = 0;
-            $("#drClr").addEventListener("click", ()=>{ if(!s.strokes.length) return; const t = Date.now(); if(t - clrArm > 2500){ clrArm = t; ctx.toast("再按一次清空整張圖"); return; } SFX.del(); upd(x=>{ if(!x || x.phase!=="draw") return undefined; redoStack.push(x.strokes.slice()); x.strokes = []; return x; }); });
+            $("#drClr").addEventListener("click", async ()=>{ if(!s.strokes.length && !saveQ.length && !saving) return; const t = Date.now(); if(t - clrArm > 2500){ clrArm = t; ctx.toast("再按一次清空整張圖"); return; } SFX.del(); await settleSave(); upd(x=>{ if(!x || x.phase!=="draw") return undefined; redoStack.push(x.strokes.slice()); x.strokes = []; return x; }); });
             $("#drHint").addEventListener("click", ()=>{ if(s.hint >= [...s.word].length-1){ ctx.toast("不能再提示了，再說就是答案啦 😹"); return; } SFX.select(); upd(x=>{ if(!x || x.phase!=="draw") return undefined; x.hint = Math.min([...x.word].length-1, (x.hint||0)+1); return x; }); });
             $("#drGive").addEventListener("click", ()=>finish(false, "give"));
             toolsUi();
@@ -538,7 +550,7 @@ App.registerGame({
       x.hist = (x.hist||[]).concat([{ w:x.word, ok, by:x.drawer, secs }]).slice(-20);
     }
     function celebrate(){ SFX.match(); ctx.burst(); if(ctx.lvPlay) ctx.lvPlay("draw"); }
-    async function finish(ok, why){ await upd(x=>{ if(!x || x.phase!=="draw") return undefined; if(MP) settleMP(x, why); else settle(x, ok, why); return x; }); }
+    async function finish(ok, why){ if(isDrawer()) await settleSave(); await upd(x=>{ if(!x || x.phase!=="draw") return undefined; if(MP) settleMP(x, why); else settle(x, ok, why); return x; }); }
     async function start(i){
       SFX.select();
       const ns = await upd(x=>{ if(!x || x.phase!=="pick" || x.drawer!==me()) return undefined; const o = x.opts[i]; if(!o) return undefined;
@@ -600,7 +612,7 @@ App.registerGame({
     if(MP && ctx.onMembers) this._m = ctx.onMembers(()=>{ if(s && (s.phase==="lobby" || s.phase==="pick" || s.phase==="over")) render(); else if(s && s.phase==="draw"){ const bd = $("#drBd"); if(bd) bd.innerHTML = board(s); } mpHostCheck(); });
     const onResize = () => { if(cv) setupCanvas(); };
     window.addEventListener("resize", onResize);
-    this._cleanup = () => { closeKb(); document.body.classList.remove("drkb"); document.body.classList.remove("drFullOn"); clearInterval(tick); window.removeEventListener("resize", onResize); };
+    this._cleanup = () => { if(saveQ.length && !saving) flushSave(); closeKb(); document.body.classList.remove("drkb"); document.body.classList.remove("drFullOn"); clearInterval(tick); window.removeEventListener("resize", onResize); };
     (async()=>{
       const I = ctx.players();
       let c = await ctx.getState("draw");
