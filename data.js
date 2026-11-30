@@ -233,7 +233,10 @@
         // 更新 95：資料庫有變動時自己往這個頻道廣播（event "db"），不用再請資料庫幫每支手機盯著表格
         ch.on("broadcast", { event: "db" }, m => { const p = m && m.payload; if (!p) return;
           if (p.t === "msg" && p.r) B._h.msg.forEach(h => h(p.r));
-          else if (p.t === "st" && p.g) B._h.state.forEach(h => h(p.g, p.v, p.s));
+          else if (p.t === "st" && p.g) {
+            if (p.s !== undefined) B._h.state.forEach(h => h(p.g, p.v, p.s));
+            else B.getState(p.g).then(d => { if (d) B._h.state.forEach(h => h(p.g, d.version, d.state)); }).catch(() => {});   // 更新 96：存檔太大只說第幾版，自己讀
+          }
           else if (p.t === "mem") B._h.members.forEach(h => h()); });
       } else {
         ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: f }, p => B._h.msg.forEach(h => h(p.new)));
@@ -266,7 +269,7 @@
       const ch = sb.channel("party-" + id, { config: { private: true, presence: { key: B.uid } } });
       if (B._rtDb) {
         ch.on("broadcast", { event: "db" }, m => { const p = m && m.payload; if (!p) return;
-          if (p.t === "st") h.state(p.v, p.s); else if (p.t === "mem") h.members(); });
+          if (p.t === "st") { if (p.s !== undefined) h.state(p.v, p.s); else h.members(); } else if (p.t === "mem") h.members(); });
       } else {
         ch.on("postgres_changes", { event: "UPDATE", schema: "public", table: "party_rooms", filter: `id=eq.${id}` }, p => { const r = p.new; if (r) h.state(r.version, r.state); });
         ch.on("postgres_changes", { event: "*", schema: "public", table: "party_members", filter: `room_id=eq.${id}` }, () => h.members());
