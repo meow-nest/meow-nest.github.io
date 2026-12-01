@@ -61,7 +61,7 @@
 
 ### 加新的 SQL
 
-1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **90**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
+1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **98**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
 2. 加進 all.sql：`printf '\n' >> supabase/all.sql && cat supabase/update_NN_名稱.sql >> supabase/all.sql`
 3. 先在本機 Postgres 測過，再推上去給站長連結。
 
@@ -145,6 +145,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 - **進不去時介紹喵喵小小窩（12/1，沒有 SQL）**：app.js `MINI_URL`／`miniCard(標題)`（`.miniGo` 黃色卡片，新分頁開 https://jeanlike-catanddog.github.io/meow/），放在客滿 `#siteFull`、載入 20 秒 `#bootWait`、連不上的錯誤畫面。
 - **即時遊戲再省（12/1 中午，沒有 SQL）**：Realtime 每小時 2.8 萬則、一陣一陣衝高（像有人玩即時動作遊戲）。划船 `k:"s"` 140→240ms、守護小窩 `push` 220→330ms、一起煮飯位置 150→220ms／快照 450→650ms（接收端本來就有平滑補間）。12/1 中午用量：即時訊息 94.5 萬／200 萬（11/30 當天約 92 萬），日誌 0.9／1GB。
 - **鍵盤聲音打到一半沒聲音（12/1，沒有 SQL）**：SFX `ensure()` 只要不是 running 就 resume（以前只處理 suspended），closed 就重建；`pointerdown`（capture）和回到畫面時 `wake()`；`kbOut` 換了 AudioContext 會重建 gain。
+- **VIP 小窩個別參加排行（update_98，12/1）**：`couples.rank_ok`，VIP 小窩 rank_ok=true 時排進 `lv_rank`／`lv_rank_week`（`owner` 回傳也會是 false，前端不用改）。打開：`update couples set rank_ok = true where code = '邀請碼';`（邀請碼不寫進倉庫，用 code block 給）。12/1 站長開了一個閨蜜 VIP 小窩。唯讀檢查 `supabase/check_lv_rank.sql`。最新的 SQL 是 update_98。
 - 睡衣小貓：11/30 前看到「站長去充電」通知的人自動領（`gift_got`、`claim_gift`）。
 - 推播診斷（隱藏功能）：sw.js 收到推播時會記下時間（快取 `meow-pub-assets` 的 `__diag/push`），設定頁連點「通知」標題 5 次會顯示「最近一次收到推播」（`mw_diag`），用來查某支手機收不到背景通知（小米／紅米 Redmi Note 14 還在查）。一般使用者看不到，不用發更新通知。11/26 診斷下面多了 `pushEnvDiag`：現在用的瀏覽器（小米瀏覽器／Edge／Chrome…）＋桌面 App 或分頁、通知權限、訂閱送到哪裡，和「馬上跳一則本機測試通知」（直接 `reg.showNotification`，不經過伺服器）。11/29 診斷裡加了「📶 連線測速」（`speedTestUI`／`speedTest`）：下載 `style.css?__speed=時間`（最多量 8 秒，sw.js 看到 `__speed` 不經過快取）算 KB/s，`B.getState("daily")` 三次取中間值當伺服器回應時間，最後一句判斷是網路卡還是伺服器卡。站長的紅米：推播有送到、但喵喵小窩 App 和 Chrome 的通知類別都說沒發過通知（懷疑被別的瀏覽器收走），還在查。唯讀檢查 `supabase/check_push.sql`（全站）、`check_push_owner.sql`（站長小窩每個人的訂閱）。
 - 「下載 App」按鈕：Chrome 的安裝視窗沒跳出來（小米常見）時，3.5 秒後改顯示文字說明（`doInstall`）。已裝好的 App（standalone）設定頁不會有這顆按鈕。
