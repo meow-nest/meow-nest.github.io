@@ -54,7 +54,11 @@ const App = (function(){
   // ---------- sound (synthesized 8-bit) ----------
   const SFX=(function(){
     let ctx=null, master=null, on = store.get("mw_sfx")!=="0";
-    function ensure(){ if(!on) return null; try{ if(!ctx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; ctx=new AC(); master=ctx.createGain(); master.gain.value=.22; master.connect(ctx.destination);} if(ctx.state==="suspended") ctx.resume(); }catch(e){return null} return ctx; }
+    function ensure(){ if(!on) return null; try{ if(!ctx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; ctx=new AC(); master=ctx.createGain(); master.gain.value=.22; master.connect(ctx.destination);} if(ctx.state==="closed"){ ctx=null; master=null; return ensure(); } if(ctx.state!=="running") ctx.resume().catch(()=>{}); }catch(e){return null} return ctx; }
+    /* 手機有時會把聲音暫停（切 App、LINE 通知響、來電…），打字到一半就沒聲音：回到畫面或一按螢幕就叫醒 */
+    const wake=()=>{ try{ if(ctx && ctx.state!=="running" && ctx.state!=="closed") ctx.resume().catch(()=>{}); }catch(e){} };
+    document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) wake(); });
+    document.addEventListener("pointerdown", wake, {capture:true, passive:true});
     function tone(f,dur,o={}){ const c=ensure(); if(!c) return; const t=c.currentTime+(o.delay||0); const osc=c.createOscillator(), g=c.createGain(); osc.type=o.type||"square"; osc.frequency.setValueAtTime(f,t); if(o.to) osc.frequency.exponentialRampToValueAtTime(o.to,t+dur); const v=o.vol??.5; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(v,t+.008); g.gain.exponentialRampToValueAtTime(.0001,t+dur); let n=osc; if(o.lp){const lp=c.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=o.lp; osc.connect(lp); n=lp;} n.connect(g); g.connect(master); osc.start(t); osc.stop(t+dur+.02); }
     function meow(p=1,delay=0){ const c=ensure(); if(!c) return; const t=c.currentTime+delay, d=.42; const osc=c.createOscillator(), g=c.createGain(), bp=c.createBiquadFilter(), vib=c.createOscillator(), vg=c.createGain(); osc.type="sawtooth"; bp.type="bandpass"; bp.Q.value=2.2; osc.frequency.setValueAtTime(520*p,t); osc.frequency.linearRampToValueAtTime(820*p,t+.12); osc.frequency.linearRampToValueAtTime(600*p,t+d); bp.frequency.setValueAtTime(900,t); bp.frequency.linearRampToValueAtTime(2200,t+.12); bp.frequency.linearRampToValueAtTime(1000,t+d); vib.frequency.value=7; vg.gain.value=14*p; vib.connect(vg); vg.connect(osc.frequency); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.55,t+.05); g.gain.setValueAtTime(.5,t+.25); g.gain.exponentialRampToValueAtTime(.0001,t+d); osc.connect(bp); bp.connect(g); g.connect(master); osc.start(t); vib.start(t); osc.stop(t+d+.05); vib.stop(t+d+.05); }
     // ---------- 鍵盤按鍵聲音：每種風格先「錄」成幾段聲音（OfflineAudioContext），打字時直接播，手機比較不會卡 ----------
@@ -130,7 +134,7 @@ const App = (function(){
     let kbGain=null; const kbBufs={}, kbBusy={};
     const kbStyle=()=>{ const s=store.get("mw_kbsfx"); if(s) return s; return store.get("mw_kbsnd")==="0" ? "off" : "pop"; };
     const kbVolOf=()=>({s:.45,m:1,l:1.8})[store.get("mw_kbvol")||"m"]||1;
-    function kbOut(c){ if(!kbGain){ kbGain=c.createGain(); kbGain.connect(master); } kbGain.gain.value=1.6*kbVolOf(); return kbGain; }
+    function kbOut(c){ if(!kbGain || kbGain.context!==c){ kbGain=c.createGain(); kbGain.connect(master); } kbGain.gain.value=1.6*kbVolOf(); return kbGain; }
     // 真的錄音做的聲音（sample）：先下載解碼，一般鍵用開頭那一小段、選字用整聲，音高用播放速度變化
     const kbSamp={};
     function kbSample(url){ if(!kbSamp[url]) kbSamp[url]=fetch(url).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>{ try{ const p=ctx.decodeAudioData(a,ok,no); if(p&&p.then) p.then(ok,no); }catch(e){ no(e); } })); return kbSamp[url]; }
