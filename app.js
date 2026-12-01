@@ -4516,6 +4516,9 @@ const App = (function(){
   // ---------- onboarding ----------
   let pendingMode = "couple";
   // 小窩額滿（開新小窩被 limit_couples 擋下）：跳一個可愛的說明，告訴大家「用邀請碼加入另一半的小窩」不受影響
+  // 進不去（客滿、伺服器卡、連不上）時，介紹站長另外做的單人小遊戲站：不用登入、不經過小窩的伺服器
+  const MINI_URL = "https://jeanlike-catanddog.github.io/meow/";
+  const miniCard = (t) => `<a class="miniGo" href="${MINI_URL}" target="_blank" rel="noopener"><span class="mgCat">${sprite("orange","happy")}</span><span class="mgTx"><b>${t || "等的時候先去「喵喵小小窩」"}</b><i>像素貓小遊戲・不用登入就能玩</i></span><span class="mgArr">▸</span></a>`;
   function siteFullShow(){
     const old = document.getElementById("siteFull"); if(old) old.remove();
     try{ const hk = document.querySelector(".ime .hidek"); if(hk) hk.click(); if(document.activeElement) document.activeElement.blur(); }catch(e){}   // 先把鍵盤收起來
@@ -4527,6 +4530,7 @@ const App = (function(){
       <p>最近來了好多新朋友 🧡 為了讓大家都玩得順，<b>暫時先不開新的小窩</b>，伺服器喘口氣之後會再開放。</p>
       <div class="sfOk">${icon("heart")}<span><b>要加入另一半的小窩？</b><br>用對方給你的<b>邀請碼</b>加入，不受影響喔！</span></div>
       <p class="k">過幾天再回來看看，或問問分享網址給你的人最新消息～</p>
+      ${miniCard("先去「喵喵小小窩」玩玩")}
       <button class="btn" type="button" id="sfClose">好喔，我晚點再來</button>
       <button class="btn sub sfMail" type="button" id="sfKnock">${icon("mail")}<span>跟站長抗議！</span></button>
       <a class="sfMailTxt" href="about.html#contact" target="_blank" rel="noopener">想說更多？寫信給站長</a></div>`;
@@ -4707,7 +4711,7 @@ const App = (function(){
     // 伺服器很慢時不要讓人一直看著「載入中」：8 秒後說明、可以重新整理（載入完成就不會顯示）
     const bootT = [8000, 20000].map((ms, i) => setTimeout(() => { const w = $("bootWait"); if(!w) return;
       w.innerHTML = (i ? "還在排隊…是喵喵小窩的伺服器太忙，<b>不是你的網路有問題</b>。資料都還在，不用擔心。<br>可以先等一下，或關掉 App 過幾分鐘再打開。" : "喵喵小窩的伺服器有點慢（不是你的網路問題），正在排隊中，請稍等一下喵～")
-        + (i ? `<div style="margin-top:10px"><button class="btn" data-reload="1">重新整理</button></div>` : "");
+        + (i ? `<div style="margin-top:10px"><button class="btn" data-reload="1">重新整理</button></div>${miniCard()}` : "");
       const rb = w.querySelector("[data-reload]"); if(rb) rb.addEventListener("click", () => location.reload()); }, ms));
     try{
       B = makeBackend(cfg);
@@ -4718,7 +4722,7 @@ const App = (function(){
       else onboarding(code||"");
     }catch(e){
       console.error(e);
-      $("view").innerHTML = `<div class="box form"><div class="preview">${sprite("orange","surprised")}</div><h2>連不上小窩</h2><div class="err">${esc(e.message||e)}</div><button class="btn" data-reload="1">再試一次</button></div>`; const rl = $("view").querySelector("[data-reload]"); if(rl) rl.addEventListener("click", ()=>location.reload());
+      $("view").innerHTML = `<div class="box form"><div class="preview">${sprite("orange","surprised")}</div><h2>連不上小窩</h2><div class="err">${esc(e.message||e)}</div><button class="btn" data-reload="1">再試一次</button>${miniCard()}</div>`; const rl = $("view").querySelector("[data-reload]"); if(rl) rl.addEventListener("click", ()=>location.reload());
     }
   }
 

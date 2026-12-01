@@ -5017,3 +5017,14 @@ body[data-kbimg][data-kbdark] .ime .row .k.tone .kv{color:#fff}
 .sfMailTxt{display:block;margin-top:8px;font-size:12px;color:var(--muted);text-decoration:underline}
 #sfKnock{width:100%!important}
 #sfKnock.done{background:#e9f7ec;color:#2f6b3c;opacity:1}
+
+/* 進不去時介紹「喵喵小小窩」 */
+.miniGo{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;background:#fff6d6;border:3px solid var(--line,#5a3b2e);box-shadow:4px 4px 0 rgba(90,59,46,.18);text-decoration:none;color:#5a3b2e;text-align:left;box-sizing:border-box;width:100%}
+.miniGo:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(90,59,46,.18)}
+.miniGo .mgCat{width:44px;height:44px;flex:none;animation:mgHop 1.6s steps(2) infinite}
+.miniGo .mgCat svg{width:100%;height:100%}
+.miniGo .mgTx{flex:1;display:flex;flex-direction:column;gap:3px;line-height:1.35}
+.miniGo .mgTx b{font-size:14px;color:#5a3b2e}
+.miniGo .mgTx i{font-style:normal;font-size:12px;color:#8a6a5a}
+.miniGo .mgArr{font-size:18px;color:#e0708a}
+@keyframes mgHop{50%{transform:translateY(-3px)}}
