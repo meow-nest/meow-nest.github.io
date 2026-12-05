@@ -4362,9 +4362,16 @@ const App = (function(){
     let bar = document.getElementById("emNotice");
     if(!n || !n.on || !n.text){ if(bar){ bar.remove(); document.body.classList.remove("hasNotice"); } return; }
     if(!bar){ bar = document.createElement("div"); bar.id = "emNotice"; bar.setAttribute("role", "status"); document.body.prepend(bar); }
-    if(bar.dataset.t !== n.text){ bar.dataset.t = n.text; const t = esc(n.text); bar.innerHTML = `<div class="emTrack"><span>${t}</span><span aria-hidden="true">${t}</span></div>`;
-      const sp = bar.querySelector("span"); requestAnimationFrame(() => { const w = sp.offsetWidth || 600; bar.style.setProperty("--emDur", Math.max(12, w / 45) + "s"); }); }
-    document.body.classList.add("hasNotice");
+    if(bar.dataset.t !== n.text){ bar.dataset.t = n.text; const t = esc(n.text);
+      bar.innerHTML = `<div class="emRun"><div class="emTrack"><span>${t}</span><span aria-hidden="true">${t}</span></div></div><button class="emX" type="button" aria-label="收起公告">收起 ▴</button><button class="emOpen" type="button" aria-label="打開公告">${icon("paw")}公告 ▾</button>`;
+      const sp = bar.querySelector(".emTrack span"); requestAnimationFrame(() => { const w = sp.offsetWidth || 600; bar.style.setProperty("--emDur", Math.max(12, w / 45) + "s"); });
+      /* 可以收起來：記住收起的是哪一則（換了新的公告文字會再打開） */
+      const key = "mw_emHide", sig = String(n.text.length) + ":" + n.text.slice(0, 24);
+      const fold = on => { bar.classList.toggle("fold", on); document.body.classList.toggle("hasNotice", !on); };
+      fold(store.get(key) === sig);
+      bar.querySelector(".emX").addEventListener("click", e => { e.stopPropagation(); SFX.tap(); store.set(key, sig); fold(true); });
+      bar.querySelector(".emOpen").addEventListener("click", e => { e.stopPropagation(); SFX.tap(); store.set(key, ""); fold(false); });
+    } else document.body.classList.toggle("hasNotice", !bar.classList.contains("fold"));
   }
   // 連線測速（隱藏診斷）：網路下載速度＋小窩伺服器回應時間，分辨是網路卡還是伺服器卡
   function speedTestUI(box){

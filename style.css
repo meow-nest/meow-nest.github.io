@@ -5028,3 +5028,13 @@ body[data-kbimg][data-kbdark] .ime .row .k.tone .kv{color:#fff}
 .miniGo .mgTx i{font-style:normal;font-size:12px;color:#8a6a5a}
 .miniGo .mgArr{font-size:18px;color:#e0708a}
 @keyframes mgHop{50%{transform:translateY(-3px)}}
+
+/* 緊急公告可以收起來（12/1） */
+#emNotice{display:flex;align-items:stretch}
+#emNotice .emRun{flex:1;min-width:0;overflow:hidden}
+#emNotice .emX,#emNotice .emOpen{flex:none;border:0;border-left:3px solid #5a3b2e;background:#fff6d6;color:#5a3b2e;font:inherit;font-size:13px;padding:0 10px;cursor:pointer;line-height:29px}
+#emNotice .emOpen{display:none;align-items:center;gap:4px}
+#emNotice .emOpen svg{width:16px;height:16px}
+#emNotice.fold{position:fixed;top:0;right:8px;left:auto;height:auto;background:none;border:0;overflow:visible;z-index:150;pointer-events:none}
+#emNotice.fold .emRun,#emNotice.fold .emX{display:none}
+#emNotice.fold .emOpen{display:inline-flex;pointer-events:auto;border:3px solid #5a3b2e;border-top:0;background:repeating-linear-gradient(-45deg,#ffd23f 0 8px,#ffc61a 8px 16px);padding:0 8px;line-height:22px;font-size:12px;box-shadow:2px 2px 0 rgba(90,59,46,.25)}
