@@ -45,6 +45,8 @@ async function op(page, name, a){
       const m=out.match(/RES:(.*)/s); if(!m){ console.log('SQLERR',a.fn,out.slice(0,300)); throw new Error(out.slice(0,200)); }
       return JSON.parse(m[1].trim()); }
       if(a.fn==='full_knock'){ DB.knock=(DB.knock||0)+1; return {ok:true}; }
+      if(a.fn==='admin_gift_lookup') return {ok:true, code:String(a.args&&a.args.p_code||'AB12CD').toUpperCase(), nest_at:'2026-11-20T10:00:00Z', people:[{name:'小A',cat:'pc4',joined:'2026-11-20T10:00:00Z',early:true,pj:!!DB.giftA,other:0},{name:'小B',cat:'off',joined:'2026-12-03T10:00:00Z',early:false,pj:false,other:0}]};
+      if(a.fn==='admin_gift_give'){ DB.giftA = true; return {ok:true, name:a.args.p_name}; }
       if(a.fn==='admin_full_knocks') return {today:DB.knock||3, week:(DB.knock||3)+5, last:new Date().toISOString()};
       if(a.fn==='admin_notice_set'){ const n={is_on:!!a.args.p_on, txt:a.args.p_text||'', lite:!!a.args.p_lite}; DB.notice=n; return n; }
       if(a.fn==='catlife_rank') return page.__clRank || { top: [], mine: null };   // 貓貓的一生排行（測試頁可以設定 page.__clRank）
