@@ -5103,7 +5103,7 @@ body[data-kbimg][data-kbdark] .ime .row .k.tone .kv{color:#fff}
 .thxN3i{position:absolute;inset:0;padding:16px 9px 8px;background:var(--nb);transform:rotate(var(--rot));box-shadow:0 2px 0 var(--ns),3px 5px 0 rgba(40,20,5,.35);border-bottom-right-radius:14px 6px;overflow:hidden;display:flex;flex-direction:column;gap:4px;word-break:break-word;text-align:left}
 .thxN3{background:transparent}
 .thxN3i b{font-weight:400;font-size:14px;color:#4a3326;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.thxN3i p{margin:0;font-size:11.5px;line-height:1.35;color:#5a3b2e;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.thxN3i p{margin:0;font-size:11.5px;line-height:1.35;color:#5a3b2e;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .thxN3i .thxTape{top:-2px;width:44px;height:14px}.thxN3i .thxPin{top:-4px;width:18px;height:18px}
 .thxN3c{position:absolute;right:5px;bottom:4px;width:22px;height:22px}.thxN3c svg{width:100%;height:100%}
 .thxBan{width:240px;height:52px;background:#fff6d6;border:4px solid #8a5a3a;color:#5a3b2e;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 0 rgba(40,20,5,.35)}
@@ -5293,3 +5293,4 @@ body:not([data-kbstyle^="ios"]) .ime .row.iosx{display:none}
 .payKid{display:flex;gap:10px;align-items:center;margin-top:12px;padding:8px 10px;background:#eef6ff;border:3px solid #9cc3ee;color:#3d5a7a}
 .payKid span{width:40px;height:40px;flex:none}.payKid span svg{width:100%;height:100%}
 .payKid p{margin:0;font-size:13px;line-height:1.55;color:#3d5a7a}
+.thxCv{position:absolute;left:0;top:0;display:block}

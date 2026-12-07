@@ -1686,7 +1686,7 @@ const App = (function(){
     return `<button class="gcard gWide" id="gThx"><span class="thxShine"></span><i class="thxCo c1"></i><i class="thxCo c2"></i><i class="thxCo c3"></i><i class="thxCo c4"></i><span class="thxCw"><span class="thxCa">${thxCardArt()}<span class="thxCcat">${sprite(me.cat||"orange","wave")}</span><i class="thxHt h1"></i><i class="thxHt h2"></i><i class="thxHt h3"></i></span>
       <span class="thxCt"><span class="thxCtag"><i class="thxCtS"></i>特別感謝<i class="thxCtS"></i></span><b class="gn">感謝走廊</b><span class="gd">貼滿喵友們的祝福便利貼，往裡面走走看</span>${n ? `<span class="thxCn">${n} 張便利貼</span>` : ""}</span></span></button>`; }
   // 3D 走廊的尺寸（場景座標，眼睛在原點）
-  const HL = { HW:150, CY:-175, FY:165, SEG:120, BAY:200, NW:118, NH:132, FAR:2300 };
+  const HL = { HW:150, CY:-175, FY:165, SEG:120, BAY:200, NW:110, NH:116, FAR:2300 };
   async function viewThanks(v){
     const from = thxFrom; thxFrom = "settings";
     v.innerHTML = `<div class="gtop"><button class="btn sub" id="bBack">◀ ${from === "home" ? "回遊戲" : "回設定"}</button><span class="gname">感謝走廊</span>${isAdmin ? `<button class="btn sub thxAdmB" id="thxAdm">管理<i id="thxPend"></i></button>` : ""}</div>
@@ -1705,7 +1705,13 @@ const App = (function(){
     const gone = () => !alive || !document.body.contains(hall);
     // ---- 建場景 ----
     const seg = (cls, tf, w, h) => { const d = document.createElement("div"); d.className = "thxS " + cls; d.style.cssText = `width:${w}px;height:${h}px;transform:${tf}`; return d; };
+    // iPhone／iPad／Safari 的 CSS 3D 會畫不出側面的牆（12/8 站長回報），改用畫布自己算透視（use2d）；其他瀏覽器照舊用 CSS 3D
+    const UA = navigator.userAgent || "";
+    const use2d = /iP(hone|ad|od)/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || (/Safari/.test(UA) && !/Chrome|Chromium|CriOS|Edg|Android|Firefox|FxiOS/.test(UA)) || store.get("mw_thx2d") === "1";
+    let cv = null, cx2 = null, tex = null, notes2 = [], dpr = 1;
+    if(use2d){ hall.querySelector(".thxCam").innerHTML = `<canvas class="thxCv" id="thxCv"></canvas>`; cv = $("thxCv"); cx2 = cv.getContext("2d"); }
     function build(){
+      if(use2d) return build2d();
       W.innerHTML = ""; items = [];
       const L = list.slice().reverse(), nBay = Math.ceil(L.length / 4);
       const lastZ = 40 + Math.max(0, nBay - 1) * HL.BAY + 120;
@@ -1713,10 +1719,10 @@ const App = (function(){
       const WH = HL.FY - HL.CY;
       for(let z0 = -460; z0 < endZ; z0 += HL.SEG){ const len = Math.min(HL.SEG, endZ - z0);
         items.push({ z: z0, zn: z0, z2: z0 + len, els: [
-          seg("fl", `translate3d(${-HL.HW}px,${HL.FY}px,${-(z0+len)}px) rotateX(89.9deg)`, HL.HW*2, len + 2),
-          seg("cl", `translate3d(${-HL.HW}px,${HL.CY}px,${-z0}px) rotateX(-89.9deg)`, HL.HW*2, len + 2),
-          seg("wl", `translate3d(${-HL.HW}px,${HL.CY}px,${-z0}px) rotateY(89.9deg)`, len + 2, WH),
-          seg("wr", `translate3d(${HL.HW}px,${HL.CY}px,${-(z0+len)}px) rotateY(-89.9deg)`, len + 2, WH) ] });   /* 每段多 2px 疊在一起，接縫才不會有黑線 */
+          seg("fl", `translate3d(${-HL.HW}px,${HL.FY}px,${-(z0+len)}px) rotateX(90deg)`, HL.HW*2, len + 2),
+          seg("cl", `translate3d(${-HL.HW}px,${HL.CY}px,${-z0}px) rotateX(-90deg)`, HL.HW*2, len + 2),
+          seg("wl", `translate3d(${-HL.HW}px,${HL.CY}px,${-z0}px) rotateY(90deg)`, len + 2, WH),
+          seg("wr", `translate3d(${HL.HW}px,${HL.CY}px,${-(z0+len)}px) rotateY(-90deg)`, len + 2, WH) ] });   /* 每段多 2px 疊在一起，接縫才不會有黑線 */
       }
       // 入口的布條
       const ban = document.createElement("div"); ban.className = "thxS thxBan"; ban.style.transform = `translate3d(-120px,${HL.CY + 34}px,20px)`;
@@ -1728,11 +1734,11 @@ const App = (function(){
       items.push({ z: endZ, z2: endZ, els:[endEl], end:true });
       // 便利貼：一格 4 張（左上、右上、左下、右下），左右錯開
       L.forEach((n, i) => { const bay = Math.floor(i / 4), k = i % 4, right = k % 2 === 1, low = k >= 2;
-        const z = 40 + bay * HL.BAY + (right ? HL.BAY/2 : 0) + (low ? 26 : 0), y = low ? 40 : -125;
+        const z = 40 + bay * HL.BAY + (right ? HL.BAY/2 : 0) + (low ? 26 : 0), y = low ? -28 : -152;
         const d = document.createElement("div"); d.className = "thxS thxN3"; d.dataset.id = n.id;
         d.style.cssText = `width:${HL.NW}px;height:${HL.NH}px;transform:` + (right
-          ? `translate3d(${HL.HW-2}px,${y}px,${-(z + HL.NW/2)}px) rotateY(-89.9deg)`
-          : `translate3d(${-HL.HW+2}px,${y}px,${-(z - HL.NW/2)}px) rotateY(89.9deg)`);
+          ? `translate3d(${HL.HW-2}px,${y}px,${-(z + HL.NW/2)}px) rotateY(-90deg)`
+          : `translate3d(${-HL.HW+2}px,${y}px,${-(z - HL.NW/2)}px) rotateY(90deg)`);
         d._n = n; items.push({ z, zn: z - HL.NW/2, z2: z, els:[d], note:n, idx:i });
       });
       items.forEach(it => it.els.forEach(e => { e.style.display = "none"; W.appendChild(e); }));
@@ -1744,6 +1750,7 @@ const App = (function(){
       d.innerHTML = `<div class="thxN3i" style="--rot:${((id * 37) % 7) - 3}deg">${id % 3 === 0 ? `<span class="thxPin">${icon("pin")}</span>` : `<span class="thxTape" style="--tp:${THX_TAPE[(id*3)%5]}"></span>`}
         <b>${esc(String(n.name||"").trim() || "匿名喵友")}</b>${String(n.wish||"").trim() ? `<p>${esc(String(n.wish).trim())}</p>` : ""}${String(n.reply||"").trim() ? `<span class="thxN3c">${sprite("orange","happy")}</span>` : ""}</div>`; }
     function paint(){ raf = 0; if(gone()) return;
+      if(use2d) return paint2d();
       W.style.transform = `translateZ(${cam}px)`; if(fogEl && endEl) fogEl.style.opacity = Math.max(0.15, Math.min(1, (items.length ? (endZ0 - cam - 300) / 1200 : 1))).toFixed(2);
       let first = -1;
       for(const it of items){ const d1 = it.z - cam, d2 = it.z2 - cam, show = (it.zn != null ? it.zn : it.z) - cam > -280 && d1 < HL.FAR + (it.end ? 400 : 0);   /* iPhone（Safari）遇到跨過眼睛的平面會整塊不畫：只畫整塊都在眼睛前面的（牆、地板切成 120 一段） */
@@ -1752,6 +1759,96 @@ const App = (function(){
         if(it.note && first < 0 && d1 > -150) first = it.idx; }
       const tot = list.length; if(tot){ const p = maxZ ? cam / maxZ : 1; $("thxBarI").style.height = Math.round(8 + p * 92) + "%";
         $("thxCnt").textContent = cam < 30 ? `共 ${tot} 張便利貼` : `第 ${Math.min(tot, (first < 0 ? tot - 1 : first) + 1)} 張 / 共 ${tot} 張`; } }
+    // ---- 畫布版（iPhone）：自己把 3D 位置換算成畫面位置；牆和便利貼一條一條直的畫（直立的平面每一條的遠近都一樣，所以透視是對的） ----
+    let lastZ2 = 0, endZ2 = 0;
+    function mkTex(w, h, draw){ const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); return c; }
+    function wrapTxt(g, t, maxW, maxL){ const out = []; let line = ""; for(const ch of [...t]){ if(g.measureText(line + ch).width > maxW && line){ out.push(line); line = ch; if(out.length >= maxL) break; } else line += ch; } if(out.length < maxL && line) out.push(line); return out; }
+    function noteTex(n){ const S = 2, w = HL.NW * S, h = HL.NH * S, c = THX_COL[thxCi(n)], id = +n.id || 0;
+      return mkTex(w, h, (g) => { g.fillStyle = c[1]; g.fillRect(4, 8, w - 4, h - 8); g.fillStyle = c[0]; g.fillRect(0, 4, w - 6, h - 10);
+        g.fillStyle = THX_TAPE[(id * 3) % 5]; g.globalAlpha = .85; g.fillRect(w / 2 - 46, 0, 92, 24); g.globalAlpha = 1;
+        g.fillStyle = "#4a3326"; g.font = `${28}px Cubic11, sans-serif`; g.textBaseline = "top";
+        const nm = String(n.name || "").trim() || "匿名喵友"; g.fillText(wrapTxt(g, nm, w - 34, 1)[0] || "", 16, 36);
+        g.fillStyle = "#5a3b2e"; g.font = `${22}px Cubic11, sans-serif`;
+        wrapTxt(g, String(n.wish || "").trim(), w - 34, 4).forEach((l, i) => g.fillText(l, 16, 78 + i * 30));
+        if(String(n.reply || "").trim()){ g.fillStyle = "#f28ba3"; g.fillRect(w - 34, h - 36, 8, 6); g.fillRect(w - 24, h - 36, 8, 6); g.fillRect(w - 36, h - 32, 22, 8); g.fillRect(w - 32, h - 24, 14, 6); g.fillRect(w - 28, h - 18, 6, 4); } }); }
+    function wallTex(){ const WH = HL.FY - HL.CY; return mkTex(200, WH, (g, w, h) => { g.fillStyle = "#c99a6b"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "rgba(120,72,36,.35)"; for(let y = 4; y < h - 78; y += 9) for(let x = 4; x < w; x += 9) g.fillRect(x, y, 2, 2);
+      g.fillStyle = "#e9d6b6"; g.fillRect(0, 0, w, 12); g.fillStyle = "#8a5a3a"; g.fillRect(0, 12, w, 6);
+      g.fillStyle = "#8a5a3a"; g.fillRect(0, h - 78, w, 6); g.fillStyle = "#a8714a"; g.fillRect(0, h - 72, w, 72); g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(0, 0, 3, h); }); }
+    function build2d(){
+      const L = list.slice().reverse(), nBay = Math.ceil(L.length / 4);
+      lastZ2 = 40 + Math.max(0, nBay - 1) * HL.BAY + 120; endZ2 = lastZ2 + 260; endZ0 = endZ2; maxZ = Math.max(0, endZ2 - 420);
+      tex = tex || wallTex();
+      notes2 = L.map((n, i) => { const bay = Math.floor(i / 4), k = i % 4, right = k % 2 === 1, low = k >= 2;
+        const z = 40 + bay * HL.BAY + (right ? HL.BAY/2 : 0) + (low ? 26 : 0), y = low ? -28 : -152;
+        return { n, i, right, y, z0: z - HL.NW / 2, z1: z + HL.NW / 2, t: null }; });
+      endEl = { empty: !L.length };
+      cam = Math.min(cam, maxZ); resize2d(); paint();
+      $("thxCnt").textContent = L.length ? `共 ${L.length} 張便利貼` : "還沒有便利貼";
+    }
+    function resize2d(){ dpr = Math.min(2, window.devicePixelRatio || 1); const r = hall.getBoundingClientRect(); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); cv.style.width = r.width + "px"; cv.style.height = r.height + "px"; }
+    function paint2d(){
+      if(!cv || !tex) return; const Wd = cv.width / dpr, Hd = cv.height / dpr; if(!Wd) return;
+      const g = cx2, F = 300, CX = Wd / 2, CY0 = Hd * 0.46, HW = HL.HW, TOP = HL.CY, BOT = HL.FY, NEAR = 24;
+      const dOf = z => 300 + z - cam, sx = (x, d) => CX + x * F / d, sy = (y, d) => CY0 + y * F / d;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingEnabled = false;
+      g.fillStyle = "#2b1d16"; g.fillRect(0, 0, Wd, Hd);
+      const dEnd = dOf(endZ2);
+      // 天花板、地板（梯形）
+      const quad = (pts, fill) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = fill; g.fill(); };
+      quad([[sx(-HW, NEAR), sy(TOP, NEAR)], [sx(HW, NEAR), sy(TOP, NEAR)], [sx(HW, dEnd), sy(TOP, dEnd)], [sx(-HW, dEnd), sy(TOP, dEnd)]], "#f3e2c4");
+      quad([[sx(-HW, NEAR), sy(BOT, NEAR)], [sx(HW, NEAR), sy(BOT, NEAR)], [sx(HW, dEnd), sy(BOT, dEnd)], [sx(-HW, dEnd), sy(BOT, dEnd)]], "#b9784a");
+      g.strokeStyle = "rgba(80,40,20,.35)"; g.lineWidth = 1.5;
+      for(let x = -HW + 50; x < HW; x += 50){ g.beginPath(); g.moveTo(sx(x, NEAR), sy(BOT, NEAR)); g.lineTo(sx(x, dEnd), sy(BOT, dEnd)); g.stroke(); }
+      for(let z = Math.ceil((cam - 300 + NEAR) / 80) * 80; dOf(z) < dEnd; z += 80){ const d = dOf(z); if(d < NEAR) continue; g.strokeStyle = "rgba(255,220,170,.14)"; g.beginPath(); g.moveTo(sx(-HW, d), sy(BOT, d)); g.lineTo(sx(HW, d), sy(BOT, d)); g.stroke(); }
+      for(let z = 60; z < endZ2; z += 200){ const d = dOf(z); if(d < NEAR + 20 || d > dEnd) continue; g.fillStyle = "rgba(255,249,216,.95)"; g.beginPath(); g.ellipse(CX, sy(TOP, d), 34 * F / d, 12 * F / d, 0, 0, Math.PI * 2); g.fill(); }
+      // 兩邊的牆：螢幕上一條一條往遠處畫
+      const WH = HL.FY - HL.CY;
+      const wall = side => { const xNear = sx(side * HW, NEAR), xFar = sx(side * HW, dEnd), step = 2;
+        for(let x = side < 0 ? Math.max(0, xNear) : Math.min(Wd, xNear); side < 0 ? x < xFar : x > xFar; x += side < 0 ? step : -step){
+          const d = side * HW * F / (x - CX); if(d < NEAR || d > dEnd) continue;
+          const u = ((d - 300 + cam) % 200 + 200) % 200, y0 = sy(TOP, d), y1 = sy(BOT, d);
+          g.drawImage(tex, Math.floor(u), 0, 1, WH, side < 0 ? x : x - step, y0, step + .6, y1 - y0); }
+        if(side > 0){ g.fillStyle = "rgba(0,0,0,.1)"; quad([[xNear, sy(TOP, NEAR)], [xFar, sy(TOP, dEnd)], [xFar, sy(BOT, dEnd)], [xNear, sy(BOT, NEAR)]], "rgba(0,0,0,.1)"); } };
+      wall(-1); wall(1);
+      // 盡頭的牆
+      { const x0 = sx(-HW, dEnd), x1 = sx(HW, dEnd), y0 = sy(TOP, dEnd), y1 = sy(BOT, dEnd), sc = F / dEnd;
+        g.drawImage(tex, 0, 0, 200, WH, x0, y0, x1 - x0, y1 - y0);
+        g.fillStyle = "#fff6d6"; g.fillRect(CX - 90 * sc, y0 + 90 * sc, 180 * sc, 120 * sc); g.strokeStyle = "#5a3b2e"; g.lineWidth = Math.max(1, 4 * sc); g.strokeRect(CX - 90 * sc, y0 + 90 * sc, 180 * sc, 120 * sc);
+        g.fillStyle = "#5a3b2e"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${Math.max(6, 20 * sc)}px Cubic11, sans-serif`;
+        g.fillText(endEl && endEl.empty ? "還沒有便利貼" : "走到盡頭了", CX, y0 + 135 * sc); g.font = `${Math.max(5, 12 * sc)}px Cubic11, sans-serif`; g.fillStyle = "#8a6a5a";
+        g.fillText(endEl && endEl.empty ? "第一張會是誰呢？" : "謝謝你們讓小窩繼續營業", CX, y0 + 170 * sc); }
+      // 便利貼：遠的先畫
+      const vis = notes2.filter(o => dOf(o.z1) > NEAR + 4 && dOf(o.z0) < HL.FAR + 300).sort((a, b) => dOf(b.z0) - dOf(a.z0));
+      let first = -1;
+      for(const o of notes2){ if(dOf(o.z0) > NEAR + 150){ first = o.i; break; } }
+      g.imageSmoothingEnabled = true;
+      for(const o of vis){ if(!o.t) o.t = noteTex(o.n); const side = o.right ? 1 : -1, X = side * (HW - 2);
+        const da = Math.max(NEAR, dOf(o.z0)), db = dOf(o.z1), tw = o.t.width, th = o.t.height;
+        const fade = da > 1500 ? Math.max(0, 1 - (da - 1500) / (HL.FAR - 1500)) : 1; if(fade <= 0) continue; g.globalAlpha = fade;
+        const xa = sx(X, da), xb = sx(X, db), n = Math.max(2, Math.ceil(Math.abs(xb - xa) / 2));
+        for(let k = 0; k < n; k++){ const xs = xa + (xb - xa) * k / n, xe = xa + (xb - xa) * (k + 1) / n, d = X * F / (((xs + xe) / 2) - CX);
+          const u = (d - dOf(o.z0)) / (HL.NW) * tw; if(u < 0 || u >= tw) continue;
+          g.drawImage(o.t, Math.floor(u), 0, Math.max(1, Math.ceil(tw / n)), th, Math.min(xs, xe), sy(o.y, d), Math.abs(xe - xs) + .6, HL.NH * F / d); }
+        { const ys = [sy(o.y, da), sy(o.y, db), sy(o.y + HL.NH, da), sy(o.y + HL.NH, db)]; o.box = [Math.min(xa, xb), Math.min(...ys), Math.max(xa, xb), Math.max(...ys), da]; } }
+      g.globalAlpha = 1;
+      notes2.forEach(o => { if(!vis.includes(o)) o.box = null; });
+      // 入口布條
+      { const d = dOf(-20); if(d > NEAR + 10){ const sc = F / d, w = 240 * sc, h = 52 * sc, x = CX - w / 2, y = sy(TOP + 34, d);
+        g.fillStyle = "#5a3b2e"; g.fillRect(x + 30 * sc, y - 30 * sc, 3 * sc, 30 * sc); g.fillRect(x + w - 33 * sc, y - 30 * sc, 3 * sc, 30 * sc);
+        g.fillStyle = "#8a5a3a"; g.fillRect(x - 4 * sc, y - 4 * sc, w + 8 * sc, h + 8 * sc); g.fillStyle = "#fff6d6"; g.fillRect(x, y, w, h);
+        g.fillStyle = "#5a3b2e"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${20 * sc}px Cubic11, sans-serif`; g.fillText("感謝走廊", CX, y + h * .42);
+        g.fillStyle = "#c46a4a"; g.font = `${10 * sc}px Cubic11, sans-serif`; g.fillText("THANK YOU", CX, y + h * .78); } }
+      if(fogEl) fogEl.style.opacity = Math.max(0.15, Math.min(1, (endZ0 - cam - 300) / 1200)).toFixed(2);
+      const tot = list.length; if(tot){ const p = maxZ ? cam / maxZ : 1; $("thxBarI").style.height = Math.round(8 + p * 92) + "%";
+        $("thxCnt").textContent = cam < 30 ? `共 ${tot} 張便利貼` : `第 ${Math.min(tot, (first < 0 ? tot - 1 : first) + 1)} 張 / 共 ${tot} 張`; }
+    }
+    if(window.__mock) window.__thx2d = () => notes2.map(o => o.box);
+    function hit2d(px, py){ const r = cv.getBoundingClientRect(), x = px - r.left, y = py - r.top; let best = null;
+      for(const o of notes2){ const b = o.box; if(b && x >= b[0] && x <= b[2] && y >= b[1] - 6 && y <= b[3] + 6 && (!best || b[4] < best.box[4])) best = o; }
+      return best ? best.n : null; }
+    if(use2d){ let rt = 0; const ro = () => { clearTimeout(rt); rt = setTimeout(() => { if(gone() || !cv) return; resize2d(); paint(); }, 120); }; window.addEventListener("resize", ro);
+      if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { notes2.forEach(o => o.t = null); if(!gone()) paint(); }); }
     const req = () => { if(!raf) raf = requestAnimationFrame(paint); };
     const moveTo = z => { const nz = Math.max(0, Math.min(maxZ, z)); if(nz === cam) return false; cam = nz; req(); return true; };
     // 慣性
@@ -1768,7 +1865,7 @@ const App = (function(){
       if(!pd.moved) return; const dz = -dy * 1.7; if(moveTo(cam + dz)) walking();
       const dt = Math.max(8, now - pd.t); vel = vel * 0.6 + (dz / dt * 16) * 0.4; pd.y = e.clientY; pd.t = now; });
     const up = e => { if(!pd || e.pointerId !== pd.id) return; const p = pd; pd = null;
-      if(!p.moved){ if(p.tgt && p.tgt._n){ SFX.tap(); openNote(p.tgt._n); } return; }
+      if(!p.moved){ if(use2d){ const n = hit2d(p.x, p.y0); if(n){ SFX.tap(); openNote(n); } return; } if(p.tgt && p.tgt._n){ SFX.tap(); openNote(p.tgt._n); } return; }
       if(performance.now() - p.t > 90) vel = 0; inertia = requestAnimationFrame(coast); };
     hall.addEventListener("pointerup", up); hall.addEventListener("pointercancel", e => { pd = null; });
     hall.addEventListener("wheel", e => { e.preventDefault(); cancelAnimationFrame(inertia); if(moveTo(cam + e.deltaY * 1.4)) walking(); const h = $("thxHint"); if(h) h.classList.add("off"); }, { passive:false });
