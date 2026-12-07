@@ -59,15 +59,31 @@ async function op(page, name, a){
         if(u && !u.startsWith('https://')) return {error:'bad_url'};
         if(g.p_id==null){ if(P.length>=10) return {error:'too_many'}; const id=(DB.payId=(DB.payId||0)+1); P.push({id,label:l,qr:q,url:u,note:n,on:g.p_on!==false,sort:g.p_sort||0}); return {ok:true,id}; }
         const x=P.find(x=>x.id===g.p_id); if(!x) return {error:'not_found'}; Object.assign(x,{label:l,qr:q,url:u,note:n}); if(g.p_on!=null) x.on=!!g.p_on; if(g.p_sort!=null) x.sort=g.p_sort; return {ok:true,id:x.id}; }
-      // 更新 100：感謝便利貼（測試頁可以先放 DB.thanks = [{id,name,wish,reply,at}]）
-      if(/^(thanks_list|admin_thanks_(add|edit|delete))$/.test(a.fn||'')){ const T = DB.thanks = DB.thanks || [], g = a.args || {};
-        if(a.fn==='thanks_list') return T.slice(0, 500);
+      // 更新 100（＋自己貼的需求 docs/thanks/self_post.md）：感謝便利貼（測試頁可以先放 DB.thanks = [{id,name,wish,reply,color,status,by,at}]、DB.thxTickets）
+      if(/^(thanks_(list|redeem|mine)|admin_thanks_(add|edit|delete|ticket_new|tickets|ticket_delete|pending|review))$/.test(a.fn||'')){ const T = DB.thanks = DB.thanks || [], K = DB.thxTickets = DB.thxTickets || [], g = a.args || {}, me = 'me';
+        const pub = x => ({id:x.id, name:x.name, wish:x.wish, reply:x.reply||'', color:x.color==null?null:x.color, at:x.at});
+        if(a.fn==='thanks_list') return T.filter(x=>(x.status||'ok')==='ok').slice(0, 500).map(pub);
+        if(a.fn==='thanks_mine') return T.filter(x=>x.by===me).slice().reverse().slice(0,20).map(x=>Object.assign(pub(x),{status:x.status}));
+        if(a.fn==='thanks_redeem'){ if(page.__noRedeem) throw new Error('function thanks_redeem does not exist');
+          const c = String(g.p_code||'').toUpperCase().replace(/[\s-]/g,''), k = K.find(x=>x.code===c);
+          if(!k) return {error:'bad_code'}; if(k.used_at) return {error:'used'};
+          if(T.some(x=>x.ticket===k.id && x.status==='wait')) return {error:'used'};
+          const n = String(g.p_name||'').trim() || '匿名喵友', w = String(g.p_wish||'').trim();
+          if([...n].length>12 || [...w].length>30) return {error:'too_long'};
+          if(T.filter(x=>x.status!=='no').length>=500) return {error:'too_many'};
+          const id = (DB.thanksId = (DB.thanksId||0)+1); T.push({id, name:n, wish:w, reply:'', color:g.p_color==null?null:g.p_color, status:'wait', by:me, ticket:k.id, at:new Date().toISOString()}); return {ok:true, id}; }
         if(page.__notOwner) throw new Error('not_owner');   // 測試「不是站長」：page.__notOwner = true
+        if(a.fn==='admin_thanks_ticket_new'){ const A='23456789ABCDEFGHJKMNPQRSTUVWXYZ'; let c=''; for(let i=0;i<8;i++) c+=A[Math.floor(Math.random()*A.length)]; const id=(DB.thxTkId=(DB.thxTkId||0)+1); K.push({id, code:c, memo:String(g.p_memo||'').trim().slice(0,20), at:new Date().toISOString(), used_at:null, note_id:null}); return {ok:true, id, code:c}; }
+        if(a.fn==='admin_thanks_tickets') return K.slice().reverse().slice(0,100).map(k=>{ const n = T.filter(x=>x.ticket===k.id).pop(); return Object.assign({}, k, {note_id:n?n.id:null, status:n?n.status:null}); });
+        if(a.fn==='admin_thanks_ticket_delete'){ const i=K.findIndex(x=>x.id===g.p_id); if(i<0) return {error:'not_found'}; if(K[i].used_at) return {error:'used'}; K.splice(i,1); return {ok:true}; }
+        if(a.fn==='admin_thanks_pending') return T.filter(x=>x.status==='wait').map(x=>({id:x.id, name:x.name, wish:x.wish, color:x.color, at:x.at}));
+        if(a.fn==='admin_thanks_review'){ const x=T.find(x=>x.id===g.p_id && x.status==='wait'); if(!x) return {error:'not_found'}; const r=String(g.p_reply||'').trim(); if([...r].length>30) return {error:'too_long'};
+          if(g.p_ok){ x.status='ok'; x.reply=r; x.at=new Date().toISOString(); const k=K.find(k=>k.id===x.ticket); if(k) k.used_at=x.at; } else x.status='no'; return {ok:true}; }
         if(a.fn==='admin_thanks_delete'){ const i = T.findIndex(x=>x.id===g.p_id); if(i<0) return {error:'not_found'}; T.splice(i,1); return {ok:true}; }
         const n = String(g.p_name||'').trim() || '匿名喵友', w = String(g.p_wish||'').trim(), r = String(g.p_reply||'').trim();
         if([...n].length>12 || [...w].length>30 || [...r].length>30) return {error:'too_long'};
-        if(a.fn==='admin_thanks_add'){ if(T.length>=500) return {error:'too_many'}; const id = (DB.thanksId = (DB.thanksId||0)+1); T.push({id, name:n, wish:w, reply:r, at:new Date().toISOString()}); return {ok:true, id}; }
-        const x = T.find(x=>x.id===g.p_id); if(!x) return {error:'not_found'}; Object.assign(x, {name:n, wish:w, reply:r}); return {ok:true}; }
+        if(a.fn==='admin_thanks_add'){ if(T.length>=500) return {error:'too_many'}; const id = (DB.thanksId = (DB.thanksId||0)+1); T.push({id, name:n, wish:w, reply:r, color:null, status:'ok', at:new Date().toISOString()}); return {ok:true, id}; }
+        const x = T.find(x=>x.id===g.p_id); if(!x) return {error:'not_found'}; Object.assign(x, {name:n, wish:w, reply:r}); if(g.p_color!==undefined) x.color=g.p_color; return {ok:true}; }
       if(a.fn==='admin_full_knocks') return {today:DB.knock||3, week:(DB.knock||3)+5, last:new Date().toISOString()};
       if(a.fn==='admin_notice_set'){ const n={is_on:!!a.args.p_on, txt:a.args.p_text||'', lite:!!a.args.p_lite}; DB.notice=n; return n; }
       if(a.fn==='catlife_rank') return page.__clRank || { top: [], mine: null };   // 貓貓的一生排行（測試頁可以設定 page.__clRank）
