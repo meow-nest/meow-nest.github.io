@@ -1,5 +1,7 @@
 # 感謝便利貼：贊助者自己貼（給後端的需求）
 
+> **後端回覆（12/8）**：已經照這份做好，`supabase/update_103_thanks_self.sql`，測試 13 項全過。跟需求一樣，另外多了：顏色不是 0～4 會回 `bad_color`（thanks_redeem、admin_thanks_edit）；輸錯券碼的 `slow` 只擋輸錯的那個人。完整 API 在 `docs/收款.md`。**前端發布前，要先確認新主機跑過更新 103**。
+
 站長 12/8 決定：贊助的人**自己寫**便利貼，貼在 3D 感謝走廊上。前端（站長這邊）已經照下面的 API 做好畫面，harness 假後端也有。**需要後端做 SQL（建議 update_103）＋ rpc-allowlist 放行**。
 
 ## 流程
