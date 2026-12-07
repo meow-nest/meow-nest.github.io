@@ -5157,7 +5157,7 @@ const App = (function(){
     if(route !== "watch") setTimeout(() => famBanPaint(famBanLast), 0);
     setTimeout(lobbyPaint, 0);
     document.body.classList.toggle("admsolo", isAdmin && isSolo());
-    document.body.classList.toggle("compact", route!=="home");
+    document.body.classList.toggle("compact", route!=="home"); document.body.classList.toggle("onHome", route==="home");
     document.body.classList.toggle("ingame", route==="game");
     document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.go===route || (route==="game"&&b.dataset.go===(isAdmin?"games":"home"))));
     const v=$("view");

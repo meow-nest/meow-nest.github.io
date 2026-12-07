@@ -5351,3 +5351,57 @@ body.xmasEve .xmTree .xmLt{animation-duration:.6s}
 .xmDone{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.6}.xmDone svg{width:56px;height:56px;flex:none}
 .xmOrnBig{display:flex;justify-content:center;padding:6px 0 10px}.xmOrnBig svg{width:84px;height:84px}
 .xmMsgB{margin-top:10px;background:#fff6d6;color:#5a3b2e;border:2px dashed #c9a06a;padding:8px;font-size:15px}
+
+/* ===== 聖誕首頁（12/8 站長選：B 紅綠格紋＋A 的雪夜選單＋C 的薑餅）===== */
+body.xmas{--xs-cap:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9' shape-rendering='crispEdges'><path d='M0 5h16v1h-16zM0 6h6v1h-6zM8 6h8v1h-8zM2 7h3v1h-3zM10 7h2v1h-2zM3 8h1v1h-1z' fill='%23cfe3f5'/><path d='M3 0h4v1h-4zM1 1h8v1h-8zM10 1h5v1h-5zM0 2h16v3h-16zM11 0h3v1h-3z' fill='%23fff'/></svg>");
+  --xs-holly:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='14' shape-rendering='crispEdges'><path d='M1 4h2v-1h3v-1h3v2h1v3h-1v1h-3v1h-3v-1h-1v-1h-1z' fill='%232f7d4a'/><path d='M19 4h-2v-1h-3v-1h-3v2h-1v3h1v1h3v1h3v-1h1v-1h1z' fill='%233c9a5c'/><path d='M3 5h5M12 5h5' stroke='%231f5c35'/><path d='M8 7h4v4h-4zM10 10h4v4h-4zM6 10h4v4h-4z' fill='%23d93b3b'/><path d='M8 7h1v1h-1zM10 10h1v1h-1zM6 10h1v1h-1z' fill='%23ff9a8a'/></svg>");
+  --xs-bell:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='16' shape-rendering='crispEdges'><path d='M6 0h2v2h2v1h1v4h1v4h1v2h-12v-2h1v-4h1v-4h1v-1h2z' fill='%23f2b632'/><path d='M5 3h2v6h-2z' fill='%23ffe08a'/><path d='M1 12h12v1h-12z' fill='%23b8801c'/><path d='M6 13h2v2h-2z' fill='%23b8801c'/></svg>");
+  --xs-cookie:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='18' shape-rendering='crispEdges'><path d='M0 3h1v1h-1zM0 4h1v1h-1zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM0 10h1v1h-1zM0 12h1v1h-1zM0 13h1v1h-1zM0 14h1v1h-1zM0 15h1v1h-1zM1 0h1v1h-1zM1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM1 10h1v1h-1zM1 11h1v1h-1zM1 12h1v1h-1zM1 15h1v1h-1zM1 16h1v1h-1zM2 0h1v1h-1zM2 11h1v1h-1zM2 16h1v1h-1zM2 17h1v1h-1zM3 0h1v1h-1zM3 17h1v1h-1zM4 0h1v1h-1zM4 1h1v1h-1zM4 17h1v1h-1zM5 1h1v1h-1zM5 2h1v1h-1zM5 17h1v1h-1zM6 2h1v1h-1zM6 17h1v1h-1zM7 2h1v1h-1zM7 16h1v1h-1zM7 17h1v1h-1zM8 2h1v1h-1zM8 16h1v1h-1zM8 17h1v1h-1zM9 2h1v1h-1zM9 17h1v1h-1zM10 1h1v1h-1zM10 2h1v1h-1zM10 17h1v1h-1zM11 0h1v1h-1zM11 1h1v1h-1zM11 17h1v1h-1zM12 0h1v1h-1zM12 17h1v1h-1zM13 0h1v1h-1zM13 11h1v1h-1zM13 16h1v1h-1zM13 17h1v1h-1zM14 0h1v1h-1zM14 1h1v1h-1zM14 2h1v1h-1zM14 3h1v1h-1zM14 10h1v1h-1zM14 11h1v1h-1zM14 12h1v1h-1zM14 15h1v1h-1zM14 16h1v1h-1zM15 3h1v1h-1zM15 4h1v1h-1zM15 5h1v1h-1zM15 6h1v1h-1zM15 7h1v1h-1zM15 8h1v1h-1zM15 9h1v1h-1zM15 10h1v1h-1zM15 12h1v1h-1zM15 13h1v1h-1zM15 14h1v1h-1zM15 15h1v1h-1z' fill='%236b3e22'/><path d='M1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1zM1 13h1v1h-1zM1 14h1v1h-1zM2 1h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1zM2 6h1v1h-1zM2 7h1v1h-1zM2 8h1v1h-1zM2 9h1v1h-1zM2 10h1v1h-1zM2 12h1v1h-1zM2 13h1v1h-1zM2 15h1v1h-1zM3 1h1v1h-1zM3 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM3 6h1v1h-1zM3 7h1v1h-1zM3 8h1v1h-1zM3 9h1v1h-1zM3 10h1v1h-1zM3 11h1v1h-1zM3 12h1v1h-1zM3 13h1v1h-1zM3 14h1v1h-1zM3 15h1v1h-1zM3 16h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1zM4 8h1v1h-1zM4 9h1v1h-1zM4 10h1v1h-1zM4 11h1v1h-1zM4 12h1v1h-1zM4 13h1v1h-1zM4 15h1v1h-1zM4 16h1v1h-1zM5 3h1v1h-1zM5 4h1v1h-1zM5 7h1v1h-1zM5 8h1v1h-1zM5 9h1v1h-1zM5 10h1v1h-1zM5 11h1v1h-1zM5 12h1v1h-1zM5 13h1v1h-1zM5 14h1v1h-1zM5 15h1v1h-1zM5 16h1v1h-1zM6 3h1v1h-1zM6 4h1v1h-1zM6 5h1v1h-1zM6 6h1v1h-1zM6 7h1v1h-1zM6 9h1v1h-1zM6 10h1v1h-1zM6 11h1v1h-1zM6 12h1v1h-1zM6 13h1v1h-1zM6 14h1v1h-1zM6 15h1v1h-1zM6 16h1v1h-1zM7 3h1v1h-1zM7 4h1v1h-1zM7 5h1v1h-1zM7 6h1v1h-1zM7 7h1v1h-1zM7 8h1v1h-1zM7 10h1v1h-1zM7 11h1v1h-1zM7 12h1v1h-1zM7 14h1v1h-1zM8 3h1v1h-1zM8 4h1v1h-1zM8 5h1v1h-1zM8 6h1v1h-1zM8 7h1v1h-1zM8 8h1v1h-1zM8 10h1v1h-1zM8 11h1v1h-1zM8 12h1v1h-1zM8 14h1v1h-1zM9 3h1v1h-1zM9 4h1v1h-1zM9 5h1v1h-1zM9 6h1v1h-1zM9 7h1v1h-1zM9 9h1v1h-1zM9 10h1v1h-1zM9 11h1v1h-1zM9 12h1v1h-1zM9 13h1v1h-1zM9 14h1v1h-1zM9 15h1v1h-1zM9 16h1v1h-1zM10 3h1v1h-1zM10 4h1v1h-1zM10 7h1v1h-1zM10 8h1v1h-1zM10 9h1v1h-1zM10 10h1v1h-1zM10 11h1v1h-1zM10 12h1v1h-1zM10 13h1v1h-1zM10 14h1v1h-1zM10 15h1v1h-1zM10 16h1v1h-1zM11 2h1v1h-1zM11 3h1v1h-1zM11 4h1v1h-1zM11 5h1v1h-1zM11 6h1v1h-1zM11 7h1v1h-1zM11 8h1v1h-1zM11 9h1v1h-1zM11 10h1v1h-1zM11 11h1v1h-1zM11 12h1v1h-1zM11 13h1v1h-1zM11 15h1v1h-1zM11 16h1v1h-1zM12 1h1v1h-1zM12 2h1v1h-1zM12 3h1v1h-1zM12 4h1v1h-1zM12 5h1v1h-1zM12 6h1v1h-1zM12 7h1v1h-1zM12 8h1v1h-1zM12 9h1v1h-1zM12 10h1v1h-1zM12 11h1v1h-1zM12 12h1v1h-1zM12 13h1v1h-1zM12 14h1v1h-1zM12 15h1v1h-1zM12 16h1v1h-1zM13 1h1v1h-1zM13 2h1v1h-1zM13 3h1v1h-1zM13 4h1v1h-1zM13 5h1v1h-1zM13 6h1v1h-1zM13 7h1v1h-1zM13 8h1v1h-1zM13 9h1v1h-1zM13 10h1v1h-1zM13 12h1v1h-1zM13 13h1v1h-1zM13 15h1v1h-1zM14 4h1v1h-1zM14 5h1v1h-1zM14 6h1v1h-1zM14 7h1v1h-1zM14 8h1v1h-1zM14 9h1v1h-1zM14 13h1v1h-1zM14 14h1v1h-1z' fill='%23c98a52'/><path d='M2 14h1v1h-1zM4 14h1v1h-1zM5 5h1v1h-1zM5 6h1v1h-1zM6 8h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 8h1v1h-1zM10 5h1v1h-1zM10 6h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1z' fill='%23fff'/><path d='M7 13h1v1h-1zM7 15h1v1h-1zM8 13h1v1h-1zM8 15h1v1h-1z' fill='%23e2574c'/></svg>");
+  --xr:#c8323c;--xg:#2f6b4a;--xgD:#1d4a33;--xsh:#e9b7b1;--xtop:var(--paper)}
+/* 各整體風格的顏色：深色要亮一點、Game Boy／黑白用自己的線條色 */
+body.xmas[data-theme="night"]{--xr:#ff7b84;--xg:#6fcf97;--xgD:#0b0d1a;--xsh:#0b0d1a}
+body.xmas[data-theme="gameboy"]{--xr:#1f3a1f;--xg:#3f6b30;--xgD:#1f3a1f;--xsh:#879a5e}
+body.xmas[data-theme="mono"]{--xr:#222;--xg:#555;--xgD:#222;--xsh:#bdbdbd}
+body.xmas[data-theme="strawberry"],body.xmas[data-theme="lavender"],body.xmas[data-theme="sky"],body.xmas[data-theme="honey"],body.xmas[data-theme="mint"]{--xsh:var(--shadow)}
+/* 整頁格紋（疊在原本的底色上，遊戲中不加） */
+body.xmas:not(.ingame){background-size:auto;background-image:
+  repeating-linear-gradient(90deg,transparent 0 30px,rgba(200,50,60,.11) 30px 42px,transparent 42px 48px,rgba(47,107,74,.10) 48px 52px,transparent 52px 72px),
+  repeating-linear-gradient(0deg,transparent 0 30px,rgba(200,50,60,.11) 30px 42px,transparent 42px 48px,rgba(47,107,74,.10) 48px 52px,transparent 52px 72px)}
+body.xmas[data-theme="night"]:not(.ingame){background-image:
+  repeating-linear-gradient(90deg,transparent 0 30px,rgba(255,110,120,.08) 30px 42px,transparent 42px 48px,rgba(111,207,151,.07) 48px 52px,transparent 52px 72px),
+  repeating-linear-gradient(0deg,transparent 0 30px,rgba(255,110,120,.08) 30px 42px,transparent 42px 48px,rgba(111,207,151,.07) 48px 52px,transparent 52px 72px)}
+body.xmas .deco{opacity:.15}
+/* 最上面：卡片框＋蝴蝶結＋冬青＋糖霜邊＋薑餅貓 */
+body.xmas #top{background:radial-gradient(circle at 8px 3px,#fff 6px,transparent 6.5px) 0 0/16px 12px repeat-x,linear-gradient(#c98a52,#c98a52) 0 0/100% 7px no-repeat,linear-gradient(#8a5230,#8a5230) 0 7px/100% 2px no-repeat,var(--xs-holly) 8px 22px/40px 28px no-repeat,var(--xs-holly) calc(100% - 8px) 22px/40px 28px no-repeat,var(--xtop);
+  border:3px solid var(--xg);box-shadow:5px 5px 0 var(--xr);padding:34px 6px 12px;margin-top:10px}
+body.xmas #top::before{top:14px}
+body.xmas #top::after{content:"";position:absolute;left:50%;top:-16px;width:64px;height:30px;margin-left:-32px;pointer-events:none;z-index:3;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='15' shape-rendering='crispEdges'><path d='M2 2h3v1h3v1h3v1h3v-2h4v2h3v-1h3v-1h3v-1h3v9h-3v-1h-3v-1h-3v-1h-2v2h1v3h-2v-2h-1v-2h-2v2h-1v2h-2v-3h1v-2h-2v1h-3v1h-3v1h-3z' fill='%23c8323c'/><path d='M3 3h2v1h3v1h3v1h2v1h-2v1h-3v1h-3v1h-2zM29 3h-2v1h-3v1h-3v1h-2v1h2v1h3v1h3v1h2z' fill='%23e8575f'/><path d='M14 4h4v4h-4z' fill='%23a01f2a'/></svg>") center/contain no-repeat}
+body.xmas #top .duo{position:relative}
+body.xmas #top .duo::before,body.xmas #top .duo::after{content:"";position:absolute;bottom:-4px;width:34px;height:38px;background:var(--xs-cookie) center/contain no-repeat;pointer-events:none;image-rendering:pixelated}
+body.xmas #top .duo::before{left:2px;transform:rotate(-10deg)}
+body.xmas #top .duo::after{right:2px;transform:rotate(9deg)}
+body.xmas #famTop{position:relative}
+/* 標題：小金鈴 */
+body.xmas .hPg.first .title{color:var(--xg)}
+body.xmas .hPg.first .title b{color:var(--xr)}
+body.xmas .hPg.first .title::before,body.xmas .hPg.first .title::after{content:"";display:inline-block;width:14px;height:16px;margin:0 8px;vertical-align:-1px;background:var(--xs-bell) center/contain no-repeat}
+/* 卡片：綠框、粉紅影子、角落冬青 */
+body.xmas .hStat>.box,body.xmas #hGoG,body.xmas .hTile,body.xmas .hPg.first .box.banner{border-color:var(--xg);box-shadow:5px 5px 0 var(--xsh)}
+body.xmas .hStat>.box::after,body.xmas #hGoG::after,body.xmas .hPg.first .box.banner::after{content:"";position:absolute;right:-10px;top:-10px;width:34px;height:24px;background:var(--xs-holly) center/contain no-repeat;pointer-events:none;z-index:2}
+body.xmas .ckCard:before{background:rgba(47,107,74,.55)}
+/* 小按鈕：拐杖糖條紋小屋頂（薑餅屋） */
+body.xmas .hTile:not(.alert)::after{content:"";position:absolute;left:6px;right:6px;top:-9px;height:6px;border-radius:6px 6px 0 0;background:repeating-linear-gradient(135deg,#e2574c 0 4px,#fff 4px 8px);border:2px solid var(--xg);border-bottom:0;pointer-events:none}
+body.xmas .hTile{margin-top:4px}
+/* 下面的選單：積雪＋星星（A），底色跟著整體風格（深色的線條色） */
+body.xmas #nav{background:var(--line);border-top:0}
+body.xmas #nav::before{content:"";position:absolute;left:0;right:0;top:-14px;height:18px;background:var(--xs-cap) 0 0/32px 18px repeat-x;pointer-events:none}
+body.xmas #nav::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle,rgba(255,255,255,.5) 1px,transparent 1.6px) 0 0/34px 26px,radial-gradient(circle,rgba(255,255,255,.3) 1px,transparent 1.6px) 15px 12px/34px 26px}
+body.xmas #nav button{border-color:rgba(0,0,0,.45);box-shadow:3px 3px 0 rgba(0,0,0,.35)}
+body.xmas[data-theme="night"] #nav{background:#151a33}
+body.xmas .hPgBar{border-color:var(--xg);box-shadow:3px 3px 0 var(--xsh)}
+body.xmas .hPgBar .hDots i.on{background:var(--xr)}
+body.xmas .hPgBar .hArr.wide{background:var(--xr);color:#fff}
+/* 聊天、設定等頁面（最上面有按鈕）：不放薑餅貓和冬青，避免擋到 */
+body.xmas:not(.onHome) #top{background:radial-gradient(circle at 8px 3px,#fff 6px,transparent 6.5px) 0 0/16px 12px repeat-x,linear-gradient(#c98a52,#c98a52) 0 0/100% 7px no-repeat,linear-gradient(#8a5230,#8a5230) 0 7px/100% 2px no-repeat,var(--xtop)}
+body.xmas:not(.onHome) #top .duo::before,body.xmas:not(.onHome) #top .duo::after{display:none}
