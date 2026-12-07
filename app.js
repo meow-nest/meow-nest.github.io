@@ -990,7 +990,7 @@ const App = (function(){
       </div>`;
     drawList(true);
     const txt=$("txt"); let sysKb = false;
-    const autoSize = () => { txt.style.height="44px"; txt.style.height=Math.min(110,txt.scrollHeight)+"px"; if(chatUpdSend) chatUpdSend(); };
+    const autoSize = () => { txt.style.height="44px"; txt.style.height=Math.max(44, Math.min(110,txt.scrollHeight))+"px";   /* 不要比空的時候矮（以前打第一個字框框會縮 6px，畫面跳一下） */ if(chatUpdSend) chatUpdSend(); };
     const showKb = (on) => {
       $("kbd").classList.toggle("hidden", !on); document.body.classList.toggle("kbd", on);
       if(on){ $("stk").classList.add("hidden"); if(!kb) kb = IME.mount($("kbd"), { dictUrl:"zhuyin.txt", prefs: kbPrefs, settings: kbQuickSettings, haptic: ()=>{ if(kbVib()) haptic(); }, field: ()=>$("txt"), textBefore: ()=>txt.value.slice(0, txt.selectionStart==null ? txt.value.length : txt.selectionStart), mascot: sprite(me.cat||"orange","loaf"), anim: ()=>store.get("mw_anim")||"jelly", art: kbArt(), phrases: QK[MI().qk], kaomoji: window.KAOMOJI,
@@ -1069,6 +1069,8 @@ const App = (function(){
     const now = performance.now(); if(!typeRect || now - typeRectAt > 400){ const r = bar.getBoundingClientRect(), t = tx.getBoundingClientRect(); typeRect = { top: r.top, l: t.left, w: t.width }; typeRectAt = now; }
     const T = typeRect;
     for(let i=0;i<n;i++){
+      if(typeLive >= 10) break;   /* 打很快時畫面上最多 10 個小特效，不然手機會卡 */
+      typeLive++;
       const d=document.createElement("div"); const k=TYPE_ICONS[(Math.random()*TYPE_ICONS.length)|0];
       const sz = k==="spark"||k==="sq" ? 10 : 18;
       d.style.cssText=`position:fixed;left:${T.l+20+Math.random()*(T.w-40)}px;top:${T.top-4}px;width:${sz}px;height:${sz}px;pointer-events:none;z-index:45`;
@@ -1076,9 +1078,10 @@ const App = (function(){
       document.body.appendChild(d);
       const dx=(Math.random()-.5)*60, dy=-50-Math.random()*60;
       d.animate([{transform:"translate(0,0) scale(.3)",opacity:0},{transform:`translate(${dx*.5}px,${dy*.6}px) scale(1.15)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy}px) scale(.7)`,opacity:0}],{duration:700,easing:"steps(8,end)",fill:"forwards"});
-      setTimeout(()=>d.remove(),750);
+      setTimeout(()=>{ d.remove(); typeLive--; },750);
     }
   }
+  let typeLive = 0;
   function showCombo(){
     const c=$("combo"); if(!c) return;
     clearTimeout(comboT);
@@ -3192,15 +3195,19 @@ const App = (function(){
     bar.appendChild(c); caretLook(c);
     const mirror = document.createElement("div"); mirror.className = "pxMirror"; document.body.appendChild(mirror);
     const PROPS = ["boxSizing","width","fontFamily","fontSize","fontWeight","lineHeight","letterSpacing","paddingTop","paddingRight","paddingBottom","paddingLeft","borderTopWidth","borderRightWidth","borderBottomWidth","borderLeftWidth","wordSpacing","textIndent","whiteSpace","wordBreak","overflowWrap"];
-    let raf = 0;
+    let raf = 0, mW = -1, csC = null;
     const place = () => { raf = 0;
       if(!txt.isConnected){ c.remove(); mirror.remove(); return; }
       const a = txt.selectionStart, b = txt.selectionEnd, focused = document.activeElement===txt;
       const kbOpen = $("kbd") && !$("kbd").classList.contains("hidden");
       if(!(focused || kbOpen) || a==null || a!==b){ c.style.display = "none"; return; }
-      const cs = getComputedStyle(txt); PROPS.forEach(k=>mirror.style[k] = cs[k]);
-      mirror.style.borderStyle = "solid"; mirror.style.borderColor = "transparent";   // 沒有這行時框線寬度不算，鏡像比框框寬 4px，換行位置不一樣 → 游標跑到前一個字
-      mirror.style.whiteSpace = "pre-wrap"; mirror.style.overflowWrap = "break-word"; mirror.style.width = txt.clientWidth + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + "px";
+      /* 樣式只在框框寬度變了才重新複製（以前每打一個字都整份複製 → 每個字都要重算樣式，打字會卡） */
+      const cw = txt.clientWidth;
+      if(cw !== mW || !csC){ const cs0 = getComputedStyle(txt); PROPS.forEach(k=>mirror.style[k] = cs0[k]); mW = cw;
+        csC = { bl: parseFloat(cs0.borderLeftWidth)||0, br: parseFloat(cs0.borderRightWidth)||0, bt: parseFloat(cs0.borderTopWidth)||0, lh: parseFloat(cs0.lineHeight) || parseFloat(cs0.fontSize)*1.3 };
+        mirror.style.borderStyle = "solid"; mirror.style.borderColor = "transparent";   // 沒有這行時框線寬度不算，鏡像比框框寬 4px，換行位置不一樣 → 游標跑到前一個字
+        mirror.style.whiteSpace = "pre-wrap"; mirror.style.overflowWrap = "break-word"; mirror.style.width = cw + csC.bl + csC.br + "px"; }
+      const cs = { borderLeftWidth: csC.bl, borderTopWidth: csC.bt, lineHeight: csC.lh, fontSize: csC.lh };
       mirror.textContent = txt.value.slice(0, a); const mk = document.createElement("span"); mk.textContent = "​"; mirror.appendChild(mk);
       const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize)*1.3;
       const x = txt.offsetLeft + parseFloat(cs.borderLeftWidth) + mk.offsetLeft - txt.scrollLeft, y = txt.offsetTop + parseFloat(cs.borderTopWidth) + mk.offsetTop - txt.scrollTop;
@@ -3208,7 +3215,7 @@ const App = (function(){
       c.style.display = "block"; c.style.left = x + "px"; c.style.top = y + "px"; c.style.height = lh + "px";
     };
     const sched = () => { if(!raf) raf = requestAnimationFrame(place); };
-    const bump = () => { sched(); c.classList.remove("typing"); void c.offsetWidth; c.classList.add("typing"); };
+    const bump = () => { sched(); c.classList.remove("typing"); requestAnimationFrame(() => c.classList.add("typing")); };   /* 不用 offsetWidth 強迫重排（每打一字都卡一下） */
     document.addEventListener("selectionchange", ()=>{ if(document.activeElement===txt) sched(); });
     ["input","focus","blur","click","keyup","scroll","pointerup"].forEach(ev=>txt.addEventListener(ev, ev==="input"?bump:sched));
     window.addEventListener("resize", sched);

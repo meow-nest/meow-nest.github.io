@@ -5046,3 +5046,7 @@ body[data-kbimg][data-kbdark] .ime .row .k.tone .kv{color:#fff}
 .gfTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}.gfTags em{font-style:normal;font-size:11px;padding:1px 6px;border:2px solid var(--line);background:#f4ede4;color:#5a3b2e}
 .gfTags em.ok{background:#dff3e4;color:#2f6b3f;border-color:#2f6b3f}.gfTags em.no{background:#fde4e4;color:#a33;border-color:#a33}
 .gfGive{flex:none;padding:6px 10px!important}
+
+/* 打字時鍵盤高度固定（以前組字列、候選字列會長高幾 px → 整個畫面跟著跳） */
+.ime .pre{height:22px;min-height:22px;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ime:not(.candGrid) .cands{height:46px;min-height:46px;box-sizing:border-box;overflow-y:hidden}

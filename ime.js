@@ -5,6 +5,13 @@ const IME = (function(){
   const ZH_ROWS = ["ㄅㄉˇˋㄓˊ˙ㄚㄞㄢㄦ","ㄆㄊㄍㄐㄔㄗㄧㄛㄟㄣ","ㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ","ㄈㄌㄏㄒㄖㄙㄩㄝㄡㄥ"];
   const EN_ROWS = ["qwertyuiop","asdfghjkl","zxcvbnm"];
   const SYM_ROWS = [["1","2","3","4","5","6","7","8","9","0"],["，","。","？","！","、","：","；","「","」","…"],["～","（","）","@","#","%","&","+","❤"]];
+  /* 符號兩頁（跟手機一樣 123／#+=），中文、英文各一套全形／半形 */
+  const SYM_PAGES = {
+    zh: [[["1","2","3","4","5","6","7","8","9","0"],["－","／","：","；","（","）","＄","＠","「","」"],["。","，","、","？","！","～","…"]],
+         [["【","】","｛","｝","＃","％","＾","＊","＋","＝"],["＿","＼","｜","《","》","〈","〉","『","』","・"],["．","￥","＆","❤","★","♪","＊"]]],
+    en: [[["1","2","3","4","5","6","7","8","9","0"],["-","/",":",";","(",")","$","&","@","\""],[".",",","?","!","'","…","~"]],
+         [["[","]","{","}","#","%","^","*","+","="],["_","\\","|","<",">","€","£","¥","•","`"],[".",",","?","!","'","❤","★"]]]
+  };
 
   const hooks = {};   // hooks.listen(): played when voice input starts (set by app.js)
   // ---------- dictionary ----------
@@ -191,10 +198,11 @@ const IME = (function(){
       if(n === 0) n = 1; for(let i = 0; i < n; i++) opt.backspace();
     }
     function setAssoc(text){ assoc = null; if(mode!=="zh" || !dict) return; const ch = [...String(text||"")].pop(); if(!ch || !/[\u3400-\u9fff]/.test(ch)) return; if(!assocIdx) buildAssoc(); const l = assocIdx.get(ch); assoc = l && l.length ? l : null; }
-    function autoCap(){ if(mode!=="en" || caps || opt.plain) return; const t = textBefore(); if(t===null) return; const want = t==="" || /[.!?]\s$/.test(t) || /\n$/.test(t); if(want!==shift){ shift = want; draw(); } }
+    function autoCap(){ if(mode!=="en" || caps || opt.plain) return; const t = textBefore(); if(t===null) return; const want = t==="" || /[.!?]\s$/.test(t) || /\n$/.test(t); if(want!==shift){ shift = want; caseVis(); } }
     function recentAdd(t){ let r = []; try{ r = JSON.parse(LS_.get("mw_recent_ins")||"[]"); }catch(e){} r = [t].concat(r.filter(x=>x!==t)).slice(0,24); LS_.set("mw_recent_ins", JSON.stringify(r)); }
     function recentList(){ try{ return JSON.parse(LS_.get("mw_recent_ins")||"[]"); }catch(e){ return []; } }
     const st = { syl: [], cur: {i:"",m:"",f:""} };
+    let symPage = 0;
     const curStr = () => st.cur.i + st.cur.m + st.cur.f;
     const composing = () => st.syl.length>0 || !!curStr();
     root.innerHTML = `<div class="ime"><span class="ear l"></span><span class="ear r"></span>${opt.mascot?`<span class="mascot">${opt.mascot}</span>`:""}<div class="ime-top"><div class="pre" id="imePre"></div><div class="cands" id="imeCands"></div></div><div class="ime-body" id="imeBody"></div></div>`;
@@ -224,7 +232,9 @@ const IME = (function(){
       const out = [], seen = new Set();
       const add = (w, n, takeCur) => { const k = w+"|"+n+"|"+(takeCur?1:0); if(seen.has(k)) return; seen.add(k); out.push({w, n, takeCur}); };
       const S = st.syl, P = curStr();
-      if(P && S.length && expand(P+"*").length){ const whole = convert([...S, P+"*"]); if(whole) add(whole, S.length, true); }
+      if(P && S.length && expand(P+"*").length){ const ex = lookupAny([...S, P+"*"]); if(ex.length) add(ex[0].w, S.length, true);
+        const whole = convert([...S, P+"*"]); if(whole) add(whole, S.length, true); }
+      if(S.length>=2 && !P){ const ex = lookupAny(S); if(ex.length) add(ex[0].w, S.length, false); }   /* 整串剛好是字典裡的一個詞（為什麼、不知道）就排第一，不要被逐字猜的結果蓋掉 */
       if(S.length>=2){ const whole = convert(S); if(whole) add(whole, S.length, false); }
       if(P && S.length){ // phrases including the syllable being typed
         for(const ps of partialSyls(st.cur).slice(0,40)) for(const c of lookupAny([...S, ps])) add(c.w, S.length, true);
@@ -350,6 +360,19 @@ const IME = (function(){
     function key(label, cls, act, bub, alt){ const B = bub!==undefined ? bub : (act ? "" : label);
       const hint = alt && alt.length===1 ? `<sup class="ka">${esc(alt)}</sup>` : alt ? `<sup class="ka">…</sup>` : "";
       return `<button class="k ${cls||""}" data-a="${act||""}" data-k="${esc(label)}" data-bub="${esc(B)}" ${alt?`data-alt="${esc(Array.isArray(alt)?alt.join("\u0001"):alt)}"`:""}><span class="kv">${label}${hint}</span></button>`; }
+    /* 大小寫切換只改按鍵上的字，不重畫整個鍵盤（以前每打一個字母都重畫一次 → 卡、按到一半的鍵會不見） */
+    function caseVis(){
+      if(mode!=="en" || !body) return;
+      const up = shift || caps;
+      for(const b of body.querySelectorAll(".row:not(.bottom) .k")){
+        const kv = b.querySelector(".kv"), tx = kv && kv.firstChild;
+        if(b.dataset.a==="shift"){ b.classList.toggle("on", up); b.classList.toggle("caps", caps); if(tx && tx.nodeType===3) tx.nodeValue = caps ? "⇪" : "⇧"; continue; }
+        if(b.dataset.a) continue;
+        const k = b.dataset.k; if(!k || k.length!==1 || !/[a-z]/i.test(k)) continue;
+        const nk = up ? k.toUpperCase() : k.toLowerCase(); if(nk===k) continue;
+        b.dataset.k = nk; b.dataset.bub = nk; if(tx && tx.nodeType===3) tx.nodeValue = nk;
+      }
+    }
     function draw(){
       let h = "";
       if(mode==="zh"){
@@ -358,7 +381,8 @@ const IME = (function(){
         const up = shift || caps;
         h += EN_ROWS.map((r,i)=>`<div class="row r${i}">${i===2?key(caps?"⇪":"⇧","fn"+(up?" on":"")+(caps?" caps":""),"shift"):""}${[...r].map((k,j)=>key(up?k.toUpperCase():k, "", "", undefined, ALT_EN[i][j]||null)).join("")}${i===2?key("⌫","fn","back"):""}</div>`).join("");
       } else if(mode==="sym"){
-        h += SYM_ROWS.map((r,i)=>`<div class="row r${i}">${r.map(k=>key(k)).join("")}${i===2?key("⌫","fn","back"):""}</div>`).join("");
+        const P = SYM_PAGES[lastText==="en" ? "en" : "zh"][symPage ? 1 : 0];
+        h += P.map((r,i)=>`<div class="row r${i}">${i===2?key(symPage?"123":"#+=","fn sw sympg","sympg"):""}${r.map(k=>key(esc(k), "", "symk", k)).join("")}${i===2?key("⌫","fn","back"):""}</div>`).join("");
       } else if(mode==="pick"){
         const kao = opt.kaomoji && typeof opt.kaomoji === "object" ? opt.kaomoji : null;
         const tabs = [["recent","最近"],["emo", kao ? "(◕ᴗ◕) 顏文字" : "表情"],["fav","常用語"]];
@@ -383,7 +407,7 @@ const IME = (function(){
       body.querySelectorAll("[data-kc]").forEach(b=>b.addEventListener("click", ()=>{ kaoCat = b.dataset.kc; opt.fx("key"); draw(); const gr = body.querySelector(".grid"); if(gr) gr.scrollTop = 0; }));
       const typeChar = ch => {
         if(mode==="zh"){ if(composing()) commitAll(); assoc = null; opt.commit(ch); opt.fx("key"); refresh(); updEnter(); return; }
-        opt.commit(ch); opt.fx("key"); if(shift && !caps){ shift=false; draw(); } autoCap();
+        opt.commit(ch); opt.fx("key"); if(shift && !caps){ shift=false; caseVis(); } autoCap();
       };
       const act = (b, useAlt) => {
         const a = b.dataset.a, k = b.dataset.k;
@@ -391,13 +415,15 @@ const IME = (function(){
         if(useAlt!=null){ typeChar(useAlt); return; }
         if(a==="back"){ if(assoc){ assoc = null; refresh(); } back(); updEnter(); }
         else if(a==="space"){ space(); updEnter(); }
-        else if(a==="enter"){ enter(); draw(); }
+        else if(a==="enter"){ enter(); if(mode==="en"||mode==="zh"){ updEnter(); caseVis(); } else draw(); }
         else if(a==="mic"){ mic(); }
         else if(a==="punct"){ typeChar(b.dataset.bub); }
         else if(a==="shift"){ const now = Date.now();
           if(caps){ caps = false; shift = false; } else if(shift && now - lastShiftAt < 350){ caps = true; } else shift = !shift;
-          lastShiftAt = now; opt.fx("key"); draw(); }
-        else if(a.startsWith("mode:")){ commitAll(); const m = a.slice(5); if(m==="zh"||m==="en") lastText = m; mode = m; shift = false; caps = false; opt.fx("key"); draw(); refresh(); autoCap(); }
+          lastShiftAt = now; opt.fx("key"); caseVis(); }
+        else if(a==="symk"){ typeChar(b.dataset.bub); }
+        else if(a==="sympg"){ symPage = symPage ? 0 : 1; opt.fx("key"); draw(); }
+        else if(a.startsWith("mode:")){ commitAll(); symPage = 0; const m = a.slice(5); if(m==="zh"||m==="en") lastText = m; mode = m; shift = false; caps = false; opt.fx("key"); draw(); refresh(); autoCap(); }
         else if(a==="ins"){ opt.commit(b.textContent); recentAdd(b.textContent); opt.fx("key", [...b.textContent].length); }
         else if(mode==="zh") { const rb = resolveKey(b); if(rb!==b){ rb.classList.add("down"); setTimeout(()=>rb.classList.remove("down"), 110); } zhKey(rb.dataset.k); updEnter(); }
         else { typeChar(k); }
@@ -417,10 +443,12 @@ const IME = (function(){
           e.preventDefault();
           b.classList.add("down"); setTimeout(()=>b.classList.remove("down"), 110);
           requestAnimationFrame(()=>{ pop(b); if(pref("preview")!==false) bubble(b); });
-          if(alt){ // keys with a long-press alternative act on release
+          if(alt){ // 有長按符號的鍵：跟手機一樣按下去就出字（以前放開才出字 → 慢半拍、快打時順序會亂）；按住 0.38 秒才收回這個字、改出長按的符號
             try{ b.setPointerCapture(e.pointerId); }catch(_){}
             b._lp = false; clearTimeout(b._lt);
-            b._lt = setTimeout(()=>{ b._lp = true; if(opt.haptic) opt.haptic(); if(alt.length===1) bubble(b, alt[0]); else altRow(b, alt); }, 380);
+            b._snap = { zh: mode==="zh" && !b.dataset.a, syl: st.syl.slice(), cur: Object.assign({}, st.cur), shift, caps };
+            act(b);
+            b._lt = setTimeout(()=>{ b._lp = true; undoTap(b); if(opt.haptic) opt.haptic(); if(alt.length===1) bubble(b, alt[0]); else altRow(b, alt); }, 380);
             return;
           }
           // 空白鍵：按著左右滑＝移動游標；沒有滑就放開時打空白（跟手機鍵盤一樣）
@@ -452,17 +480,20 @@ const IME = (function(){
           b.addEventListener("pointermove", e=>{ if(!b._lp || alt.length===1) return; const row = imeEl.querySelector(".altRow"); if(!row) return;
             const el = document.elementFromPoint(e.clientX, e.clientY); row.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===el)); });
           b.addEventListener("pointerup", e=>{
-            clearTimeout(b._lt);
-            if(!b._lp){ act(b); return; }
+            clearTimeout(b._lt); b._snap = null;
+            if(!b._lp) return;   /* 已經在按下時出過字了 */
             b._lp = false;
             if(alt.length===1){ act(b, alt[0]); return; }
             const row = imeEl.querySelector(".altRow"), on = row && row.querySelector("button.on");
             if(on){ act(b, on.dataset.v); row.remove(); }      // slid onto a choice
           });
-          b.addEventListener("pointercancel", ()=>{ clearTimeout(b._lt); b._lp = false; });
+          b.addEventListener("pointercancel", ()=>{ clearTimeout(b._lt); b._lp = false; b._snap = null; });
         }
         b.addEventListener("click", e=>{ if(e.detail===0) act(b); }); // keyboard/assistive "click" without a pointer
       });
+      function undoTap(b){ const s = b._snap; b._snap = null; if(!s) return;
+        if(s.zh && mode==="zh"){ st.syl = s.syl; st.cur = s.cur; refresh(); updEnter(); }
+        else { opt.backspace(); shift = s.shift; caps = s.caps; caseVis(); updEnter(); } }
       function altRow(b, list){
         const old = imeEl.querySelector(".altRow"); if(old) old.remove();
         const r = b.getBoundingClientRect(), R = imeEl.getBoundingClientRect();
