@@ -207,6 +207,8 @@
       const { error } = await sb.from("push_subs").upsert({ endpoint: sub.endpoint, sub, user_id: B.uid, couple_id: B.coupleId }, { onConflict: "endpoint" });
       if (error) throw error;
     };
+    // 關掉通知：把這支手機的訂閱從伺服器刪掉（失敗也沒關係，手機那邊已經退訂了）
+    B.delPush = async (endpoint) => { try { await sb.from("push_subs").delete().eq("endpoint", endpoint); } catch (e) {} };
     // 即時頻道用「私人頻道」：只有這個小窩的人能加入（資料庫的 realtime 規則會檢查，更新 23）
     // 資料庫還沒更新時私人頻道會失敗，就先退回一般頻道，不會斷線
     B._rtPrivate = true;
