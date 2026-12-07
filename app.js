@@ -1817,7 +1817,7 @@ const App = (function(){
       const over = (L || []).filter(x => isOver(x) && /^https:\/\//.test(String(x.url||""))), home = (L || []).filter(x => !isOver(x));
       const o = modal(`<div class="payHd"><span>${sprite("calico","love")}</span><div><b>贊助喵喵小窩</b><i>謝謝你願意幫小窩！</i></div></div>
         <div class="payWhy"><b>小窩為什麼需要贊助？</b>
-          <div class="pwI"><span>${icon("heart")}</span><p>喵喵小窩是站長一個學生自己做、自己顧的，沒有公司、也沒有廣告。</p></div>
+          <div class="pwI"><span>${icon("heart")}</span><p>喵喵小窩是兩個學生自己做、自己顧的，沒有公司、也沒有廣告。</p></div>
           <div class="pwI"><span>${icon("star")}</span><p>為了讓大家不再卡、不用排隊，小窩搬到了自己租的主機，每個月都要付主機的錢。</p></div>
           <div class="pwI"><span>${icon("bigpaw")}</span><p>贊助會全部用在主機和維持小窩運作；不贊助也能玩全部功能，不會有要付錢才能玩的東西。</p></div></div>
         ${L === null ? `<div class="k" style="text-align:center;margin:10px 0">${esc(thxErr(null, "network"))}</div>` : ""}
