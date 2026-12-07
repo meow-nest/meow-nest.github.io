@@ -797,7 +797,9 @@ const App = (function(){
     const gArt = g => window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon();
     const gSeen = !!store.get("mw_gSeen"), gNew = gl.find(isNewG);
     html = html.replace('<div class="hTiles" id="hTiles">', () => `<button class="box hGoG${gSeen ? "" : " fresh"}" id="hGoG"><span class="hGoArt">${gl.slice(0, 3).map((g, i) => `<i style="--r:${[-8, 4, -3][i]}deg">${gArt(g)}</i>`).join("")}</span><span class="hGoT"><b>來玩遊戲！</b><small>共 ${gl.length} 個・往左滑也可以</small>${gNew ? `<em>NEW　${esc(gNew.name)}</em>` : ""}</span><span class="hGoA">▶</span></button><div class="hTiles" id="hTiles">`);
+    html = html.replace('<button class="box hGoG', () => xmCardHtml() + '<button class="box hGoG');
     v.innerHTML = homePagesHtml(html, gCards, gNote);
+    xmCardBind();
     renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
     const bfh=$("bFbH"); if(bfh) bfh.addEventListener("click", ()=>askFeedback());
     v.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ if(pinEdit){ SFX.tap(); gPinToggle(b.dataset.g); render(); return; } go("game-"+b.dataset.g); }));
@@ -1843,7 +1845,7 @@ const App = (function(){
       const tot = list.length; if(tot){ const p = maxZ ? cam / maxZ : 1; $("thxBarI").style.height = Math.round(8 + p * 92) + "%";
         $("thxCnt").textContent = cam < 30 ? `共 ${tot} 張便利貼` : `第 ${Math.min(tot, (first < 0 ? tot - 1 : first) + 1)} 張 / 共 ${tot} 張`; }
     }
-    if(window.__mock) window.__thx2d = () => notes2.map(o => o.box);
+    if(window.__mock){ window.__thx2d = () => notes2.map(o => o.box); window.__thxHit = (x, y) => { const n = hit2d(x, y); return n ? n.name : null; }; }
     function hit2d(px, py){ const r = cv.getBoundingClientRect(), x = px - r.left, y = py - r.top; let best = null;
       for(const o of notes2){ const b = o.box; if(b && x >= b[0] && x <= b[2] && y >= b[1] - 6 && y <= b[3] + 6 && (!best || b[4] < best.box[4])) best = o; }
       return best ? best.n : null; }
@@ -1865,8 +1867,12 @@ const App = (function(){
       if(!pd.moved) return; const dz = -dy * 1.7; if(moveTo(cam + dz)) walking();
       const dt = Math.max(8, now - pd.t); vel = vel * 0.6 + (dz / dt * 16) * 0.4; pd.y = e.clientY; pd.t = now; });
     const up = e => { if(!pd || e.pointerId !== pd.id) return; const p = pd; pd = null;
-      if(!p.moved){ if(use2d){ const n = hit2d(p.x, p.y0); if(n){ SFX.tap(); openNote(n); } return; } if(p.tgt && p.tgt._n){ SFX.tap(); openNote(p.tgt._n); } return; }
+      if(!p.moved){ const n = use2d ? hit2d(p.x, p.y0) : (p.tgt && p.tgt._n);
+        /* 手機點一下：放開後瀏覽器還會補一個 click，如果馬上開視窗，那個 click 會點到視窗外面的暗處把視窗關掉 → 等 click 來了再開 */
+        if(n){ SFX.tap(); tapNote = n; clearTimeout(tapT); tapT = setTimeout(() => { if(tapNote){ const m = tapNote; tapNote = null; openNote(m); } }, 450); } return; }
       if(performance.now() - p.t > 90) vel = 0; inertia = requestAnimationFrame(coast); };
+    let tapNote = null, tapT = 0;
+    hall.addEventListener("click", () => { if(!tapNote) return; clearTimeout(tapT); const m = tapNote; tapNote = null; setTimeout(() => openNote(m), 0); });
     hall.addEventListener("pointerup", up); hall.addEventListener("pointercancel", e => { pd = null; });
     hall.addEventListener("wheel", e => { e.preventDefault(); cancelAnimationFrame(inertia); if(moveTo(cam + e.deltaY * 1.4)) walking(); const h = $("thxHint"); if(h) h.classList.add("off"); }, { passive:false });
     const onKey = e => { if(gone()){ document.removeEventListener("keydown", onKey); return; } if(e.target && /input|textarea/i.test(e.target.tagName)) return;
@@ -2020,6 +2026,138 @@ const App = (function(){
     load(); loadMine();
     const obs = new MutationObserver(() => { if(gone()){ alive = false; obs.disconnect(); document.removeEventListener("keydown", onKey); cancelAnimationFrame(inertia); } });
     obs.observe(v, { childList: true });
+  }
+  // ================= 聖誕節活動（12/15～12/26）：全站聖誕氣氛＋小窩共用聖誕樹（存檔 game_state「xmastree」，不用 SQL） =================
+  const XM = { start:"2026-12-15", end:"2026-12-26", viewEnd:"2027-01-10", perDay:2, slots:60 };
+  const tpDay = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);   // 台灣日期
+  const xmasPrev = () => (isAdmin || !!window.__mock) && store.get("mw_xmasPrev") === "1";   // 站長預覽（設定 → 其他）
+  const xmasOn = () => xmasPrev() || (tpDay() >= XM.start && tpDay() <= XM.end);
+  const xmasView = () => xmasOn() || (tpDay() > XM.end && tpDay() <= XM.viewEnd);
+  const xmasEve = () => { const d = tpDay().slice(5); return d === "12-24" || d === "12-25" || (xmasPrev() && store.get("mw_xmasEve") === "1"); };
+  // 像素小圖：每個字一格（. 空白）
+  const pxArt = (rows, pal, s) => { let r = ""; rows.forEach((row, y) => [...row].forEach((ch, x) => { const c = pal[ch]; if(c) r += `<rect x="${x * (s||1)}" y="${y * (s||1)}" width="${s||1}" height="${s||1}" fill="${c}"/>`; })); return r; };
+  const XHAT = ["........WW..","......RRWW..",".....RRRD...","....RRRRD...","...RRRRRRD..","..RRRRRRRD..",".WWWWWWWWWW.",".WWWWWWWWWW."];
+  const xHatSvg = () => `<svg viewBox="0 0 12 8" shape-rendering="crispEdges">${pxArt(XHAT, { R:"#e2574c", D:"#b8323f", W:"#fff6f0" })}</svg>`;
+  const ORN = {   // 樹上的裝飾（10×10）
+    red:  ["....OO....","...OYYO...","..OOOOOO..",".OCHCCCCO.","OCHCCCCCDO","OCCCCCCCDO","OCCCCCCCDO",".OCCCCCDO.","..OODDOO..","....OO...."],
+    star: ["....OO....","...OYYO...","OOOOYYOOOO","OYYYHYYYYO",".OYYYYYYO.","..OYYYYO..",".OYYOOYYO.",".OYO..OYO.",".OO....OO.",".........."],
+    bell: ["....OO....","...OYYO...","..OYHYYO..","..OYHYYO..",".OYHYYYYO.",".OYYYYYDO.","OYYYYYYYDO","OOOOOOOOOO","....OO....",".........."],
+    cane: ["...OOOO...","..ORWRWO..",".OWO..ORO.",".ORO..OWO.",".OWO..OO..",".ORO......",".OWO......",".ORO......",".OWO......","..O......."],
+    gift: ["..OO..OO..",".OYYOOYYO.","OOOOYYOOOO","OCCCYYCCCO","OCCCYYCCCO","OYYYYYYYYO","OCCCYYCCCO","OCCCYYCCCO","ODDDYYDDDO","OOOOOOOOOO"],
+    heart:[".OO...OO..","OCCO.OCCO.","OCHCOCCCO.","OCCCCCCCO.",".OCCCCCO..","..OCCCO...","...OCO....","....O.....","..........",".........."],
+    snow: ["....W.....",".W..W..W..","..W.W.W...","...WWW....","WWWWBWWWW.","...WWW....","..W.W.W...",".W..W..W..","....W.....",".........."],
+    paw:  [".OO..OO...","OCCOOCCO..","OCCOOCCO..",".OO..OO...","..OOOO....",".OCCCCO...","OCCHCCCO..","OCCCCCCO..",".OOOOOO...",".........."],
+  };
+  const ORN_T = [["red","紅色球","#e2574c","#b8323f"],["blue","藍色球","#6fa8e8","#3f78b8"],["gold","金色球","#ffd36b","#d9a441"],["pink","粉紅球","#f6a5b8","#d9708c"],["star","星星"],["bell","鈴鐺"],["cane","拐杖糖"],["gift","小禮物","#9fd4a0","#5fa86a"],["heart","愛心","#f28ba3","#c9607c"],["snow","雪花"],["paw","貓掌","#ffd6c2","#e8a88a"]];
+  function ornSvg(t){ const d = ORN_T.find(x => x[0] === t) || ORN_T[0], key = ORN[t] ? t : "red";
+    return pxArt(ORN[key], { O:"#5a3b2e", Y:"#ffd36b", H:"#ffffff", C:d[2] || "#e2574c", D:d[3] || "#b8323f", R:"#e2574c", W: t === "snow" ? "#9fd0f5" : "#ffffff", B:"#4f8fd0" }); }
+  // 樹上可以掛的位置（固定，每個小窩都一樣）
+  const XTIERS = [[22, 72, 30], [44, 108, 46], [72, 142, 60], [100, 172, 74]];   // [頂, 底, 底的半寬]
+  const inTree = (x, y) => XTIERS.some(([t, b, w]) => y >= t + 6 && y <= b - 3 && Math.abs(x - 80) <= (y - t) / (b - t) * w - 5);
+  const XSLOTS = (() => { let s = 20241225; const R = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648; const out = [];
+    for(let n = 0; n < 20000 && out.length < XM.slots; n++){ const x = 14 + R() * 132, y = 34 + R() * 132;
+      if(inTree(x, y) && out.every(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 > 130)) out.push([Math.round(x), Math.round(y)]); }
+    return out.sort((a, b) => a[1] - b[1]); })();
+  function xTreeSvg(st, opt){
+    const o = xmO(st), n = o.length, eve = xmasEve(), lit = eve || n >= 30, sc = (0.78 + 0.22 * Math.min(1, n / 24)).toFixed(3);
+    let h = `<svg class="xmTree${lit ? " lit" : ""}" viewBox="0 0 160 200" shape-rendering="crispEdges">`;
+    h += `<ellipse cx="80" cy="192" rx="70" ry="6" fill="rgba(0,0,0,.25)"/>`;
+    // 樹下的禮物（裝飾越多越多個）
+    const gifts = Math.min(6, Math.floor(n / 4)), GX = [44, 104, 30, 118, 60, 92], GC = [["#e2574c","#ffd36b"],["#6fa8e8","#fff6f0"],["#9fd4a0","#e2574c"],["#f6a5b8","#fff6f0"],["#ffd36b","#e2574c"],["#c9b1f0","#ffd36b"]];
+    h += `<g transform="translate(80 190) scale(${sc}) translate(-80 -190)">`;
+    h += `<rect x="72" y="170" width="16" height="22" fill="#7a4a2a"/><rect x="72" y="170" width="5" height="22" fill="#9a6a44"/>`;
+    XTIERS.slice().reverse().forEach(([t, b, w], i) => { const k = 6, pts = [`80,${t}`];
+      for(let j = 0; j <= k; j++){ const x = 80 + w - (2 * w) * j / k, y = b + (j % 2 ? 4 : 0); pts.push(`${x.toFixed(1)},${y}`); }
+      h += `<polygon points="${pts.join(" ")}" fill="#2f7d4f"/>`;
+      h += `<polygon points="80,${t} ${80 - w * .25},${b} ${80 - w},${b} " fill="#3f9a5f"/>`;
+      h += `<polygon points="80,${t + 2} ${(80 - w * .9).toFixed(1)},${b - 2} ${(80 - w * .6).toFixed(1)},${b - 1}" fill="#57b873" opacity=".6"/>`;
+      for(let j = 0; j <= k; j++){ const x = 80 + w - (2 * w) * j / k; h += `<rect x="${(x - 4).toFixed(1)}" y="${b - 2 + (j % 2 ? 3 : 0)}" width="8" height="3" fill="#f4f8ff"/>`; } });
+    // 燈串
+    XTIERS.forEach(([t, b, w], ti) => { for(let j = 0; j < 7; j++){ const f = (j + .5) / 7, x = 80 - w * .82 + w * 1.64 * f, y = t + (b - t) * .72 + Math.sin(f * Math.PI) * 6;
+      h += `<rect class="xmLt d${(j + ti) % 3}" x="${(x - 1.5).toFixed(1)}" y="${(y - 1.5).toFixed(1)}" width="3" height="3" fill="${["#ffd36b","#f6a5b8","#9fd4f0","#b5e3a8"][(j + ti) % 4]}"/>`; } });
+    // 頂端的星星
+    h += `<g class="xmTop" transform="translate(73 8)">${pxArt(["....YY....","...YYYY...","YYYYYYYYYY",".YYYYYYYY.","..YYYYYY..",".YYY..YYY.","YY......YY"], { Y: lit ? "#ffe066" : "#d9a441" })}</g>`;
+    // 裝飾
+    o.forEach((x, i) => { const p = XSLOTS[x.s]; if(!p) return;
+      h += `<g class="xmOrn${opt && opt.fresh === x.s ? " fresh" : ""}" data-oi="${i}" transform="translate(${p[0] - 6} ${p[1] - 5}) scale(1.25)"><rect x="-1" y="-1" width="12" height="12" fill="transparent"/>${ornSvg(x.t)}</g>`; });
+    if(opt && opt.place){ const used = new Set(o.map(x => x.s)); XSLOTS.forEach((p, i) => { if(!used.has(i)) h += `<g class="xmSlot" data-si="${i}" transform="translate(${p[0]} ${p[1]})"><rect x="-6" y="-6" width="12" height="12" fill="transparent"/><rect x="-1" y="-3" width="2" height="6" fill="#fff6c8"/><rect x="-3" y="-1" width="6" height="2" fill="#fff6c8"/></g>`; }); }
+    h += `</g>`;
+    for(let i = 0; i < gifts; i++){ const x = GX[i], c = GC[i]; h += `<g transform="translate(${x - 8} 178)"><rect width="16" height="13" fill="${c[0]}"/><rect x="6.5" width="3" height="13" fill="${c[1]}"/><rect y="4" width="16" height="3" fill="${c[1]}"/><rect x="3" y="-3" width="4" height="3" fill="${c[1]}"/><rect x="9" y="-3" width="4" height="3" fill="${c[1]}"/></g>`; }
+    return h + `</svg>`;
+  }
+  const xmName = u => { const m = members.find(m => String(m.user_id).slice(0, 8) === u); return m ? (m.user_id === me.uid ? (me.name || "我") : m.name) : null; };
+  const xmO = st => (st && Array.isArray(st.o) ? st.o : []).filter(x => x && typeof x === "object" && Number.isInteger(x.s));   // 存檔壞掉也不會當掉
+  const xmToday = st => xmO(st).filter(x => x.u === String(me.uid).slice(0, 8) && x.d === tpDay()).length;
+  // ---- 全站聖誕氣氛：下雪、標題的燈串、小貓戴聖誕帽 ----
+  function xmasApply(){
+    const on = xmasOn(), b = document.body; b.classList.toggle("xmas", on); b.classList.toggle("xmasEve", on && xmasEve());
+    if(on){ document.documentElement.style.setProperty("--xm-hat", `url("data:image/svg+xml,${encodeURIComponent(xHatSvg().replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '))}")`); }
+    let sn = $("xmSnow"); const want = on && store.get("mw_snow") !== "0" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(want && !sn){ sn = document.createElement("div"); sn.id = "xmSnow"; sn.setAttribute("aria-hidden", "true");
+      sn.innerHTML = Array.from({ length: 20 }, (_, i) => { const x = (i * 37 + 7) % 100, d = 9 + (i * 7) % 9, dl = -((i * 13) % 17), s = 3 + (i % 3) * 2; return `<i style="left:${x}%;width:${s}px;height:${s}px;animation-duration:${d}s,${3 + i % 3}s;animation-delay:${dl}s,${dl / 2}s"></i>`; }).join("");
+      document.body.appendChild(sn); }
+    if(!want && sn) sn.remove();
+  }
+  // ---- 首頁卡片 ----
+  function xmCardHtml(){ if(!xmasView()) return "";
+    return `<button class="box xmCard" id="xmCard"><span class="xmCt">${xTreeSvg(stateCache.xmastree && stateCache.xmastree.state)}</span><span class="xmCx"><b>我們的聖誕樹</b><i id="xmCi">${xmasEve() ? "聖誕快樂！樹亮起來了" : "一起幫樹掛上裝飾吧"}</i></span><span class="xmCg">▶</span></button>`; }
+  async function xmCardBind(){ const c = $("xmCard"); if(!c) return; c.addEventListener("click", () => { SFX.tap(); go("xmas"); });
+    try{ const r = await getState("xmastree"), st = r && r.state, n = xmO(st).length, left = XM.perDay - xmToday(st), i = $("xmCi"), t = c.querySelector(".xmCt");
+      if(t) t.innerHTML = xTreeSvg(st);
+      if(i) i.textContent = xmasEve() ? `聖誕快樂！樹上有 ${n} 個裝飾` : !xmasOn() ? `活動結束了，樹上有 ${n} 個裝飾` : left > 0 ? `已經掛了 ${n} 個・今天還可以掛 ${left} 個` : `已經掛了 ${n} 個・明天再來掛`; }catch(e){} }
+  // ---- 聖誕樹頁面 ----
+  function viewXmas(v){
+    if(!xmasView()){ go(isAdmin ? "games" : "home"); return; }   // 活動還沒開始（或已經結束很久）
+    const cats = (isSolo() ? [{ user_id: me.uid, cat: me.cat, name: me.name }] : members).slice(0, 6);
+    v.innerHTML = `<div class="gtop"><button class="btn sub" id="bBack">◀ 回小窩</button><span class="gname">我們的聖誕樹</span></div>
+      <div class="xmScene" id="xmScene"><div class="xmWin"><i></i></div><div class="xmFlakes">${Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 29 + 5) % 100}%;animation-delay:${-((i * 11) % 13)}s;animation-duration:${7 + i % 5}s"></i>`).join("")}</div>
+        <div class="xmEveB" id="xmEveB">Merry Christmas<b>聖誕快樂</b></div>
+        <div class="xmTreeW" id="xmTreeW"></div>
+        <div class="xmCats">${cats.map((m, i) => `<span class="xmCat ${i % 2 ? "bob2" : "bob"}">${sprite(m.cat || "white", "happy")}<i class="xmHat"></i></span>`).join("")}</div>
+        <div class="xmFloor"></div><div class="xmHint" id="xmHint" hidden>點樹上發亮的小十字，把裝飾掛上去</div></div>
+      <div class="xmInfo" id="xmInfo"></div><div class="box xmPanel" id="xmPanel"></div>`;
+    $("bBack").addEventListener("click", () => go(isAdmin ? "games" : "home"));
+    let st = null, pick = store.get("mw_xmPick") || "red", placing = false, fresh = -1;
+    const draw = () => { const tw = $("xmTreeW"); if(!tw) return; tw.innerHTML = xTreeSvg(st, { place: placing, fresh });
+      $("xmScene").classList.toggle("placing", placing); $("xmHint").hidden = !placing;
+      tw.querySelectorAll("[data-oi]").forEach(g => g.addEventListener("click", e => { if(placing) return; e.stopPropagation(); const x = xmO(st)[+g.dataset.oi]; if(x) showOrn(x); }));
+      tw.querySelectorAll("[data-si]").forEach(g => g.addEventListener("click", () => hang(+g.dataset.si)));
+      const n = xmO(st).length, left = XM.perDay - xmToday(st);
+      $("xmInfo").innerHTML = xmasEve() ? `<b>聖誕快樂！</b>這棵樹上有 ${n} 個大家的心意` : `樹上有 <b>${n}</b> 個裝飾${n < 30 ? `・掛到 30 個，頂端的星星會亮起來` : "・星星亮起來了！"}`;
+      const P = $("xmPanel");
+      if(!xmasOn()){ P.innerHTML = `<div class="xmDone">${sprite("orange", "sleep")}<span>聖誕活動結束了，<br>這棵樹會留到 1/10 給大家看</span></div>`; return; }
+      if(left <= 0){ P.innerHTML = `<div class="xmDone">${sprite(me.cat || "orange", "love")}<span>今天掛滿 ${XM.perDay} 個了！<br>明天再來幫樹添裝飾吧</span></div>`; return; }
+      if(P.dataset.ready === "1"){ P.querySelector("#xmLeft").textContent = left; return; }
+      P.dataset.ready = "1";
+      P.innerHTML = `<h3>選一個裝飾 <small>今天還可以掛 <b id="xmLeft">${left}</b> 個</small></h3>
+        <div class="xmPick">${ORN_T.map(([k, nm]) => `<button data-ot="${k}" class="${k === pick ? "on" : ""}" title="${nm}"><svg viewBox="0 0 10 10" shape-rendering="crispEdges">${ornSvg(k)}</svg><i>${nm}</i></button>`).join("")}</div>
+        <label class="thxF"><span>想說的話（可以空白，掛在樹上大家都看得到）</span><input id="xmMsg" data-tf="m" data-max="20" autocomplete="off"><i data-tc="m">0/20</i></label>
+        <button class="btn xmGo" id="xmGo">選好了，點樹上的位置掛上去</button>`;
+      thxBindForm(P, (val, ok) => { $("xmGo").disabled = !ok; });
+      P.querySelectorAll("[data-ot]").forEach(b => b.addEventListener("click", () => { pick = b.dataset.ot; store.set("mw_xmPick", pick); SFX.tap(); P.querySelectorAll("[data-ot]").forEach(x => x.classList.toggle("on", x === b)); }));
+      $("xmGo").addEventListener("click", () => { SFX.tap(); placing = !placing; $("xmGo").textContent = placing ? "先不要掛" : "選好了，點樹上的位置掛上去"; draw(); if(placing) $("xmScene").scrollIntoView({ behavior: "smooth", block: "center" }); });
+    };
+    async function hang(si){ const msg = ($("xmMsg") && $("xmMsg").value || "").trim(); if([...msg].length > 20) return;
+      const u8 = String(me.uid).slice(0, 8); let why = "";
+      const r = await update("xmastree", s => { s = { v: 1, o: xmO(s) };
+        if(s.o.some(x => x.s === si)){ why = "taken"; return undefined; }
+        if(s.o.filter(x => x.u === u8 && x.d === tpDay()).length >= XM.perDay){ why = "full"; return undefined; }
+        if(s.o.length >= XSLOTS.length){ why = "tree"; return undefined; }
+        s.o.push({ s: si, t: pick, u: u8, n: (me.name || "").slice(0, 12), m: msg, d: tpDay() }); return s; });
+      if(!r){ toast(why === "taken" ? "這個位置剛剛被掛走了，換一個吧" : why === "full" ? "今天已經掛滿了，明天再來" : why === "tree" ? "樹掛滿了！好熱鬧" : "沒掛上去，再試一次"); if(why) { st = (await getState("xmastree") || {}).state || st; draw(); } return; }
+      st = r; placing = false; fresh = si; SFX.select(); haptic();
+      const P = $("xmPanel"); P.dataset.ready = ""; const m = $("xmMsg"); if(m) m.value = "";
+      draw(); toast("掛上去了！");
+      if(xmToday(st) === 1) notifyPartner(`${me.name || "我"} 在我們的聖誕樹上掛了一個裝飾`);
+    }
+    function showOrn(x){ const nm = xmName(x.u) || x.n || "喵友", tn = (ORN_T.find(t => t[0] === x.t) || [0, "裝飾"])[1];
+      const o = modal(`<div class="xmOrnBig"><svg viewBox="0 0 10 10" shape-rendering="crispEdges">${ornSvg(x.t)}</svg></div><div style="text-align:center"><b>${esc(nm)}</b> 掛的${esc(tn)}<div class="k">${esc(String(x.d || "").slice(5).replace("-", "/"))}</div>${x.m ? `<div class="xmMsgB">「${esc(x.m)}」</div>` : ""}</div><button class="btn sub" id="xmOk" style="width:100%;margin-top:12px">好</button>`, "xmModal");
+      o.querySelector("#xmOk").addEventListener("click", () => o.remove()); }
+    const off = onState("xmastree", s => { st = s; draw(); });
+    const obs = new MutationObserver(() => { if(!document.body.contains($("xmScene") || document.createElement("i")) || !$("xmScene")){ off(); obs.disconnect(); } });
+    obs.observe(v, { childList: true });
+    if(xmasEve()) setTimeout(() => { const e = $("xmEveB"); if(e) e.classList.add("on"); }, 300);
+    draw(); getState("xmastree").then(r => { st = r ? r.state : null; draw(); }).catch(() => draw());
   }
   // ---- 換手機 ----
   function moveText(){ return `喵喵小窩・換手機用（不要給別人看）\n網址：${location.origin}${location.pathname}\n邀請碼：${B.code||""}\n暱稱：${me.name||""}`; }
@@ -3138,7 +3276,9 @@ const App = (function(){
   // ---- 更新通知 (changelog.js) ----
   const NEWS_K = "mw_newsSeen";
   const newsSeen = () => { try{ return JSON.parse(localStorage.getItem(NEWS_K)||"null"); }catch(e){ return null; } };
-  const markNews = () => { try{ localStorage.setItem(NEWS_K, JSON.stringify((window.CHANGELOG||[]).map(n=>n.id))); }catch(e){} };
+  // 更新通知可以寫 from:"YYYY-MM-DD"：那天（台灣時間）以前不顯示、也不算看過（例如聖誕活動 12/15 才出現）
+  const newsLog = () => (window.CHANGELOG||[]).filter(n => !n.from || n.from <= tpDay());
+  const markNews = () => { try{ const old = newsSeen() || []; localStorage.setItem(NEWS_K, JSON.stringify([...new Set(old.concat(newsLog().map(n=>n.id)))])); }catch(e){} };
   // ---- 限定禮物（例如睡衣小貓）：看到那則通知就送 ----
   const GIFT = { has: new Set(), ok: false };
   const GIFT_END = { pj: Date.parse("2026-12-01T00:00:00+08:00") };
@@ -3152,7 +3292,7 @@ const App = (function(){
   // 看過通知但當時沒領成功的，下次打開 app 時偷偷補領
   async function giftRetry(){
     const seen = new Set(newsSeen()||[]);
-    for(const n of (window.CHANGELOG||[])) if(n.gift && seen.has(n.id) && Date.now() < (GIFT_END[n.gift]||0) && !GIFT.has.has(n.gift)){
+    for(const n of newsLog()) if(n.gift && seen.has(n.id) && Date.now() < (GIFT_END[n.gift]||0) && !GIFT.has.has(n.gift)){
       await giftLoad(); if(GIFT.has.has(n.gift)) continue;
       if(await giftClaim(n.gift)) toast(`${sprite(n.gift,"wave")} 限定「${CNAME[n.gift]}」送到你的小窩了！`);
     }
@@ -3217,7 +3357,7 @@ const App = (function(){
     });
   }
   function showNews(all){
-    const log = window.CHANGELOG || []; if(!log.length) return;
+    const log = newsLog(); if(!log.length) return;
     const seen = new Set(newsSeen()||[]);
     const fresh = all ? log : log.filter(n=>!seen.has(n.id));
     if(!fresh.length) return;
@@ -4639,7 +4779,7 @@ const App = (function(){
       ${moveBox()}
       ${lockBox()}
       ${privacyBox()}
-      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button><button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
+      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasOn() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
         <div class="fbRow"><button class="btn sub" id="bFeedback">📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}</button><div class="k">遇到 bug、有建議，或想請站長幫忙，都可以寫給站長。</div></div>
         <div class="delNest">${isFam() && members.length > 2 ? `<button class="btn sub" id="bDelNest">離開這個家</button><div class="k">只有你會離開，家裡其他人的聊天和紀錄都會留著。家裡人數多的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，${isFam() ? "家裡的人" : "兩個人"}都會看不到，刪了就救不回來。</div>`}</div>
         </div>`;
@@ -4674,6 +4814,9 @@ const App = (function(){
     const pdg=$("pdg"); if(pdg){ pdg.addEventListener("click", ()=>showPushDiag(pdg)); showPushDiag(pdg); }
     const bpo=$("bPushOff"); if(bpo) bpo.addEventListener("click", async ()=>{ if(!confirm(isSolo() ? "確定要關掉通知嗎？關掉後記事提醒時間到了手機不會跳通知。" : "確定要關掉通知嗎？關掉後 ta 傳訊息時手機不會跳通知。")) return; bpo.disabled = true; SFX.tap(); await disablePush(); render(); });
     const bthx=$("bThx"); if(bthx) bthx.addEventListener("click", ()=>{ SFX.tap(); go("thanks"); });
+    const bsn=$("bSnow"); if(bsn) bsn.addEventListener("click", e=>{ const on = store.get("mw_snow")==="0"; store.set("mw_snow", on?"1":"0"); e.target.textContent = on?"下雪 開":"下雪 關"; SFX.tap(); xmasApply(); });
+    const bxp=$("bXmPrev"); if(bxp) bxp.addEventListener("click", ()=>{ store.set("mw_xmasPrev", store.get("mw_xmasPrev")==="1"?"0":"1"); SFX.tap(); xmasApply(); render(); });
+    const bxe=$("bXmEve"); if(bxe) bxe.addEventListener("click", ()=>{ store.set("mw_xmasEve", store.get("mw_xmasEve")==="1"?"0":"1"); SFX.tap(); xmasApply(); render(); });
     const bph=$("bPushHelp"); if(bph) bph.addEventListener("click", ()=>showPushHelp());
     const bt=$("bTest"); if(bt) bt.addEventListener("click", ()=>{ sendMsg("（測試通知）喵～收到了嗎？","text"); toast("已送出，看看 ta 的手機有沒有跳通知"); });
     $("bInv2").addEventListener("click", shareInvite); bindLockBox();
@@ -5024,6 +5167,7 @@ const App = (function(){
     else if(route==="party") viewParty(v);
     else if(route==="watch"){ const fb = $("famBan"); if(fb) fb.remove(); viewWatch(v); }
     else if(route==="thanks") viewThanks(v);
+    else if(route==="xmas") viewXmas(v);
     else if(route==="album"){ if(NO_MEDIA) viewHome(v); else viewAlbum(v); }
     else if(route==="game"){
       const g = games.find(x=>x.id===r.slice(5));
@@ -5163,7 +5307,7 @@ const App = (function(){
     try{ const q = await B.quotaMB(); if(q) albumLimit = q*1e6; }catch(e){}
     setTimeout(loadSite, 5000); setInterval(loadSite, 6*3600e3);
     if(B.touch){ B.touch(); setInterval(()=>B.touch(), 3*3600e3); }
-    B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
+    B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); xmasApply(); if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
       const hb = document.querySelector('#nav [data-go="home"]'); if(hb) hb.lastChild.textContent = "後台";
       if(route==="home") render(); }).catch(()=>{});
     try{ const rm = await getState("room"); roomMode = validMode(rm && rm.state && rm.state.mode); roomWing = rm && rm.state && rm.state.wing === "devil" ? "devil" : "angel"; roomWc = validWc(rm && rm.state && rm.state.wc); roomDc = validDc(rm && rm.state && rm.state.dc); }catch(e){}
@@ -5218,7 +5362,7 @@ const App = (function(){
   IME.hooks.listen = () => SFX.meow(1.18);
   // ---------- start ----------
   async function start(){
-    setupHaptic(); applyTheme(); applyFont(); applyKbTheme(); applyKbSize(); applyWall();
+    setupHaptic(); applyTheme(); applyFont(); applyKbTheme(); applyKbSize(); applyWall(); xmasApply();
     noticeLoad(); setInterval(noticeLoad, 120000); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") noticeLoad(); });
     document.addEventListener("pointerdown", e=>{ if(e.button>0) return;
       if(e.target.closest && e.target.closest(".ime")){ if(kbVib()) haptic(); return; }   // keyboard: own sound + animation
