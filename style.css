@@ -5305,9 +5305,10 @@ body.xmas #top::before{content:"";position:absolute;left:4%;right:4%;top:2px;hei
   background:radial-gradient(circle at 6px 9px,#e2574c 3px,transparent 3.5px) 0 0/48px 14px,radial-gradient(circle at 18px 11px,#ffd36b 3px,transparent 3.5px) 0 0/48px 14px,radial-gradient(circle at 30px 9px,#6fbf73 3px,transparent 3.5px) 0 0/48px 14px,radial-gradient(circle at 42px 11px,#6fa8e8 3px,transparent 3.5px) 0 0/48px 14px,
   linear-gradient(#5a3b2e,#5a3b2e) 0 6px/100% 1.5px no-repeat;animation:xmBlink 1.6s steps(2) infinite}
 @keyframes xmBlink{50%{filter:brightness(1.35) saturate(1.3)}}
-body.xmas #catMe,body.xmas #catThem,body.xmas #famTop [data-ft]{position:relative}
-body.xmas #catMe::after,body.xmas #catThem::after,body.xmas #famTop [data-ft]::after{content:"";position:absolute;left:52%;top:5%;width:34%;aspect-ratio:12/8;background:var(--xm-hat) center/contain no-repeat;image-rendering:pixelated;transform:rotate(14deg);pointer-events:none}
-body.xmas #catMe:empty::after,body.xmas #catThem:empty::after{display:none}
+body.xmas #catMe,body.xmas #catThem,body.xmas #famTop [data-ft],.xmCat{position:relative}
+/* 位置由 app.js xmHatFit 照每隻貓算（--hl/--ht/--hw/--hr），data-xh＝hat 聖誕帽／holly 冬青（已經戴帽子的貓） */
+body.xmas #catMe[data-xh]::after,body.xmas #catThem[data-xh]::after,body.xmas #famTop [data-ft][data-xh]::after,body.xmas .xmCat[data-xh]::after{content:"";position:absolute;left:var(--hl);top:var(--ht);width:var(--hw);aspect-ratio:12/8;background:var(--xm-hat) center/contain no-repeat;image-rendering:pixelated;transform:rotate(var(--hr)) scaleX(var(--hf,1));transform-origin:50% 100%;pointer-events:none;z-index:2}
+body.xmas [data-xh="holly"]::after{aspect-ratio:20/14!important;background-image:var(--xs-holly)!important}
 /* 首頁卡片 */
 .xmCard{width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px!important;font:inherit;cursor:pointer;text-align:left;color:#fff6f0;
   background:linear-gradient(135deg,#1f3b5c,#2a5a4a);border-color:#173049!important;position:relative;overflow:hidden}
@@ -5334,7 +5335,6 @@ body.xmasEve .xmTree .xmLt{animation-duration:.6s}
 .xmTreeW{position:absolute;left:50%;bottom:44px;width:min(300px,86%);transform:translateX(-50%)}.xmTreeW svg{width:100%;display:block;overflow:visible}
 .xmCats{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:2px;pointer-events:none}
 .xmCat{position:relative;width:48px;height:48px}.xmCat svg{width:100%;height:100%}
-.xmCat .xmHat{position:absolute;left:52%;top:4%;width:36%;aspect-ratio:12/8;background:var(--xm-hat) center/contain no-repeat;transform:rotate(14deg)}
 .xmFloor{position:absolute;left:0;right:0;bottom:0;height:38%;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 2px,transparent 2px 46px);mix-blend-mode:multiply;z-index:0}
 .xmTreeW,.xmCats{z-index:1}
 .xmHint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;background:#fff6d6;color:#5a3b2e;border:3px solid #5a3b2e;padding:4px 10px;font-size:13px;white-space:nowrap}
@@ -5385,7 +5385,7 @@ body.xmas #famTop{position:relative}
 /* 標題：小金鈴 */
 body.xmas .hPg.first .title{color:var(--xg)}
 body.xmas .hPg.first .title b{color:var(--xr)}
-body.xmas .hPg.first .title::before,body.xmas .hPg.first .title::after{content:"";display:inline-block;width:14px;height:16px;margin:0 8px;vertical-align:-1px;background:var(--xs-bell) center/contain no-repeat}
+body.xmas .hPg.first .title::before,body.xmas .hPg.first .title>b::after{content:"";display:inline-block;width:14px;height:16px;margin:0 8px;vertical-align:-1px;background:var(--xs-bell) center/contain no-repeat}
 /* 卡片：綠框、粉紅影子、角落冬青 */
 body.xmas .hStat>.box,body.xmas #hGoG,body.xmas .hTile,body.xmas .hPg.first .box.banner{border-color:var(--xg);box-shadow:5px 5px 0 var(--xsh)}
 body.xmas .hStat>.box::after,body.xmas #hGoG::after,body.xmas .hPg.first .box.banner::after{content:"";position:absolute;right:-10px;top:-10px;width:34px;height:24px;background:var(--xs-holly) center/contain no-repeat;pointer-events:none;z-index:2}
@@ -5405,3 +5405,7 @@ body.xmas .hPgBar .hArr.wide{background:var(--xr);color:#fff}
 /* 聊天、設定等頁面（最上面有按鈕）：不放薑餅貓和冬青，避免擋到 */
 body.xmas:not(.onHome) #top{background:radial-gradient(circle at 8px 3px,#fff 6px,transparent 6.5px) 0 0/16px 12px repeat-x,linear-gradient(#c98a52,#c98a52) 0 0/100% 7px no-repeat,linear-gradient(#8a5230,#8a5230) 0 7px/100% 2px no-repeat,var(--xtop)}
 body.xmas:not(.onHome) #top .duo::before,body.xmas:not(.onHome) #top .duo::after{display:none}
+/* 家人模式最上面：貓的框跟圖一樣大（聖誕帽用百分比定位，框要是正方形） */
+.famTop .ftC{width:92px;max-width:100%;margin:0 auto}
+.famTop.n4 .ftC,.famTop.n5 .ftC,.famTop.n6 .ftC{width:62px}
+body.compact .famTop .ftC{width:56px}

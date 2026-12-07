@@ -313,6 +313,7 @@ const App = (function(){
       return `<div class="ftW"><div class="ftC ${i % 2 ? "bob2" : "bob"}" data-ft="${i}">${sprite(m.cat || "white", moodFace(m.user_id, on ? "normal" : "curl"))}</div><div class="ftN">${esc(m.me ? (me.name || "我") : m.name)}</div><div class="ftS${on ? " on" : ""}">${m.me ? "● 你" : on ? "● 在線" : "○ 睡著了"}${md ? " " + md[2] : ""}</div></div>`; }).join("")
       + (list.length < FAM_MAX ? "" : "");
     // 乞丐貓在家人模式最上面也會動、換裝
+    list.forEach((m, i) => { const on = m.me || isOnline(m.user_id); xmHatFit(b.querySelector(`[data-ft="${i}"]`), m.cat || "white", moodFace(m.user_id, on ? "normal" : "curl")); });
     if(window.PoorCat) list.forEach((m, i) => { const el = b.querySelector(`[data-ft="${i}"]`), c = m.cat || "white"; if(el && Pix.isPc(c)){ el.classList.remove("bob", "bob2"); el.innerHTML = ""; PoorCat.live(el, c, { quiet: true, noTap: true, face: moodFace(m.user_id, (m.me || isOnline(m.user_id)) ? "normal" : "curl") }); } });
   }
   function renderHeader(){
@@ -322,9 +323,9 @@ const App = (function(){
     const k = (me.cat||"orange")+(p?p.cat:"-")+here+JSON.stringify(moodSt&&moodSt.moods||{})+JSON.stringify(moodSt&&moodSt.status||{});
     if(k!==lastHdr){ lastHdr=k;
       const fMe = moodFace(me.uid,"normal"), fTh = p ? moodFace(p.user_id, here?"normal":"curl") : "normal";
-      const put = (el, c, f, o) => { if(window.PoorCat && Pix.isPc(c)) PoorCat.live(el, c, { quiet: true, noTap: o, face: f }); else { el._pc = null; el.innerHTML = sprite(c, f); } };
+      const put = (el, c, f, o) => { if(window.PoorCat && Pix.isPc(c)) PoorCat.live(el, c, { quiet: true, noTap: o, face: f }); else { el._pc = null; el.innerHTML = sprite(c, f); } xmHatFit(el, c, f); };
       put($("catMe"), me.cat||"orange", fMe);
-      if(p) put($("catThem"), p.cat, fTh, isFam() && others().length > 1); else { $("catThem")._pc = null; $("catThem").innerHTML = sprite("white","normal",{soft:true}); }
+      if(p) put($("catThem"), p.cat, fTh, isFam() && others().length > 1); else { $("catThem")._pc = null; $("catThem").innerHTML = sprite("white","normal",{soft:true}); $("catThem").removeAttribute("data-xh"); }
     }
     $("nmMe").textContent = me.name||"我";
     $("nmThem").textContent = p ? p.name : "???";
@@ -2038,6 +2039,29 @@ const App = (function(){
   const pxArt = (rows, pal, s) => { let r = ""; rows.forEach((row, y) => [...row].forEach((ch, x) => { const c = pal[ch]; if(c) r += `<rect x="${x * (s||1)}" y="${y * (s||1)}" width="${s||1}" height="${s||1}" fill="${c}"/>`; })); return r; };
   const XHAT = ["........WW..","......RRWW..",".....RRRD...","....RRRRD...","...RRRRRRD..","..RRRRRRRD..",".WWWWWWWWWW.",".WWWWWWWWWW."];
   const xHatSvg = () => `<svg viewBox="0 0 12 8" shape-rendering="crispEdges">${pxArt(XHAT, { R:"#e2574c", D:"#b8323f", W:"#fff6f0" })}</svg>`;
+  // 聖誕帽放哪裡：照每隻貓的樣子（坐著、趴著、捲著；壽星貓的派對帽、乞丐貓的草帽、睡衣小貓的睡帽 → 不疊第二頂帽子，改別一枝冬青）
+  // 座標是像素圖的格子（不含外框留白）：[種類, 帽子中心 x, 帽緣 y, 寬, 旋轉]
+  function xmHatSpec(c, kind){
+    const lie = kind === "curl" ? "curl" : kind === "loaf" ? "loaf" : "";
+    if(Pix.isPc(c)) return ["holly", 31, 9.5, 10, 8, 1];
+    if(Pix.isBd(c)) return ["holly", 17.5, 7.5, 8, 10, 1];
+    if(lie === "curl") return ["hat", 9.5, 3, 9, 8, 3];
+    if(lie === "loaf") return ["hat", 19, 3.5, 9, 10, 3];
+    if(c === "pj") return ["holly", 15, 7, 8, 8, 1];
+    if(c === "off") return ["hat", 6, 4.5, 10, -14, 2, 1];   // 斷線喵右上角有 Wi-Fi，帽子戴左邊
+    return ["hat", 14, 4.5, 10, 14, 2];
+  }
+  function xmHatFit(el, c, kind){
+    if(!el) return; const sv = el.querySelector("svg"); const vb = sv && sv.viewBox && sv.viewBox.baseVal;
+    if(!vb || !vb.width){ el.removeAttribute("data-xh"); return; }
+    const [t, cx, by, w, rot, pad, flip] = xmHatSpec(c, kind), S = vb.width, h = w * (t === "hat" ? 8 / 12 : 14 / 20);
+    el.dataset.xh = t;
+    el.style.setProperty("--hl", ((cx - w / 2 + pad - vb.x) / S * 100).toFixed(2) + "%");
+    el.style.setProperty("--ht", ((by - h + pad - vb.y) / S * 100).toFixed(2) + "%");
+    el.style.setProperty("--hw", (w / S * 100).toFixed(2) + "%");
+    el.style.setProperty("--hr", rot + "deg"); el.style.setProperty("--hf", flip ? -1 : 1);
+  }
+  if(window.__mock) window.__xmHatFit = (el, c, k) => xmHatFit(el, c, k);
   const ORN = {   // 樹上的裝飾（10×10）
     red:  ["....OO....","...OYYO...","..OOOOOO..",".OCHCCCCO.","OCHCCCCCDO","OCCCCCCCDO","OCCCCCCCDO",".OCCCCCDO.","..OODDOO..","....OO...."],
     star: ["....OO....","...OYYO...","OOOOYYOOOO","OYYYHYYYYO",".OYYYYYYO.","..OYYYYO..",".OYYOOYYO.",".OYO..OYO.",".OO....OO.",".........."],
@@ -2113,9 +2137,10 @@ const App = (function(){
       <div class="xmScene" id="xmScene"><div class="xmWin"><i></i></div><div class="xmFlakes">${Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 29 + 5) % 100}%;animation-delay:${-((i * 11) % 13)}s;animation-duration:${7 + i % 5}s"></i>`).join("")}</div>
         <div class="xmEveB" id="xmEveB">Merry Christmas<b>聖誕快樂</b></div>
         <div class="xmTreeW" id="xmTreeW"></div>
-        <div class="xmCats">${cats.map((m, i) => `<span class="xmCat ${i % 2 ? "bob2" : "bob"}">${sprite(m.cat || "white", "happy")}<i class="xmHat"></i></span>`).join("")}</div>
+        <div class="xmCats">${cats.map((m, i) => `<span class="xmCat ${i % 2 ? "bob2" : "bob"}" data-xc="${esc(m.cat || "white")}">${sprite(m.cat || "white", "happy")}</span>`).join("")}</div>
         <div class="xmFloor"></div><div class="xmHint" id="xmHint" hidden>點樹上發亮的小十字，把裝飾掛上去</div></div>
       <div class="xmInfo" id="xmInfo"></div><div class="box xmPanel" id="xmPanel"></div>`;
+    v.querySelectorAll(".xmCat").forEach(e => xmHatFit(e, e.dataset.xc, "happy"));
     $("bBack").addEventListener("click", () => go(isAdmin ? "games" : "home"));
     let st = null, pick = store.get("mw_xmPick") || "red", placing = false, fresh = -1;
     const draw = () => { const tw = $("xmTreeW"); if(!tw) return; tw.innerHTML = xTreeSvg(st, { place: placing, fresh });
