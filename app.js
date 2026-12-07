@@ -1738,12 +1738,33 @@ const App = (function(){
         <button class="btn" id="admBdS" style="width:100%;margin-top:6px">改成這天</button>
         <button class="btn sub" id="admBdR" style="width:100%;margin-top:6px">清掉 ta 的生日（讓 ta 自己重填）</button>
         <div class="bdLH"><b>大家的生日</b><button class="btn sub" id="admBdL">看列表</button></div><div id="admBdList"></div><button class="btn sub" id="admBdP" style="width:100%;margin-top:6px">預覽生日領取畫面</button></div></div>
+      <div class="box admBox admFold ${admOpen("gift", false) ? "open" : ""}" data-fold="gift"><h3 class="admFH">🎁 限定小貓<small>查詢・補發睡衣小貓</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人說換手機後限定小貓不見了：輸入 ta 的邀請碼，看看小窩裡每個人什麼時候加入、有沒有領過。睡衣小貓只有 11/30 以前能領，「12/1 前就在」的人說法才合理。</div>
+        <div class="bdAdm"><input id="admGfC" placeholder="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="btn" id="admGfQ" style="flex:none;width:auto;padding:6px 16px">查詢</button></div><div id="admGfR"></div></div></div>
       <div class="box admBox admFold ${admOpen("ndel", false) ? "open" : ""}" data-fold="ndel"><h3 class="admFH">🗑 小窩刪除<small id="admDelN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admDel"><div class="k">讀取中…</div></div></div>
       <div class="box admBox admFold ${admOpen("prep", false) ? "open" : ""}" data-fold="prep"><h3 class="admFH">🚩 配對檢舉<small id="admPrN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admPr"><div class="k">讀取中…</div></div></div>
       <div class="box admBox admFold ${admOpen("survey", true) ? "open" : ""}" data-fold="survey"><h3 class="admFH">📋 意見問卷<small id="admSvN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admSv"><div class="k">讀取中…</div></div></div>`;
     body.querySelectorAll(".admFH").forEach(h=>h.addEventListener("click", ()=>{ const box = h.closest(".admFold"), k = box.dataset.fold, open = !box.classList.contains("open");
       box.classList.toggle("open", open); admFoldSet(k, open); SFX.tap(); }));
     admSurvey(); admReports(); admNestWatch(); admNotice(); admKnock();
+    /* 限定小貓查詢／補發（update_99） */
+    { const q = $("admGfQ"); if(q) q.addEventListener("click", async () => { const c = $("admGfC").value.trim(), box = $("admGfR"); if(!c){ toast("先填邀請碼"); return; }
+        SFX.tap(); box.innerHTML = `<div class="k">查詢中…</div>`;
+        const day = t => t ? new Date(t).toLocaleDateString("zh-TW", { month:"numeric", day:"numeric" }) : "";
+        const EARLY = new Date("2026-12-01T00:00:00+08:00").getTime();
+        const draw = async () => { let r;
+          try{ r = await B.rpc("admin_gift_lookup", { p_code:c }); }
+          catch(e){ box.innerHTML = `<div class="k">${/admin_gift|function/i.test(String(e.message||e)) ? "資料庫還沒加上這個功能（更新 99）" : "讀不到，再試一次"}</div>`; return; }
+          if(!r || !r.ok){ box.innerHTML = `<div class="k">找不到這個小窩，檢查一下邀請碼</div>`; return; }
+          const P = r.people || [];
+          box.innerHTML = `<div class="k" style="margin-top:6px">小窩 ${esc(r.code)}・${day(r.nest_at)} 開的</div>` + (P.length ? P.map(x => { const old = new Date(x.joined).getTime() < EARLY || x.early;
+            return `<div class="gfRow"><span class="gfCat">${sprite(x.cat || "orange", "happy")}</span><span class="gfWho"><b>${esc(x.name)}</b><i>${day(x.joined)} 加入${x.early ? "・12/1 前有說過話" : ""}</i>
+              <span class="gfTags"><em class="${old ? "ok" : "no"}">${old ? "12/1 前就在" : "12/1 後才來"}</em><em class="${x.pj ? "ok" : ""}">${x.pj ? "已經有睡衣小貓" : "沒有睡衣小貓"}</em>${x.other ? `<em>別的小窩有同名的領取紀錄</em>` : ""}</span></span>
+              ${x.pj ? "" : `<button class="btn sub gfGive" data-n="${esc(x.name)}">補發</button>`}</div>`; }).join("") : `<div class="k">這個小窩沒有人</div>`);
+          box.querySelectorAll(".gfGive").forEach(b => b.addEventListener("click", async () => { const n = b.dataset.n;
+            if(!confirm(`要補發睡衣小貓給「${n}」嗎？`)) return; b.disabled = true;
+            try{ const x = await B.rpc("admin_gift_give", { p_code:c, p_name:n }); if(x && x.ok){ SFX.select(); toast(`補好了！請 ${x.name} 重開 App，到「設定 → 我的貓」換上`); draw(); } else { toast("找不到這個人"); b.disabled = false; } }
+            catch(e){ toast("沒有成功，再試一次"); b.disabled = false; } })); };
+        draw(); }); }
     { const r = $("admBdR"); if(r) r.addEventListener("click", async ()=>{ const c = $("admBdC").value.trim(), n = $("admBdN").value.trim(); if(!c || !n){ toast("邀請碼和暱稱都要填"); return; }
         if(!confirm(`確定要清掉「${n}」的生日嗎？`)) return; r.disabled = true;
         try{ const x = await B.rpc("admin_bday_reset", { p_code:c, p_name:n }); toast(x && x.ok ? "清掉了，ta 可以重新填生日了" : "找不到這個人，檢查一下邀請碼和暱稱"); }catch(e){ toast("資料庫還沒加上壽星貓的設定（更新 46）"); }
