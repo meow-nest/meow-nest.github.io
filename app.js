@@ -1593,7 +1593,7 @@ const App = (function(){
   const thxErr = (r, e) => { const m = String((e && (e.message||e)) || ""), k = r && r.error;
     if(k === "too_long") return "字太多了，名字最多 12 字、想說的話最多 30 字";
     if(k === "too_many") return "走廊貼滿了，請跟站長說一聲"; if(k === "not_found") return "這張已經不在了";
-    if(k === "bad_code") return "券碼不對，再確認一下（不分大小寫）"; if(k === "used") return "這張券已經用過了";
+    if(k === "bad_code") return "券碼不對，再確認一下（不分大小寫）"; if(k === "used") return "這張券已經用過了，或是正在等站長看（可以在「我的便利貼」看狀態）";
     if(k === "slow") return "試太多次了，休息一下再試"; if(k === "bad_color") return "顏色選錯了，再選一次"; if(/not_owner/.test(m)) return "只有站長可以用";
     if(/thanks|function|404|allow/i.test(m)) return "伺服器還沒有這個功能，等站長更新一下"; return "連線有點問題，等一下再試"; };
   const PAY_IC = {   // 贊助的兩個選項小圖示（自己畫的線條圖）
@@ -1795,7 +1795,7 @@ const App = (function(){
       o.querySelector("#thxRC").addEventListener("click", () => o.remove());
       sv.addEventListener("click", async () => { if(sv.disabled) return; sv.disabled = true; er.textContent = "";
         try{ const r = await B.rpc("thanks_redeem", { p_code: cur.code, p_name: cur.name, p_wish: cur.wish, p_color: col });
-          if(r && r.ok){ SFX.select(); o.remove(); mine(true); loadMine(); return; }
+          if(r && r.ok){ SFX.select(); o.remove(); await loadMine(); mine(true); return; }   /* 先讀到剛送出的那張再顯示（以前顯示的是舊的清單） */
           er.textContent = thxErr(r); }
         catch(e){ er.textContent = thxErr(null, e); }
         sv.disabled = false; }); }
