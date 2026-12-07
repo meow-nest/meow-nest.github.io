@@ -61,7 +61,7 @@
 
 ### 加新的 SQL
 
-1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **101**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
+1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **102**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
 2. 加進 all.sql：`printf '\n' >> supabase/all.sql && cat supabase/update_NN_名稱.sql >> supabase/all.sql`
 3. 先在本機 Postgres 測過，再推上去給站長連結。
 
@@ -118,6 +118,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
   - 限制：name 最多 12 字（空白＝「匿名喵友」），wish（贊助者的祝福）和 reply（我們的感謝語）各最多 30 字，前後空白會去掉。錯誤：`too_long`、`not_found`、`too_many`（滿 500 張）；不是站長小窩呼叫 admin_* 會丟例外 `not_owner`。
   - harness 假後端也有（`DB.thanks` 可以先放資料；`page.__notOwner = true` 測不是站長）。
   - 前端製作說明：`docs/thanks/README.md`。
+- **贊助的付款方式（update_102，12/8，後端好了、前端還沒做）**：收款碼／收款連結存在資料庫 `pay_methods`（不放公開倉庫，撤掉能真的刪掉、換碼不用發布）。不存圖片，存 QR code 的「內容文字」，前端自己畫成 QR code。API：`pay_list()` → `[{id, label, qr, url, note}]`（只列開著的、照 sort 排，有登入都能看）；站長：`admin_pay_list()`（多 on、sort、at）、`admin_pay_save(p_id 或 null, p_label, p_qr, p_url, p_note, p_on, p_sort)` → `{ok,id}`／`{error}`、`admin_pay_delete(p_id)`。限制：label 1～12 字、qr ≤1000、url 空白或 `https://` 開頭 ≤500、note ≤40、最多 10 個；錯誤 `empty`／`too_long`／`bad_url`／`not_found`／`too_many`、非站長例外 `not_owner`。harness：`DB.pay`。前端製作說明：`docs/pay/README.md`；贊助 API 一覽（付款方式＋感謝便利貼）：`docs/收款.md`。
 - **股市破產重來改成 30,000（update_101，12/8，後端好了）**：`stock_reset` 現金 30000＝本金 10000＋紅包 20000（`gift = 20000`，總損益、排行照舊扣紅包），回傳多 `cash`。**前端要改**：`games/stock.js` 確認視窗「現金回到 10,000」改成 30,000。
 - **搬離 Supabase（2026/12/8 00:00）**：`config.js` 的 `API_URL` 填了新主機，`data.js` 用 `cfg.API_URL || cfg.SUPABASE_URL` 建立 supabase-js；`index.html` 的 CSP 加了新網址（https 和 wss）。新主機的程式在 `server/`（**不在這個公開倉庫**，由幫站長架主機的人保管），SQL 照舊寫在 `supabase/update_NN_*.sql`：**以後的 SQL 要跑在新主機的資料庫**（站長不能再用 Supabase SQL 頁面改正式資料，要請架主機的人在主機上跑），Supabase 只剩舊資料。新增前端會呼叫的 RPC 時，新主機的 `rpc-allowlist.json` 也要加。推播金鑰換新（站長選「自動重新訂閱」：`subscribePush` 發現舊金鑰就退訂再訂）。照片／語音上傳在新主機預設關閉（跟 Supabase 一樣沒有 bucket）。Supabase 搬家時跑了 `move_freeze.sql`（擋使用者寫入、暫停排程、搬家公告），要回到 Supabase 時跑 `move_unfreeze.sql`；新主機到 12/22 前會幫舊版 App 的登入憑證問 Supabase 接回帳號。Supabase 至少留到 12/22。
 - 最新的 SQL 是 update_65（貓貓股市多 8 家公司，共 24 家：`stock_defs`、`stock_meta` 兩個函式要一起加；前端 `games/stock.js` 的 `CO`、`INFO` 也要加）。update_64（定時訊息）站長已經跑過。站長說過 11/22（日）回來繼續更新。

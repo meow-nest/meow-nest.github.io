@@ -47,6 +47,18 @@ async function op(page, name, a){
       if(a.fn==='full_knock'){ DB.knock=(DB.knock||0)+1; return {ok:true}; }
       if(a.fn==='admin_gift_lookup') return {ok:true, code:String(a.args&&a.args.p_code||'AB12CD').toUpperCase(), nest_at:'2026-11-20T10:00:00Z', people:[{name:'小A',cat:'pc4',joined:'2026-11-20T10:00:00Z',early:true,pj:!!DB.giftA,other:0},{name:'小B',cat:'off',joined:'2026-12-03T10:00:00Z',early:false,pj:false,other:0}]};
       if(a.fn==='admin_gift_give'){ DB.giftA = true; return {ok:true, name:a.args.p_name}; }
+      // 更新 102：付款方式（測試頁可以先放 DB.pay = [{id,label,qr,url,note,on,sort}]）
+      if(/^(pay_list|admin_pay_(list|save|delete))$/.test(a.fn||'')){ const P = DB.pay = DB.pay || [], g = a.args || {}, srt = (x,y)=>(x.sort-y.sort)||(x.id-y.id);
+        if(a.fn==='pay_list') return P.filter(x=>x.on!==false).sort(srt).map(({id,label,qr,url,note})=>({id,label,qr,url,note}));
+        if(page.__notOwner) throw new Error('not_owner');
+        if(a.fn==='admin_pay_list') return P.slice().sort(srt).map(x=>({...x, on:x.on!==false}));
+        if(a.fn==='admin_pay_delete'){ const i = P.findIndex(x=>x.id===g.p_id); if(i<0) return {error:'not_found'}; P.splice(i,1); return {ok:true}; }
+        const l=String(g.p_label||'').trim(), q=String(g.p_qr||'').trim(), u=String(g.p_url||'').trim(), n=String(g.p_note||'').trim();
+        if(!l || (!q && !u)) return {error:'empty'};
+        if([...l].length>12 || [...q].length>1000 || [...u].length>500 || [...n].length>40) return {error:'too_long'};
+        if(u && !u.startsWith('https://')) return {error:'bad_url'};
+        if(g.p_id==null){ if(P.length>=10) return {error:'too_many'}; const id=(DB.payId=(DB.payId||0)+1); P.push({id,label:l,qr:q,url:u,note:n,on:g.p_on!==false,sort:g.p_sort||0}); return {ok:true,id}; }
+        const x=P.find(x=>x.id===g.p_id); if(!x) return {error:'not_found'}; Object.assign(x,{label:l,qr:q,url:u,note:n}); if(g.p_on!=null) x.on=!!g.p_on; if(g.p_sort!=null) x.sort=g.p_sort; return {ok:true,id:x.id}; }
       // 更新 100：感謝便利貼（測試頁可以先放 DB.thanks = [{id,name,wish,reply,at}]）
       if(/^(thanks_list|admin_thanks_(add|edit|delete))$/.test(a.fn||'')){ const T = DB.thanks = DB.thanks || [], g = a.args || {};
         if(a.fn==='thanks_list') return T.slice(0, 500);
