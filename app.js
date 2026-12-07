@@ -1713,10 +1713,10 @@ const App = (function(){
       const WH = HL.FY - HL.CY;
       for(let z0 = -460; z0 < endZ; z0 += HL.SEG){ const len = Math.min(HL.SEG, endZ - z0);
         items.push({ z: z0, zn: z0, z2: z0 + len, els: [
-          seg("fl", `translate3d(${-HL.HW}px,${HL.FY}px,${-(z0+len)}px) rotateX(90deg)`, HL.HW*2, len),
-          seg("cl", `translate3d(${-HL.HW}px,${HL.CY}px,${-z0}px) rotateX(-90deg)`, HL.HW*2, len),
-          seg("wl", `translate3d(${-HL.HW}px,${HL.CY}px,${-z0}px) rotateY(90deg)`, len, WH),
-          seg("wr", `translate3d(${HL.HW}px,${HL.CY}px,${-(z0+len)}px) rotateY(-90deg)`, len, WH) ] });
+          seg("fl", `translate3d(${-HL.HW}px,${HL.FY}px,${-(z0+len)}px) rotateX(89.9deg)`, HL.HW*2, len + 2),
+          seg("cl", `translate3d(${-HL.HW}px,${HL.CY}px,${-z0}px) rotateX(-89.9deg)`, HL.HW*2, len + 2),
+          seg("wl", `translate3d(${-HL.HW}px,${HL.CY}px,${-z0}px) rotateY(89.9deg)`, len + 2, WH),
+          seg("wr", `translate3d(${HL.HW}px,${HL.CY}px,${-(z0+len)}px) rotateY(-89.9deg)`, len + 2, WH) ] });   /* 每段多 2px 疊在一起，接縫才不會有黑線 */
       }
       // 入口的布條
       const ban = document.createElement("div"); ban.className = "thxS thxBan"; ban.style.transform = `translate3d(-120px,${HL.CY + 34}px,20px)`;
@@ -1731,8 +1731,8 @@ const App = (function(){
         const z = 40 + bay * HL.BAY + (right ? HL.BAY/2 : 0) + (low ? 26 : 0), y = low ? 40 : -125;
         const d = document.createElement("div"); d.className = "thxS thxN3"; d.dataset.id = n.id;
         d.style.cssText = `width:${HL.NW}px;height:${HL.NH}px;transform:` + (right
-          ? `translate3d(${HL.HW-2}px,${y}px,${-(z + HL.NW/2)}px) rotateY(-90deg)`
-          : `translate3d(${-HL.HW+2}px,${y}px,${-(z - HL.NW/2)}px) rotateY(90deg)`);
+          ? `translate3d(${HL.HW-2}px,${y}px,${-(z + HL.NW/2)}px) rotateY(-89.9deg)`
+          : `translate3d(${-HL.HW+2}px,${y}px,${-(z - HL.NW/2)}px) rotateY(89.9deg)`);
         d._n = n; items.push({ z, zn: z - HL.NW/2, z2: z, els:[d], note:n, idx:i });
       });
       items.forEach(it => it.els.forEach(e => { e.style.display = "none"; W.appendChild(e); }));
