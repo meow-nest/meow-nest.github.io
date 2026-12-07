@@ -3,5 +3,8 @@
 window.MEOW_CONFIG = {
   SUPABASE_URL: "https://rtwgkdqekhzshuvkoxig.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_WeyvTkzlMp58UfvyUthD-A_47FcTlMA",
-  VAPID_PUBLIC_KEY: "BFkW5Q5NyddYPA_s7Vnes__EsqDDrdnJRP6yhGAxuClJcmhiWvv-WKXUBYSRLjII1EBYsW4BGiF2pYvb9uCh-8Y",
+  // 自己架的新後端（搬離 Supabase 用）：填了就改連這裡，空的＝照舊連 Supabase。
+  // 填之前 index.html 的 Content-Security-Policy 也要加上新網址（connect-src 要 https:// 和 wss:// 兩個，img-src、media-src 也要）
+  API_URL: "https://meownest-api.duckdns.org",
+  VAPID_PUBLIC_KEY: "BMRHmKLduCmd-SAdnn6D4_tTM4Z7z-8KX9iAAhYulx3hvuICxSBRVykHadukdeAbbJTOYgW7EZPLCFRHtYygF8o",
 };

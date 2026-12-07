@@ -25,7 +25,7 @@
 
 ## 網站架構
 
-純前端 PWA，放在 GitHub Pages（main 分支根目錄），網址 https://meow-nest.github.io/ 。後端是 Supabase（匿名登入 + Postgres + Realtime）。
+純前端 PWA，放在 GitHub Pages（main 分支根目錄），網址 https://meow-nest.github.io/ 。後端 **2026/12/8 起是自己架的主機**（`https://meownest-api.duckdns.org`，Vultr 東京，Node.js＋PostgreSQL，跟 Supabase 同樣的網址格式，前端照舊用 supabase-js），見「目前的狀態」第一條。以前是 Supabase（匿名登入 + Postgres + Realtime）。
 
 | 檔案 | 內容 |
 |---|---|
@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **搬離 Supabase（2026/12/8 00:00）**：`config.js` 的 `API_URL` 填了新主機，`data.js` 用 `cfg.API_URL || cfg.SUPABASE_URL` 建立 supabase-js；`index.html` 的 CSP 加了新網址（https 和 wss）。新主機的程式在 `server/`（**不在這個公開倉庫**，由幫站長架主機的人保管），SQL 照舊寫在 `supabase/update_NN_*.sql`：**以後的 SQL 要跑在新主機的資料庫**（站長不能再用 Supabase SQL 頁面改正式資料，要請架主機的人在主機上跑），Supabase 只剩舊資料。新增前端會呼叫的 RPC 時，新主機的 `rpc-allowlist.json` 也要加。推播金鑰換新（站長選「自動重新訂閱」：`subscribePush` 發現舊金鑰就退訂再訂）。照片／語音上傳在新主機預設關閉（跟 Supabase 一樣沒有 bucket）。Supabase 搬家時跑了 `move_freeze.sql`（擋使用者寫入、暫停排程、搬家公告），要回到 Supabase 時跑 `move_unfreeze.sql`；新主機到 12/22 前會幫舊版 App 的登入憑證問 Supabase 接回帳號。Supabase 至少留到 12/22。
 - 最新的 SQL 是 update_65（貓貓股市多 8 家公司，共 24 家：`stock_defs`、`stock_meta` 兩個函式要一起加；前端 `games/stock.js` 的 `CO`、`INFO` 也要加）。update_64（定時訊息）站長已經跑過。站長說過 11/22（日）回來繼續更新。
 - 隨機配對（update_66＋67，11/21）：所有小窩（67 拿掉只限單人，不會配到同一個小窩的人）在「跟朋友一起玩」可以隨機配對其他小窩的人（`party_match`，遊戲 `MATCH_GAMES`：gomoku、pool、chess、banqi、battleship；不開放要打字的遊戲）。配對房間 `party_rooms.pub = true`：名字存成 `party_anon()`（喵友＋4 碼），看不到真名、不能用房間碼加入、有人離開整間關掉。只能用固定短句 `QP`（廣播 `{qp: 索引}`，不能自己打字）。檢舉 `party_report` → `party_blocks` 封鎖（使用者在「我檢舉過的喵友」可以解除：`party_my_blocks`／`party_unblock`）＋`party_reports` 紀錄＋寄到回報信箱「【配對檢舉】」。站長後台「配對檢舉」（`admReports`、`admin_party_reports`）看被檢舉次數，可以禁止配對（`party_bans`、`admin_party_ban`，update_68）。大廳最上面「現在在等連線的喵友」（update_69：`party_waiting` 每 5 秒、`party_meet(房間)` 直接一起玩、共用條件 `party_can_meet`；前端 `ptWaitTick`／`ptWaitPaint`／`ptMeet`）。等待中前端每 4 秒 `party_mine`（順便更新 last_at，超過 30 秒沒更新的房間不會被配到；update_70 起還會自動搬進更早在等同一個遊戲的房間，修兩個人同時按各自等的問題），等待畫面下面也列出其他在等的喵友。房間遊戲也多了五子棋、西洋棋、暗棋、海戰（`PARTY_GAMES`、`party_games()`）。
 - **全站飄屏「有喵友在等配對」（update_75，11/22）**：伺服器用 `realtime.send` 發到私人頻道 `meow-lobby`（大家只能收聽：policy `meow_lobby_read`，沒有寫入權限）。`party_members` insert/delete trigger `party_lobby_trg`、`party_rooms` delete trigger `party_lobby_gone`；事件 `w`＝在等（room、game、匿名 name、cat、`c`＝小窩 id 的 sha256 前 12 碼，前端用來不顯示自己小窩的人）、`x`＝結束。`party_announce`：同一位 3 分鐘最多說一次、全站 30 秒最多說一則（看 `party_rooms.ann_at`，`party_mine` 會呼叫，所以被擋下的人之後會輪到）；`x` 只發給說過的房間。前端每 90 秒最多跳一次（`lobPop`），飄屏顯示「還有N位」；設定「其他」有「配對提醒 開／關」（`mw_lobOff`）。前端 `B.lobbyConnect`（資料庫沒更新時試 3 次就放棄）、`lobbyMsg`／`lobbyPaint`、`#ptBan`：第一次顯示 25 秒；在「跟朋友一起玩」頁、觀戰、自己在房間裡時不顯示；按「一起玩」→ `PT.pendMeet` → 到 party 頁自動 `ptMeet`。測試用假後端可以 `window.__lobby('w', {...})`。

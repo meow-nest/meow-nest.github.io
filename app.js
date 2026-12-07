@@ -4425,7 +4425,7 @@ const App = (function(){
       ts.sort((a, b) => a - b); ms = Math.round(ts[1]); }
     catch(e){ err = e && e.message === "timeout" ? "等了 10 秒沒有回應" : String(e && (e.message || e.code || e.status) || e).slice(0, 120); }
     // 直接問伺服器的健康檢查（不用登入），看得到 HTTP 狀態碼
-    try{ const cfg = window.MEOW_CONFIG || {}, t = performance.now(), r = await to(fetch(cfg.SUPABASE_URL + "/auth/v1/health", { headers:{ apikey: cfg.SUPABASE_ANON_KEY }, cache:"no-store" }), 10000);
+    try{ const cfg = window.MEOW_CONFIG || {}, t = performance.now(), r = await to(fetch((cfg.API_URL || cfg.SUPABASE_URL) + "/auth/v1/health", { headers:{ apikey: cfg.SUPABASE_ANON_KEY }, cache:"no-store" }), 10000);
       hs = `HTTP ${r.status}・${((performance.now() - t)/1000).toFixed(2)} 秒`; }
     catch(e){ hs = e && e.message === "timeout" ? "等了 10 秒沒有回應" : "連不上（" + String(e && e.message || e).slice(0, 60) + "）"; }
     return { kbps, ms, err, hs };
@@ -4439,8 +4439,12 @@ const App = (function(){
   function b64u(s){ const p="=".repeat((4-s.length%4)%4); const b=(s+p).replace(/-/g,"+").replace(/_/g,"/"); const raw=atob(b); return Uint8Array.from([...raw].map(c=>c.charCodeAt(0))); }
   async function subscribePush(){
     const reg = await navigator.serviceWorker.ready;
+    const key = b64u(cfg.VAPID_PUBLIC_KEY);
     let sub = await reg.pushManager.getSubscription();
-    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64u(cfg.VAPID_PUBLIC_KEY) });
+    // 推播金鑰換過（12/8 搬到新主機）：舊訂閱是用舊金鑰建的，新主機送不出去 → 自動退掉、用新金鑰重新訂閱
+    const had = sub && sub.options && sub.options.applicationServerKey;
+    if(had){ const a = new Uint8Array(had); if(a.length !== key.length || a.some((x,i)=>x!==key[i])){ await sub.unsubscribe().catch(()=>{}); sub = null; } }
+    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: key });
     await B.savePush(sub.toJSON());
     store.set("mw_push","1");
   }

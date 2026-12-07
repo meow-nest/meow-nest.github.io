@@ -5,7 +5,8 @@
 
   // ---------------- Supabase ----------------
   function SupabaseBackend(cfg){
-    const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+    // config.js 有填 API_URL 就連自己架的後端（格式跟 Supabase 一樣），沒填照舊連 Supabase
+    const sb = window.supabase.createClient(cfg.API_URL || cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, storageKey: "meow-auth" },
       realtime: { params: { eventsPerSecond: 10 } },
     });
