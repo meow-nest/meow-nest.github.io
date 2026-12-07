@@ -1696,7 +1696,7 @@ const App = (function(){
         <div class="thxBar"><i id="thxBarI"></i></div>
         <div class="thxHint" id="thxHint"><span class="thxHA">▲</span>往上滑，往前走</div>
         <div class="thxMe" id="thxMe">${sprite(me.cat||"orange","normal")}</div></div>
-      <button class="thxPayB" id="thxPay"><span class="thxPayC">${sprite(me.cat||"orange","love")}</span><span class="thxPayT"><b>贊助喵喵小窩</b><i>幫小窩付主機的錢，還能拿到便利貼券</i></span><span class="thxPayA">▶</span></button>
+      <button class="thxPayB" id="thxPay"><span class="thxPayC">${sprite(me.cat||"orange","love")}</span><span class="thxPayT"><b>贊助喵喵小窩</b><i>為什麼需要贊助？點進來看看</i></span><span class="thxPayA">▶</span></button>
       <div class="thxBtns"><button class="btn sub" id="thxRed">${icon("memo")} 用便利貼券</button><button class="btn sub" id="thxMine" hidden>我的便利貼</button></div>
       <div class="thxSmall">贊助喵喵小窩之後，站長會給你一張「便利貼券」，就能寫一張便利貼貼在這條走廊上。不記金額、也不排名，謝謝每一位喵友。</div>`;
     $("bBack").addEventListener("click", () => go(from));
@@ -1816,9 +1816,14 @@ const App = (function(){
       const isOver = x => /ko-?fi/i.test(String(x.label||"")) || /ko-fi\.com/i.test(String(x.url||""));
       const over = (L || []).filter(x => isOver(x) && /^https:\/\//.test(String(x.url||""))), home = (L || []).filter(x => !isOver(x));
       const o = modal(`<div class="payHd"><span>${sprite("calico","love")}</span><div><b>贊助喵喵小窩</b><i>謝謝你願意幫小窩！</i></div></div>
+        <div class="payWhy"><b>小窩為什麼需要贊助？</b>
+          <div class="pwI"><span>${icon("heart")}</span><p>喵喵小窩是站長一個學生自己做、自己顧的，沒有公司、也沒有廣告。</p></div>
+          <div class="pwI"><span>${icon("star")}</span><p>為了讓大家不再卡、不用排隊，小窩搬到了自己租的主機，每個月都要付主機的錢。</p></div>
+          <div class="pwI"><span>${icon("bigpaw")}</span><p>贊助會全部用在主機和維持小窩運作；不贊助也能玩全部功能，不會有要付錢才能玩的東西。</p></div></div>
         ${L === null ? `<div class="k" style="text-align:center;margin:10px 0">${esc(thxErr(null, "network"))}</div>` : ""}
         <button class="payOpt over" id="payOver"${over.length ? "" : " disabled"}><span class="payIc">${PAY_IC.globe}</span><span class="payTx"><b>海外喵友</b><i>用 Ko-fi 贊助（信用卡、PayPal）</i></span>${over.length ? `<span class="payGo">▶</span>` : `<span class="paySoon">準備中</span>`}</button>
         <button class="payOpt home" id="payHome"${home.length ? "" : " disabled"}><span class="payIc">${PAY_IC.home}</span><span class="payTx"><b>國內喵友</b><i>${home.length ? esc(home.map(x => x.label).join("、")) : "台灣的付款方式過幾天就開放"}</i></span>${home.length ? `<span class="payGo">▶</span>` : `<span class="paySoon">幾天後開放</span>`}</button>
+        <div class="payKid"><span>${sprite("pj","love")}</span><p>未滿 18 歲的喵友們，想贊助的心我們收到了，但還是希望等你們長大再支持我們喔！</p></div>
         <div class="payNote">贊助完成後，站長會把「便利貼券」傳給你，就能在感謝走廊貼一張便利貼。<br>不記金額、也不排名，多少都是心意。</div>
         <button class="btn sub" id="payX" style="width:100%;margin-top:10px">先不要</button>`, "thxModal payModal");
       o.querySelector("#payX").addEventListener("click", () => o.remove());

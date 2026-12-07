@@ -5286,3 +5286,10 @@ body:not([data-kbstyle^="ios"]) .ime .row.iosx{display:none}
 .payItem{background:#fff6d6;color:#5a3b2e;border:3px solid #5a3b2e;padding:10px 12px;margin-top:8px;display:flex;flex-direction:column;gap:6px}
 .payItem b{font-weight:400;font-size:17px;color:#5a3b2e}.payItem i{font-style:normal;font-size:12.5px;color:#7a5a4a}
 .payItem .payLink{text-align:center;text-decoration:none}
+.payWhy{background:#fff6d6;color:#5a3b2e;border:3px dashed #c9a06a;padding:10px 12px 6px;margin-bottom:4px}
+.payWhy>b{display:block;font-weight:400;font-size:15px;color:#a8741e;margin-bottom:6px}
+.pwI{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px}.pwI span{width:20px;height:20px;flex:none;margin-top:1px}.pwI span svg{width:100%;height:100%}
+.pwI p{margin:0;font-size:13px;line-height:1.55;color:#5a3b2e}
+.payKid{display:flex;gap:10px;align-items:center;margin-top:12px;padding:8px 10px;background:#eef6ff;border:3px solid #9cc3ee;color:#3d5a7a}
+.payKid span{width:40px;height:40px;flex:none}.payKid span svg{width:100%;height:100%}
+.payKid p{margin:0;font-size:13px;line-height:1.55;color:#3d5a7a}
