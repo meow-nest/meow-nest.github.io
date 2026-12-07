@@ -5094,7 +5094,7 @@ body[data-kbimg][data-kbdark] .ime .row .k.tone .kv{color:#fff}
   background:#2b1d16;border:4px solid #5a3b2e;box-shadow:4px 4px 0 rgba(90,59,46,.22);margin-top:4px}
 .thxCam{position:absolute;inset:0;perspective:300px;perspective-origin:50% 46%}
 .thxWorld{position:absolute;left:50%;top:46%;width:0;height:0;transform-style:preserve-3d}
-.thxS{position:absolute;left:0;top:0;transform-origin:0 0;backface-visibility:hidden}
+.thxS{position:absolute;left:0;top:0;transform-origin:0 0}   /* 不要 backface-visibility:hidden：iPhone 會把轉 90 度的牆和便利貼當成背面藏起來 */
 .thxS.fl{background-color:#b9784a;background-image:repeating-linear-gradient(90deg,rgba(80,40,20,.35) 0 2px,transparent 2px 50px),repeating-linear-gradient(0deg,rgba(255,220,170,.12) 0 2px,transparent 2px 80px),linear-gradient(90deg,rgba(0,0,0,.25),transparent 30%,transparent 70%,rgba(0,0,0,.25))}
 .thxS.cl{background-color:#f3e2c4;background-image:radial-gradient(ellipse 34px 20px at 50% 50%,#fff9d8 0 60%,rgba(255,240,170,.55) 62%,transparent 100%),linear-gradient(90deg,rgba(0,0,0,.18),transparent 25%,transparent 75%,rgba(0,0,0,.18));background-size:100% 200px,100% 100%;background-repeat:repeat-y,no-repeat;background-position:center 60px,0 0}
 .thxS.wl,.thxS.wr{background-color:#c99a6b;background-image:linear-gradient(180deg,#e9d6b6 0 12px,#8a5a3a 12px 18px,transparent 18px,transparent calc(100% - 78px),#8a5a3a calc(100% - 78px) calc(100% - 72px),#a8714a calc(100% - 72px)),radial-gradient(rgba(120,72,36,.35) 1.2px,transparent 1.4px),repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 3px,transparent 3px 200px);background-size:100% 100%,9px 9px,100% 100%}

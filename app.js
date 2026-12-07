@@ -1686,7 +1686,7 @@ const App = (function(){
     return `<button class="gcard gWide" id="gThx"><span class="thxShine"></span><i class="thxCo c1"></i><i class="thxCo c2"></i><i class="thxCo c3"></i><i class="thxCo c4"></i><span class="thxCw"><span class="thxCa">${thxCardArt()}<span class="thxCcat">${sprite(me.cat||"orange","wave")}</span><i class="thxHt h1"></i><i class="thxHt h2"></i><i class="thxHt h3"></i></span>
       <span class="thxCt"><span class="thxCtag"><i class="thxCtS"></i>特別感謝<i class="thxCtS"></i></span><b class="gn">感謝走廊</b><span class="gd">貼滿喵友們的祝福便利貼，往裡面走走看</span>${n ? `<span class="thxCn">${n} 張便利貼</span>` : ""}</span></span></button>`; }
   // 3D 走廊的尺寸（場景座標，眼睛在原點）
-  const HL = { HW:150, CY:-175, FY:165, SEG:640, BAY:200, NW:118, NH:132, FAR:2300 };
+  const HL = { HW:150, CY:-175, FY:165, SEG:120, BAY:200, NW:118, NH:132, FAR:2300 };
   async function viewThanks(v){
     const from = thxFrom; thxFrom = "settings";
     v.innerHTML = `<div class="gtop"><button class="btn sub" id="bBack">◀ ${from === "home" ? "回遊戲" : "回設定"}</button><span class="gname">感謝走廊</span>${isAdmin ? `<button class="btn sub thxAdmB" id="thxAdm">管理<i id="thxPend"></i></button>` : ""}</div>
@@ -1712,7 +1712,7 @@ const App = (function(){
       const endZ = lastZ + 260; endZ0 = endZ; maxZ = Math.max(0, endZ - 420);   // 眼睛在 z=+300（perspective），所以 z 0 的東西其實在前面 300
       const WH = HL.FY - HL.CY;
       for(let z0 = -460; z0 < endZ; z0 += HL.SEG){ const len = Math.min(HL.SEG, endZ - z0);
-        items.push({ z: z0, z2: z0 + len, els: [
+        items.push({ z: z0, zn: z0, z2: z0 + len, els: [
           seg("fl", `translate3d(${-HL.HW}px,${HL.FY}px,${-(z0+len)}px) rotateX(90deg)`, HL.HW*2, len),
           seg("cl", `translate3d(${-HL.HW}px,${HL.CY}px,${-z0}px) rotateX(-90deg)`, HL.HW*2, len),
           seg("wl", `translate3d(${-HL.HW}px,${HL.CY}px,${-z0}px) rotateY(90deg)`, len, WH),
@@ -1733,7 +1733,7 @@ const App = (function(){
         d.style.cssText = `width:${HL.NW}px;height:${HL.NH}px;transform:` + (right
           ? `translate3d(${HL.HW-2}px,${y}px,${-(z + HL.NW/2)}px) rotateY(-90deg)`
           : `translate3d(${-HL.HW+2}px,${y}px,${-(z - HL.NW/2)}px) rotateY(90deg)`);
-        d._n = n; items.push({ z, z2: z, els:[d], note:n, idx:i });
+        d._n = n; items.push({ z, zn: z - HL.NW/2, z2: z, els:[d], note:n, idx:i });
       });
       items.forEach(it => it.els.forEach(e => { e.style.display = "none"; W.appendChild(e); }));
       cam = Math.min(cam, maxZ); paint();
@@ -1746,7 +1746,7 @@ const App = (function(){
     function paint(){ raf = 0; if(gone()) return;
       W.style.transform = `translateZ(${cam}px)`; if(fogEl && endEl) fogEl.style.opacity = Math.max(0.15, Math.min(1, (items.length ? (endZ0 - cam - 300) / 1200 : 1))).toFixed(2);
       let first = -1;
-      for(const it of items){ const d1 = it.z - cam, d2 = it.z2 - cam, show = d2 > -330 && d1 < HL.FAR + (it.end ? 400 : 0);
+      for(const it of items){ const d1 = it.z - cam, d2 = it.z2 - cam, show = (it.zn != null ? it.zn : it.z) - cam > -280 && d1 < HL.FAR + (it.end ? 400 : 0);   /* iPhone（Safari）遇到跨過眼睛的平面會整塊不畫：只畫整塊都在眼睛前面的（牆、地板切成 120 一段） */
         for(const e of it.els){ if(show){ if(e.style.display) e.style.display = ""; if(it.note){ fill(e); e.style.opacity = d1 > 1500 ? Math.max(0, 1 - (d1 - 1500) / (HL.FAR - 1500)).toFixed(2) : ""; } }
           else if(!e.style.display) e.style.display = "none"; }
         if(it.note && first < 0 && d1 > -150) first = it.idx; }
