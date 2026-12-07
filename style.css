@@ -5050,3 +5050,74 @@ body[data-kbimg][data-kbdark] .ime .row .k.tone .kv{color:#fff}
 /* 打字時鍵盤高度固定（以前組字列、候選字列會長高幾 px → 整個畫面跟著跳） */
 .ime .pre{height:22px;min-height:22px;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ime:not(.candGrid) .cands{height:46px;min-height:46px;box-sizing:border-box;overflow-y:hidden}
+
+/* ===== 鍵盤款式（12/8）：像 iPhone／像 Android（body[data-kbstyle]）。只換外觀和最下面一排，打字功能都一樣 ===== */
+body[data-kbstyle="ios"]{--kb-bg:#d1d4da;--kb-top:#d1d4da;--kb-key:#ffffff;--kb-tone:#ffffff;--kb-tone-text:#000;--kb-fn:#a9aeb9;--kb-line:transparent;--kb-text:#000;--kb-muted:#6f737b;--kb-accent:#0a7aff;--kb-accent-text:#fff;--kb-shadow:transparent;--kb-inset:transparent;--kb-radius:5px;--kb-ks:0 1px 0 #898a8d;--kb-down:#a9aeb9;--kb-cand:#000}
+body[data-kbstyle="ios-dark"]{--kb-bg:#2c2c2e;--kb-top:#2c2c2e;--kb-key:#6b6b6e;--kb-tone:#6b6b6e;--kb-tone-text:#fff;--kb-fn:#474749;--kb-line:transparent;--kb-text:#fff;--kb-muted:#9b9ba0;--kb-accent:#0a84ff;--kb-accent-text:#fff;--kb-shadow:transparent;--kb-inset:transparent;--kb-radius:5px;--kb-ks:0 1px 0 #111;--kb-down:#9b9ba0;--kb-cand:#fff}
+body[data-kbstyle="android"]{--kb-bg:#eef0f6;--kb-top:#eef0f6;--kb-key:#ffffff;--kb-tone:#ffffff;--kb-tone-text:#1f1f1f;--kb-fn:#d3dbea;--kb-line:transparent;--kb-text:#1f1f1f;--kb-muted:#5f6368;--kb-accent:#0b57d0;--kb-accent-text:#fff;--kb-shadow:transparent;--kb-inset:transparent;--kb-radius:7px;--kb-ks:none;--kb-down:#d9dce3;--kb-cand:#1f1f1f}
+body[data-kbstyle="android-dark"]{--kb-bg:#1e1f22;--kb-top:#1e1f22;--kb-key:#3b3d42;--kb-tone:#3b3d42;--kb-tone-text:#e8eaed;--kb-fn:#2b2e35;--kb-line:transparent;--kb-text:#e8eaed;--kb-muted:#9aa0a6;--kb-accent:#a8c7fa;--kb-accent-text:#062e6f;--kb-shadow:transparent;--kb-inset:transparent;--kb-radius:7px;--kb-ks:none;--kb-down:#55585f;--kb-cand:#e8eaed}
+body[data-kbstyle]:not([data-kbstyle="meow"]) #kbd{border-top:0;background:var(--kb-bg);background-image:none}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .ear,body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .mascot{display:none}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Roboto","Noto Sans TC","Microsoft JhengHei",sans-serif}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime-top{border:0;box-shadow:none;background:var(--kb-top);margin:0 2px}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .pre{color:var(--kb-text)}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .cands{gap:0}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .cands button{border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--kb-cand);font-size:19px;padding:4px 13px;position:relative;font-family:inherit}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .cands button+button::before{content:"";position:absolute;left:0;top:25%;bottom:25%;width:1px;background:var(--kb-muted);opacity:.35}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .cands button:first-child{background:transparent;color:var(--kb-cand);font-weight:600}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .cands button.sysk{font-size:13px;color:var(--kb-muted)}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .k{padding:5px 3px}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .kv{border:0;box-shadow:var(--kb-ks);border-radius:var(--kb-radius);font-size:22px;font-weight:400;will-change:auto;transition:background .06s}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .k.down .kv{background:var(--kb-down);box-shadow:var(--kb-ks);filter:none}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .k.fn.down .kv{background:var(--kb-key)}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .row .k.tone .kv{background:var(--kb-key);color:var(--kb-text)}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .k.fn .kv{background:var(--kb-fn);font-size:15px}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .k.fn.on .kv,body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .k.fn.caps .kv{background:var(--kb-key);color:var(--kb-text);box-shadow:var(--kb-ks)}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .k.space .kv{background:var(--kb-key);color:var(--kb-text);font-size:15px}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .k.send .kv{font-size:15px}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .ka{color:var(--kb-muted);font-size:9px}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .k.likely .kv{box-shadow:var(--kb-ks);filter:none}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .keybub{border:0;border-radius:9px;background:var(--kb-key);color:var(--kb-text);box-shadow:0 2px 6px rgba(0,0,0,.28);font-family:inherit;font-size:30px;transform:translate(-50%,-104%)}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .keybub::before,body[data-kbstyle]:not([data-kbstyle="meow"]) .keybub::after{display:none}
+/* iPhone：功能鍵深灰、送出是藍色、空格很長 */
+body[data-kbstyle^="ios"] .ime .k.send .kv{background:var(--kb-accent);color:#fff}
+body[data-kbstyle^="ios"] .ime .row.bottom .k{flex:1.15}body[data-kbstyle^="ios"] .ime .row.bottom .k.space{flex:4}body[data-kbstyle^="ios"] .ime .row.bottom .k.send{flex:2}
+/* Android：功能鍵淡藍灰、圓形送出、空白鍵寫語言 */
+body[data-kbstyle^="android"] .ime .k.send .kv{background:var(--kb-accent);color:var(--kb-accent-text);border-radius:999px;font-size:17px}
+body[data-kbstyle^="android"] .ime .k.space .kv{color:var(--kb-muted);font-size:13px}
+body[data-kbstyle^="android"] .ime .row.bottom .k{flex:1.1}body[data-kbstyle^="android"] .ime .row.bottom .k.space{flex:3.6}body[data-kbstyle^="android"] .ime .row.bottom .k.send{flex:1.5}
+body[data-kbstyle^="android"] .ime .k.fn.on .kv,body[data-kbstyle^="android"] .ime .k.fn.caps .kv{background:var(--kb-accent);color:var(--kb-accent-text)}
+/* 設定裡的款式選擇 */
+.imeSet .isStyle{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.imeSet .isStyle button{border:2px solid var(--kb-line);background:var(--kb-key);color:var(--kb-text);font:inherit;font-size:12px;padding:6px 3px 5px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.imeSet .isStyle button.on{outline:3px solid var(--kb-accent);outline-offset:-1px}
+.imeSet .isStyle .ksPv{width:68px;height:40px;border-radius:5px;padding:4px 3px;box-sizing:border-box;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr;gap:2px}
+.imeSet .isStyle .ksPv i{display:block;border-radius:2px}
+.imeSet .isStyle .ksPv i.sp{grid-column:span 3}
+.imeSet .isDark{display:flex;gap:6px;margin-top:6px}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .imeSet .kbMeowOnly{display:none}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .row.bottom .kv{white-space:nowrap;letter-spacing:-.2px}
+body[data-kbstyle^="android"] .ime .row.bottom .k.fn .kv{font-size:13px}
+body[data-kbstyle^="android"] .ime .row.bottom .k.send{flex:1.9}
+body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .k.mic .kv svg,body[data-kbstyle]:not([data-kbstyle="meow"]) .ime .cands svg{filter:grayscale(1) brightness(.45)}
+body[data-kbstyle$="-dark"] .ime .k.mic .kv svg,body[data-kbstyle$="-dark"] .ime .cands svg{filter:grayscale(1) brightness(2.2)}
+/* 像 iPhone 第二版（12/8，照站長給的 iOS 注音鍵盤截圖）：圓角鍵、第 2/3 排內縮、⌫ 在第 4 排、下面一排地球和麥克風 */
+body[data-kbstyle="ios"]{--kb-radius:8px;--kb-ks:0 1px 0 rgba(0,0,0,.28);--kb-send:#acb0ba;--kb-send-text:#000}
+body[data-kbstyle="ios-dark"]{--kb-bg:#2a2a2c;--kb-top:#2a2a2c;--kb-key:#4e4e51;--kb-tone:#4e4e51;--kb-fn:#4e4e51;--kb-radius:8px;--kb-ks:none;--kb-down:#6d6d71;--kb-send:#8b8b8f;--kb-send-text:#d6d6d8}
+body[data-kbstyle^="ios"] .ime .ka{display:none}
+body[data-kbstyle^="ios"] .ime .k{height:50px;padding:4px 3px}
+body[data-kbstyle^="ios"] .ime .kv{font-size:23px}
+body[data-kbstyle^="ios"] .ime-body .row.r1:not(:has(.fn)){padding:0 calc(100% / 11 * .62) 0 calc(100% / 11 * .38)}
+body[data-kbstyle^="ios"] .ime-body .row.r2:not(:has(.fn)){padding:0 calc(100% / 11 * .3) 0 calc(100% / 11 * .7)}
+body[data-kbstyle^="ios"] .ime .k.send .kv{background:var(--kb-send);color:var(--kb-send-text);font-size:16px}
+body[data-kbstyle^="ios"] .ime .row.bottom .k{flex:1.3}body[data-kbstyle^="ios"] .ime .row.bottom .k.space{flex:6.2}body[data-kbstyle^="ios"] .ime .row.bottom .k.send{flex:2.6}
+body[data-kbstyle^="ios"] .ime .k.space .kv{justify-content:flex-end;align-items:flex-end;padding:0 9px 5px 0}
+body[data-kbstyle^="ios"] .ime .spL{font-style:normal;font-size:12px;color:var(--kb-muted);line-height:1}
+body[data-kbstyle^="ios"] .ime .k svg{display:block}
+body[data-kbstyle^="ios"] .ime .k.sw.on .kv{background:var(--kb-down)}
+body[data-kbstyle^="ios"] .ime .row.iosx{justify-content:space-between;padding:2px 14px 4px;height:46px;align-items:center}
+body[data-kbstyle^="ios"] .ime .row.iosx .k{flex:none;width:46px;height:42px;padding:0}
+body[data-kbstyle^="ios"] .ime .row.iosx .kv{background:transparent;box-shadow:none;color:var(--kb-text)}
+body[data-kbstyle^="ios"] .ime .row.iosx .k.down .kv{background:transparent;opacity:.5}
+body[data-kbstyle^="ios"] .ime .row.iosx .ixSp{flex:1}
+body:not([data-kbstyle^="ios"]) .ime .row.iosx{display:none}

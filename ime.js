@@ -151,6 +151,13 @@ const IME = (function(){
   const LS_ = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
 
   // ---------- keyboard ----------
+  // 鍵盤款式（12/8）：meow 喵喵（原本的）、ios 像 iPhone、android 像 Android；body[data-kbstyle]，後面可以加 -dark
+  const IOS_IC = {   // 像 iPhone 用的線條小圖示（自己畫的，不是 emoji）
+    back: `<svg viewBox="0 0 28 20" width="25" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 2h15a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9L2 10z"/><path d="M13 7l6 6M19 7l-6 6"/></svg>`,
+    emo: `<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><circle cx="8.6" cy="9.5" r="1.6" fill="var(--kb-fn)"/><circle cx="15.4" cy="9.5" r="1.6" fill="var(--kb-fn)"/><path d="M6.8 13.2h10.4a5.2 5.2 0 0 1-10.4 0z" fill="var(--kb-fn)"/></svg>`,
+    globe: `<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.3" ry="10"/><path d="M2 12h20M4 6.5h16M4 17.5h16"/></svg>`,
+    mic: `<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7"/></svg>` };
+  const KS = () => ((document.body && document.body.dataset.kbstyle) || "meow").split("-")[0];
   function mount(root, opt){
     let mode = opt.startMode === "en" ? "en" : "zh", shift = false, caps = !!opt.startCaps, lastText = mode, pickTab = "recent", kaoCat = null, assoc = null, lastShiftAt = 0, lastSpaceAt = 0;
     const pref = k => (opt.prefs && opt.prefs()[k]);
@@ -376,10 +383,11 @@ const IME = (function(){
     function draw(){
       let h = "";
       if(mode==="zh"){
-        h += ZH_ROWS.map((r,ri)=>`<div class="row r${ri}">${[...r].map((k,i)=>key(k, TONE.includes(k)?"tone":"", "", undefined, ri===0 && pref("altnum")!==false ? ALT_ZH0[i] : null)).join("")}</div>`).join("");
+        const ios = KS()==="ios";   // 像 iPhone：第 2、3 排內縮，⌫ 在第 4 排最右邊
+        h += ZH_ROWS.map((r,ri)=>`<div class="row r${ri}">${[...r].map((k,i)=>key(k, TONE.includes(k)?"tone":"", "", undefined, ri===0 && pref("altnum")!==false ? ALT_ZH0[i] : null)).join("")}${ios && ri===3 ? key(IOS_IC.back,"fn","back") : ""}</div>`).join("");
       } else if(mode==="en"){
         const up = shift || caps;
-        h += EN_ROWS.map((r,i)=>`<div class="row r${i}">${i===2?key(caps?"⇪":"⇧","fn"+(up?" on":"")+(caps?" caps":""),"shift"):""}${[...r].map((k,j)=>key(up?k.toUpperCase():k, "", "", undefined, ALT_EN[i][j]||null)).join("")}${i===2?key("⌫","fn","back"):""}</div>`).join("");
+        h += EN_ROWS.map((r,i)=>`<div class="row r${i}">${i===2?key(caps?"⇪":"⇧","fn"+(up?" on":"")+(caps?" caps":""),"shift"):""}${[...r].map((k,j)=>key(up?k.toUpperCase():k, "", "", undefined, ALT_EN[i][j]||null)).join("")}${i===2?key(KS()==="ios"?IOS_IC.back:"⌫","fn","back"):""}</div>`).join("");
       } else if(mode==="sym"){
         const P = SYM_PAGES[lastText==="en" ? "en" : "zh"][symPage ? 1 : 0];
         h += P.map((r,i)=>`<div class="row r${i}">${i===2?key(symPage?"123":"#+=","fn sw sympg","sympg"):""}${r.map(k=>key(esc(k), "", "symk", k)).join("")}${i===2?key("⌫","fn","back"):""}</div>`).join("");
@@ -400,7 +408,17 @@ const IME = (function(){
       const kPick = key(opt.kaomoji ? "^ω^" : "☺","fn sw"+(mode==="pick"?" on":""), mode==="pick" ? "mode:"+lastText : "mode:pick");
       const en = (isText?mode:lastText)==="en";
       const kPunct = key(en?",":"，","fn punct","punct", en?",":"，", en?PUNCT_EN:PUNCT_ZH);
-      h += `<div class="row bottom">${k123}${kLang}${opt.plain ? "" : kPick}${kPunct}${opt.plain ? "" : key(art("mic")||"🎤","fn mic","mic","")}${key("ฅ 空白 ฅ","space","space")}${mode==="zh"||mode==="pick"?key("⌫","fn","back"):""}${key(composing()?"確定":(opt.enterLabel||"傳送 ฅ"),"send","enter")}</div>`;
+      const ks = KS(), kBack = mode==="zh"||mode==="pick" ? key("⌫","fn","back") : "", kMic = opt.plain ? "" : key(art("mic")||"🎤","fn mic","mic","");
+      if(ks === "ios"){   // 像 iPhone（照站長給的 iOS 注音鍵盤）：123・表情・長空白（右下小字「注」）・傳送；下面一排地球（換注音／英文）和麥克風
+        const kEmo = opt.plain ? "" : key(IOS_IC.emo,"fn sw"+(mode==="pick"?" on":""), mode==="pick" ? "mode:"+lastText : "mode:pick");
+        const zhNow = (isText?mode:lastText)!=="en";
+        h += `<div class="row bottom">${k123}${kEmo}${key(`<i class="spL">${zhNow?"注":""}</i>`,"space","space")}${mode==="pick"?kBack:""}${key(composing()?"確定":(opt.enterLabel||"傳送"),"send","enter")}</div>`;
+        h += `<div class="row iosx">${key(IOS_IC.globe,"ix","mode:"+((isText?mode:lastText)==="en"?"zh":"en"))}<span class="ixSp"></span>${opt.plain ? "" : key(IOS_IC.mic,"ix","mic","")}</div>`;
+      } else if(ks === "android"){   // 像 Android：?123・注／ABC・表情・空白（寫現在的語言）・句號（長按更多標點）・⌫・圓形送出
+        const kDot = key(en?".":"。","fn punct","punct", en?".":"。", en?PUNCT_EN:PUNCT_ZH);
+        h += `<div class="row bottom">${mode==="sym" ? k123 : key("?123","fn sw","mode:sym")}${kLang}${opt.plain ? "" : kPick}${key(en?"English":"注音","space","space")}${kDot}${kBack}${key(composing()?"確定":(opt.enterLabel||"➤"),"send","enter")}</div>`;
+      } else
+      h += `<div class="row bottom">${k123}${kLang}${opt.plain ? "" : kPick}${kPunct}${kMic}${key("ฅ 空白 ฅ","space","space")}${kBack}${key(composing()?"確定":(opt.enterLabel||"傳送 ฅ"),"send","enter")}</div>`;
       body.innerHTML = h; kRects = null; likelyEls = []; keyMap = new Map(); zhKeys = [];
       for(const k of body.querySelectorAll(".k")){ if(k.closest(".row.bottom")){ if(k.dataset.a==="space") keyMap.set(" ", k); else if(k.dataset.a==="enter") enterEl = k; continue; } if(!k.dataset.a && k.closest(".row")){ keyMap.set(k.dataset.k, k); zhKeys.push(k); } }
       body.querySelectorAll("[data-pt]").forEach(b=>b.addEventListener("click", ()=>{ pickTab = b.dataset.pt; opt.fx("key"); draw(); }));
@@ -579,7 +597,7 @@ const IME = (function(){
     let lastBub = null;
     // 按鍵相對整個鍵盤（.ime）的位置：鍵盤本體裡的鍵用存好的位置，其他（候選字）才現量
     function keyPos(b){ if(body.contains(b)){ const r = rectOf(b); return { x: r.x + geo.bx, y: r.y + geo.by, w: r.w, h: r.h }; } const a = b.getBoundingClientRect(), I = imeEl.getBoundingClientRect(); return { x: a.left - I.left, y: a.top - I.top, w: a.width, h: a.height }; }
-    function pop(b){ const a = (opt.anim && opt.anim()) || "jelly"; (ANIMS[a]||ANIMS.jelly)(b.querySelector(".kv") || b); }
+    function pop(b){ if(KS() !== "meow") return; const a = (opt.anim && opt.anim()) || "jelly"; (ANIMS[a]||ANIMS.jelly)(b.querySelector(".kv") || b); }
     function bubble(b, text){
       const t = text || b.dataset.bub; if(!t || (!text && opt.anim && opt.anim()==="peek")) return;
       if(lastBub && lastBub.isConnected) lastBub.remove();
@@ -587,6 +605,7 @@ const IME = (function(){
       const d = lastBub = document.createElement("div"); d.className = "keybub"; d.textContent = t;
       d.style.left = (r.x + r.w/2) + "px"; d.style.top = r.y + "px";
       imeEl.appendChild(d);
+      if(KS() !== "meow"){ d.classList.add("real"); d.animate([{opacity:1},{opacity:1,offset:.8},{opacity:0}],{duration:420,fill:"both"}); setTimeout(()=>d.remove(),430); return; }
       d.animate([{transform:"translate(-50%,-30%) scale(.4)",opacity:0},{transform:"translate(-50%,-115%) scale(1.15)",opacity:1,offset:.35},{transform:"translate(-50%,-110%) scale(1)",opacity:1,offset:.7},{transform:"translate(-50%,-140%) scale(.8)",opacity:0}],{duration:420,easing:"ease-out",fill:"forwards"});
       setTimeout(()=>d.remove(),450);
     }
