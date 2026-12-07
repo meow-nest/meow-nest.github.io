@@ -107,12 +107,13 @@ const PJ_CAP = [
 ".OYYYYOOOOOOOOOOOOOOJO.",
 ];
 const PJ_POM = [".OO.","OQQO","OQIO",".OO."];
-function pjMark(rows){
-  const body = rows.slice(5).map((r, i) => { const oy = i + 5; const a = [...r.padEnd(27,'.')];
+function pjMark(rows, noCap){   // noCap：聖誕節換戴聖誕帽，睡帽拿掉（頭照原本的貓）
+  const body = rows.slice(noCap ? 0 : 5).map((r, i) => { const oy = i + (noCap ? 0 : 5); const a = [...r.padEnd(27,'.')];
     a.forEach((c, x) => { if(oy===5 && c==='S') a[x]='Y';
       if(oy>=12 && oy<=17 && x<=17 && 'YSDW'.includes(c) && !(oy===17 && c==='D')) a[x] = oy % 2 ? 'I' : 'J'; });
     if(oy===13 || oy===15) a[10]='U';
     return a; });
+  if(noCap) return body.map(r=>r.join(''));
   const out = PJ_CAP.map(r=>[...r.padEnd(27,'.')]).concat(body);
   PJ_POM.forEach((ln, dy) => [...ln].forEach((c, dx) => { if(c!=='.') out[8+dy][20+dx] = c; }));
   return out.map(r=>r.join(''));
@@ -204,10 +205,20 @@ function bdMouth(face, pal){
   else m = `<path d="M13 17.05L13 17.55M13 17.55Q12.65 18.15 12 17.95M13 17.55Q13.35 18.15 14 17.95" ${g}/>`;
   return `<g transform="translate(1 1)" shape-rendering="geometricPrecision">${nose}${m}</g>`;
 }
-function bdSprite(c, kind, plain){
+// 聖誕節：壽星貓的派對帽拿掉（換戴聖誕帽），頭頂補成一般的頭
+function bdNoHat(rows){
+  const R = rows.map(r => [...r]);
+  for(let y = 0; y <= 4; y++) for(let x = 11; x <= 15; x++) if(R[y] && R[y][x] !== undefined) R[y][x] = '.';
+  for(let y = 0; y <= 3; y++) for(let x = 16; x <= 17; x++) if(R[y] && 'AVQO'.includes(R[y][x])) R[y][x] = '.';
+  for(let x = 11; x <= 15; x++) R[5][x] = 'O';
+  for(let x = 10; x <= 17; x++) R[6][x] = 'Y';
+  return R.map(r => r.join(''));
+}
+function bdSprite(c, kind, plain, xm){
   const face = {wave:"happy", loaf:"sleep", curl:"sleep"}[kind] || (BD_DIFF[kind] || kind === "normal" ? kind : "normal");
   let rows = BD_BASE.map((r, i) => (plain && BD_PLAIN[i]) || (BD_DIFF[face] || {})[i] || r), pal = bdPal(c);
   if(plain) rows = rows.slice(0, 25);
+  if(xm) rows = bdNoHat(rows);
   return pix(rows, pal, {pad: 1}).replace("</svg>", bdMouth(face, pal) + "</svg>");
 }
 const CNAME = Object.assign({orange:"橘貓",white:"白灰斑貓",calico:"三花貓",black:"黑貓",gray:"灰貓",off:"斷線喵",star:"博士貓",pj:"睡衣小貓"}, Object.fromEntries(BD_IDS.map((id, i) => [id, "壽星貓・" + BD_COL[i][0]])));
@@ -249,14 +260,15 @@ function offSprite(kind, opts){
 function sprite(c, kind, opts){
   if(c === "off"){ const k2 = "off" + kind + (opts&&opts.soft?'s':'') + (opts&&opts.plain?'p':''); return cache[k2] || (cache[k2] = offSprite(kind, opts)); }
   c = COLORS.includes(c) || SPECIAL.includes(c) ? c : "orange";
-  const key = c+kind+(opts&&opts.soft?'s':'')+(opts&&opts.plain?'p':'');
+  const xm = !!(opts && opts.xm);
+  const key = c+kind+(opts&&opts.soft?'s':'')+(opts&&opts.plain?'p':'')+(xm?'x':'');
   if(cache[key]) return cache[key];
-  if(isBd(c)) return cache[key] = bdSprite(c, kind, opts && opts.plain);
+  if(isBd(c)) return cache[key] = bdSprite(c, kind, opts && opts.plain, xm);
   if(isPc(c)) return window.PoorCat ? PoorCat.sprite(c, kind, opts, opts && opts.look) : sprite("orange", kind, opts);
   let pal = palOf(c);
   if(opts && opts.soft) pal = Object.assign({}, pal, {O: pal.D});
   let rows;
-  if(c==="pj" && kind!=="loaf" && kind!=="curl") return cache[key] = pix(pjMark(kind==="wave" ? wave(baseSit(c,"happy")) : baseSit(c, kind==="normal" ? "sleep" : kind)), pal, {pad: 1});
+  if(c==="pj" && kind!=="loaf" && kind!=="curl") return cache[key] = pix(pjMark(kind==="wave" ? wave(baseSit(c,"happy")) : baseSit(c, kind==="normal" ? "sleep" : kind), xm), pal, {pad: xm ? 2 : 1});
   if(kind==="wave") rows = wave(baseSit(c,"happy"));
   else if(kind==="loaf") rows = LOAF;   // 趴著睡覺時眼鏡拿下來了
   else if(kind==="curl") rows = CURL;

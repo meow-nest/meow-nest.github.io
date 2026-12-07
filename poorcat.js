@@ -21,11 +21,33 @@ function palOf(c, soft){
   if(soft) p.O = k[2];
   return p;
 }
+// 聖誕節：草帽拿掉（換戴聖誕帽），把帽子底下的頭頂補出來（耳朵原本就有）
+const HAT_C = "①②n";
+function noHat(rs){
+  const R = rs.map(r => [...r]), H = 18, cx = 22, cy = 21.5, rx = 17.4, ry = 15.5;
+  const inHead = (x, y) => Math.abs((x - cx) / rx) ** 2.4 + Math.abs((y - cy) / ry) ** 2.4 <= 1;
+  const ear = (x, y, tx) => y >= 1 && y <= 11 && Math.abs(x - tx) <= (y - 1) * 0.62 + 0.6;   // 三角形耳朵（尖在第 1 排）
+  const inShape = (x, y) => y <= H + 1 && (inHead(x, y) || ear(x, y, 12) || ear(x, y, 32));
+  const earBox = () => false;
+  const KEEP = "GhBW7⑤TMzP";   // 臉上的東西（眼睛、腮紅、嘴…）
+  for(let y = 0; y <= H; y++) for(let x = 0; x < (R[y] || []).length; x++){
+    const ch = R[y][x];
+    if(inShape(x, y)){ if(!KEEP.includes(ch)) R[y][x] = "Y"; }
+    else if(!earBox(x, y) || HAT_C.includes(ch)) R[y][x] = ".";
+  }
+  const at = (x, y) => (R[y] && R[y][x]) || ".";
+  for(let y = 0; y <= H; y++) for(let x = 0; x < (R[y] || []).length; x++){
+    if(inShape(x, y) && R[y][x] !== "." && (at(x - 1, y) === "." || at(x + 1, y) === "." || at(x, y - 1) === "." || at(x, y + 1) === ".")) R[y][x] = "O";
+  }
+  [[12,3],[12,4],[11,4],[12,5],[11,5],[32,3],[32,4],[33,4],[32,5],[33,5]].forEach(([x, y]) => { if(R[y] && R[y][x] === "Y") R[y][x] = "P"; });
+  return R.map(r => r.join(""));
+}
 function sprite(c, kind, opts, look){
-  look = look || 0; const face = FACE[kind] || "normal", soft = !!(opts && opts.soft);
-  const key = c + face + look + (soft ? "s" : "");
+  look = look || 0; const face = FACE[kind] || "normal", soft = !!(opts && opts.soft), xm = !!(opts && opts.xm);
+  const key = c + face + look + (soft ? "s" : "") + (xm ? "x" : "");
   if(cache[key]) return cache[key];
-  return cache[key] = pix(rows(look, face), palOf(c, soft), { pad: 1 });
+  const rs = rows(look, face);
+  return cache[key] = pix(xm ? noHat(rs) : rs, palOf(c, soft), { pad: 1 });
 }
 const heart = () => (window.Pix && Pix.icon) ? Pix.icon("heart") : "";
 
@@ -33,12 +55,12 @@ const heart = () => (window.Pix && Pix.icon) ? Pix.icon("heart") : "";
 function live(el, c, o){
   o = o || {};
   const base = FACE[o.face] || "normal";
-  if(el._pc && el._pc.c === c && el.querySelector(".pcL")){ if(el._pc.base !== base){ el._pc.base = base; if(!el._pc.busy) el._pc.setFace(base); } return; }
+  if(el._pc && el._pc.c === c && el._pc.xm === !!o.xm && el.querySelector(".pcL")){ if(el._pc.base !== base){ el._pc.base = base; if(!el._pc.busy) el._pc.setFace(base); } return; }
   if(el._pc) clearInterval(el._pc.tm);
-  const S = el._pc = { c, base, look: 0, face: base, busy: 0, tm: 0, next: Date.now() + 6000 + Math.random()*3000, blink: Date.now() + 2000 + Math.random()*2000 };
-  el.innerHTML = `<span class="pcL"><span class="pcB">${sprite(c, base, null, 0)}</span><span class="pcFx"></span></span>`;
+  const S = el._pc = { c, xm: !!o.xm, base, look: 0, face: base, busy: 0, tm: 0, next: Date.now() + 6000 + Math.random()*3000, blink: Date.now() + 2000 + Math.random()*2000 };
+  el.innerHTML = `<span class="pcL"><span class="pcB">${(o.wrap || (x => x))(sprite(c, base, o.xm ? { xm: 1 } : null, 0), base)}</span><span class="pcFx"></span></span>`;
   const L = el.querySelector(".pcL"), Bd = el.querySelector(".pcB"), Fx = el.querySelector(".pcFx");
-  const paint = () => { Bd.innerHTML = sprite(c, S.face, null, S.look); };
+  const paint = () => { Bd.innerHTML = (o.wrap || (x => x))(sprite(c, S.face, o.xm ? { xm: 1 } : null, S.look), S.face); };
   const setFace = f => { if(S.face !== f){ S.face = f; paint(); } };
   const swap = () => {
     if(S.busy) return; S.busy = 1;
