@@ -29,6 +29,8 @@
 
 喵喵小窩由 [jeanlike-catanddog](https://github.com/jeanlike-catanddog) 企劃、設計和營運，程式是跟 AI（Claude）一起寫的。
 
+後期找了男友 [YouCheng0617](https://github.com/YouCheng0617) 一起合作，2026/12/8 起網站的主機和後端（伺服器、資料庫）由他負責架設和維護。
+
 2026/11/28 以前的更新紀錄，作者都顯示成「Claude」，因為那時候還不想公開身分。之後的更新會算在作者自己的帳號上。
 
 ## 使用的開放資源
