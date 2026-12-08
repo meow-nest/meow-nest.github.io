@@ -82,10 +82,10 @@ App.registerGame({
         im.onerror = () => ok({ S, Sh, cells: [], box: { x0: 0, x1: S, y0: 0, y1: Sh } });
         im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
     }
-    let faces = {}, cur = null;
+    let faces = {}, cur = null, curVer = 0;
     async function loadCat(){ const c = pref.cat, out = {};
       await Promise.all(Object.keys(FACE).map(async f => { out[f] = await raster(c, FACE[f]); }));
-      if(c !== pref.cat || !alive) return; faces = out; cur = faces.idle; }
+      if(c !== pref.cat || !alive) return; faces = out; cur = faces.idle; curVer++; }
     loadCat();
 
     // ---------- 尺寸 ----------
@@ -210,8 +210,15 @@ App.registerGame({
       drawParts();
     }
     let lastF = performance.now();
+    // 完全靜止時不重畫（省電）：沒有手指、沒有在彈、沒有特效、表情沒變
+    let quiet = 0, drawnKey = "";
     function frame(){ if(!alive) return; raf = requestAnimationFrame(frame); const now = performance.now(), dt = Math.min(.05, (now - lastF) / 1000); lastF = now;
-      for(let i = 0; i < 4; i++) step(dt / 4); stepParts(dt); draw(); }
+      for(let i = 0; i < 4; i++) step(dt / 4); stepParts(dt);
+      const moving = touches.size || grabs.length || parts.length || Math.abs(hopY) > .2 || Math.abs(hopV) > 1 || ["a","b","c","d"].some(k => Math.abs(A[k] - At[k]) > .002 || Math.abs(Av[k]) > .01);
+      const key = face + "|" + curVer + "|" + W + "|" + H;
+      quiet = moving ? 0 : quiet + 1;
+      if(quiet > 3 && key === drawnKey) return;
+      drawnKey = key; draw(); }
     raf = requestAnimationFrame(frame);
 
     function purrTxt(){ const d = document.createElement("b"); d.className = "sqPurr"; d.textContent = "呼嚕～"; d.style.left = (54 + Math.random() * 18) + "%"; el.querySelector("#sqFx").appendChild(d); setTimeout(() => d.remove(), 1800); }
