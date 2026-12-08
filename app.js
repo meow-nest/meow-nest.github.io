@@ -247,6 +247,7 @@ const App = (function(){
   const ctx = { get me(){return me}, partner, isOnline, nameOf, catOf, players, sprite, icon, SFX, burst, toast, floatSvg, esc,
     getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("home") };
   ctx.rawGetState = getState; ctx.rawOnState = onState;
+  ctx.myCats = async () => { try{ await Promise.all([svLoad(), giftLoad(), pcLoad(), bdLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
   // 用自己的名字在聊天室說一句話（例如轉盤結果「傳給 ta」）；成功回傳 true
   ctx.say = async text => { try{ const row = await B.send(String(text).slice(0, 500), "text", me.name, me.cat); addMessage(row); return true; }catch(e){ return false; } };
   ctx.rpc = (fn, args) => B.rpc ? B.rpc(fn, args) : Promise.reject(new Error("no_rpc")); ctx.mode = () => roomMode; ctx.pw = pw; ctx.isAdmin = () => isAdmin;
@@ -3325,6 +3326,16 @@ const App = (function(){
   const PC = { col: 0, all: false, ok: false };
   async function pcLoad(){ try{ const r = await B.rpc("poorcat_me"); PC.col = (r && +r.col) || 0; PC.all = !!(r && r.all); PC.cats = !!(r && r.cats); PC.ok = true; }catch(e){ PC.ok = false; } return PC; }
   const pcOwned = () => PC.all ? Pix.PC_IDS.slice() : PC.col ? ["pc" + PC.col] : [];
+  // 自己已經解鎖、可以換上的貓（跟「設定 → 我的貓」同一套規則）；遊戲用 ctx.myCats()
+  function ownedCats(){
+    const out = COLORS.slice();
+    if(SV.done || me.cat === "star" || PC.cats) out.push("star");
+    if(GIFT.has.has("pj") || me.cat === "pj" || PC.cats) out.push("pj");
+    (PC.cats ? [1,2,3,4,5,6,7,8,9] : (BD.cols || [])).forEach(i => out.push("bd" + i));
+    pcOwned().forEach(c => out.push(c));
+    if(me.cat) out.push(me.cat);
+    return [...new Set(out)];
+  }
   let pcShown = false;
   // 開過但還沒看到開箱結果（例如開到一半關掉 app）：下次再演一次，顏色還是同一個
   const pcSeen = () => +(store.get("mw_pcSeen") || 0);
