@@ -61,7 +61,7 @@
 
 ### 加新的 SQL
 
-1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **103**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
+1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **104**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
 2. 加進 all.sql：`printf '\n' >> supabase/all.sql && cat supabase/update_NN_名稱.sql >> supabase/all.sql`
 3. 先在本機 Postgres 測過，再推上去給站長連結。
 
@@ -120,6 +120,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
   - 前端製作說明：`docs/thanks/README.md`。
   - **贊助者自己貼（update_103，12/8，後端好了、新主機要跑）**：需求 `docs/thanks/self_post.md`。thanks_notes 多 status（wait/ok/no）、color（0～4／null）、by_uid、ticket_id；`thanks_list` 只回通過的、多 color。新 API：`thanks_redeem`／`thanks_mine`、`admin_thanks_ticket_new`／`tickets`／`ticket_delete`／`pending`／`review`；`admin_thanks_edit` 多可省略的 `p_color`。券 8 碼（沒有 0 O 1 I L，用 gen_random_uuid 產生）；輸錯券碼 1 小時 10 次 → `slow`（`thanks_redeem_fail`）；顏色超出範圍 → `bad_color`。完整說明 `docs/收款.md`。
 - **贊助的付款方式（update_102，12/8，後端好了、前端還沒做）**：收款碼／收款連結存在資料庫 `pay_methods`（不放公開倉庫，撤掉能真的刪掉、換碼不用發布）。不存圖片，存 QR code 的「內容文字」，前端自己畫成 QR code。API：`pay_list()` → `[{id, label, qr, url, note}]`（只列開著的、照 sort 排，有登入都能看）；站長：`admin_pay_list()`（多 on、sort、at）、`admin_pay_save(p_id 或 null, p_label, p_qr, p_url, p_note, p_on, p_sort)` → `{ok,id}`／`{error}`、`admin_pay_delete(p_id)`。限制：label 1～12 字、qr ≤1000、url 空白或 `https://` 開頭 ≤500、note ≤40、最多 10 個；錯誤 `empty`／`too_long`／`bad_url`／`not_found`／`too_many`、非站長例外 `not_owner`。harness：`DB.pay`。前端製作說明：`docs/pay/README.md`；贊助 API 一覽（付款方式＋感謝便利貼）：`docs/收款.md`。
+- **連結裝置（update_104，12/9，後端好了）**：需求和 API `docs/link_device.md`。`link_new`／`link_mine`／`link_approve`／`link_claim`／`link_poll`／`link_cancel`；表 `link_codes`（碼只存雜湊，`link_secret`）、`link_log`（發碼次數、輸錯）。`link_poll` 在資料庫建 session＋refresh token，**主機 `server/src/rpc.ts` 特別處理**：簽 access token、拿掉 session_id；IP 由 `withUser(..., req.ip)` 放進 `t.ip`（`link_ip()`）。只能在新主機用。
 - **股市破產重來改成 30,000（update_101，12/8，後端好了）**：`stock_reset` 現金 30000＝本金 10000＋紅包 20000（`gift = 20000`，總損益、排行照舊扣紅包），回傳多 `cash`。**前端要改**：`games/stock.js` 確認視窗「現金回到 10,000」改成 30,000。
 - **搬離 Supabase（2026/12/8 00:00）**：`config.js` 的 `API_URL` 填了新主機，`data.js` 用 `cfg.API_URL || cfg.SUPABASE_URL` 建立 supabase-js；`index.html` 的 CSP 加了新網址（https 和 wss）。新主機的程式在 `server/`（**不在這個公開倉庫**，由幫站長架主機的人保管），SQL 照舊寫在 `supabase/update_NN_*.sql`：**以後的 SQL 要跑在新主機的資料庫**（站長不能再用 Supabase SQL 頁面改正式資料，要請架主機的人在主機上跑），Supabase 只剩舊資料。新增前端會呼叫的 RPC 時，新主機的 `rpc-allowlist.json` 也要加。推播金鑰換新（站長選「自動重新訂閱」：`subscribePush` 發現舊金鑰就退訂再訂）。照片／語音上傳在新主機預設關閉（跟 Supabase 一樣沒有 bucket）。Supabase 搬家時跑了 `move_freeze.sql`（擋使用者寫入、暫停排程、搬家公告），要回到 Supabase 時跑 `move_unfreeze.sql`；新主機到 12/22 前會幫舊版 App 的登入憑證問 Supabase 接回帳號。Supabase 至少留到 12/22。
 - 最新的 SQL 是 update_65（貓貓股市多 8 家公司，共 24 家：`stock_defs`、`stock_meta` 兩個函式要一起加；前端 `games/stock.js` 的 `CO`、`INFO` 也要加）。update_64（定時訊息）站長已經跑過。站長說過 11/22（日）回來繼續更新。
