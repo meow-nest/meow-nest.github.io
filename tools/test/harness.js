@@ -44,6 +44,25 @@ async function op(page, name, a){
       let out=''; try{ out=cp.execSync('su postgres -c "psql -q -t -A -d t -f /tmp/rt.sql" 2>&1',{encoding:'utf8'}); }catch(e){ out=String(e.stdout||e); }
       const m=out.match(/RES:(.*)/s); if(!m){ console.log('SQLERR',a.fn,out.slice(0,300)); throw new Error(out.slice(0,200)); }
       return JSON.parse(m[1].trim()); }
+      // 連結裝置（需求 docs/link_device.md）：DB.links[舊uid] = {code, exp, state, claim, dev, prefs}；憑證用 uid 假裝（mock 的 setSession 直接換 uid）
+      if(/^link_(new|mine|approve|claim|poll|cancel)$/.test(a.fn||'')){ const L = DB.links = DB.links || {}, g = a.args || {}, me = page.__uid, now = Date.now();
+        if(page.__noLink) throw new Error('function '+a.fn+' does not exist');
+        const live = x => x && x.exp > now;
+        if(a.fn==='link_new'){ if(!DB.members[me]) return {error:'no_member'}; if(JSON.stringify(g.p_prefs||null).length>16000) return {error:'too_big'};
+          const code = DB.linkCode || String(Math.floor(Math.random()*1e6)).padStart(6,'0'); L[me] = {code, exp: now + 5*60e3, state:'wait', prefs:g.p_prefs||null}; return {code, exp:new Date(L[me].exp).toISOString()}; }
+        if(a.fn==='link_mine'){ const x = L[me]; if(!live(x) && !(x && x.state==='ok')) return {state:'none'}; return {state:x.state==='ok1'?'ok':x.state, dev:x.dev||null, exp:new Date(x.exp).toISOString()}; }
+        if(a.fn==='link_cancel'){ delete L[me]; return {ok:true}; }
+        if(a.fn==='link_approve'){ const x = L[me]; if(!live(x) || x.state!=='claimed') return {error:'not_found'}; x.state = g.p_ok ? 'ok1' : 'no'; return {ok:true}; }
+        if(a.fn==='link_claim'){ DB.linkFail = DB.linkFail || {}; const f = DB.linkFail[me] || 0; if(f >= 5) return {error:'slow'};
+          const c = String(g.p_code||'').replace(/\D/g,''); const ent = Object.entries(L).find(([u,x]) => live(x) && x.code === c && x.state==='wait');
+          if(!ent){ DB.linkFail[me] = f + 1; return {error:'bad_code'}; } if(ent[0]===me) return {error:'self'};
+          Object.assign(ent[1], {state:'claimed', claim:me, dev:String(g.p_dev||'').trim().slice(0,20)}); return {ok:true}; }
+        if(a.fn==='link_poll'){ const c = String(g.p_code||'').replace(/\D/g,''); const ent = Object.entries(L).find(([u,x]) => x.code === c && x.claim === me);
+          if(!ent || !live(ent[1])) return {state:'none'}; const [u, x] = ent;
+          if(x.state==='claimed') return {state:'wait'}; if(x.state==='no'){ x.code = null; return {state:'no'}; }
+          if(x.state==='ok1'){ x.state = 'ok'; const pr = x.prefs; x.prefs = null; x.code = null; return {state:'ok', access_token:u, refresh_token:'r-'+u, expires_in:3600, user_id:u, prefs:pr}; }
+          return {state:'none'}; }
+      }
       if(a.fn==='full_knock'){ DB.knock=(DB.knock||0)+1; return {ok:true}; }
       if(a.fn==='admin_gift_lookup') return {ok:true, code:String(a.args&&a.args.p_code||'AB12CD').toUpperCase(), nest_at:'2026-11-20T10:00:00Z', people:[{name:'小A',cat:'pc4',joined:'2026-11-20T10:00:00Z',early:true,pj:!!DB.giftA,other:0},{name:'小B',cat:'off',joined:'2026-12-03T10:00:00Z',early:false,pj:false,other:0}]};
       if(a.fn==='admin_gift_give'){ DB.giftA = true; return {ok:true, name:a.args.p_name}; }
