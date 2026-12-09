@@ -5653,7 +5653,13 @@ const App = (function(){
     if(!cfg.SUPABASE_URL && !window.__mock){ $("view").innerHTML = `<div class="box form"><h2>還沒設定好</h2><div class="help">config.js 裡還沒有填 Supabase 的網址和金鑰。</div></div>`; $("top").classList.add("hidden"); return; }
     $("view").innerHTML = `<div class="box form" id="bootBox"><div class="preview">${sprite("orange","loaf")}</div>喵～載入中…<div class="help" id="bootWait"></div></div>`;
     // 伺服器很慢時不要讓人一直看著「載入中」：8 秒後說明、可以重新整理（載入完成就不會顯示）
-    const bootT = [8000, 20000].map((ms, i) => setTimeout(() => { const w = $("bootWait"); if(!w) return;
+    const ntcP = fetch("notice.json", { cache:"no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);   // 有維護公告（card）時，等很久的說明改成維護中
+    const bootT = [8000, 20000].map((ms, i) => setTimeout(async () => { const w = $("bootWait"); if(!w) return;
+      const nt = await ntcP; if(!$("bootWait")) return;
+      if(nt && nt.on && nt.card){ const c = nt.card;
+        w.innerHTML = `<div class="bootMt">${icon("bell")}<b>${esc(c.t || "維護中")}</b>${c.time ? `<span>${esc(c.time)}</span>` : ""}<i>${esc(c.msg || nt.text || "")}</i></div>`
+          + (i ? `<div style="margin-top:10px"><button class="btn" data-reload="1">重新整理</button></div>${miniCard("維護的時候，先來玩單人小遊戲")}` : "");
+        const rb = w.querySelector("[data-reload]"); if(rb) rb.addEventListener("click", () => location.reload()); return; }
       w.innerHTML = (i ? "還在排隊…是喵喵小窩的伺服器太忙，<b>不是你的網路有問題</b>。資料都還在，不用擔心。<br>可以先等一下，或關掉 App 過幾分鐘再打開。" : "喵喵小窩的伺服器有點慢（不是你的網路問題），正在排隊中，請稍等一下喵～")
         + (i ? `<div style="margin-top:10px"><button class="btn" data-reload="1">重新整理</button></div>${miniCard()}` : "");
       const rb = w.querySelector("[data-reload]"); if(rb) rb.addEventListener("click", () => location.reload()); }, ms));
