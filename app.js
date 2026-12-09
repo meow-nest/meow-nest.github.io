@@ -3485,8 +3485,9 @@ const App = (function(){
   function qsGameStart(g){ clearTimeout(qsGameT); if(!QS.on || QS.got || !g || g.hidden || g.id === "notes") return; qsGameT = setTimeout(() => { if(curGame === g && !document.hidden) questTick("game", g.id); }, 20000); }
   async function qsBoot(){ await qsLoad(); qsCardRefresh(); if(QS.on && !QS.got) questTick("day"); }
   // 首頁第 1 頁的任務卡（還沒領之前才顯示）
+  const qsPrev = () => (isAdmin || !!window.__mock) && store.get("mw_qsPrev") === "1";   // 站長預覽任務卡（設定 → 其他）
   function qsCardRefresh(){ const w = $("qsCardW"); if(!w) return;
-    if(!QS.on || QS.got){ w.innerHTML = ""; return; }
+    if(!QS.on || (QS.got && !qsPrev())){ w.innerHTML = ""; return; }
     const n = qsN(), all = QS.done;
     w.innerHTML = `<button class="box qsCard ${all ? "ready" : ""}" id="qsCard"><span class="qsCc ${all ? "" : "lock"}">${sprite("qn1", "happy")}</span>
       <span class="qsCx"><b>冬日任務</b><i>${all ? "8 片雪花都集滿了，快來領！" : "集滿 8 片雪花，拿限定「雪之女王喵」"}</i>
@@ -3500,14 +3501,14 @@ const App = (function(){
     qsCardRefresh(); qsPaint(o);
   }
   function qsPaint(o){
-    const n = qsN(), all = QS.done, box = o.querySelector(".cmBox");
+    const n = qsN(), all = QS.done, box = o.querySelector(".cmBox"), QG = qsPrev() ? 0 : QS.got;   // 站長預覽：當作還沒領，看一般人看到的樣子
     box.innerHTML = `<div class="qsBox"><button class="qsX" aria-label="關閉">×</button>
-      <div class="qsHd"><span class="qsCat ${QS.got || all ? "" : "lock"}">${sprite(QS.got ? "qn" + QS.got : "qn1", "happy")}</span>
+      <div class="qsHd"><span class="qsCat ${QG || all ? "" : "lock"}">${sprite(QG ? "qn" + QG : "qn1", "happy")}</span>
         <div class="qsHt"><span class="qsTag">任務限定</span><b>雪之女王喵</b><i>冰晶皇冠、金邊披風，身邊會一閃一閃的高級小貓</i></div></div>
       <div class="qsBar"><i style="width:${Math.round(n / QT.length * 100)}%"></i><span>${n} / ${QT.length} 片雪花</span></div>
       <div class="qsList">${QT.map(([k, t, h]) => { const v = QS.p[k] || 0, nd = QS.need[k] || 1, ok = v >= nd;
         return `<div class="qsT ${ok ? "ok" : ""}"><span class="qsF">${qsSnow(ok)}</span><span class="qsTx"><b>${t}</b><i>${h}</i></span><span class="qsN">${ok ? icon("check", { G: "#5fb4f0" }) : `${v}/${nd}`}</span></div>`; }).join("")}</div>
-      ${QS.got ? `<div class="qsGot">已經領到了！到「設定 → 我的貓」可以換 6 種顏色</div>` : `<button class="btn qsGo" id="qsGo" ${all ? "" : "disabled"}>${all ? "領取雪之女王喵" : `還差 ${QT.length - n} 片雪花`}</button>`}
+      ${QG ? `<div class="qsGot">已經領到了！到「設定 → 我的貓」可以換 6 種顏色</div>` : `<button class="btn qsGo" id="qsGo" ${all ? "" : "disabled"}>${all ? "領取雪之女王喵" : `還差 ${QT.length - n} 片雪花`}</button>`}
       <div class="qsTip">每個人自己集，單人小窩也能拿・一直都能領</div></div>`;
     box.querySelector(".qsX").addEventListener("click", () => o.remove());
     const go = box.querySelector("#qsGo"); if(go) go.addEventListener("click", () => { if(!QS.done) return; SFX.select && SFX.select(); qsPick(o); });
@@ -5021,7 +5022,7 @@ const App = (function(){
       ${moveBox()}
       ${lockBox()}
       ${privacyBox()}
-      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
+      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
         <div class="fbRow"><button class="btn sub" id="bFeedback">📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}</button><div class="k">遇到 bug、有建議，或想請站長幫忙，都可以寫給站長。</div></div>
         <div class="delNest">${isFam() && members.length > 2 ? `<button class="btn sub" id="bDelNest">離開這個家</button><div class="k">只有你會離開，家裡其他人的聊天和紀錄都會留著。家裡人數多的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，${isFam() ? "家裡的人" : "兩個人"}都會看不到，刪了就救不回來。</div>`}</div>
         </div>`;
@@ -5062,6 +5063,7 @@ const App = (function(){
     const bthx=$("bThx"); if(bthx) bthx.addEventListener("click", ()=>{ SFX.tap(); go("thanks"); });
     const bsn=$("bSnow"); if(bsn) bsn.addEventListener("click", e=>{ const on = store.get("mw_snow")==="0"; store.set("mw_snow", on?"1":"0"); e.target.textContent = on?"下雪 開":"下雪 關"; SFX.tap(); xmasApply(); });
     const bxp=$("bXmPrev"); if(bxp) bxp.addEventListener("click", ()=>{ store.set("mw_xmasPrev", store.get("mw_xmasPrev")==="1"?"0":"1"); SFX.tap(); xmasApply(); render(); });
+    const bqp=$("bQsPrev"); if(bqp) bqp.addEventListener("click", ()=>{ store.set("mw_qsPrev", store.get("mw_qsPrev")==="1"?"0":"1"); SFX.tap(); render(); toast(store.get("mw_qsPrev")==="1" ? "首頁會出現任務卡（只有站長看得到）" : "任務卡預覽關了"); });
     const bxe=$("bXmEve"); if(bxe) bxe.addEventListener("click", ()=>{ store.set("mw_xmasEve", store.get("mw_xmasEve")==="1"?"0":"1"); SFX.tap(); xmasApply(); render(); });
     const bph=$("bPushHelp"); if(bph) bph.addEventListener("click", ()=>showPushHelp());
     const bt=$("bTest"); if(bt) bt.addEventListener("click", ()=>{ sendMsg("（測試通知）喵～收到了嗎？","text"); toast("已送出，看看 ta 的手機有沒有跳通知"); });
