@@ -5694,3 +5694,8 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 .mnLastS span{flex:1;min-width:0}.mnLastS b{color:#5a3b2e;font-weight:400}
 .mnUndo{flex:none;font:inherit;font-size:12px;padding:3px 10px;background:#fff;color:#5a3b2e;border:2px solid #5a3b2e;box-shadow:2px 2px 0 #5a3b2e;cursor:pointer}
 .mnUndo.arm{background:#e05a74;color:#fff;border-color:#5a3b2e}
+/* 首頁「記事」小格子：多一枚金幣＋NEW（12/9，記帳存錢） */
+.hTile .tI.tNote{position:relative}
+.hTile .tCoin{position:absolute;right:-7px;bottom:-4px;width:18px;height:18px;filter:drop-shadow(1px 1px 0 var(--line))}
+.hTile .tCoin svg{width:100%;height:100%;display:block}
+.hTile .tNew{position:absolute;top:-6px;right:-4px;font-size:10px;line-height:1;padding:3px 5px;background:#ffd36b;color:#7a4a00;border:2px solid var(--line);z-index:2;letter-spacing:1px;animation:gNewB 1.6s steps(2) infinite}

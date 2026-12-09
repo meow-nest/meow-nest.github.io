@@ -3806,7 +3806,7 @@ const App = (function(){
   function homeTiles(){
     const p = partner();
     if(isSolo()){ const P = window.PetLogic, pet = P && stateCache.pet ? P.norm(stateCache.pet.state) : null, cats = (pet && pet.cats) || [];
-      const T = [["notes", `<span class="tI">${icon("memo",{W:"#fffaf0"})}</span>`, "記事", notesSub(), notesDue()],
+      const T = [["notes", notesIc(), "記事", notesSub(), notesDue()],
         ["pet", `<span class="tI cat">${cats.length ? sprite(cats[0].color, P.mood(cats[0]).face) : sprite("white","curl",{soft:true})}</span>`, "養貓", !cats.length ? "去領養" : "看看牠", false]];
       return T.map(([k,ic,name,sub,dot])=>`<button class="hTile ${dot?"alert":""}" data-tile="${k}">${ic}<b>${name}</b><i>${esc(sub)}</i></button>`).join(""); }
     if(!p) return "";
@@ -3821,16 +3821,20 @@ const App = (function(){
       ["status", `<span class="tI">${icon("board")}</span>`, "狀態", ps && ps.def[0]!=="free" ? ps.def[2]+ps.def[1] : "看 ta 在幹嘛", ps && ps.def[0]!=="free"],
       ["daily", `<span class="tI">${icon(slot==="n"?"moon":"sun")}</span>`, "打卡", needGreet ? (slot==="m"?"說早安":"說晚安") : n ? `🔥${n} 天` : "晚點再來", needGreet],
       ["care", `<span class="tI cat">${sprite(p.cat, pm?pm[3]:"normal")}</span>`, "心情", truce() ? "休戰中" : theirReq ? "想和好" : pm ? pm[1] : "心情小站", careAlert],
-      ["notes", `<span class="tI">${icon("memo",{W:"#fffaf0"})}</span>`, "記事", notesSub(), notesDue()],
+      ["notes", notesIc(), "記事", notesSub(), notesDue()],
       ["pet", `<span class="tI cat">${cats.length ? sprite(cats[0].color, P.mood(cats[0]).face) : sprite("white","curl",{soft:true})}</span>`, "養貓", !cats.length ? "去領養" : hungry.length ? "肚子餓了" : cats.map(c=>c.name).join("・"), !cats.length || hungry.length>0],
     ];
     return T.map(([k,ic,name,sub,dot])=>`<button class="hTile ${dot?"alert":""}" data-tile="${k}">${ic}<b>${name}</b><i>${esc(sub)}</i>${dot?`<span class="tSpark a">${icon("spark",{O:"#ffd36b"})}</span><span class="tSpark b">${icon("spark",{O:"#ffffff"})}</span>`:""}</button>`).join("");
   }
+  // 記事本多了記帳、存錢（12/9）：還沒點進去看過的人，小格子掛 NEW、圖示多一枚金幣（到 12/23）
+  function mnNew(){ try{ return !localStorage.getItem("mw_mnSeen") && Date.now() < new Date("2026-12-23T00:00:00+08:00").getTime(); }catch(e){ return false; } }
+  function notesIc(){ const coin = window.Money ? `<span class="tCoin">${Money.icon("coin")}</span>` : "";
+    return `<span class="tI tNote">${icon("memo",{W:"#fffaf0"})}${coin}</span>${mnNew() ? `<span class="tNew">NEW</span>` : ""}`; }
   function notesList(){ const n = stateCache.notes && stateCache.notes.state; return (n && n.list) || []; }
   function notesDue(){ return notesList().some(n => n.rem && !n.done && n.rem.at <= Date.now()); }
   function notesSub(){ const L = notesList(); if(notesDue()) return "時間到了！"; const up = L.filter(n => n.rem && !n.done && n.rem.at > Date.now()).sort((a,b)=>a.rem.at-b.rem.at)[0];
     if(up){ const d = new Date(up.rem.at); return `⏰ ${d.toDateString()===new Date().toDateString() ? "" : (d.getMonth()+1)+"/"+d.getDate()+" "}${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
-    return L.length ? `${L.length} 則` : "寫點什麼"; }
+    return mnNew() ? "記帳存錢" : L.length ? `${L.length} 則` : "寫點什麼"; }
   function bindTiles(){ const h = $("hTiles"); if(!h) return; h.querySelectorAll("[data-tile]").forEach(b=>b.addEventListener("click", ()=>openTile(b.dataset.tile))); }
   function refreshTiles(){ const h = $("hTiles"); if(!h || route!=="home") return; h.innerHTML = homeTiles(); bindTiles(); }
   function openTile(k){

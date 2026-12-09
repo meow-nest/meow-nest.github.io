@@ -96,6 +96,7 @@ function gridCells(tg, u, seed){ let s = seed | 0; const R = () => { s = (s * 11
 window.Money = {
   // el：要畫在哪；ctx：遊戲 ctx；which："ledger" | "savings"
   mount(el, ctx, which){
+    try{ localStorage.setItem("mw_mnSeen", "1"); }catch(e){}
     const { esc, SFX } = ctx;
     const me8 = u8(ctx.me.uid), solo0 = ctx.mode && ctx.mode() === "solo";
     const people = () => { const L = (ctx.allMembers ? ctx.allMembers() : null) || [{ uid: ctx.me.uid, name: ctx.me.name, cat: ctx.me.cat }].concat(ctx.partner() ? [{ uid: ctx.partner().user_id, name: ctx.partner().name, cat: ctx.partner().cat }] : []);
