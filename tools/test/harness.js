@@ -32,7 +32,7 @@ async function op(page, name, a){
       else { if(!s||s.version!==a.version) return null; DB.state[k]={version:s.version+1,state:a.state}; }
       const v=DB.state[k].version; setTimeout(()=>emit({t:'state',coupleId:a.cid,game:a.game,version:v,state:a.state}),40); return v; }
     case 'bc': { setTimeout(()=>emit({t:'bc',coupleId:a.cid,from:a.uid,payload:a.payload}),20); return true; }
-    case 'adminStats': return {total:1061,active:743,max:1500,people:1,waiting:318,modes:{solo:1},active1:1,active7:1,new7:1,idle60:0,msgs7:0,db:1048576,unread:0};
+    case 'adminStats': return {total:1061,active:743,max:1500,people:1,waiting:318,modes:{solo:1},active1:1,active7:1,new7:1,idle60:0,msgs7:0,db:1048576,db_limit_mb:20000,unread:0};
     case 'adminFeedback': return []; case 'adminUsers': return [];
     case 'siteNotice': return DB.notice || null;
     case 'rpc': if(page.__pg && !/^(stock_|claw_)/.test(a.fn||'')){  // 有設定 page.__pg：rpc 直接打本機 Postgres（資料庫 t）
