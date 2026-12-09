@@ -61,7 +61,7 @@
 
 ### 加新的 SQL
 
-1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **105**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
+1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **106**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
 2. 加進 all.sql：`printf '\n' >> supabase/all.sql && cat supabase/update_NN_名稱.sql >> supabase/all.sql`
 3. 先在本機 Postgres 測過，再推上去給站長連結。
 
@@ -126,6 +126,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 - **防 XSS（12/9 晚上，沒有 SQL）**：CSP 的 script-src 只放行 `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2`（以前整個 jsdelivr 都行，被塞 HTML 時可以用 iframe srcdoc 載入別的 jsdelivr 程式）。**以後要從 CDN 載別的程式，要把那個網址加進 index.html 的 CSP**。記事本 `okN`（id 只留英數、顏色要是 #色碼）、記帳 `okRow`／`norm`（id、人、金額先整理）。存檔是兩個人都能寫的，**放進 HTML 屬性（data-id、style）的存檔值也要 esc 或先整理**。測試：`/tmp/xssfuzz.js`、`/tmp/xssall.js`（不在倉庫）把名字、訊息、存檔塞 `"><i data-xss>`，看畫面有沒有出現 `[data-xss]`。
 - **iPhone／Android 排版的喵喵風（12/9 晚上，沒有 SQL）**：鍵盤設定選像 iPhone／像 Android 後，「外觀」＝喵喵風（預設）／手機淺色／手機深色（`mw_kbdark`＝meow／light／dark，舊的 auto 當 meow）。喵喵風 `body[data-kbstyle]`＝`ios-meow`／`android-meow`：只借排版（ime.js `KS()` 看前半），外觀照喵喵（`SKIN()`、app.js `kbLook()`／`kbMeowSkin()`，配色、照片、框線、動畫都能用）。style.css 手機外觀的規則都排除 `$="-meow"`。
 - **任務限定「雪之女王喵」（12/9 前端發布，等後端）**：需求和 API `docs/quest_cat.md`（`quest_status`／`quest_tick`／`quest_claim`）。**後端還沒做時前端完全不顯示**（`QS.on`）。pixel.js `QN_COL` 6 色 `qn1`～`qn6`（`isQn`、`qnPal`、`qnMark`：冰晶皇冠 `qnCrown`＋金邊披風＋毛領＋胸針，畫在可以往外長的格子再 `qnTrim`；`qnTwinkle` 身邊閃光，CSS `.qnTw`）、`ICON.snow`。app.js「任務限定「雪之女王喵」」那段：`QS`／`QT`（8 個任務）、`qsLoad`、`questTick`（＝`ctx.quest`，同 task＋ref 20 秒一次）、`qsPoke`（傳訊息／貼圖後重問進度）、`qsGameStart`（遊戲頁停 20 秒）、`qsBoot`（開 App 報到 day）、首頁 `#qsCardW`／`qsCardRefresh`、`questOpen`／`qsPaint`／`qsPick`（挑顏色）／`qsReveal`（開箱）。記事 notes.js 新增成功 `ctx.quest("note")`、記帳 `ledger`、存錢 `save`。設定「我的貓」：領過 6 色 `.qnPk`、沒領 `data-qs` 鎖。`xmSprite` 對女王喵不戴聖誕帽。領過後 6 種顏色都能換。harness 有假 API（`DB.quest`、`page.__noQuest`、`page.__qGap`），`window.__qsDbg` 只有假後端才有。**後端好了以後**再加更新通知（文字站長看過了：「冬日任務：雪之女王喵」）。
+- **問卷加新選項（update_106，12/9，要請後端在新主機跑）**：`survey_opts` 多 family／money、keyboard／catlife、nobump、typing、wheel、squish、crispy／quest；`survey_me` 多回傳 `v: 2`。前端 `SV_O` 選項前面有「+」的是新的，`SV.v >= 2` 才顯示（後端沒跑時不顯示、送出不會被擋）。**以後問卷加選項**：前端加「+」選項＋新的 SQL 改 `survey_opts` 和 `v`。
 - **股市破產重來改成 30,000（update_101，12/8，後端好了）**：`stock_reset` 現金 30000＝本金 10000＋紅包 20000（`gift = 20000`，總損益、排行照舊扣紅包），回傳多 `cash`。**前端要改**：`games/stock.js` 確認視窗「現金回到 10,000」改成 30,000。
 - **搬離 Supabase（2026/12/8 00:00）**：`config.js` 的 `API_URL` 填了新主機，`data.js` 用 `cfg.API_URL || cfg.SUPABASE_URL` 建立 supabase-js；`index.html` 的 CSP 加了新網址（https 和 wss）。新主機的程式在 `server/`（**不在這個公開倉庫**，由幫站長架主機的人保管），SQL 照舊寫在 `supabase/update_NN_*.sql`：**以後的 SQL 要跑在新主機的資料庫**（站長不能再用 Supabase SQL 頁面改正式資料，要請架主機的人在主機上跑），Supabase 只剩舊資料。新增前端會呼叫的 RPC 時，新主機的 `rpc-allowlist.json` 也要加。推播金鑰換新（站長選「自動重新訂閱」：`subscribePush` 發現舊金鑰就退訂再訂）。照片／語音上傳在新主機預設關閉（跟 Supabase 一樣沒有 bucket）。Supabase 搬家時跑了 `move_freeze.sql`（擋使用者寫入、暫停排程、搬家公告），要回到 Supabase 時跑 `move_unfreeze.sql`；新主機到 12/22 前會幫舊版 App 的登入憑證問 Supabase 接回帳號。Supabase 至少留到 12/22。
 - 最新的 SQL 是 update_65（貓貓股市多 8 家公司，共 24 家：`stock_defs`、`stock_meta` 兩個函式要一起加；前端 `games/stock.js` 的 `CO`、`INFO` 也要加）。update_64（定時訊息）站長已經跑過。站長說過 11/22（日）回來繼續更新。

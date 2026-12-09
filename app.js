@@ -2623,20 +2623,21 @@ const App = (function(){
   ctx.onBroadcast(p=>{ if(p && p.g === "nest" && p.k === "gone" && p.from !== me.uid) nestGone(); });
   // ---- 意見問卷（填完送博士貓） ----
   const SV = { on:false, done:false, ok:false, declines:0, today:false, shown:false };
-  const SV_O = (s) => s.split("|").map(x=>x.split(":"));
+  // 選項前面有「+」的是後來加的（12/9），要等資料庫跑了 update_106（survey_me 回傳 v >= 2）才顯示，不然送出會被伺服器擋掉
+  const SV_O = (s) => s.split("|").map(x=>{ const nw = x[0] === "+", [v, l] = (nw ? x.slice(1) : x).split(":"); return [v, l, nw]; });
   const SV_PAGES = [
     { t:"整體感覺", q:[["r1","star","整體來說，你喜歡喵喵小窩嗎？"],["r2","star","畫面好不好看、可不可愛？"],["r3","star","用起來順不順、會不會卡卡的？"]] },
-    { t:"平常怎麼用", q:[["q4","one","你通常跟誰一起用？",SV_O("couple:情侶|bestie:閨蜜|bro:兄弟|solo:自己一個人")],
-      ["q5","many","你最常用哪些功能？（最多選 3 個）",SV_O("chat:聊天|sticker:傳貼圖|pet:養貓咪|deco:佈置房間|games:小遊戲|claw:夾娃娃|stock:貓貓股市|"+(NO_MEDIA?"":"album:相簿|")+"daily:早安晚安|notes:記事本"),3],
+    { t:"平常怎麼用", q:[["q4","one","你通常跟誰一起用？",SV_O("couple:情侶|bestie:閨蜜|bro:兄弟|+family:家人|solo:自己一個人")],
+      ["q5","many","你最常用哪些功能？（最多選 3 個）",SV_O("chat:聊天|sticker:傳貼圖|pet:養貓咪|deco:佈置房間|games:小遊戲|claw:夾娃娃|stock:貓貓股市|"+(NO_MEDIA?"":"album:相簿|")+"daily:早安晚安|notes:記事本|+money:記帳存錢|+keyboard:喵喵鍵盤"),3],
       ["q6","one","你多久來一次？",SV_O("many:每天好幾次|daily:每天一次|week:一週幾次|rare:偶爾想到才來")]] },
-    { t:"遊戲", q:[["q7","many","你最喜歡哪幾個遊戲？（最多選 3 個）",SV_O("moqi:默契大考驗|meld:想到一起|draw:你畫我猜|bingo:喵喵賓果|fishing:釣魚大賽|claw:喵喵夾娃娃機|claw3d:3D 夾娃娃機|stock:貓貓股市|match3:喵喵消消樂|tetris:喵喵方塊|catstack:疊貓貓|runner:跳跳貓|whack:打老鼠|memory:貓貓翻牌配對|defense:守護罐罐大作戰|boat:喵喵划龍舟|runaway:喵喵大逃亡|fight:貓咪格鬥|quickdraw:西部快槍手|pool:喵喵撞球|gomoku:五子棋|chess:喵喵西洋棋|banqi:喵喵暗棋|battleship:喵喵海戰|guess:終極密碼|sashimi:喵喵廚房|stars:等你的星星罐"),3],
+    { t:"遊戲", q:[["q7","many","你最喜歡哪幾個遊戲？（最多選 3 個）",SV_O("moqi:默契大考驗|meld:想到一起|draw:你畫我猜|bingo:喵喵賓果|fishing:釣魚大賽|claw:喵喵夾娃娃機|claw3d:3D 夾娃娃機|stock:貓貓股市|match3:喵喵消消樂|tetris:喵喵方塊|catstack:疊貓貓|runner:跳跳貓|whack:打老鼠|memory:貓貓翻牌配對|defense:守護罐罐大作戰|boat:喵喵划龍舟|runaway:喵喵大逃亡|fight:貓咪格鬥|quickdraw:西部快槍手|pool:喵喵撞球|gomoku:五子棋|chess:喵喵西洋棋|banqi:喵喵暗棋|battleship:喵喵海戰|guess:終極密碼|sashimi:喵喵廚房|stars:等你的星星罐|+catlife:貓貓的一生|+nobump:喵喵別亂碰|+typing:喵喵打字|+wheel:幫我選|+squish:捏捏喵|+crispy:脆皮捏捏"),3],
       ["q8","one","遊戲的難度你覺得？",SV_O("easy:太簡單|ok:剛剛好|hard:有點難|toohard:太難了")]] },
-    { t:"希望小窩多什麼", q:[["q9","many","你最希望小窩多出什麼？（最多選 3 個）",SV_O("duo:更多雙人遊戲|deco:更多家具和裝飾|gift:送禮物給另一半|sticker:更多貼圖|breed:更多貓咪品種|room2:第二個房間|holiday:節日活動|spend:更多可以花貓幣的地方"),3],
+    { t:"希望小窩多什麼", q:[["q9","many","你最希望小窩多出什麼？（最多選 3 個）",SV_O("duo:更多雙人遊戲|deco:更多家具和裝飾|gift:送禮物給另一半|sticker:更多貼圖|breed:更多貓咪品種|room2:第二個房間|holiday:節日活動|spend:更多可以花貓幣的地方|+quest:做任務拿限定小貓"),3],
       ["q10","many","有沒有遇到讓你不開心的地方？（可以複選）",SV_O("lag:會卡卡的|howto:看不懂怎麼玩|small:字太小|coins:貓幣太難賺|none:沒有遇到，都很好"),5]] },
     { t:"想說的話", q:[["txt","text","有什麼想對小窩說的嗎？\n想要的功能、遇到的問題，或是單純打聲招呼都可以喔～（可以不填）"]] },
   ];
   const SV_NEED = 5;
-  async function svLoad(){ try{ const r = await B.rpc("survey_me"); SV.on = !!(r && r.on); SV.done = !!(r && r.done); SV.declines = +(r && r.declines) || 0; SV.today = !!(r && r.declined_today); SV.ok = true; }catch(e){ SV.ok = false; } return SV; }
+  async function svLoad(){ try{ const r = await B.rpc("survey_me"); SV.on = !!(r && r.on); SV.done = !!(r && r.done); SV.declines = +(r && r.declines) || 0; SV.today = !!(r && r.declined_today); SV.v = +(r && r.v) || 1; SV.ok = true; }catch(e){ SV.ok = false; } return SV; }
   const svStar = on => `<svg viewBox="0 0 11 11" shape-rendering="crispEdges"><path d="M5 0h1v2h1v2h4v1h-1v1h-1v1h1v4h-1v-1h-1v-1h-1v-1h-3v1h-1v1h-1v1h-1v-4h1v-1h-1v-1h-1v-1h4v-2h1z" fill="${on?"#ffcf4a":"#ece3d8"}" stroke="${on?"#5a3b2e":"#cbbdb0"}" stroke-width=".6" paint-order="stroke"/></svg>`;
   function svIntro(){
     const o = modal(`<div class="svTop">${sprite("star","wave")}</div>
@@ -2658,7 +2659,7 @@ const App = (function(){
     const cnt = () => SV_PAGES.flatMap(p=>p.q).filter(q=>q[1]!=="text" && ansd(q[0])).length;
     const skipBtn = k => `<button class="svSkip ${A[k]==="skip"?"on":""}" data-skip="${k}">不想回答</button>`;
     function qHtml(q){
-      const [k, type, label, opts, max] = q;
+      const [k, type, label, opts0, max] = q, opts = (opts0 || []).filter(o => !o[2] || SV.v >= 2);
       let body = "";
       if(type==="star") body = `<div class="svStars">${[1,2,3,4,5].map(n=>`<button data-k="${k}" data-v="${n}" aria-label="${n} 顆星">${svStar(typeof A[k]==="number" && A[k]>=n)}</button>`).join("")}<span>${typeof A[k]==="number" ? ["","不太喜歡","普通","還不錯","喜歡","超喜歡！"][A[k]] : ""}</span></div>`;
       else if(type==="text") body = `<textarea id="svTxt" maxlength="300" rows="4" placeholder="寫在這裡～">${esc(A.txt||"")}</textarea><div class="svCnt"><span id="svTN">${(A.txt||"").length}</span> / 300</div>`;
