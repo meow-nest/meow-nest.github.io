@@ -5689,3 +5689,8 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 .mnHelp::after{content:"";position:absolute;left:28px;bottom:-11px;border:6px solid transparent;border-top-color:#5a3b2e}
 .mnHelp.out{opacity:0;transform:translateY(8px)}
 @keyframes mnHelpIn{from{opacity:0;transform:translateY(10px) scale(.9)}}
+/* 記帳：上次結清＋復原（12/9） */
+.mnLastS{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:7px;border-top:2px dashed #c9b39f;font-size:12px;color:#8a6f5f}
+.mnLastS span{flex:1;min-width:0}.mnLastS b{color:#5a3b2e;font-weight:400}
+.mnUndo{flex:none;font:inherit;font-size:12px;padding:3px 10px;background:#fff;color:#5a3b2e;border:2px solid #5a3b2e;box-shadow:2px 2px 0 #5a3b2e;cursor:pointer}
+.mnUndo.arm{background:#e05a74;color:#fff;border-color:#5a3b2e}

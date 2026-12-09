@@ -1,6 +1,6 @@
 // 記帳＋存錢（放在記事本裡的分頁：記事｜記帳｜存錢，由 games/notes.js 叫出來）
 // 只是記錄，不會動到真的錢。全部存在 game_state：
-//   "money"          主檔：{ v, ms:[有記帳的月份], bud 每月預算, stl:[[id,時間,付的人,收的人,金額]] 結清紀錄,
+//   "money"          主檔：{ v, ms:[有記帳的月份], bud 每月預算, stl:[[id,時間,付的人,收的人,金額]] 結清紀錄（最多 80 筆）, sb:{人:金額} 丟掉的舊結清併成的總數,
 //                          g:[存錢目標 {i,n 名字,t 目標,j 撲滿顏色,by,at,s:{人:累計},h:[[人,金額,時間,備註]],dn 達成時間}],
 //                          c:[存錢挑戰 {i,k:"52"|"grid",n,u 單位,cells,tk:{格子:人},gl 連到的目標,at}] }
 //   "money:YYYY-MM"  每個月的帳（第 1 本，多一個 n＝本數；第 2 本起 "money:YYYY-MM-2"…）：{ e:[[id, 0支出/1收入, 金額, 分類, 備註, 日, 付錢的人, 算誰的("a"大家平分 "s"自己 或某人)]] }
@@ -105,8 +105,10 @@ window.Money = {
     const sp = (cat, f) => ctx.sprite(cat || "orange", f || "normal");
     let M = null, cur = ymOf(new Date()), mon = {}, kindSel = 0, alive = true;
     const unsub = [];
-    const norm = s => { s = s && typeof s === "object" ? s : {}; s.v = 1; s.ms = Array.isArray(s.ms) ? s.ms : []; s.bud = +s.bud || 0; s.stl = Array.isArray(s.stl) ? s.stl : []; s.g = Array.isArray(s.g) ? s.g : []; s.c = Array.isArray(s.c) ? s.c : []; s.w = Array.isArray(s.w) ? s.w : []; s.cup = s.cup && typeof s.cup === "object" ? s.cup : {}; return s; };
-    const fit = s => { let n = 0; while(JSON.stringify(s).length > 17500 && n++ < 400){ const g = s.g.filter(x => x.h && x.h.length > 5).sort((a, b) => b.h.length - a.h.length)[0]; if(g) g.h.shift(); else if(s.stl.length > 5) s.stl.shift(); else break; } return s; };
+    const norm = s => { s = s && typeof s === "object" ? s : {}; s.v = 1; s.ms = Array.isArray(s.ms) ? s.ms : []; s.bud = +s.bud || 0; s.stl = Array.isArray(s.stl) ? s.stl : []; s.g = Array.isArray(s.g) ? s.g : []; s.c = Array.isArray(s.c) ? s.c : []; s.w = Array.isArray(s.w) ? s.w : []; s.sb = s.sb && typeof s.sb === "object" ? s.sb : {}; s.cup = s.cup && typeof s.cup === "object" ? s.cup : {}; return s; };
+    // 結清紀錄太多要丟掉舊的時，先把它們的金額併進 sb（誰多給了多少），錢才不會算錯
+    const trimStl = (s, keep) => { while(s.stl.length > keep){ const x = s.stl.shift(); if(!x) continue; const [, , f, t, a] = x; s.sb[f] = Math.round(((+s.sb[f] || 0) + a) * 100) / 100; s.sb[t] = Math.round(((+s.sb[t] || 0) - a) * 100) / 100; } };
+    const fit = s => { let n = 0; while(JSON.stringify(s).length > 17500 && n++ < 400){ const g = s.g.filter(x => x.h && x.h.length > 5).sort((a, b) => b.h.length - a.h.length)[0]; if(g) g.h.shift(); else if(s.stl.length > 5) trimStl(s, s.stl.length - 1); else break; } return s; };
     const upM = fn => ctx.update("money", st => fit(fn(norm(st)) || norm(st))).then(ns => { if(ns) M = norm(ns); return ns; });
     // 一個月的帳可以分好幾本（每本一份存檔 ≤20KB）：第 1 本 "money:YYYY-MM"（多一個 n＝本數），第 2 本起 "money:YYYY-MM-2"…
     const pk = (ym, i) => i ? `money:${ym}-${i + 1}` : "money:" + ym;
@@ -153,6 +155,7 @@ window.Money = {
       (M ? M.ms : []).forEach(ym => { const m = mon[ym]; if(!m) return; m.e.forEach(e => { if(e[1] !== 0) return; const a = e[2], pay = e[6], s = e[7];
         const part = s === "a" ? all : s === "s" ? [pay] : [s]; if(!part.length) return; net[pay] = (net[pay] || 0) + a; part.forEach(p => net[p] = (net[p] || 0) - a / part.length); }); });
       (M ? M.stl : []).forEach(([, , f, t, a]) => { net[f] = (net[f] || 0) + a; net[t] = (net[t] || 0) - a; });
+      Object.entries(M ? M.sb : {}).forEach(([k, v]) => { net[k] = (net[k] || 0) + (+v || 0); });
       // 化簡成「誰給誰多少」
       const pos = [], neg = []; Object.entries(net).forEach(([k, v]) => { const r = Math.round(v); if(r > 0) pos.push([k, r]); else if(r < 0) neg.push([k, -r]); });
       pos.sort((a, b) => b[1] - a[1]); neg.sort((a, b) => b[1] - a[1]); const out = [];
@@ -242,7 +245,8 @@ window.Money = {
         </div>
         ${solo() ? "" : `<div class="mnSplit"><div class="mnSplitH">${ic("coin")}<b>分帳</b><span>（全部月份一起算）</span></div>
           ${bal.length ? bal.map(b => `<div class="mnOwe"><span class="mnWho">${sp(who(b.f).cat, "sad")}<i>${esc(who(b.f).name)}</i></span><span class="mnArrow">要給 <b>${money$(b.a)}</b> ▶</span><span class="mnWho">${sp(who(b.t).cat, "happy")}<i>${esc(who(b.t).name)}</i></span><span class="mnOweB">${b.t === me8 ? `<button class="btn sub mnNag" data-nag="${b.f}" data-a="${b.a}">催一下</button>` : ""}<button class="btn sub mnSettle" data-f="${b.f}" data-t="${b.t}" data-a="${b.a}">結清</button></span></div>`).join("")
-            : `<div class="mnEven">${sp(ctx.me.cat, "love")}<span>大家都不欠，剛剛好！</span></div>`}</div>`}
+            : `<div class="mnEven">${sp(ctx.me.cat, "love")}<span>大家都不欠，剛剛好！</span></div>`}
+          ${lastStl()}</div>`}
         ${calHtml(E, yy, mm, isNow)}
         <button class="mnRepBtn" id="mnRep">${ic("memo")}<span><b>${mm} 月小報告</b><i>${isNow ? "看看這個月到現在花在哪裡" : "這個月的總結"}</i></span><s>▶</s></button>
         <div class="mnStat"><div class="mnKind">${["支出", "收入"].map((t, i) => `<button data-kd="${i}" class="${kindSel === i ? "on" : ""}">${t}分類</button>`).join("")}</div>
@@ -262,6 +266,7 @@ window.Money = {
       el.querySelector("#mnAdd").addEventListener("click", () => { SFX.tap(); entrySheet(null); });
       el.querySelector("#mnBud").addEventListener("click", () => { SFX.tap(); budgetSheet(); });
       el.querySelectorAll("[data-e]").forEach(b => b.addEventListener("click", () => { const e = (mon[cur].e || []).find(x => x[0] === b.dataset.e); if(e){ SFX.tap(); entrySheet(e.slice()); } }));
+      undoBind();
       el.querySelectorAll(".mnSettle").forEach(b => b.addEventListener("click", () => { SFX.tap(); settleSheet(b.dataset.f, b.dataset.t, +b.dataset.a); }));
       el.querySelectorAll(".mnNag").forEach(b => b.addEventListener("click", () => { SFX.tap(); nag(b.dataset.nag, +b.dataset.a); }));
       el.querySelector("#mnRep").addEventListener("click", () => { SFX.tap(); reportSheet(); });
@@ -323,13 +328,23 @@ window.Money = {
       o.querySelector("#bgX").addEventListener("click", () => { o.remove(); paint(); });
       o.querySelector("#bgOk").addEventListener("click", async () => { const ok = await upM(s => { s.bud = Math.round(v); return s; }); if(!ok){ ctx.toast("存檔失敗"); return; } SFX.select(); o.remove(); paint(); });
     }
+    // 最近一次結清（7 天內），按錯可以復原
+    function lastStl(){ const x = M && M.stl.length ? M.stl[M.stl.length - 1] : null; if(!x || Date.now() - x[1] > 7 * 864e5) return "";
+      const d = new Date(x[1]); return `<div class="mnLastS"><span>上次結清 ${d.getMonth() + 1}/${d.getDate()}：${esc(who(x[2]).name)} ▶ ${esc(who(x[3]).name)} <b>${money$(x[4])}</b></span><button class="mnUndo" data-undo="${x[0]}">復原</button></div>`; }
+    function undoBind(){ const b = el.querySelector("[data-undo]"); if(!b) return;
+      b.addEventListener("click", async () => {
+        if(!b.dataset.arm){ b.dataset.arm = 1; b.textContent = "確定復原？"; b.classList.add("arm"); setTimeout(() => { if(b.isConnected){ delete b.dataset.arm; b.textContent = "復原"; b.classList.remove("arm"); } }, 2500); return; }
+        const id = b.dataset.undo, x = M.stl.find(r => r[0] === id);
+        const ok = await upM(s => { s.stl = s.stl.filter(r => r[0] !== id); return s; }); if(!ok){ ctx.toast("存檔失敗"); return; }
+        SFX.tap(); ctx.toast("已經復原這次結清"); paint();
+        if(x && (x[2] === me8 || x[3] === me8)) ctx.notifyPartner(`${ctx.me.name} 在記帳裡復原了一次結清 ${money$(x[4])}`); }); }
     function settleSheet(f, t, a){
       const o = sheet(`<div class="mnShTop"><button class="mnClose" id="stX">✕</button><b>結清</b><span></span></div>
         <div class="mnSettleBig"><span>${sp(who(f).cat, "happy")}<i>${esc(who(f).name)}</i></span><b>▶ ${money$(a)} ▶</b><span>${sp(who(t).cat, "love")}<i>${esc(who(t).name)}</i></span></div>
         <div class="k" style="text-align:center">錢已經給了才按喔（這裡只是記下來，不會真的轉帳）</div>
         <button class="btn mnSave" id="stOk">已經給了，結清 ${money$(a)}</button>`);
       o.querySelector("#stX").addEventListener("click", () => { o.remove(); paint(); });
-      o.querySelector("#stOk").addEventListener("click", async () => { const ok = await upM(s => { s.stl.push([rid(), Date.now(), f, t, a]); if(s.stl.length > 80) s.stl.splice(0, s.stl.length - 80); return s; });
+      o.querySelector("#stOk").addEventListener("click", async () => { const ok = await upM(s => { s.stl.push([rid(), Date.now(), f, t, a]); trimStl(s, 80); return s; });
         if(!ok){ ctx.toast("存檔失敗"); return; } SFX.select(); ctx.toast(`${sp(ctx.me.cat, "love")} 結清了！`); o.remove(); paint();
         if(f === me8 || t === me8) ctx.notifyPartner(`${ctx.me.name} 在記帳裡記下了結清 ${money$(a)}`); });
     }
