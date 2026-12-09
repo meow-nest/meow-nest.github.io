@@ -5773,3 +5773,20 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 #top:has(#topTools .tl) #famTop{padding:0 84px;gap:0;min-height:78px}
 #top:has(#topTools .tl) #famTop .ftN{font-size:12px}
 #top:has(#topTools .tl) #famTop .ftS{font-size:9px}
+/* 公告卡片（12/10，notice.json 的 card）：顏色寫死，夜貓也一樣 */
+.ntcModal .cmBox{max-width:320px;padding:0;overflow:hidden;background:#fffaf2;border:3px solid #5a3b2e;box-shadow:6px 6px 0 rgba(90,59,46,.35)}
+.ntcBox{display:flex;flex-direction:column;align-items:center;text-align:center;color:#5a3b2e;padding:0 18px 18px}
+.ntcArt{position:relative;width:calc(100% + 36px);height:118px;margin-bottom:6px;display:flex;align-items:flex-end;justify-content:center;
+  background:linear-gradient(#2e2a4f,#4b3f78);border-bottom:3px solid #5a3b2e;overflow:hidden}
+.ntcArt::before{content:"";position:absolute;inset:0;background:radial-gradient(2px 2px at 20% 30%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 75% 22%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 60% 60%,#ffe9a8 50%,transparent 51%),radial-gradient(2px 2px at 35% 70%,#fff 50%,transparent 51%),radial-gradient(3px 3px at 88% 55%,#ffe9a8 50%,transparent 51%);animation:ntcTw 2.4s steps(2) infinite}
+.ntcArt svg{position:relative;width:92px;height:auto;margin-bottom:-6px}
+.ntcSign{position:absolute;right:22px;bottom:16px;background:#ffd36b;color:#5a3b2e;border:3px solid #5a3b2e;padding:2px 8px;font-size:13px;transform:rotate(6deg);box-shadow:2px 2px 0 rgba(0,0,0,.25)}
+.ntcZ{position:absolute;left:calc(50% + 26px);bottom:70px;color:#fff;font-size:14px;animation:ntcZz 2.2s ease-in infinite}
+.ntcZ.b{font-size:11px;animation-delay:1.1s}
+@keyframes ntcZz{0%{transform:translate(0,0);opacity:0}20%{opacity:1}100%{transform:translate(14px,-34px);opacity:0}}
+@keyframes ntcTw{50%{opacity:.55}}
+.ntcTag{display:flex;align-items:center;gap:4px;font-size:12px;color:#8f7365}.ntcTag svg{width:16px;height:16px}
+.ntcT{font-size:20px;font-weight:normal;margin:4px 0 8px;color:#d35d7b}
+.ntcTime{background:#ffe1e7;border:2px solid #5a3b2e;padding:4px 12px;font-size:15px;margin-bottom:8px}
+.ntcMsg{margin:0 0 14px;font-size:14px;line-height:1.6}
+.ntcOk{width:100%}

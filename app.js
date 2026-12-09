@@ -5275,6 +5275,21 @@ const App = (function(){
       bar.querySelector(".emX").addEventListener("click", e => { e.stopPropagation(); SFX.tap(); store.set(key, sig); fold(true); });
       bar.querySelector(".emOpen").addEventListener("click", e => { e.stopPropagation(); SFX.tap(); store.set(key, ""); fold(false); });
     } else document.body.classList.toggle("hasNotice", !bar.classList.contains("fold"));
+    if(n.card && n.id) noticeCard(n, bar);
+  }
+  /* 公告卡片（12/10）：notice.json 多 card:{t 標題, time 時間, msg 說明} → 每則公告跳一次漂亮的彈窗（記在 mw_ntcPop），
+     之後最上面的跑馬燈預設收成右上角小標籤，想看再點開 */
+  function noticeCard(n, bar){
+    const c = n.card || {}, id = String(n.id).slice(0, 40);
+    if(store.get("mw_ntcFold") !== id){ store.set("mw_ntcFold", id); store.set("mw_emHide", String(n.text.length) + ":" + n.text.slice(0, 24)); bar.classList.add("fold"); document.body.classList.remove("hasNotice"); }
+    if(store.get("mw_ntcPop") === id || document.querySelector(".ntcModal")) return;
+    if(document.querySelector(".careModal")){ setTimeout(() => noticeCard(n, bar), 4000); return; }
+    store.set("mw_ntcPop", id);
+    const o = modal(`<div class="ntcBox"><div class="ntcArt"><span class="ntcZ">z</span><span class="ntcZ b">z</span>${sprite(me.cat || "orange", "sleep")}<span class="ntcSign">維護中</span></div>
+      <div class="ntcTag">${icon("bell")}<span>喵喵小窩公告</span></div><b class="ntcT">${esc(c.t || "公告")}</b>
+      ${c.time ? `<div class="ntcTime">${esc(c.time)}</div>` : ""}<p class="ntcMsg">${esc(c.msg || n.text)}</p>
+      <button class="btn ntcOk">知道了</button></div>`, "ntcModal");
+    o.querySelector(".ntcOk").addEventListener("click", () => { SFX.tap(); o.remove(); });
   }
   // 連線測速（隱藏診斷）：網路下載速度＋小窩伺服器回應時間，分辨是網路卡還是伺服器卡
   function speedTestUI(box){
