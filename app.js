@@ -2413,7 +2413,7 @@ const App = (function(){
         async ()=>{ await B.adminDeleteNest(n.id); admUsersData = admUsersData.filter(x=>x!==n); toast("小窩刪除了"); }));
       card.querySelectorAll('[data-a="rm"]').forEach(b=>{ const u = b.closest(".admU").dataset.uid, m = (n.members||[]).find(x=>x.uid===u);
         b.addEventListener("click", ()=>admConfirm(`把人移出小窩`, `確定要把「${esc(m.name||"沒有暱稱")}」移出小窩（${esc(n.code||"")}）嗎？<br><br>ta 下次打開 App 會回到一開始的畫面，小窩和另一個人的資料會留著。<br><span class="k">如果 ta 還記得邀請碼，還是可以重新加入；要完全擋掉，請刪除整個小窩。</span>`, "移出",
-          async ()=>{ await B.adminRemoveMember(u); n.members = n.members.filter(x=>x.uid!==u); toast(`已經把 ${m.name||"ta"} 移出小窩`); })); });
+          async ()=>{ await B.adminRemoveMember(u); n.members = n.members.filter(x=>x.uid!==u); toast(`已經把 ${esc(m.name||"ta")} 移出小窩`); })); });
     });
   }
   function admConfirm(title, html, okTxt, fn){
@@ -2515,7 +2515,7 @@ const App = (function(){
               ${x.pj ? "" : `<button class="btn sub gfGive" data-n="${esc(x.name)}">補發</button>`}</div>`; }).join("") : `<div class="k">這個小窩沒有人</div>`);
           box.querySelectorAll(".gfGive").forEach(b => b.addEventListener("click", async () => { const n = b.dataset.n;
             if(!confirm(`要補發睡衣小貓給「${n}」嗎？`)) return; b.disabled = true;
-            try{ const x = await B.rpc("admin_gift_give", { p_code:c, p_name:n }); if(x && x.ok){ SFX.select(); toast(`補好了！請 ${x.name} 重開 App，到「設定 → 我的貓」換上`); draw(); } else { toast("找不到這個人"); b.disabled = false; } }
+            try{ const x = await B.rpc("admin_gift_give", { p_code:c, p_name:n }); if(x && x.ok){ SFX.select(); toast(`補好了！請 ${esc(x.name)} 重開 App，到「設定 → 我的貓」換上`); draw(); } else { toast("找不到這個人"); b.disabled = false; } }
             catch(e){ toast("沒有成功，再試一次"); b.disabled = false; } })); };
         draw(); }); }
     { const r = $("admBdR"); if(r) r.addEventListener("click", async ()=>{ const c = $("admBdC").value.trim(), n = $("admBdN").value.trim(); if(!c || !n){ toast("邀請碼和暱稱都要填"); return; }

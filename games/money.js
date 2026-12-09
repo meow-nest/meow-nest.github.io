@@ -106,7 +106,16 @@ window.Money = {
     const sp = (cat, f) => ctx.sprite(cat || "orange", f || "normal");
     let M = null, cur = ymOf(new Date()), mon = {}, kindSel = 0, alive = true;
     const unsub = [];
-    const norm = s => { s = s && typeof s === "object" ? s : {}; s.v = 1; s.ms = Array.isArray(s.ms) ? s.ms : []; s.bud = +s.bud || 0; s.stl = Array.isArray(s.stl) ? s.stl : []; s.g = Array.isArray(s.g) ? s.g : []; s.c = Array.isArray(s.c) ? s.c : []; s.w = Array.isArray(s.w) ? s.w : []; s.sb = s.sb && typeof s.sb === "object" ? s.sb : {}; s.cup = s.cup && typeof s.cup === "object" ? s.cup : {}; return s; };
+    const sid = v => String(v == null ? "" : v).replace(/[^\w-]/g, "").slice(0, 40);
+    const num = v => { v = +v; return isFinite(v) ? v : 0; };
+    const norm = s => { s = s && typeof s === "object" ? s : {}; s.v = 1; s.ms = Array.isArray(s.ms) ? s.ms : []; s.bud = +s.bud || 0; s.stl = Array.isArray(s.stl) ? s.stl : []; s.g = Array.isArray(s.g) ? s.g : []; s.c = Array.isArray(s.c) ? s.c : []; s.w = Array.isArray(s.w) ? s.w : []; s.sb = s.sb && typeof s.sb === "object" ? s.sb : {}; s.cup = s.cup && typeof s.cup === "object" ? s.cup : {};
+      s.ms = s.ms.filter(x => /^\d{4}-\d{2}$/.test(x)); s.bud = num(s.bud);
+      s.stl = s.stl.filter(Array.isArray).map(x => [sid(x[0]), num(x[1]), sid(x[2]), sid(x[3]), Math.abs(num(x[4]))]);
+      const okMap = o => { const r = {}; Object.keys(o || {}).forEach(k => { const kk = sid(k); if(kk) r[kk] = num(o[k]); }); return r; };
+      s.sb = okMap(s.sb); s.cup = okMap(s.cup);
+      [s.g, s.c, s.w].forEach(L => L.forEach(x => { if(x && typeof x === "object"){ x.i = sid(x.i); if("g" in x) x.g = sid(x.g); if("by" in x) x.by = sid(x.by); } }));
+      s.g = s.g.filter(x => x && x.i); s.c = s.c.filter(x => x && x.i); s.w = s.w.filter(x => x && x.i);
+      return s; };
     // 結清紀錄太多要丟掉舊的時，先把它們的金額併進 sb（誰多給了多少），錢才不會算錯
     const trimStl = (s, keep) => { while(s.stl.length > keep){ const x = s.stl.shift(); if(!x) continue; const [, , f, t, a] = x; s.sb[f] = Math.round(((+s.sb[f] || 0) + a) * 100) / 100; s.sb[t] = Math.round(((+s.sb[t] || 0) - a) * 100) / 100; } };
     const fit = s => { let n = 0; while(JSON.stringify(s).length > 17500 && n++ < 400){ const g = s.g.filter(x => x.h && x.h.length > 5).sort((a, b) => b.h.length - a.h.length)[0]; if(g) g.h.shift(); else if(s.stl.length > 5) trimStl(s, s.stl.length - 1); else break; } return s; };
@@ -114,7 +123,9 @@ window.Money = {
     // 一個月的帳可以分好幾本（每本一份存檔 ≤20KB）：第 1 本 "money:YYYY-MM"（多一個 n＝本數），第 2 本起 "money:YYYY-MM-2"…
     const pk = (ym, i) => i ? `money:${ym}-${i + 1}` : "money:" + ym;
     const pg = {};
-    const okSt = st => st && Array.isArray(st.e) ? st : { e: [] };
+    // 讀進來先整理：id／人只留英數字、金額一定是數字（防止存檔被塞 HTML）
+    const okRow = r => Array.isArray(r) ? [sid(r[0]), r[1] ? 1 : 0, Math.abs(num(r[2])), Math.max(0, Math.floor(num(r[3]))), String(r[4] == null ? "" : r[4]).slice(0, 40), Math.min(31, Math.max(1, Math.floor(num(r[5])) || 1)), sid(r[6]), sid(r[7]) || "a"] : null;
+    const okSt = st => { if(!(st && Array.isArray(st.e))) return { e: [] }; st.e = st.e.map(okRow).filter(r => r && r[0]); return st; };
     const bytes = st => { try { return new TextEncoder().encode(JSON.stringify(st)).length; } catch(_){ return JSON.stringify(st).length * 3; } };
     const tooBig = st => st.e.length > PER_P || bytes(st) * 1.15 > 19000;   // 資料庫存的 jsonb 文字會多空白，留餘裕
     const merge = ym => { mon[ym] = { e: (pg[ym] || []).filter(Boolean).flatMap(x => x.e) }; return mon[ym]; };

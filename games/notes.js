@@ -30,7 +30,9 @@ App.registerGame({
     this._mn = () => { if(mnStop){ mnStop(); mnStop = null; } };
     let s = null, filter = "all", q = "";
     const me = () => ctx.me.uid, p = () => ctx.partner();
-    const list = () => (s && s.list) || [];
+    // 存檔裡的 id／顏色先整理過才放進畫面（防止被塞 HTML）
+    const okN = n => { if(!n || typeof n !== "object") return null; n.id = String(n.id == null ? "" : n.id).replace(/[^\w-]/g, "").slice(0, 40); if(!/^#[0-9a-f]{3,8}$/i.test(n.color || "")) n.color = COLORS[0][0]; if(n.by != null) n.by = String(n.by).replace(/[^\w-]/g, ""); return n.id ? n : null; };
+    const list = () => { if(!(s && Array.isArray(s.list))) return []; if(s._ok !== s.list){ s.list = s.list.map(okN).filter(Boolean); s._ok = s.list; } return s.list; };
     const remWho = r => !r ? "" : r.to === "both" ? "我們" : r.to === "me" ? (r.by === me() ? "我" : ctx.nameOf(r.by)) : (r.by === me() ? (p() ? p().name : "ta") : "我");
     const relTo = r => r.by === me() || r.to === "both" ? r.to : r.to === "me" ? "ta" : "me";
     const due = n => n.rem && !n.done && n.rem.at <= Date.now();
