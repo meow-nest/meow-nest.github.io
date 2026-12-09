@@ -5794,3 +5794,6 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 .bootMt svg{width:22px;height:22px}.bootMt b{font-weight:normal;font-size:17px;color:#d35d7b}.bootMt span{background:#ffe1e7;border:2px solid #5a3b2e;padding:2px 10px;font-size:14px}.bootMt i{font-style:normal;font-size:13px;line-height:1.6}
 .ntcArt.day{background:linear-gradient(#8fd3f4,#c7ecff)}.ntcArt.day::before{display:none}
 .admFB #ntCardF input{width:100%;box-sizing:border-box;margin-top:6px}
+.crFeel{font-weight:400;font-size:13px;padding:1px 8px;border:2px solid #5a3b2e;background:#fff3c4;color:#5a3b2e}
+.crFeel.burst{background:#ffd2bf}.crFeel.soft{background:#f3dcfb}
+.crTabs::after{content:"";flex:0 0 2px}
