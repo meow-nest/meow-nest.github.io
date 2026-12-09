@@ -5769,3 +5769,7 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 .imeSet .isLang{grid-template-columns:repeat(5,1fr)}
 .imeSet .isLang button b{font-size:17px;line-height:1.1;font-weight:normal}
 .ime .k.sep .kv{font-size:13px;letter-spacing:0}
+/* 家人模式的聊天頁：全家的貓排在中間，左右留位置給搜尋／定時／語音／視訊按鈕（12/10） */
+#top:has(#topTools .tl) #famTop{padding:0 84px;gap:0;min-height:78px}
+#top:has(#topTools .tl) #famTop .ftN{font-size:12px}
+#top:has(#topTools .tl) #famTop .ftS{font-size:9px}
