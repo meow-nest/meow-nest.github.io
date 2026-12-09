@@ -158,6 +158,7 @@ const IME = (function(){
     globe: `<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.3" ry="10"/><path d="M2 12h20M4 6.5h16M4 17.5h16"/></svg>`,
     mic: `<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7"/></svg>` };
   const KS = () => ((document.body && document.body.dataset.kbstyle) || "meow").split("-")[0];
+  const SKIN = () => { const v = (document.body && document.body.dataset.kbstyle) || "meow"; return v === "meow" || /-meow$/.test(v) ? "meow" : "real"; };   // 外觀：喵喵（含 iPhone／Android 排版的喵喵風）或手機內建的樣子
   function mount(root, opt){
     let mode = opt.startMode === "en" ? "en" : "zh", shift = false, caps = !!opt.startCaps, lastText = mode, pickTab = "recent", kaoCat = null, assoc = null, lastShiftAt = 0, lastSpaceAt = 0;
     const pref = k => (opt.prefs && opt.prefs()[k]);
@@ -597,7 +598,7 @@ const IME = (function(){
     let lastBub = null;
     // 按鍵相對整個鍵盤（.ime）的位置：鍵盤本體裡的鍵用存好的位置，其他（候選字）才現量
     function keyPos(b){ if(body.contains(b)){ const r = rectOf(b); return { x: r.x + geo.bx, y: r.y + geo.by, w: r.w, h: r.h }; } const a = b.getBoundingClientRect(), I = imeEl.getBoundingClientRect(); return { x: a.left - I.left, y: a.top - I.top, w: a.width, h: a.height }; }
-    function pop(b){ if(KS() !== "meow") return; const a = (opt.anim && opt.anim()) || "jelly"; (ANIMS[a]||ANIMS.jelly)(b.querySelector(".kv") || b); }
+    function pop(b){ if(SKIN() !== "meow") return; const a = (opt.anim && opt.anim()) || "jelly"; (ANIMS[a]||ANIMS.jelly)(b.querySelector(".kv") || b); }
     function bubble(b, text){
       const t = text || b.dataset.bub; if(!t || (!text && opt.anim && opt.anim()==="peek")) return;
       if(lastBub && lastBub.isConnected) lastBub.remove();
@@ -605,7 +606,7 @@ const IME = (function(){
       const d = lastBub = document.createElement("div"); d.className = "keybub"; d.textContent = t;
       d.style.left = (r.x + r.w/2) + "px"; d.style.top = r.y + "px";
       imeEl.appendChild(d);
-      if(KS() !== "meow"){ d.classList.add("real"); d.animate([{opacity:1},{opacity:1,offset:.8},{opacity:0}],{duration:420,fill:"both"}); setTimeout(()=>d.remove(),430); return; }
+      if(SKIN() !== "meow"){ d.classList.add("real"); d.animate([{opacity:1},{opacity:1,offset:.8},{opacity:0}],{duration:420,fill:"both"}); setTimeout(()=>d.remove(),430); return; }
       d.animate([{transform:"translate(-50%,-30%) scale(.4)",opacity:0},{transform:"translate(-50%,-115%) scale(1.15)",opacity:1,offset:.35},{transform:"translate(-50%,-110%) scale(1)",opacity:1,offset:.7},{transform:"translate(-50%,-140%) scale(.8)",opacity:0}],{duration:420,easing:"ease-out",fill:"forwards"});
       setTimeout(()=>d.remove(),450);
     }

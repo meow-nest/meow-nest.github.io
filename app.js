@@ -1303,14 +1303,16 @@ const App = (function(){
   function applyKbTheme(){ document.body.dataset.kb = store.get("mw_kb") || "strawberry"; applyKbStyle(); applyKbImg(); }
   // 鍵盤款式（12/8）：mw_kbstyle＝meow 喵喵／ios 像 iPhone／android 像 Android；mw_kbdark＝auto（跟網站的星空夜貓）／light／dark
   const kbStyle = () => { const v = store.get("mw_kbstyle"); return v === "ios" || v === "android" ? v : "meow"; };
-  function applyKbStyle(){ const st = kbStyle(), dk = store.get("mw_kbdark") || "auto";
-    const dark = dk === "dark" || (dk === "auto" && (store.get("mw_theme") === "night"));
-    document.body.dataset.kbstyle = st === "meow" ? "meow" : st + (dark ? "-dark" : ""); }
+  // 12/9：像 iPhone／像 Android 多了「喵喵風」（只借排版，外觀跟網站的喵喵鍵盤一樣，配色、照片、動畫都能用）＝ body[data-kbstyle="ios-meow"／"android-meow"]
+  const kbLook = () => { const v = store.get("mw_kbdark"); return v === "light" || v === "dark" ? v : "meow"; };
+  const kbMeowSkin = () => kbStyle() === "meow" || kbLook() === "meow";
+  function applyKbStyle(){ const st = kbStyle(), lk = kbLook();
+    document.body.dataset.kbstyle = st === "meow" ? "meow" : st + (lk === "meow" ? "-meow" : lk === "dark" ? "-dark" : ""); }
   // 鍵盤背景用自己的照片（只存在這支手機）：mw_kbimg＝裁好的圖、mw_kbimg_src＝原圖（給重新調整）、mw_kbimg_pos＝{x,y,s,fog}、mw_kbphoto＝"1" 開
   function kbImgPos(){ try{ return JSON.parse(store.get("mw_kbimg_pos")||"null"); }catch(e){ return null; } }
   function applyKbImg(){
-    const img = store.get("mw_kbimg"), on = store.get("mw_kbphoto") === "1" && !!img && kbStyle() === "meow", b = document.body;
-    if(store.get("mw_kbline") === "0" && kbStyle() === "meow") b.dataset.kbline = "0"; else delete b.dataset.kbline;   // 按鍵框線關掉：只剩字（像手機內建鍵盤）
+    const img = store.get("mw_kbimg"), on = store.get("mw_kbphoto") === "1" && !!img && kbMeowSkin(), b = document.body;
+    if(store.get("mw_kbline") === "0" && kbMeowSkin()) b.dataset.kbline = "0"; else delete b.dataset.kbline;   // 按鍵框線關掉：只剩字（像手機內建鍵盤）
     if(!on){ delete b.dataset.kbimg; b.style.removeProperty("--kb-img"); return; }
     b.dataset.kbimg = "1"; b.style.setProperty("--kb-img", `url("${img}")`);
     const p = kbImgPos(), fg = p && p.fog != null ? Math.max(-70, Math.min(70, +p.fog)) : 25;   // 正的＝蓋一層淡色（配色的底色）、負的＝調暗（字變白）
@@ -1481,7 +1483,8 @@ const App = (function(){
     const KST = [["meow","喵喵",["#fff0f3","#fff","#f28ba3"]],["ios","像 iPhone",["#d1d4da","#fff","#0a7aff"]],["android","像 Android",["#eef0f6","#fff","#0b57d0"]]];
     const ksPv = c => `<span class="ksPv" style="background:${c[0]}">${Array.from({length:10},()=>`<i style="background:${c[1]}"></i>`).join("")}<i style="background:${c[1]}"></i><i class="sp" style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span>`;
     host.innerHTML = `<h4>鍵盤款式</h4><div class="isStyle" data-kbst>${KST.map(([v,n,c])=>`<button data-v="${v}" class="${kbStyle()===v?"on":""}">${ksPv(c)}${n}</button>`).join("")}</div>
-      ${kbStyle() !== "meow" ? `<div class="kbOpt"><span>顏色</span><div class="seg" data-kbdk>${[["auto","跟網站"],["light","淺色"],["dark","深色"]].map(([v,n])=>`<button data-v="${v}" class="${(store.get("mw_kbdark")||"auto")===v?"on":""}">${n}</button>`).join("")}</div></div>` : ""}
+      ${kbStyle() !== "meow" ? `<div class="kbOpt"><span>外觀</span><div class="seg" data-kbdk>${[["meow","喵喵風"],["light","手機淺色"],["dark","手機深色"]].map(([v,n])=>`<button data-v="${v}" class="${kbLook()===v?"on":""}">${n}</button>`).join("")}</div></div>
+      <div class="isTip" style="margin-top:4px">${kbLook()==="meow" ? "喵喵風：用這個排版，外觀跟網站一樣（下面的配色、背景照片都能用）" : "手機淺色／深色：看起來像手機內建的鍵盤"}</div>` : ""}
       <h4>按鍵聲音</h4>${kbSndHtml()}
       <h4>游標樣式</h4><div class="isAnm isCar" data-kbcar>${CARETS.map(([v,n])=>`<button data-v="${v}" class="${(store.get("mw_caret")||"ear")===v?"on":""}">${n}</button>`).join("")}</div>
       <h4>手感</h4>
@@ -1497,7 +1500,7 @@ const App = (function(){
     kbSndBind(host);
     { const again = () => { const sc = host.scrollTop; kbQuickSettings(host, close, redraw); host.scrollTop = sc; };
       host.querySelectorAll("[data-kbst] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbstyle", b.dataset.v); applyKbStyle(); applyKbImg(); SFX.kb("pick"); redraw(); again(); }));
-      host.querySelectorAll("[data-kbdk] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbdark", b.dataset.v); applyKbStyle(); SFX.kb("key"); again(); })); }
+      host.querySelectorAll("[data-kbdk] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbdark", b.dataset.v); applyKbStyle(); applyKbImg(); SFX.kb("key"); redraw(); again(); })); }
     host.querySelectorAll("[data-kbcar] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_caret", b.dataset.v); caretRefresh(); SFX.kb("key"); host.querySelectorAll("[data-kbcar] button").forEach(x=>x.classList.toggle("on", x===b)); }));
     host.querySelectorAll("[data-kbsz] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbsize", b.dataset.v); applyKbSize(); SFX.kb("key"); host.querySelectorAll("[data-kbsz] button").forEach(x=>x.classList.toggle("on", x===b)); redraw(); }));
     host.querySelectorAll("[data-tog]").forEach(b=>b.addEventListener("click", ()=>{ const k = b.dataset.tog, on = store.get(k)==="0"; store.set(k, on?"1":"0"); b.classList.toggle("on", on); SFX.kb("key"); if(k==="mw_kbvib" && on) haptic(); if(k==="mw_kbnum"||k==="mw_kbhint") redraw(); if(k==="mw_kbline") applyKbImg(); }));
