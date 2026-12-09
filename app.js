@@ -2197,7 +2197,8 @@ const App = (function(){
   function moveBox(){
     return `<div class="box set"><h2>換手機</h2>${moveCard()}
       <div class="k">請自己記好，${isSolo() ? "" : `除了${pw()}以外，`}不要給別人看：知道這兩個的人就能進你的小窩。改了暱稱的話，要記新的暱稱喔。</div>
-      <button class="btn sub" id="bMove">📋 複製起來（貼到記事本保存）</button></div>`;
+      <button class="btn sub" id="bMove">📋 複製起來（貼到記事本保存）</button>
+      <div class="lkSet"><b>手機、電腦想一起用？</b><div class="k">用「連結另一台裝置」，兩台都是同一個帳號，聊天和遊戲自動同步，不會把這台擠掉。</div><button class="btn" id="bLink">連結另一台裝置</button></div></div>`;
   }
   async function copyMove(){
     try{ await navigator.clipboard.writeText(moveText()); toast("複製好了！貼到記事本或備忘錄存起來吧"); SFX.select(); }
@@ -2209,6 +2210,109 @@ const App = (function(){
       <div class="k" style="margin-top:8px;text-align:center">之後也可以在「設定 → 換手機」看到</div>`);
     o.querySelector("#mvCopy").addEventListener("click", copyMove);
     o.querySelector("#mvOk").addEventListener("click", ()=>o.remove());
+  }
+  // ---- 連結裝置：手機＋電腦一起用同一個帳號（需求 docs/link_device.md，後端 link_*）----
+  // 舊裝置：設定 → 換手機 →「連結另一台裝置」產生 6 位數＋QR；新裝置輸入 → 舊裝置按允許 → 新裝置拿到同一個帳號的登入憑證
+  const LINK_KEYS = ["mw_theme","mw_font","mw_anim","mw_wall","mw_sfx","mw_chStyle","mw_tapfx","mw_snow","mw_lobOff","mw_pins","mw_pick_mode",
+    "mw_sysKb","mw_kb","mw_kbsize","mw_kbline","mw_kbkeya","mw_kbdark","mw_kbvol","mw_kbvib","mw_kbstyle","mw_kbnum","mw_kbhint","mw_caret","mw_kbsnd","mw_kbsmart","mw_kbsfx","mw_kbpop","mw_imeLearn",
+    "mw_newsSeen","mw_offSeen","mw_pcSeen","mw_gSeen","mw_kbSetSeen","mw_instHide"];
+  function linkPrefs(){ const o = {}; let n = 0;
+    LINK_KEYS.forEach(k => { const v = store.get(k); if(v == null || v.length > 6000 || n + v.length > 14000) return; o[k] = v; n += v.length; });
+    if(o.mw_wall === "photo") o.mw_wall = "paws";   // 照片背景太大不帶過去
+    return o; }
+  function linkApplyPrefs(p){ if(!p || typeof p !== "object") return; Object.keys(p).forEach(k => { if(LINK_KEYS.includes(k) && typeof p[k] === "string") store.set(k, p[k]); }); }
+  function devName(){
+    const u = navigator.userAgent || "";
+    const os = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(u) ? "iPhone" : /Android/.test(u) ? (/Mobile/.test(u) ? "Android 手機" : "Android 平板") : /Windows|Macintosh|Linux|CrOS/.test(u) ? "電腦" : "裝置";
+    const br = /MiuiBrowser|XiaoMi/.test(u) ? "小米瀏覽器" : /Edg\//.test(u) ? "Edge" : /SamsungBrowser/.test(u) ? "三星瀏覽器" : /Firefox|FxiOS/.test(u) ? "Firefox" : /CriOS|Chrome/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "";
+    return (os + " " + br).trim().slice(0, 20);
+  }
+  const linkErrTxt = e => { const m = String((e && (e.error || e.message)) || e || "");
+    return /does not exist|PGRST202|not allowed|404|allowlist/i.test(m) ? "這個功能還在準備中，過幾天再試試看" : m.includes("slow") ? "輸錯太多次了，請 10 分鐘後再試" : m.includes("bad_code") ? "找不到這組數字，或已經過期了，再確認一下"
+      : m.includes("self") ? "這是這台自己產生的數字喔，要在「另一台」裝置輸入" : m.includes("no_member") ? "要先加入小窩才能連結" : m.includes("too_big") ? "設定太多了，帶不過去" : "連不上伺服器，等一下再試試"; };
+  const linkCodeFmt = c => String(c).replace(/^(\d{3})(\d{3})$/, "$1 $2");
+  // 舊裝置：產生數字、等人輸入、問要不要允許
+  function linkShow(){
+    SFX.tap();
+    const o = modal(`<h3>連結另一台裝置</h3><div class="k lkTip">在另一台裝置（例如電腦）打開喵喵小窩，按<b>「用已登入的裝置連結」</b>，輸入下面的數字；手機也可以直接用相機掃 QR code。</div>
+      <div class="lkBody" id="lkB"><div class="lkWait">${sprite(me.cat || "orange", "loaf")}<div>產生中…</div></div></div>
+      <button class="btn sub" id="lkX" style="width:100%;margin-top:10px">取消</button>`, "lkModal");
+    const body = o.querySelector("#lkB"); let code = null, exp = 0, done = false, pollT = 0, tickT = 0, asked = false;
+    const stop = () => { clearInterval(pollT); clearInterval(tickT); };
+    const close = () => { stop(); if(!done && code) B.rpc("link_cancel").catch(() => {}); o.remove(); };
+    o.querySelector("#lkX").addEventListener("click", close);
+    o.addEventListener("click", e => { if(e.target === o && !done && code) B.rpc("link_cancel").catch(() => {}); if(e.target === o) stop(); });
+    const showCode = () => {
+      const url = location.origin + location.pathname + "?link=" + code;
+      let qr = ""; try{ qr = QR.svg(url, { px: 4, fg: "#3a2a22", bg: "#fffdf7" }); }catch(e){}
+      body.innerHTML = `<div class="lkCode">${linkCodeFmt(code)}</div><div class="lkQr">${qr}</div><div class="lkLeft" id="lkLeft"></div>`;
+      tickT = setInterval(paintLeft, 1000); paintLeft();
+    };
+    const paintLeft = () => { const el = o.querySelector("#lkLeft"); if(!el) return; const s = Math.max(0, Math.round((exp - Date.now()) / 1000));
+      el.textContent = s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} 內有效・只能用一次` : "";
+      if(!s){ stop(); if(!done) expired(); } };
+    const expired = () => { body.innerHTML = `<div class="lkWait">${sprite(me.cat || "orange", "sleep")}<div>數字過期了</div></div><button class="btn" id="lkAgain" style="width:100%">再產生一組</button>`;
+      body.querySelector("#lkAgain").addEventListener("click", start); };
+    const ask = dev => { asked = true; SFX.notify ? SFX.notify() : SFX.tap();
+      body.innerHTML = `<div class="lkAsk">${sprite(me.cat || "orange", "surprised")}<div class="lkDev">${esc(dev || "另一台裝置")}</div><div>想登入你的帳號</div></div>
+        <div class="k lkWarn">是<b>你自己的裝置</b>才按允許。允許後，那台就能看你們的聊天、用你的名字說話。</div>
+        <div class="lkBtns"><button class="btn sub" id="lkNo">不是我</button><button class="btn" id="lkYes">允許</button></div>`;
+      body.querySelector("#lkYes").addEventListener("click", async e => { e.target.disabled = true; try{ const r = await B.rpc("link_approve", { p_ok: true }); if(r && r.error) throw r;
+        body.innerHTML = `<div class="lkWait">${sprite(me.cat || "orange", "happy")}<div>等那台裝置完成…</div></div>`; }catch(err){ toast(linkErrTxt(err)); expired(); } });
+      body.querySelector("#lkNo").addEventListener("click", async () => { try{ await B.rpc("link_approve", { p_ok: false }); }catch(err){}
+        done = true; stop(); body.innerHTML = `<div class="lkWait">${sprite(me.cat || "orange", "angry")}<div>已經拒絕了，那台不能登入</div></div>`; o.querySelector("#lkX").textContent = "關掉"; });
+    };
+    const poll = async () => { if(!o.isConnected){ stop(); return; }
+      let r; try{ r = await B.rpc("link_mine"); }catch(e){ return; } if(!r || done) return;
+      if(r.state === "claimed" && !asked) ask(r.dev);
+      else if(r.state === "ok"){ done = true; stop(); SFX.select && SFX.select();
+        body.innerHTML = `<div class="lkWait">${sprite(me.cat || "orange", "love")}<div><b>連結好了！</b><br>兩台都可以用了，聊天和遊戲會自動同步</div></div>`; o.querySelector("#lkX").textContent = "好"; }
+      else if(r.state === "none" && code && Date.now() > exp - 1000){ stop(); expired(); } };
+    async function start(){ asked = false; done = false; stop();
+      body.innerHTML = `<div class="lkWait">${sprite(me.cat || "orange", "loaf")}<div>產生中…</div></div>`;
+      try{ const r = await B.rpc("link_new", { p_prefs: linkPrefs() }); if(!r || r.error || !r.code) throw (r || "x");
+        code = r.code; exp = r.exp ? new Date(r.exp).getTime() : Date.now() + 300000; showCode(); pollT = setInterval(poll, 3000); }
+      catch(e){ body.innerHTML = `<div class="lkWait">${sprite(me.cat || "orange", "cry")}<div>${esc(linkErrTxt(e))}</div></div>`; } }
+    start();
+  }
+  // 新裝置：輸入數字，等原本的裝置允許
+  function linkJoin(pre){
+    SFX.tap();
+    const isMem = !!(B && B.coupleId);
+    const o = modal(`<h3>用已登入的裝置連結</h3><div class="lkBody" id="lkB">
+      <div class="k lkTip">在<b>原本的裝置</b>打開「設定 → 換手機 → 連結另一台裝置」，輸入那邊顯示的 6 位數字。</div>
+      ${isMem ? `<div class="k lkWarn">這台現在是「${esc(me.name || "")}」。連結後會換成另一台裝置的帳號（這台原本的帳號還在小窩裡，之後可以用邀請碼＋暱稱拿回來）。</div>` : ""}
+      <input id="lkIn" class="lkIn" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="6 位數字" value="${esc(String(pre || "").replace(/\D/g, "").slice(0, 6))}">
+      <div class="err" id="lkErr"></div><button class="btn" id="lkGo" style="width:100%">連結</button></div>
+      <button class="btn sub" id="lkX" style="width:100%;margin-top:10px">取消</button>`, "lkModal");
+    const body = o.querySelector("#lkB"); let pollT = 0, t0 = 0;
+    const stop = () => clearInterval(pollT);
+    o.querySelector("#lkX").addEventListener("click", () => { stop(); o.remove(); });
+    o.addEventListener("click", e => { if(e.target === o) stop(); });
+    const inp = o.querySelector("#lkIn"), err = o.querySelector("#lkErr"), go = o.querySelector("#lkGo");
+    inp.addEventListener("input", () => { const v = inp.value.replace(/\D/g, "").slice(0, 6); if(v !== inp.value) inp.value = v; });
+    inp.addEventListener("keydown", e => { if(e.key === "Enter") go.click(); });
+    go.addEventListener("click", async () => {
+      const c = inp.value.replace(/\D/g, ""); if(c.length !== 6){ err.textContent = "是 6 位數字喔"; return; }
+      go.disabled = true; err.textContent = "";
+      try{ const r = await B.rpc("link_claim", { p_code: c, p_dev: devName() }); if(!r || r.error) throw (r || "x"); }
+      catch(e){ go.disabled = false; err.textContent = linkErrTxt(e); return; }
+      body.innerHTML = `<div class="lkWait">${sprite("orange", "wave")}<div>請在<b>原本的裝置</b>按「允許」</div><div class="k">這台會顯示成「${esc(devName())}」</div></div>`;
+      t0 = Date.now();
+      pollT = setInterval(async () => { if(!o.isConnected){ stop(); return; }
+        if(Date.now() - t0 > 330000){ stop(); body.innerHTML = `<div class="lkWait">${sprite("orange", "sleep")}<div>等太久了，請在原本的裝置重新產生數字</div></div>`; return; }
+        let r; try{ r = await B.rpc("link_poll", { p_code: c }); }catch(e){ return; } if(!r) return;
+        if(r.state === "no"){ stop(); body.innerHTML = `<div class="lkWait">${sprite("orange", "cry")}<div>原本的裝置按了「不是我」</div></div>`; }
+        else if(r.state === "none"){ stop(); body.innerHTML = `<div class="lkWait">${sprite("orange", "sleep")}<div>數字過期了，請在原本的裝置重新產生</div></div>`; }
+        else if(r.state === "ok" && r.access_token){ stop();
+          body.innerHTML = `<div class="lkWait">${sprite("orange", "love")}<div><b>連結好了！</b><br>正在進入小窩…</div></div>`;
+          try{ ["mw_name","mw_cat","mw_code","mw_buddy"].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
+            linkApplyPrefs(r.prefs); await B.linkSession(r); SFX.select && SFX.select();
+            setTimeout(() => { location.replace(location.pathname + "#home"); location.reload(); }, 700); }
+          catch(e){ body.innerHTML = `<div class="lkWait">${sprite("orange", "cry")}<div>登入失敗了，請再試一次</div></div>`; } }
+      }, 2000);
+    });
+    setTimeout(() => { if(inp.value.length === 6) go.click(); else inp.focus(); }, 250);
   }
   // 站長後台：哪些區塊是打開的（記在這支手機上）
   const admFoldGet = () => { try{ return JSON.parse(localStorage.getItem("adm_fold") || "{}"); }catch(e){ return {}; } };
@@ -4874,6 +4978,7 @@ const App = (function(){
     $("bFeedback").addEventListener("click", ()=>askFeedback());
     const bis=$("bInstS"); if(bis) bis.addEventListener("click", doInstall);
     $("bMove").addEventListener("click", copyMove);
+    $("bLink").addEventListener("click", linkShow);
     $("bReload").addEventListener("click", ()=>location.reload());
     $("bNews").addEventListener("click", ()=>{ SFX.tap(); showNews(true); });
     setTimeout(()=>collapseSettings(v), 0);
@@ -5267,7 +5372,7 @@ const App = (function(){
       <input id="nm" maxlength="10" placeholder="你的暱稱，例如：小橘" value="${esc(me.name)}">
       ${prefCode?`<div>你收到的邀請碼</div><input id="cd" maxlength="6" value="${esc(prefCode)}" style="letter-spacing:6px;text-transform:uppercase"><button class="btn" id="bJoin">加入小窩</button>`:
       `<div class="modePick four" id="mPick">${Object.keys(MODES).map(m=>`<button data-m="${m}" class="${m==="couple"?"on":""}">${modeArt(m)}<b>${MODES[m].name}</b><i>${MODES[m].desc}</i></button>`).join("")}</div>
-       <button class="btn" id="bCreate">建立我們的小窩</button><button class="btn sub" id="bHave" style="width:100%">我有邀請碼／換手機</button>${installBtn("bInstW","sub")}
+       <button class="btn" id="bCreate">建立我們的小窩</button><button class="btn sub" id="bHave" style="width:100%">我有邀請碼／換手機</button><button class="btn sub" id="bLinkIn" style="width:100%">用已登入的裝置連結</button>${installBtn("bInstW","sub")}
        <div id="joinBox" class="hidden" style="display:flex;flex-direction:column;gap:10px"><input id="cd" maxlength="6" placeholder="輸入 6 碼邀請碼" style="letter-spacing:6px;text-transform:uppercase"><div class="k joinTip">📱 換手機的話：輸入原本的邀請碼，上面的暱稱要填得<b>跟原本一模一樣</b>，就能回到原本的小窩。</div><button class="btn" id="bJoin">加入小窩</button></div>`}
       <div class="err" id="err">${esc(errMsg||"")}</div></div>`;
     const drawPk=()=>{ $("pv").innerHTML=sprite(pick,"wave"); $("pk").innerHTML=COLORS.map(c=>`<button class="${c===pick?"on":""}" data-c="${c}">${sprite(c,"normal")}</button>`).join(""); $("pk").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{pick=b.dataset.c;drawPk();})); };
@@ -5291,6 +5396,7 @@ const App = (function(){
     const bc=$("bCreate"); if(bc) bc.addEventListener("click", async()=>{ const n=getName(); if(!n) return;
       if(inAppName && !inAppOk){ inAppOk = true; const w=v.querySelector(".inAppWarn"); if(w){ w.classList.add("shake"); w.scrollIntoView({block:"center",behavior:"smooth"}); } bc.textContent="還是要在這裡開？再按一次"; return; } bc.disabled=true; try{ save(n); await B.createCouple(n,pick); await enterNest(true); }catch(e){ bc.disabled=false; if(/site_full/.test(String(e.message||e))){ $("err").textContent = ""; siteFullShow(); } else $("err").textContent = "建立失敗："+(e.message||e); } });
     const biw=$("bInstW"); if(biw) biw.addEventListener("click", doInstall);
+    const bli=$("bLinkIn"); if(bli) bli.addEventListener("click", ()=>linkJoin(""));
     const bh=$("bHave"); if(bh) bh.addEventListener("click", ()=>{ $("joinBox").classList.remove("hidden"); bh.classList.add("hidden"); $("cd").focus(); });
     const bj=$("bJoin"); if(bj) bj.addEventListener("click", async()=>{ const n=getName(); if(!n) return; const c=$("cd").value.trim().toUpperCase(); if(c.length!==6){ $("err").textContent="邀請碼是 6 碼喔"; return; } bj.disabled=true;
       try{ save(n); await B.joinCouple(c,n,pick); history.replaceState(null,"",location.pathname+"#home"); await enterNest(false); }
@@ -5431,9 +5537,12 @@ const App = (function(){
       B = makeBackend(cfg);
       me.uid = await B.init();
       const code = new URLSearchParams(location.search).get("join");
+      const lk = new URLSearchParams(location.search).get("link");   // 掃 QR code 進來：連結裝置
+      if(lk){ try{ const u = new URL(location.href); u.searchParams.delete("link"); history.replaceState(null, "", u.pathname + u.search + u.hash); }catch(e){} }
       const mem = await B.membership();
       if(mem && (!code || code.toUpperCase()===mem.code)){ me.name = me.name||mem.name; me.cat = me.cat||mem.cat; await enterNest(false); }
       else onboarding(code||"");
+      if(lk) setTimeout(() => linkJoin(lk), 400);
     }catch(e){
       console.error(e);
       $("view").innerHTML = `<div class="box form"><div class="preview">${sprite("orange","surprised")}</div><h2>連不上小窩</h2><div class="err">${esc(e.message||e)}</div><button class="btn" data-reload="1">再試一次</button>${miniCard()}</div>`; const rl = $("view").querySelector("[data-reload]"); if(rl) rl.addEventListener("click", ()=>location.reload());

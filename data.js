@@ -73,6 +73,8 @@
     const rpcOrThrow = async (fn, args) => { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data; };
     B.sendFeedback = (body) => rpcOrThrow("send_feedback", { p_body: body });
     B.rpc = (fn, args) => rpcOrThrow(fn, args);   // 遊戲用（例如夾娃娃機的投幣，由伺服器處理）
+    // 連結裝置：換成另一台裝置的帳號（link_poll 拿到的登入憑證）
+    B.linkSession = async (t) => { const { error } = await sb.auth.setSession({ access_token: t.access_token, refresh_token: t.refresh_token }); if (error) throw error; return true; };
     B.isOwner = async () => { try { return !!(await rpcOrThrow("is_site_owner")); } catch (e) { return false; } };
     B.adminRole = async () => { try { return (await rpcOrThrow("my_admin_role")) || "boss"; } catch (e) { return "boss"; } };
     B.adminStats = () => rpcOrThrow("admin_stats");
@@ -365,6 +367,7 @@
     B.photoUsage = async () => call("usage", { cid: B.coupleId });
     B.sendFeedback = async (body) => call("feedback", { body });
     B.rpc = async (fn, args) => call("rpc", { fn, args });
+    B.linkSession = async (t) => { LS.set("mock_uid", t.access_token); return true; };
     B.isOwner = async () => !!window.__owner;
     B.adminRole = async () => window.__adminRole || "boss";
     B.adminStats = async () => call("adminStats");
