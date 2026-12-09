@@ -2454,7 +2454,7 @@ const App = (function(){
     const keepY = window.scrollY;
     const fbAll = fb || []; fb = admTab==="new" ? fbAll.filter(f=>!f.done && !f.wip) : admTab==="wip" ? fbAll.filter(f=>!f.done && f.wip) : fbAll;
     const at = $("admAt"); if(at) at.textContent = "更新於 " + new Date().toLocaleTimeString("zh-TW", { hour:"2-digit", minute:"2-digit" });
-    const M = st.modes || {}, max = st.max || 0, dbMB = (st.db||0)/1048576, dbPct = Math.min(1, dbMB/500), nUse = st.active != null ? st.active : st.total, cPct = max ? Math.min(1, nUse/max) : 0;
+    const M = st.modes || {}, max = st.max || 0, dbMB = (st.db||0)/1048576, dbCap = +st.db_limit_mb || 76800, dbPct = Math.min(1, dbMB/dbCap), nUse = st.active != null ? st.active : st.total, cPct = max ? Math.min(1, nUse/max) : 0;
     const tile = (n, label, sub) => `<div class="admTile"><b>${n}</b><span>${label}</span>${sub ? `<i>${sub}</i>` : ""}</div>`;
     const bar = (pct) => `<div class="pbBar auBar"><i class="${pct>=.85?"low":pct>=.7?"mid":""}" style="width:${Math.round(pct*100)}%"></i></div>`;
     const modeRow = (k) => { const n = M[k]||0, tot = Math.max(1, st.total); return `<div class="admMode"><span>${MODES[k].name}</span><div class="admMB"><i style="width:${Math.round(n/tot*100)}%"></i></div><b>${n}</b></div>`; };
@@ -2474,7 +2474,7 @@ const App = (function(){
         ${st.waiting ? `<div class="k admNote">有 ${st.waiting} 個雙人小窩還在等另一個人加入</div>` : ""}</div></div>
       <div class="box admBox admFold ${admOpen("usage", true) ? "open" : ""}" data-fold="usage"><h3 class="admFH">用量<small>${Math.round(cPct*100)}%</small><i class="admArr">▾</i></h3><div class="admFB">
         <div class="auTop"><span>${st.active != null ? "有在用的小窩" : "小窩"} <b>${nUse}</b> / ${max||"不限"}</span><span>${Math.round(cPct*100)}%</span></div>${bar(cPct)}${st.active != null && st.waiting ? `<div class="k admNote">還在等另一半的 ${st.waiting} 個不算進上限</div>` : ""}
-        <div class="auTop" style="margin-top:8px"><span>資料庫 <b>${dbMB.toFixed(1)} MB</b> / 500 MB</span><span>${Math.round(dbPct*100)}%</span></div>${bar(dbPct)}
+        <div class="auTop" style="margin-top:8px"><span>資料庫 <b>${dbMB.toFixed(1)} MB</b> / ${dbCap >= 1024 ? Math.round(dbCap/1024) + " GB" : dbCap + " MB"}</span><span>${dbPct < .01 ? "<1" : Math.round(dbPct*100)}%</span></div>${bar(dbPct)}
         ${on && on.now != null ? `<div class="auTop" style="margin-top:8px"><span>現在在線 <b>${on.now}</b> 人 / 同時上限 ${on.limit||200}</span><span>${Math.round(on.now/(on.limit||200)*100)}%</span></div>${bar(on.now/(on.limit||200))}
         <div class="k admNote">今天最多同時 <b>${on.peak1}</b> 人・這 7 天最多 <b>${on.peak7}</b> 人${on.peak7 >= (on.limit||200)*.75 ? `<br><span class="waitWarn">快接近同時在線上限了，可以考慮升級 Supabase 方案</span>` : ""}</div>`
         : `<div class="k admNote" style="margin-top:8px">在線人數：資料庫還沒加上這個設定（更新 21）</div>`}
