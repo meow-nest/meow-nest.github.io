@@ -36,6 +36,10 @@
 ## 使用的開放資源
 
 - 注音輸入詞庫：改編自酷音 [libchewing-data](https://github.com/chewing/libchewing-data)，LGPL-2.1-or-later（見 `zhuyin-LICENSE.txt`）
+- 粵拼詞庫 `ime/yue.txt`：改編自 [rime-cantonese](https://github.com/rime/rime-cantonese)，CC BY 4.0（見 `ime/yue-LICENSE.txt`）
+- 日文詞庫 `ime/ja.txt`：改編自 [Mozc](https://github.com/google/mozc) dictionary_oss，BSD-3-Clause＋IPAdic 授權（見 `ime/ja-LICENSE.txt`）
+- 繁轉簡 `ime/t2s.txt`：[OpenCC](https://github.com/BYVoid/OpenCC)，Apache-2.0（見 `ime/t2s-LICENSE.txt`）
+- 這三個檔案用 `tools/ime_build.py` 產生
 - 像素字型：俐方體11號 Cubic 11，SIL Open Font License 1.1（見 `fonts/Cubic_11-OFL.txt`）
 - 字型：DotGothic16（Google Fonts，SIL Open Font License）
 - 程式庫：supabase-js（MIT License）

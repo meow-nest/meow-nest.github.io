@@ -1479,12 +1479,18 @@ const App = (function(){
     const vs = root.querySelector("[data-kbvol]"); if(vs) vs.querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbvol", b.dataset.v); vs.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); SFX.kb("key"); setTimeout(()=>SFX.kb("key"), 120); }));
   }
   const KB_TOGS = [["mw_kbvib","按鍵震動"],["mw_kbpop","按鍵放大預覽"],["mw_kbsmart","智慧觸控（猜下一個注音）"],["mw_kbhint","微微提示下一個注音"],["mw_kbnum","長按第一排打數字"]];
+  /* 鍵盤的輸入法（12/10）：注音、拼音、粵拼、日文、英文，可以開好幾個（ime.js 讀 mw_kbLangs、mw_kbHans） */
+  const KB_LANGS = [["zh","注","注音"],["py","拼","拼音"],["yue","粵","粵拼"],["ja","あ","日文"],["en","A","英文"]];
+  const kbLangs = () => { const v = String(store.get("mw_kbLangs") || "zh,en").split(",").filter(x => KB_LANGS.some(l => l[0] === x)); return v.length ? v : ["zh","en"]; };
   function kbQuickSettings(host, close, redraw){
     const KST = [["meow","喵喵",["#fff0f3","#fff","#f28ba3"]],["ios","像 iPhone",["#d1d4da","#fff","#0a7aff"]],["android","像 Android",["#eef0f6","#fff","#0b57d0"]]];
     const ksPv = c => `<span class="ksPv" style="background:${c[0]}">${Array.from({length:10},()=>`<i style="background:${c[1]}"></i>`).join("")}<i style="background:${c[1]}"></i><i class="sp" style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span>`;
     host.innerHTML = `<h4>鍵盤款式</h4><div class="isStyle" data-kbst>${KST.map(([v,n,c])=>`<button data-v="${v}" class="${kbStyle()===v?"on":""}">${ksPv(c)}${n}</button>`).join("")}</div>
       ${kbStyle() !== "meow" ? `<div class="kbOpt"><span>外觀</span><div class="seg" data-kbdk>${[["meow","喵喵風"],["light","手機淺色"],["dark","手機深色"]].map(([v,n])=>`<button data-v="${v}" class="${kbLook()===v?"on":""}">${n}</button>`).join("")}</div></div>
       <div class="isTip" style="margin-top:4px">${kbLook()==="meow" ? "喵喵風：用這個排版，外觀跟網站一樣（下面的配色、背景照片都能用）" : "手機淺色／深色：看起來像手機內建的鍵盤"}</div>` : ""}
+      <h4>輸入法</h4><div class="isAnm isLang" data-kblang>${KB_LANGS.map(([v,s,n])=>`<button data-v="${v}" class="${kbLangs().includes(v)?"on":""}"><b>${s}</b>${n}</button>`).join("")}</div>
+      <div class="isTip" style="margin-top:4px">可以選好幾個，鍵盤下面換語言的那顆鍵會照這個順序輪流換</div>
+      ${kbLangs().some(v=>v==="py"||v==="yue") ? `<div class="kbOpt"><span>拼音、粵拼打出來的字</span><div class="seg" data-kbhans>${[["0","繁體"],["1","簡體"]].map(([v,n])=>`<button data-v="${v}" class="${(store.get("mw_kbHans")==="1"?"1":"0")===v?"on":""}">${n}</button>`).join("")}</div></div>` : ""}
       <h4>按鍵聲音</h4>${kbSndHtml()}
       <h4>游標樣式</h4><div class="isAnm isCar" data-kbcar>${CARETS.map(([v,n])=>`<button data-v="${v}" class="${(store.get("mw_caret")||"ear")===v?"on":""}">${n}</button>`).join("")}</div>
       <h4>手感</h4>
@@ -1500,6 +1506,9 @@ const App = (function(){
     kbSndBind(host);
     { const again = () => { const sc = host.scrollTop; kbQuickSettings(host, close, redraw); host.scrollTop = sc; };
       host.querySelectorAll("[data-kbst] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbstyle", b.dataset.v); applyKbStyle(); applyKbImg(); SFX.kb("pick"); redraw(); again(); }));
+      host.querySelectorAll("[data-kblang] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ const v = b.dataset.v; let L = kbLangs(); L = L.includes(v) ? L.filter(x=>x!==v) : KB_LANGS.map(x=>x[0]).filter(x=>x===v||L.includes(x));
+        if(!L.length){ toast("至少要留一種輸入法喔"); return; } store.set("mw_kbLangs", L.join(",")); SFX.kb("key"); redraw(); again(); }));
+      host.querySelectorAll("[data-kbhans] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbHans", b.dataset.v); SFX.kb("key"); redraw(); again(); }));
       host.querySelectorAll("[data-kbdk] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbdark", b.dataset.v); applyKbStyle(); applyKbImg(); SFX.kb("key"); redraw(); again(); })); }
     host.querySelectorAll("[data-kbcar] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_caret", b.dataset.v); caretRefresh(); SFX.kb("key"); host.querySelectorAll("[data-kbcar] button").forEach(x=>x.classList.toggle("on", x===b)); }));
     host.querySelectorAll("[data-kbsz] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbsize", b.dataset.v); applyKbSize(); SFX.kb("key"); host.querySelectorAll("[data-kbsz] button").forEach(x=>x.classList.toggle("on", x===b)); redraw(); }));
@@ -2219,7 +2228,7 @@ const App = (function(){
   // ---- 連結裝置：手機＋電腦一起用同一個帳號（需求 docs/link_device.md，後端 link_*）----
   // 舊裝置：設定 → 換手機 →「連結另一台裝置」產生 6 位數＋QR；新裝置輸入 → 舊裝置按允許 → 新裝置拿到同一個帳號的登入憑證
   const LINK_KEYS = ["mw_theme","mw_font","mw_anim","mw_wall","mw_sfx","mw_chStyle","mw_tapfx","mw_snow","mw_lobOff","mw_pins","mw_pick_mode",
-    "mw_sysKb","mw_kb","mw_kbsize","mw_kbline","mw_kbkeya","mw_kbdark","mw_kbvol","mw_kbvib","mw_kbstyle","mw_kbnum","mw_kbhint","mw_caret","mw_kbsnd","mw_kbsmart","mw_kbsfx","mw_kbpop","mw_imeLearn",
+    "mw_sysKb","mw_kbLangs","mw_kbHans","mw_kb","mw_kbsize","mw_kbline","mw_kbkeya","mw_kbdark","mw_kbvol","mw_kbvib","mw_kbstyle","mw_kbnum","mw_kbhint","mw_caret","mw_kbsnd","mw_kbsmart","mw_kbsfx","mw_kbpop","mw_imeLearn",
     "mw_newsSeen","mw_offSeen","mw_pcSeen","mw_gSeen","mw_kbSetSeen","mw_instHide"];
   function linkPrefs(){ const o = {}; let n = 0;
     LINK_KEYS.forEach(k => { const v = store.get(k); if(v == null || v.length > 6000 || n + v.length > 14000) return; o[k] = v; n += v.length; });

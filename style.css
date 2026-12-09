@@ -5764,3 +5764,8 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 .qsRvTx small{font-size:12px;padding:2px 10px;background:#ffd45c;color:#3a2a10}.qsRvTx b{font-weight:400;font-size:24px;color:#ffe9a8;text-shadow:2px 2px 0 #10142f}.qsRvTx span{font-size:15px;color:#d8e2ff;margin-bottom:6px}
 .qsRvTx .btn{width:100%}.qsRvTx .btn.sub{margin-top:6px}
 @media (prefers-reduced-motion:reduce){.qsRvFlake,.qsRvFlash,.qsRvSp i,.qsCard.ready{animation:none}.qsRvCat,.qsRvTx{animation:none;opacity:1}}
+
+/* 鍵盤設定：輸入法（12/10） */
+.imeSet .isLang{grid-template-columns:repeat(5,1fr)}
+.imeSet .isLang button b{font-size:17px;line-height:1.1;font-weight:normal}
+.ime .k.sep .kv{font-size:13px;letter-spacing:0}
