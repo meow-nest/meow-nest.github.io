@@ -5402,6 +5402,7 @@ const App = (function(){
     noticeLoad(); setInterval(noticeLoad, 120000); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") noticeLoad(); });
     document.addEventListener("pointerdown", e=>{ if(e.button>0) return;
       if(e.target.closest && e.target.closest(".ime")){ if(kbVib()) haptic(); return; }   // keyboard: own sound + animation
+      if(e.target.closest && e.target.closest("[data-notap]")) return;   // 遊戲自己要安靜（例如脆皮捏捏：要聽捏的聲音）
       if(store.get("mw_tapfx")!=="0") tapFx(e.clientX,e.clientY); haptic(); SFX.tap(); }, {passive:true});
     if(Lock.on()) showLock();
     $("midHeart").innerHTML = icon(MI().mid || "heart");
