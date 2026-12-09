@@ -3,10 +3,10 @@
 //   "money"          主檔：{ v, ms:[有記帳的月份], bud 每月預算, stl:[[id,時間,付的人,收的人,金額]] 結清紀錄,
 //                          g:[存錢目標 {i,n 名字,t 目標,j 撲滿顏色,by,at,s:{人:累計},h:[[人,金額,時間,備註]],dn 達成時間}],
 //                          c:[存錢挑戰 {i,k:"52"|"grid",n,u 單位,cells,tk:{格子:人},gl 連到的目標,at}] }
-//   "money:YYYY-MM"  每個月的帳：{ e:[[id, 0支出/1收入, 金額, 分類, 備註, 日, 付錢的人, 算誰的("a"大家平分 "s"自己 或某人)]] }
-// 人都用 uid 前 8 碼。每份存檔 20KB 以內：一個月最多 MAX_E 筆、目標最多 8 個、挑戰最多 4 個，紀錄太長會自動剪掉舊的。
+//   "money:YYYY-MM"  每個月的帳（第 1 本，多一個 n＝本數；第 2 本起 "money:YYYY-MM-2"…）：{ e:[[id, 0支出/1收入, 金額, 分類, 備註, 日, 付錢的人, 算誰的("a"大家平分 "s"自己 或某人)]] }
+// 人都用 uid 前 8 碼。每份存檔 20KB 以內：一個月的帳分成好幾本（一本最多 PER_P 筆，滿了自動開下一本，最多 MAX_P 本）、目標最多 8 個、挑戰最多 4 個，紀錄太長會自動剪掉舊的。
 (function(){
-const MAX_E = 320, MAX_G = 8, MAX_C = 4;
+const PER_P = 320, MAX_P = 6, MAX_G = 8, MAX_C = 4;   // 一本最多 320 筆，一個月最多 6 本
 const u8 = u => String(u || "").slice(0, 8);
 const fmtN = n => Math.round(n).toLocaleString("en-US");
 const money$ = n => (n < 0 ? "-$" : "$") + fmtN(Math.abs(n));
@@ -108,11 +108,36 @@ window.Money = {
     const norm = s => { s = s && typeof s === "object" ? s : {}; s.v = 1; s.ms = Array.isArray(s.ms) ? s.ms : []; s.bud = +s.bud || 0; s.stl = Array.isArray(s.stl) ? s.stl : []; s.g = Array.isArray(s.g) ? s.g : []; s.c = Array.isArray(s.c) ? s.c : []; s.w = Array.isArray(s.w) ? s.w : []; s.cup = s.cup && typeof s.cup === "object" ? s.cup : {}; return s; };
     const fit = s => { let n = 0; while(JSON.stringify(s).length > 17500 && n++ < 400){ const g = s.g.filter(x => x.h && x.h.length > 5).sort((a, b) => b.h.length - a.h.length)[0]; if(g) g.h.shift(); else if(s.stl.length > 5) s.stl.shift(); else break; } return s; };
     const upM = fn => ctx.update("money", st => fit(fn(norm(st)) || norm(st))).then(ns => { if(ns) M = norm(ns); return ns; });
-    const monKey = ym => "money:" + ym;
-    const upMon = (ym, fn) => ctx.update(monKey(ym), st => { st = st && Array.isArray(st.e) ? st : { e: [] }; const r = fn(st); return r === false ? undefined : st; }).then(ns => { if(ns) mon[ym] = ns; return ns; });
-    async function loadMon(ym){ if(mon[ym]) return mon[ym]; const r = await ctx.getState(monKey(ym)).catch(() => null); mon[ym] = (r && r.state && Array.isArray(r.state.e)) ? r.state : { e: [] }; return mon[ym]; }
-    function watchMon(ym){ if(watchMon.k === ym) return; watchMon.k = ym; if(watchMon.u) watchMon.u(); watchMon.u = ctx.onState(monKey(ym), st => { mon[ym] = st && Array.isArray(st.e) ? st : { e: [] }; if(alive && !document.querySelector(".mnSheet")) paint(); }); }
-    unsub.push(() => watchMon.u && watchMon.u());
+    // 一個月的帳可以分好幾本（每本一份存檔 ≤20KB）：第 1 本 "money:YYYY-MM"（多一個 n＝本數），第 2 本起 "money:YYYY-MM-2"…
+    const pk = (ym, i) => i ? `money:${ym}-${i + 1}` : "money:" + ym;
+    const pg = {};
+    const okSt = st => st && Array.isArray(st.e) ? st : { e: [] };
+    const bytes = st => { try { return new TextEncoder().encode(JSON.stringify(st)).length; } catch(_){ return JSON.stringify(st).length * 3; } };
+    const tooBig = st => st.e.length > PER_P || bytes(st) * 1.15 > 19000;   // 資料庫存的 jsonb 文字會多空白，留餘裕
+    const merge = ym => { mon[ym] = { e: (pg[ym] || []).filter(Boolean).flatMap(x => x.e) }; return mon[ym]; };
+    const pageOf = (ym, id) => (pg[ym] || []).findIndex(x => x && x.e.some(r => r[0] === id));
+    const upPage = (ym, i, fn) => ctx.update(pk(ym, i), st => { st = okSt(st); const r = fn(st); return r === false ? undefined : st; }).then(ns => { if(ns){ (pg[ym] = pg[ym] || [])[i] = okSt(ns); merge(ym); } return ns; }).catch(() => null);
+    async function loadMon(ym){ if(mon[ym]) return mon[ym];
+      const r = await ctx.getState(pk(ym, 0)).catch(() => null), p0 = okSt(r && r.state), n = Math.min(MAX_P, Math.max(1, +p0.n || 1));
+      const rest = await Promise.all(Array.from({ length: n - 1 }, (_, i) => ctx.getState(pk(ym, i + 1)).then(x => okSt(x && x.state)).catch(() => ({ e: [] }))));
+      pg[ym] = [p0, ...rest]; return merge(ym); }
+    function watchMon(ym){ if(watchMon.k === ym) return; watchMon.k = ym; (watchMon.u || []).forEach(f => f());
+      watchMon.u = Array.from({ length: MAX_P }, (_, i) => ctx.onState(pk(ym, i), st => { (pg[ym] = pg[ym] || [])[i] = okSt(st); merge(ym); if(alive && !document.querySelector(".mnSheet")) paint(); })); }
+    // 刪掉／改一筆：找到它在哪一本
+    async function editRow(ym, id, fn){ await loadMon(ym); const i = pageOf(ym, id); if(i < 0) return null;
+      let big = false; const r = await upPage(ym, i, st => { const j = st.e.findIndex(x => x[0] === id); if(j < 0) return false; fn(st, j); if(tooBig(st)){ big = true; return false; } });
+      return r || (big ? "big" : null); }
+    // 新的一筆：放進最後一本，滿了自動開下一本
+    async function addRow(ym, row){ await loadMon(ym); let i = Math.max(0, (pg[ym] || [{}]).length - 1);
+      for(let t = 0; t < MAX_P + 2; t++){
+        let full = false; const r = await upPage(ym, i, st => { if(st.e.some(x => x[0] === row[0])) return; st.e.push(row); if(tooBig(st)){ full = true; return false; } });
+        if(r) return r; if(!full) return null;
+        if(++i >= MAX_P) return "full";
+        const ok = await upPage(ym, 0, st => { if((+st.n || 1) >= i + 1) return false; st.n = i + 1; });
+        if(!ok && !((pg[ym] && +pg[ym][0].n || 1) >= i + 1)){ const r0 = await ctx.getState(pk(ym, 0)).catch(() => null); if(!(r0 && r0.state && (+r0.state.n || 1) >= i + 1)) return null; }
+      }
+      return null; }
+    unsub.push(() => (watchMon.u || []).forEach(f => f()));
 
     // ---------- 數字鍵盤 ----------
     function numpad(box, val, on){ let v = String(val || "");
@@ -276,15 +301,15 @@ window.Money = {
       o.querySelector("#enX").addEventListener("click", close);
       const del = o.querySelector("#enDel"); if(del) del.addEventListener("click", async () => {
         if(!del.dataset.arm){ del.dataset.arm = 1; del.textContent = "再按一次刪除"; setTimeout(() => { if(del.isConnected){ delete del.dataset.arm; del.textContent = "刪除"; } }, 2500); return; }
-        const ok = await upMon(cur, st => { st.e = st.e.filter(x => x[0] !== e[0]); }); if(!ok){ ctx.toast("存檔失敗，再試一次"); return; } SFX.tap(); ctx.toast("刪掉了"); close(); });
+        const ok = await editRow(cur, e[0], (st, j) => st.e.splice(j, 1)); if(!ok || ok === "big"){ ctx.toast("存檔失敗，再試一次"); return; } SFX.tap(); ctx.toast("刪掉了"); close(); });
       o.querySelector("#enOk").addEventListener("click", async () => {
         if(!(a > 0)){ ctx.toast("先輸入金額喔"); return; }
         n = o.querySelector("#enN").value.trim().slice(0, 20); d = +o.querySelector("#enD").value || 1;
         if(k) spl = "s"; if(solo()){ pay = me8; spl = "s"; }
         const row = [e ? e[0] : rid(), k, Math.round(a), c, n, d, pay, spl];
         const btn = o.querySelector("#enOk"); btn.disabled = true;
-        const ok = await upMon(cur, st => { if(isNew && st.e.length >= MAX_E){ return false; } const i = st.e.findIndex(x => x[0] === row[0]); if(i >= 0) st.e[i] = row; else st.e.push(row); });
-        if(!ok){ btn.disabled = false; ctx.toast(isNew && (mon[cur].e || []).length >= MAX_E ? `一個月最多記 ${MAX_E} 筆喔` : "存檔失敗，再試一次"); return; }
+        const ok = isNew ? await addRow(cur, row) : await editRow(cur, row[0], (st, j) => { st.e[j] = row; });
+        if(!ok || ok === "full" || ok === "big"){ btn.disabled = false; ctx.toast(ok === "full" ? "這個月記太多筆了，記不下了" : ok === "big" ? "備註太長存不下，改短一點試試" : "存檔失敗，再試一次"); return; }
         if(M && !M.ms.includes(cur)) await upM(s => { if(!s.ms.includes(cur)) s.ms.push(cur); s.ms.sort(); return s; });
         SFX.place ? SFX.place() : SFX.select(); close(); if(isNew) helperSay(row);
         if(isNew && M && M.bud && !k){ const outT = mon[cur].e.filter(x => x[1] === 0).reduce((s, x) => s + x[2], 0); if(outT > M.bud && outT - row[2] <= M.bud) ctx.toast(`${sp(ctx.me.cat, "cry")} 這個月超過預算了！`, 3500); }
