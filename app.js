@@ -2734,6 +2734,13 @@ const App = (function(){
       try{ await B.updateMe({ cat:"star" }); }catch(e){} B.track({ name:me.name, cat:"star" }); lastHdr = ""; renderHeader(); o.remove(); toast(`${sprite("star","wave")} 換好了，博士貓來囉！`); if(view==="settings") render(); });
   }
   // 站長後台：自己發緊急公告（最上面的跑馬燈）、開關省電模式（update_92）
+  /* 卡片公告（12/10）：後台發的公告寫成「【標題】〔時間〕說明」就是卡片樣式（不用改資料庫；舊版手機看到的跑馬燈也讀得懂） */
+  const NT_RE = /^【([^】]{1,24})】(?:〔([^〕]{1,40})〕)?([\s\S]*)$/;
+  function ntParse(txt){ const m = NT_RE.exec(String(txt || "").trim()); if(!m) return null; return { t: m[1].trim(), time: (m[2] || "").trim(), msg: m[3].trim() }; }
+  function ntHash(t){ let h = 0; for(const c of String(t)) h = (h * 31 + c.codePointAt(0)) | 0; return (h >>> 0).toString(36); }
+  const NT_CARD_TPL = [["停機維護", "伺服器要睡個小覺", "今天 01:00 ～ 01:10", "這段時間聊天和遊戲會連不上，資料都不會不見喔～時間到之後重新整理就好了"],
+    ["伺服器很卡", "小窩有點卡卡的", "", "伺服器太累了，站長正在修理中！先不要一直重新整理，聊天和遊戲紀錄都不會不見喔～"],
+    ["修好了", "小窩修好囉！", "", "謝謝大家的耐心等待，有任何問題可以到設定的「回報問題」告訴站長"]];
   const NT_TPL = [
     ["伺服器很卡", "🐾 緊急公告：小窩現在比較卡，是伺服器太累了，站長正在修理中！先不要一直重新整理，聊天和遊戲紀錄都不會不見喔～修好會再通知大家 🧡"],
     ["維修中", "🔧 小窩正在維修中，有些功能可能暫時不能用，修好會再通知大家，謝謝耐心等待 🐾"],
@@ -2752,18 +2759,33 @@ const App = (function(){
     d = d || { is_on:false, txt:"", lite:false };
     box.innerHTML = head(d.is_on ? (d.lite ? "公告中・省電中" : "公告中") : d.lite ? "省電中" : "關著") + `<div class="admFB">
       <div class="ntNow ${d.is_on ? "on" : ""}">${d.is_on ? `現在公告中：<b>${esc(d.txt)}</b>` : "現在沒有公告"}${d.lite ? `<br>🔋 省電模式開著（大家的背景更新變慢 3 倍）` : ""}${err ? `<br><small>（讀不到最新狀態，網路或伺服器在卡）</small>` : ""}</div>
+      <div class="kbOpt ntKind"><span>樣式</span><div class="seg" id="ntKind"><button data-k="card" class="${!d.txt || ntParse(d.txt) ? "on" : ""}">卡片</button><button data-k="run" class="${d.txt && !ntParse(d.txt) ? "on" : ""}">跑馬燈</button></div></div>
+      <div id="ntCardF" class="${!d.txt || ntParse(d.txt) ? "" : "hidden"}">
+        <div class="ntTpl">${NT_CARD_TPL.map((t, i) => `<button class="btn sub" data-ntc="${i}">${esc(t[0])}</button>`).join("")}</div>
+        <input id="ntT" maxlength="24" placeholder="標題（例如：伺服器要睡個小覺）" value="${esc((ntParse(d.txt) || {}).t || "")}">
+        <input id="ntTime" maxlength="40" placeholder="時間（可以不寫，例如：今天 01:00 ～ 01:10）" value="${esc((ntParse(d.txt) || {}).time || "")}">
+        <textarea id="ntMsg" maxlength="200" rows="3" placeholder="說明（最多 200 字）">${esc((ntParse(d.txt) || {}).msg || "")}</textarea>
+        <button class="btn sub" id="ntPrev" style="width:100%;margin-top:6px">先看看卡片長怎樣（只有你看得到）</button>
+        <div class="k" style="margin-top:4px">大家打開 App 會跳一次卡片，之後收成右上角「公告」小標籤；停機時連不上的人也會看到（要在停機前發）。</div></div>
+      <div id="ntRunF" class="${d.txt && !ntParse(d.txt) ? "" : "hidden"}">
       <div class="ntTpl">${NT_TPL.map((t, i) => `<button class="btn sub" data-nt="${i}">${esc(t[0])}</button>`).join("")}</div>
-      <textarea id="ntTxt" maxlength="300" rows="3" placeholder="公告內容（最多 300 字），也可以按上面的範本">${esc(d.txt || "")}</textarea>
+      <textarea id="ntTxt" maxlength="300" rows="3" placeholder="公告內容（最多 300 字），也可以按上面的範本">${esc(d.txt && !ntParse(d.txt) ? d.txt : "")}</textarea></div>
       <label class="ntLite"><input type="checkbox" id="ntLite" ${d.lite ? "checked" : ""}> 🔋 同時開省電模式（伺服器很卡的時候用）</label>
       <div class="row" style="gap:8px;margin-top:8px"><button class="btn" id="ntGo" style="flex:1">發布公告</button><button class="btn sub" id="ntOff" style="flex:1">${d.is_on || d.lite ? "全部關掉" : "關掉"}</button></div>
       <div class="k" style="margin-top:6px">發布後大家幾分鐘內就會看到（不用等更新網站）。修好之後記得按「全部關掉」。</div></div>`;
     foldBind();
     const ta = box.querySelector("#ntTxt");
     box.querySelectorAll("[data-nt]").forEach(b => b.addEventListener("click", () => { SFX.tap(); ta.value = NT_TPL[+b.dataset.nt][1]; if(+b.dataset.nt === 0) box.querySelector("#ntLite").checked = true; if(+b.dataset.nt === 2) box.querySelector("#ntLite").checked = false; }));
-    const send = async (on) => { const txt = ta.value.trim(), lite = on ? box.querySelector("#ntLite").checked : false;
+    const isCard = () => box.querySelector('#ntKind [data-k="card"]').classList.contains("on");
+    const cardTxt = () => { const t = box.querySelector("#ntT").value.trim(), tm = box.querySelector("#ntTime").value.trim().replace(/[〔〕]/g, ""), m = box.querySelector("#ntMsg").value.trim(); return t ? `【${t.replace(/[【】]/g, "")}】${tm ? `〔${tm}〕` : ""}${m}` : ""; };
+    box.querySelectorAll("#ntKind [data-k]").forEach(b => b.addEventListener("click", () => { SFX.tap(); box.querySelectorAll("#ntKind button").forEach(x => x.classList.toggle("on", x === b)); box.querySelector("#ntCardF").classList.toggle("hidden", b.dataset.k !== "card"); box.querySelector("#ntRunF").classList.toggle("hidden", b.dataset.k === "card"); }));
+    box.querySelectorAll("[data-ntc]").forEach(b => b.addEventListener("click", () => { SFX.tap(); const t = NT_CARD_TPL[+b.dataset.ntc]; box.querySelector("#ntT").value = t[1]; box.querySelector("#ntTime").value = t[2]; box.querySelector("#ntMsg").value = t[3]; }));
+    box.querySelector("#ntPrev").addEventListener("click", () => { SFX.tap(); const c = ntParse(cardTxt()); if(!c){ toast("先寫標題喔"); return; } noticeCard({ id: "prev", text: cardTxt(), card: c }, null, true); });
+    const send = async (on) => { const txt = isCard() ? cardTxt() : ta.value.trim(), lite = on ? box.querySelector("#ntLite").checked : false;
+      if(on && isCard() && !txt){ toast("先寫標題喔"); return; }
       if(on && !txt){ toast("先寫公告內容喔"); return; }
       box.querySelectorAll("button").forEach(b => b.disabled = true);
-      try{ await B.rpc("admin_notice_set", { p_on: on, p_text: on ? txt : (ta.value.trim() || ""), p_lite: lite }); SFX.select(); toast(on ? "公告發布了！大家幾分鐘內會看到" : "公告關掉了"); }
+      try{ await B.rpc("admin_notice_set", { p_on: on, p_text: on ? txt : (txt || ""), p_lite: lite }); SFX.select(); toast(on ? "公告發布了！大家幾分鐘內會看到" : "公告關掉了"); }
       catch(e){ toast("沒有成功：" + esc(String(e && e.message || e).slice(0, 60))); }
       await noticeLoad(true); admNotice(); };
     box.querySelector("#ntGo").addEventListener("click", () => send(true));
@@ -5261,7 +5283,8 @@ const App = (function(){
     if(B && B.siteNotice && (force || liteGate("ntc", 240000))){ try{ NOTICE_DB = await B.siteNotice(); }catch(e){} }
     const d = NOTICE_DB;
     LITE.on = !!((n && n.on !== false && n.lite) || (d && d.lite));
-    if(d && d.is_on && d.txt) n = { on:true, text:d.txt };
+    if(d && d.is_on && d.txt){ const c = ntParse(d.txt); n = c ? { on:true, id: "db" + ntHash(d.txt), card: c, text: c.t + (c.time ? "（" + c.time + "）" : "") + "　" + c.msg } : { on:true, text:d.txt }; }
+    if(d){ try{ if(d.is_on && d.txt && ntParse(d.txt)) store.set("mw_ntcDb", JSON.stringify({ on:true, card: ntParse(d.txt), text: d.txt })); else store.set("mw_ntcDb", ""); }catch(e){} }   // 停機時連不上資料庫，開 App 的等待畫面用這份
     let bar = document.getElementById("emNotice");
     if(!n || !n.on || !n.text){ if(bar){ bar.remove(); document.body.classList.remove("hasNotice"); } return; }
     if(!bar){ bar = document.createElement("div"); bar.id = "emNotice"; bar.setAttribute("role", "status"); document.body.prepend(bar); }
@@ -5279,13 +5302,17 @@ const App = (function(){
   }
   /* 公告卡片（12/10）：notice.json 多 card:{t 標題, time 時間, msg 說明} → 每則公告跳一次漂亮的彈窗（記在 mw_ntcPop），
      之後最上面的跑馬燈預設收成右上角小標籤，想看再點開 */
-  function noticeCard(n, bar){
+  function noticeCard(n, bar, preview){
     const c = n.card || {}, id = String(n.id).slice(0, 40);
-    if(store.get("mw_ntcFold") !== id){ store.set("mw_ntcFold", id); store.set("mw_emHide", String(n.text.length) + ":" + n.text.slice(0, 24)); bar.classList.add("fold"); document.body.classList.remove("hasNotice"); }
-    if(store.get("mw_ntcPop") === id || document.querySelector(".ntcModal")) return;
-    if(document.querySelector(".careModal")){ setTimeout(() => noticeCard(n, bar), 4000); return; }
-    store.set("mw_ntcPop", id);
-    const o = modal(`<div class="ntcBox"><div class="ntcArt"><span class="ntcZ">z</span><span class="ntcZ b">z</span>${sprite(me.cat || "orange", "sleep")}<span class="ntcSign">維護中</span></div>
+    if(preview){ if(document.querySelector(".ntcModal")) return; }
+    else if(store.get("mw_ntcFold") !== id){ store.set("mw_ntcFold", id); store.set("mw_emHide", String(n.text.length) + ":" + n.text.slice(0, 24)); bar.classList.add("fold"); document.body.classList.remove("hasNotice"); }
+    if(!preview){
+      if(store.get("mw_ntcPop") === id || document.querySelector(".ntcModal")) return;
+      if(document.querySelector(".careModal")){ setTimeout(() => noticeCard(n, bar), 4000); return; }
+      store.set("mw_ntcPop", id); }
+    const all = (c.t || "") + (c.msg || ""), fixed = /修好|恢復/.test(c.t || ""), sleep = !fixed && (!!c.time || /維護|停機|睡|維修/.test(all));
+    const sign = fixed ? "修好囉" : sleep ? "維護中" : "公告";
+    const o = modal(`<div class="ntcBox"><div class="ntcArt ${fixed ? "day" : ""}">${sleep ? `<span class="ntcZ">z</span><span class="ntcZ b">z</span>` : ""}${sprite(me.cat || "orange", sleep ? "sleep" : fixed ? "love" : "happy")}<span class="ntcSign">${sign}</span></div>
       <div class="ntcTag">${icon("bell")}<span>喵喵小窩公告</span></div><b class="ntcT">${esc(c.t || "公告")}</b>
       ${c.time ? `<div class="ntcTime">${esc(c.time)}</div>` : ""}<p class="ntcMsg">${esc(c.msg || n.text)}</p>
       <button class="btn ntcOk">知道了</button></div>`, "ntcModal");
@@ -5655,8 +5682,9 @@ const App = (function(){
     // 伺服器很慢時不要讓人一直看著「載入中」：8 秒後說明、可以重新整理（載入完成就不會顯示）
     const ntcP = fetch("notice.json", { cache:"no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);   // 有維護公告（card）時，等很久的說明改成維護中
     const bootT = [8000, 20000].map((ms, i) => setTimeout(async () => { const w = $("bootWait"); if(!w) return;
-      const nt = await ntcP; if(!$("bootWait")) return;
-      if(nt && nt.on && nt.card){ const c = nt.card;
+      let nt = await ntcP; if(!$("bootWait")) return;
+      if(!(nt && nt.on && nt.card)){ try{ const x = JSON.parse(store.get("mw_ntcDb") || "null"); if(x && x.on && x.card) nt = x; }catch(e){} }
+      if(nt && nt.on && nt.card && !/修好|恢復/.test(nt.card.t || "")){ const c = nt.card;
         w.innerHTML = `<div class="bootMt">${icon("bell")}<b>${esc(c.t || "維護中")}</b>${c.time ? `<span>${esc(c.time)}</span>` : ""}<i>${esc(c.msg || nt.text || "")}</i></div>`
           + (i ? `<div style="margin-top:10px"><button class="btn" data-reload="1">重新整理</button></div>${miniCard("維護的時候，先來玩單人小遊戲")}` : "");
         const rb = w.querySelector("[data-reload]"); if(rb) rb.addEventListener("click", () => location.reload()); return; }
