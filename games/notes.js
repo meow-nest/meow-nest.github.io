@@ -68,7 +68,7 @@ App.registerGame({
     async function saveNote(n, isNew){
       n.up = Date.now(); if(isNew){ n.by = me(); n.at = Date.now(); }
       const ns = await ctx.update("notes", st => { st = st || {}; st.list = st.list || []; const i = st.list.findIndex(x => x.id === n.id); if(i >= 0) st.list[i] = n; else st.list.push(n); if(st.list.length > 400) st.list.splice(0, st.list.length - 400); return st; });
-      if(ns) s = ns;
+      if(ns){ s = ns; if(isNew && ctx.quest) ctx.quest("note"); }
       return !!ns;
     }
     async function syncAlarm(n){

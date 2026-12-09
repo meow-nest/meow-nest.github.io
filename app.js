@@ -248,7 +248,7 @@ const App = (function(){
     getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("home") };
   ctx.rawGetState = getState; ctx.rawOnState = onState;
   // 只補還沒問過的（設定頁問過就不再問伺服器）
-  ctx.myCats = async () => { try{ await Promise.all([SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
+  ctx.myCats = async () => { try{ await Promise.all([SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad(), QS.ok ? 0 : qsLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
   // 用自己的名字在聊天室說一句話（例如轉盤結果「傳給 ta」）；成功回傳 true
   ctx.say = async text => { try{ const row = await B.send(String(text).slice(0, 500), "text", me.name, me.cat); addMessage(row); return true; }catch(e){ return false; } };
   ctx.allMembers = () => members.map(m => ({ uid: m.user_id, name: m.name, cat: m.cat }));   // 全部成員（家人模式也是全家，記帳分帳用）
@@ -800,9 +800,9 @@ const App = (function(){
     const gArt = g => window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon();
     const gSeen = !!store.get("mw_gSeen"), gNew = gl.find(isNewG);
     html = html.replace('<div class="hTiles" id="hTiles">', () => `<button class="box hGoG${gSeen ? "" : " fresh"}" id="hGoG"><span class="hGoArt">${gl.slice(0, 3).map((g, i) => `<i style="--r:${[-8, 4, -3][i]}deg">${gArt(g)}</i>`).join("")}</span><span class="hGoT"><b>來玩遊戲！</b><small>共 ${gl.length} 個・往左滑也可以</small>${gNew ? `<em>NEW　${esc(gNew.name)}</em>` : ""}</span><span class="hGoA">▶</span></button><div class="hTiles" id="hTiles">`);
-    html = html.replace('<button class="box hGoG', () => xmCardHtml() + '<button class="box hGoG');
+    html = html.replace('<button class="box hGoG', () => xmCardHtml() + '<div id="qsCardW"></div><button class="box hGoG');
     v.innerHTML = homePagesHtml(html, gCards, gNote);
-    xmCardBind();
+    xmCardBind(); qsCardRefresh();
     renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
     const bfh=$("bFbH"); if(bfh) bfh.addEventListener("click", ()=>askFeedback());
     v.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ if(pinEdit){ SFX.tap(); gPinToggle(b.dataset.g); render(); return; } go("game-"+b.dataset.g); }));
@@ -1247,7 +1247,7 @@ const App = (function(){
   async function sendMsg(body, kind){
     const rp = (kind==="text" || kind==="sticker") && replyTo ? JSON.stringify(replyTo) : null;
     if(rp){ replyTo = null; drawReplyBar(); }
-    try{ const row = await B.send(body, kind, me.name, me.cat, rp); addMessage(row); }
+    try{ const row = await B.send(body, kind, me.name, me.cat, rp); addMessage(row); if(kind === "text" || kind === "sticker") qsPoke(); }
     catch(e){ toast("傳送失敗，請檢查網路"); }
   }
   // 新訊息只加在最下面，不用每次把整個聊天室重畫一遍（訊息多的時候才不會卡）
@@ -2065,7 +2065,8 @@ const App = (function(){
     return svg.replace("<svg ", '<svg style="overflow:visible" ').replace(/<\/svg>\s*$/, g + "</svg>");
   }
   // 小窩最上面、家人那排、聖誕樹旁邊的貓用這個：聖誕節期間戴聖誕帽
-  function xmSprite(c, kind, opts){ if(!xmOn()) return sprite(c, kind, opts); return xmHatIn(sprite(c, kind, Object.assign({}, opts, { xm: 1 })), c, kind); }
+  function xmSprite(c, kind, opts){ if(!xmOn() || (Pix.isQn && Pix.isQn(c))) return sprite(c, kind, opts);   // 雪之女王喵已經戴皇冠了，不戴聖誕帽
+    return xmHatIn(sprite(c, kind, Object.assign({}, opts, { xm: 1 })), c, kind); }
   if(window.__mock) window.__xmSprite = (c, k, o) => xmSprite(c, k, o);
   const xmLive = c => xmOn() ? { xm: true, wrap: (svg, f) => xmHatIn(svg, c, f) } : {};
   const ORN = {   // 樹上的裝飾（10×10）
@@ -3442,8 +3443,91 @@ const App = (function(){
     if(GIFT.has.has("pj") || me.cat === "pj" || PC.cats) out.push("pj");
     (PC.cats ? [1,2,3,4,5,6,7,8,9] : (BD.cols || [])).forEach(i => out.push("bd" + i));
     pcOwned().forEach(c => out.push(c));
+    if(QS.got) Pix.QN_IDS.forEach(c => out.push(c));
     if(me.cat) out.push(me.cat);
     return [...new Set(out)];
+  }
+  // ---------- 任務限定「雪之女王喵」（12/9，API 見 docs/quest_cat.md）：每個人自己集滿 8 片雪花就能領，一直都能拿 ----------
+  // 後端還沒做（quest_status 不存在或回傳不對）時 QS.on = false，畫面上什麼都不顯示
+  const QS = { ok: false, on: false, done: false, got: 0, p: {}, need: {} };
+  const QT = [["day","來小窩報到 3 天","每天打開 App 就會自動報到"],["game","玩 3 種不同的遊戲","每種玩 20 秒以上"],["play","玩遊戲 5 次","每次隔 3 分鐘以上才算新的一次"],
+    ["note","寫一張記事","記事本 → 記事"],["ledger","記一筆帳","記事本 → 記帳"],["save","存一次錢到撲滿","記事本 → 存錢"],["text","在聊天室傳 10 則訊息","打字傳的訊息"],["sticker","傳一張貼圖","聊天室的貼圖"]];
+  function qsSet(r){ if(!r || r.on !== true || !r.p || typeof r.p !== "object" || !r.need || typeof r.need !== "object"){ QS.on = false; return; }
+    QS.on = true; QS.p = {}; QS.need = {}; QT.forEach(([k]) => { QS.need[k] = Math.max(1, +r.need[k] || 1); QS.p[k] = Math.max(0, Math.min(QS.need[k], +r.p[k] || 0)); });
+    QS.done = !!r.done || QT.every(([k]) => QS.p[k] >= QS.need[k]); const g = +r.got || 0; QS.got = g >= 1 && g <= 6 ? g : 0; }
+  async function qsLoad(){ try{ qsSet(await B.rpc("quest_status")); }catch(e){ QS.on = false; } QS.ok = true; return QS; }
+  const qsN = () => QT.filter(([k]) => (QS.p[k] || 0) >= (QS.need[k] || 1)).length;
+  const qsSnow = (on, big) => icon("snow", { O: on ? "#5fb4f0" : "#cfc6dc" });
+  function qsToastUp(before){ const n = qsN(); if(n <= before) return; SFX.select && SFX.select();
+    toast(`<span class="qsToast">${qsSnow(true)}</span> 冬日任務 ${n}/${QT.length}${QS.done ? "・全部完成！去領雪之女王喵" : ""}`, 3400); }
+  const qsLast = {};
+  async function questTick(task, ref){
+    if(!QS.on || QS.got || !QT.some(([k]) => k === task || (task === "game" && k === "play"))) return;
+    const key = task + ":" + (ref || ""); if(Date.now() - (qsLast[key] || 0) < 20000) return; qsLast[key] = Date.now();
+    const before = qsN(); let r; try{ r = await B.rpc("quest_tick", { p_task: task, p_ref: String(ref || "").slice(0, 20) }); }catch(e){ return; }
+    qsSet(r); qsToastUp(before); qsCardRefresh(); }
+  ctx.quest = (task, ref) => questTick(task, ref);
+  if(window.__mock) window.__qsDbg = { tick: questTick, QS, load: qsLoad, open: questOpen };   // 只有測試用假後端才有
+  // 聊天的訊息、貼圖是伺服器自己算的：傳完過一下再問一次進度
+  let qsPokeT = null;
+  function qsPoke(){ if(!QS.on || QS.got) return; clearTimeout(qsPokeT); qsPokeT = setTimeout(async () => { const before = qsN(); await qsLoad(); qsToastUp(before); qsCardRefresh(); }, 2500); }
+  let qsGameT = null;
+  function qsGameStart(g){ clearTimeout(qsGameT); if(!QS.on || QS.got || !g || g.hidden || g.id === "notes") return; qsGameT = setTimeout(() => { if(curGame === g && !document.hidden) questTick("game", g.id); }, 20000); }
+  async function qsBoot(){ await qsLoad(); qsCardRefresh(); if(QS.on && !QS.got) questTick("day"); }
+  // 首頁第 1 頁的任務卡（還沒領之前才顯示）
+  function qsCardRefresh(){ const w = $("qsCardW"); if(!w) return;
+    if(!QS.on || QS.got){ w.innerHTML = ""; return; }
+    const n = qsN(), all = QS.done;
+    w.innerHTML = `<button class="box qsCard ${all ? "ready" : ""}" id="qsCard"><span class="qsCc ${all ? "" : "lock"}">${sprite("qn1", "happy")}</span>
+      <span class="qsCx"><b>冬日任務</b><i>${all ? "8 片雪花都集滿了，快來領！" : "集滿 8 片雪花，拿限定「雪之女王喵」"}</i>
+      <span class="qsDots">${QT.map(([k]) => `<em class="${(QS.p[k] || 0) >= (QS.need[k] || 1) ? "on" : ""}">${qsSnow((QS.p[k] || 0) >= (QS.need[k] || 1))}</em>`).join("")}<small>${n}/${QT.length}</small></span></span></button>`;
+    $("qsCard").addEventListener("click", () => { SFX.tap(); questOpen(); }); }
+  async function questOpen(){
+    if(document.querySelector(".qsModal")) return;
+    const o = modal(`<div class="qsBox"><div class="qsLoad">${qsSnow(true)}<span>讀取中…</span></div></div>`, "qsModal");
+    await qsLoad(); if(!o.isConnected) return;
+    if(!QS.on){ o.remove(); toast("任務卡準備中，過幾天再來看看～"); return; }
+    qsCardRefresh(); qsPaint(o);
+  }
+  function qsPaint(o){
+    const n = qsN(), all = QS.done, box = o.querySelector(".cmBox");
+    box.innerHTML = `<div class="qsBox"><button class="qsX" aria-label="關閉">×</button>
+      <div class="qsHd"><span class="qsCat ${QS.got || all ? "" : "lock"}">${sprite(QS.got ? "qn" + QS.got : "qn1", "happy")}</span>
+        <div class="qsHt"><span class="qsTag">任務限定</span><b>雪之女王喵</b><i>冰晶皇冠、金邊披風，身邊會一閃一閃的高級小貓</i></div></div>
+      <div class="qsBar"><i style="width:${Math.round(n / QT.length * 100)}%"></i><span>${n} / ${QT.length} 片雪花</span></div>
+      <div class="qsList">${QT.map(([k, t, h]) => { const v = QS.p[k] || 0, nd = QS.need[k] || 1, ok = v >= nd;
+        return `<div class="qsT ${ok ? "ok" : ""}"><span class="qsF">${qsSnow(ok)}</span><span class="qsTx"><b>${t}</b><i>${h}</i></span><span class="qsN">${ok ? icon("check", { G: "#5fb4f0" }) : `${v}/${nd}`}</span></div>`; }).join("")}</div>
+      ${QS.got ? `<div class="qsGot">已經領到了！到「設定 → 我的貓」可以換 6 種顏色</div>` : `<button class="btn qsGo" id="qsGo" ${all ? "" : "disabled"}>${all ? "領取雪之女王喵" : `還差 ${QT.length - n} 片雪花`}</button>`}
+      <div class="qsTip">每個人自己集，單人小窩也能拿・一直都能領</div></div>`;
+    box.querySelector(".qsX").addEventListener("click", () => o.remove());
+    const go = box.querySelector("#qsGo"); if(go) go.addEventListener("click", () => { if(!QS.done) return; SFX.select && SFX.select(); qsPick(o); });
+  }
+  // 領取：先挑要先換上的顏色（之後 6 種都能換）
+  function qsPick(o){
+    let pick = 1; const box = o.querySelector(".cmBox");
+    const draw = () => { box.innerHTML = `<div class="qsBox"><button class="qsX" aria-label="關閉">×</button><h3 class="qsH3">挑一個顏色</h3><p class="qsP">先換上你最喜歡的顏色，之後在「設定 → 我的貓」6 種都能換</p>
+      <div class="qsCols">${Pix.QN_IDS.map((id, i) => `<button class="${pick === i + 1 ? "on" : ""}" data-qc="${i + 1}"><span>${sprite(id, "happy")}</span><i>${Pix.QN_COL[i][0]}</i></button>`).join("")}</div>
+      <button class="btn qsGo" id="qsOk">就是這個顏色！</button><button class="btn sub" id="qsBackB" style="width:100%;margin-top:8px">◀ 回任務卡</button></div>`;
+      box.querySelector(".qsX").addEventListener("click", () => o.remove());
+      box.querySelectorAll("[data-qc]").forEach(b => b.addEventListener("click", () => { pick = +b.dataset.qc; SFX.tap(); draw(); }));
+      box.querySelector("#qsBackB").addEventListener("click", () => { SFX.tap(); qsPaint(o); });
+      box.querySelector("#qsOk").addEventListener("click", async e => { const b = e.currentTarget; b.disabled = true;
+        let r; try{ r = await B.rpc("quest_claim", { p_color: pick }); }catch(err){ r = null; }
+        if(!r || !r.ok){ b.disabled = false; toast(r && r.error === "not_done" ? "還有任務沒完成喔" : "領取失敗，請再試一次"); if(r && r.error === "not_done"){ await qsLoad(); qsPaint(o); } return; }
+        const c = +r.color >= 1 && +r.color <= 6 ? +r.color : pick; QS.got = c; o.remove(); qsCardRefresh(); qsReveal(c); }); };
+    draw();
+  }
+  // 開箱：大雪花轉一轉、碎掉、女王喵登場
+  function qsReveal(c){
+    const id = "qn" + c, ov = document.createElement("div"); ov.className = "qsRev";
+    ov.innerHTML = `<div class="qsRvFlake">${qsSnow(true)}</div><div class="qsRvFlash"></div>
+      <div class="qsRvCat"><span>${sprite(id, "wave")}</span></div><div class="qsRvSp">${Array.from({ length: 12 }, (_, i) => `<i style="--a:${i * 30}deg;--d:${(i % 3) * .12}s"></i>`).join("")}</div>
+      <div class="qsRvTx"><small>任務限定</small><b>${esc(CNAME[id] || "雪之女王喵")}</b><span>來到你的小窩了！</span>
+        <button class="btn qsGo" id="qsWear">馬上換上</button><button class="btn sub" id="qsLater">之後再說（設定 → 我的貓）</button></div>`;
+    document.body.appendChild(ov); SFX.level && setTimeout(() => SFX.level(), 1300);
+    const close = () => { ov.classList.add("out"); setTimeout(() => ov.remove(), 260); if(route === "settings") render(); };
+    ov.querySelector("#qsWear").addEventListener("click", async () => { SFX.select && SFX.select(); await wearCat(id); toast(`${sprite(id, "happy")} 換上「${esc(CNAME[id] || "")}」了！`); close(); });
+    ov.querySelector("#qsLater").addEventListener("click", () => { SFX.tap(); close(); });
   }
   let pcShown = false;
   // 開過但還沒看到開箱結果（例如開到一半關掉 app）：下次再演一次，顏色還是同一個
@@ -4939,14 +5023,18 @@ const App = (function(){
         + [...new Set((PC.cats ? [1,2,3,4,5,6,7,8,9] : BD.cols).map(i=>"bd"+i).concat(Pix.isBd(me.cat) ? [me.cat] : []))].map(c=>`<button class="${pick===c?"on":""} svPk bdPk" data-c="${c}">${sprite(c,"normal")}<i>壽星</i></button>`).join("")
         + (BD.ok && !PC.cats && !BD.cols.length && !Pix.isBd(me.cat) ? `<button class="svPk lock bdPk" data-bdl="1">${sprite("bd1","normal")}<i>生日限定</i></button>` : "")
         + [...new Set(pcOwned().concat(Pix.isPc(me.cat) ? [me.cat] : []))].map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>${PC.all ? Pix.PC_N[+c.slice(2)-1] : "乞丐貓"}</i></button>`).join("")
-        + (PC.ok && !PC.all && !PC.col ? `<button class="svPk lock" data-pcg="1">${sprite("pc1","normal")}<i>禮物盒</i></button>` : "");
+        + (PC.ok && !PC.all && !PC.col ? `<button class="svPk lock" data-pcg="1">${sprite("pc1","normal")}<i>禮物盒</i></button>` : "")
+        + (QS.got ? Pix.QN_IDS.map((c, i) => `<button class="${pick===c?"on":""} svPk qnPk" data-c="${c}">${sprite(c,"normal")}<i>${Pix.QN_COL[i][0]}</i></button>`).join("")
+          : Pix.isQn(pick) ? `<button class="on svPk qnPk" data-c="${pick}">${sprite(pick,"normal")}<i>女王</i></button>` : QS.on ? `<button class="svPk lock qnPk" data-qs="1">${sprite("qn1","normal")}<i>任務限定</i></button>` : "");
       pk.querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>{pick=b.dataset.c;drawPk();}));
       const lk=pk.querySelector("[data-sv]"); if(lk) lk.addEventListener("click", ()=>{ SFX.tap(); svDeclined = true; svForm(false); });
       const pg=pk.querySelector("[data-pcg]"); if(pg) pg.addEventListener("click", ()=>{ SFX.tap(); pcGiftOpen(true); });
+      const qg=pk.querySelector("[data-qs]"); if(qg) qg.addEventListener("click", ()=>{ SFX.tap(); questOpen(); });
       const bl=pk.querySelector("[data-bdl]"); if(bl) bl.addEventListener("click", ()=>{ SFX.tap(); const b=$("bdSet"); if(b){ setOpen.add("我的生日"); const h=b.querySelector(".setHd"); if(h && h._paint) h._paint(); b.scrollIntoView({behavior:"smooth",block:"center"}); b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash"); } toast(BD.md ? "生日前後 7 天就能挑一隻壽星貓喔" : "先在上面填生日，生日前後 7 天就能挑一隻喔"); }); };
     bdSetBox(); bdLoad().then(()=>{ if($("pk")) drawPk(); bdSetBox(); });
     giftLoad().then(()=>{ if($("pk")) drawPk(); });
     pcLoad().then(()=>{ if($("pk")) drawPk(); });
+    qsLoad().then(()=>{ if($("pk")) drawPk(); });
     drawPk(); svLoad().then(()=>{ if($("pk")) drawPk(); const sb=$("svSet"); if(sb) sb.classList.toggle("hidden", !(SV.on && !SV.done)); });
     $("bSave").addEventListener("click", async()=>{ const n=$("nm").value.trim().slice(0,10); if(!n) return; me.name=n; me.cat=pick; store.set("mw_name",n); store.set("mw_cat",pick); try{ await B.updateMe({name:n,cat:pick}); }catch(e){} B.track({name:n,cat:pick}); lastHdr=""; renderHeader(); toast(`${sprite(pick,"wave")} 已儲存！`); });
     const svo=$("svOpen"); if(svo) svo.addEventListener("click", ()=>{ SFX.select(); svDeclined = true; svForm(false); });
@@ -5330,7 +5418,7 @@ const App = (function(){
       if(famAllOk(g.id)){ $("gArea").insertAdjacentHTML("beforebegin", `<div class="famAllSw"><button data-fa="0" class="${fAll ? "" : "on"}">${g.id === "fishing" ? "自己釣" : `跟 ${esc((partner()||{}).name || "家人")} 兩個人`}</button><button data-fa="1" class="${fAll ? "on" : ""}">全家一起玩</button></div>`);
         v.querySelectorAll("[data-fa]").forEach(b => b.addEventListener("click", () => { if((b.dataset.fa === "1") === fAll) return; SFX.tap(); try{ sessionStorage.setItem("mw_famAll_" + g.id, b.dataset.fa); }catch(e){} render(); })); }
       finvWatch(); if(finvCan(g)){ $("gArea").insertAdjacentHTML("beforebegin", `<button class="finvBtn" id="bFinv">${icon("chat")}<span>在聊天室邀請家人一起玩</span></button>`); $("bFinv").addEventListener("click", () => finvSend(g)); }
-      g.mount($("gArea"), fAll ? famAllCtx(g.id) : ctx);
+      g.mount($("gArea"), fAll ? famAllCtx(g.id) : ctx); qsGameStart(g);
       const fab=document.createElement("button"); fab.id="fab"; fab.className="fab"; fab.innerHTML=`${icon("chat")}<b id="fabBadge" class="hidden">0</b>`; fab.addEventListener("click", openSheet); document.body.appendChild(fab); if(!curGame || curGame.id !== "notes") stkFab();
     } else if(route==="games" && isAdmin){ lastGame = null; viewHome(v, true);
       if(isSolo()) v.insertAdjacentHTML("afterbegin", `<div class="box banner admGamesTip"><span class="bi">👑</span><div style="flex:1">站長測試區：你的小窩是單人模式，這裡只看得到單人也能玩的遊戲。<br>雙人遊戲要用另一支手機開一個雙人小窩、兩個人一起測。</div></div>`); }
@@ -5475,6 +5563,7 @@ const App = (function(){
     setTimeout(()=>lvCheckin().catch(()=>{}), 1500);
     bdLoad().then(()=>setTimeout(()=>maybeBday().catch(()=>{}), 2500)).catch(()=>{});
     setTimeout(()=>maybePcGift().catch(()=>{}), 3200);
+    setTimeout(()=>qsBoot().catch(()=>{}), 2600);
     setTimeout(()=>maybeOffGift().catch(()=>{}), 4200);
     setTimeout(checkFb, 2400);
     setInterval(refreshTiles, 60000);

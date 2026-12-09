@@ -222,13 +222,74 @@ function bdSprite(c, kind, plain, xm){
   return pix(rows, pal, {pad: 1}).replace("</svg>", bdMouth(face, pal) + "</svg>");
 }
 const CNAME = Object.assign({orange:"橘貓",white:"白灰斑貓",calico:"三花貓",black:"黑貓",gray:"灰貓",off:"斷線喵",star:"博士貓",pj:"睡衣小貓"}, Object.fromEntries(BD_IDS.map((id, i) => [id, "壽星貓・" + BD_COL[i][0]])));
+// ---- 任務限定「雪之女王喵」（12/9）：冰晶皇冠＋金邊披風＋毛領＋寶石胸針，身邊會閃閃發亮；qn1～qn6 六種配色 ----
+const QN_COL = [
+  ["冰雪銀",  {O:'#3f4a6e',Y:'#f7fbff',S:'#cfe2f5',D:'#dce8f6',W:'#ffffff',P:'#c9b8f0',E:'#3a5fa8',H:'#ffffff',B:'#f3c1d6',N:'#e88aa8',M:'#3f4a6e',V:'#4f7fd4',U:'#8f7ce8',G:'#ffd45c',F:'#ffffff',X:'#b9c6e0',C:'#9fdcff',L:'#f0fbff',R:'#8c6cff',r:'#c8b8ff',c:'#5fb4f0',Q:'#ffd45c',q:'#e8a83a',Z:'#fff7c2'}],
+  ["玫瑰金",  {O:'#6b3f45',Y:'#fff3ef',S:'#f3cfc6',D:'#f6ddd6',W:'#ffffff',P:'#ffb3c6',E:'#b0487a',H:'#ffffff',B:'#ffb8c8',N:'#e8798a',M:'#6b3f45',V:'#c9466e',U:'#ffb3c6',G:'#ffd45c',F:'#ffffff',X:'#f0c6cf',C:'#ffd9e3',L:'#ffffff',R:'#ff5a8a',r:'#ffc2d4',c:'#ff8fb1',Q:'#ffd45c',q:'#e8a83a',Z:'#fff7c2'}],
+  ["夜空紫",  {O:'#3d3566',Y:'#efe8ff',S:'#c9b8f2',D:'#dcd2f8',W:'#ffffff',P:'#ffb8d9',E:'#6a3fc8',H:'#ffffff',B:'#ffc2dc',N:'#ff8ab8',M:'#3d3566',V:'#2f2f78',U:'#6c5cd8',G:'#ffd45c',F:'#ffffff',X:'#c6bde8',C:'#c8b8ff',L:'#f6f0ff',R:'#ffd45c',r:'#fff3b0',c:'#8f7cff',Q:'#ffd45c',q:'#e8a83a',Z:'#fff7c2'}],
+  ["薄荷極光",{O:'#2f5a52',Y:'#effcf7',S:'#b9e8d8',D:'#d3f2e8',W:'#ffffff',P:'#ffc2dc',E:'#1f8a7a',H:'#ffffff',B:'#ffc2d6',N:'#ff8ab8',M:'#2f5a52',V:'#3fb39f',U:'#ffd1e8',G:'#eef3f8',F:'#ffffff',X:'#bfe3d8',C:'#bff6ff',L:'#ffffff',R:'#ff8ab8',r:'#ffd1e3',c:'#6fd8e8',Q:'#eef3f8',q:'#a9bccb',Z:'#ffffff'}],
+  ["黑曜石",  {O:'#1d1a22',Y:'#4a4458',S:'#37323e',D:'#3f3a4a',W:'#6a6378',P:'#e89aa8',E:'#ffd45c',H:'#fff6c8',B:'#c9707f',N:'#e8798a',M:'#9a92a8',V:'#8a1f3a',U:'#d94a6a',G:'#ffd45c',F:'#f4f0fa',X:'#b8b0c8',C:'#c8e8ff',L:'#ffffff',R:'#ff4a6a',r:'#ffb3c2',c:'#ff6f8a',Q:'#ffd45c',q:'#e8a83a',Z:'#fff7c2'}],
+  ["蜜糖金",  {O:'#6b4a22',Y:'#fff8e6',S:'#f2d9a0',D:'#f6e6bd',W:'#ffffff',P:'#ffc0b0',E:'#c07a1a',H:'#ffffff',B:'#ffc2a8',N:'#ef8a6a',M:'#6b4a22',V:'#5b7fd4',U:'#bcd4ff',G:'#ffd45c',F:'#ffffff',X:'#ead9b0',C:'#bfe8ff',L:'#ffffff',R:'#4f8ff0',r:'#bcdcff',c:'#6fb8f0',Q:'#ffd45c',q:'#e8a83a',Z:'#fff7c2'}],
+];
+const QN_IDS = QN_COL.map((_, i) => "qn" + (i + 1));
+const isQn = c => /^qn[1-6]$/.test(c || "");
+const qnPal = c => Object.assign({}, PAL.white, {T:'#9fd8ff', K:'#ec5f7e'}, QN_COL[(+String(c).slice(2) || 1) - 1][1]);
+QN_IDS.forEach((id, i) => { CNAME[id] = "雪之女王喵・" + QN_COL[i][0]; });
+// 在一張可以往外長的格子上畫（皇冠在頭上、披風往兩邊），最後裁掉空白
+function qnGrid(rows, top, left, w, h){ const g = Array.from({length:h}, () => Array(w).fill('.')); rows.forEach((r, y) => [...r].forEach((c, x) => { if(c !== '.' && g[y + top]) g[y + top][x + left] = c; })); return g; }
+function qnTrim(g){ let t = 0, b = g.length - 1, l = 99, r = 0; while(t < b && g[t].every(c => c === '.')) t++; while(b > t && g[b].every(c => c === '.')) b--;
+  g.slice(t, b + 1).forEach(row => row.forEach((c, x) => { if(c !== '.'){ l = Math.min(l, x); r = Math.max(r, x); } })); return g.slice(t, b + 1).map(row => row.slice(l, r + 1).join('')); }
+function qnCrown(P, cx, base){   // cx＝皇冠中間兩格的左邊那格，base＝金色底座那一排
+  for(let x = cx - 3; x <= cx + 4; x++){ P(x, base, 'Q'); P(x, base - 1, 'q'); }
+  P(cx - 4, base, 'O'); P(cx + 5, base, 'O'); P(cx - 4, base - 1, 'O'); P(cx + 5, base - 1, 'O');
+  const sp = (x, top) => { for(let y = base - 2; y >= top; y--) P(x, y, 'C'); P(x, top, 'L'); P(x, top - 1, 'O'); };
+  sp(cx - 3, base - 3); sp(cx + 4, base - 3); sp(cx, base - 5); sp(cx + 1, base - 5);
+  P(cx - 1, base - 2, 'C'); P(cx + 2, base - 2, 'C');
+  [[cx - 1, base - 3], [cx + 2, base - 3], [cx - 4, base - 2], [cx + 5, base - 2], [cx - 4, base - 3], [cx + 5, base - 3], [cx - 1, base - 4], [cx + 2, base - 4]].forEach(([x, y]) => P(x, y, 'O'));
+  P(cx, base - 2, 'R'); P(cx + 1, base - 2, 'R'); P(cx, base - 3, 'R'); P(cx + 1, base - 3, 'R'); P(cx, base - 3, 'r');
+}
+function qnMark(rows, kind){
+  const loaf = kind === "loaf", curl = kind === "curl";
+  const TOP = 6, LEFT = loaf || curl ? 1 : 5, g = qnGrid(rows, TOP, LEFT, 36, rows.length + TOP + 3);
+  const at = (x, y) => g[y + TOP] && g[y + TOP][x + LEFT];
+  const P = (x, y, c) => { if(g[y + TOP] && g[y + TOP][x + LEFT] !== undefined) g[y + TOP][x + LEFT] = c; };
+  if(loaf){   // 趴著：背上蓋披風、頭上戴皇冠
+    for(let y = 3; y <= 9; y++) for(let x = 2; x <= 13; x++){ const c = at(x, y); if(c === 'Y' || c === 'S') P(x, y, y === 9 ? 'G' : (x + y) % 7 ? 'V' : 'U'); }
+    for(let x = 3; x <= 13; x++) P(x, 3, 'F'); P(13, 4, 'F'); P(13, 5, 'F');
+    qnCrown(P, 17, 2);
+    return qnTrim(g); }
+  if(curl){   // 捲著睡：披風蓋在身上當被子、頭上戴皇冠
+    for(let y = 3; y <= 8; y++) for(let x = 11; x <= 19; x++){ const c = at(x, y); if(c === 'Y' || c === 'S' || c === 'W') P(x, y, y === 8 ? 'G' : 'V'); }
+    for(let y = 3; y <= 8; y++) if(at(11, y) === 'V') P(11, y, 'F');
+    qnCrown(P, 7, 2);
+    return qnTrim(g); }
+  // 坐著：披風只畫在貓後面的空格，越往下越寬
+  for(let y = 11; y <= 20; y++){ const w = Math.min(5, 1 + Math.floor((y - 10) * 0.6));
+    for(let x = 2 - w; x <= 17 + w; x++){ if(at(x, y) !== '.') continue; if(x > 2 && x < 17) continue;
+      const outer = x === 2 - w || x === 17 + w, trim = x === 3 - w || x === 16 + w; P(x, y, outer ? 'O' : trim || y >= 19 ? 'G' : 'V'); } }
+  for(let x = -4; x <= 23; x++) if(at(x, 21) === '.' && (at(x, 20) === 'V' || at(x, 20) === 'G')) P(x, 21, 'O');
+  for(let x = 2; x <= 17; x++){ if(at(x, 11) !== '.') P(x, 11, 'F'); if(at(x, 12) !== '.' ) P(x, 12, x % 2 ? 'F' : 'X'); }
+  P(1, 11, 'O'); P(18, 11, 'O'); P(1, 12, 'O'); P(18, 12, 'O');
+  P(9, 13, 'c'); P(10, 13, 'c'); P(9, 14, 'c'); P(10, 14, 'c'); P(9, 13, 'L');
+  [[8, 13], [11, 13], [8, 14], [11, 14], [9, 12], [10, 12], [9, 15], [10, 15]].forEach(([x, y]) => P(x, y, 'Q'));
+  qnCrown(P, 9, 3);
+  P(6, 3, 'O'); P(13, 3, 'O');
+  if(at(19, 13) === 'Y' || at(19, 13) === 'O') { P(19, 13, 'C'); P(20, 13, 'C'); }
+  return qnTrim(g);
+}
+// 身邊的小閃光（CSS .qnTw 會讓它一閃一閃）
+function qnTwinkle(svg){
+  const vb = (svg.match(/viewBox="([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/) || []).slice(1).map(Number); if(vb.length < 4) return svg;
+  const [x0, y0, W] = vb, st = (x, y, c, d) => `<g class="qnTw" style="animation-delay:${d}s"><rect x="${x}" y="${y - 1}" width="1" height="3" fill="${c}"/><rect x="${x - 1}" y="${y}" width="3" height="1" fill="${c}"/></g>`;
+  return svg.replace('</svg>', st(x0 + 1.5, y0 + 3, '#fff7c2', 0) + st(x0 + W - 2.5, y0 + 6, '#ffffff', .7) + st(x0 + W - 3, y0 + W - 6, '#fff7c2', 1.3) + '</svg>');
+}
 const PC_IDS = Array.from({length:12}, (_, i) => "pc" + (i + 1));   // 乞丐貓（poorcat.js）
 const PC_N = ["奶油","橘子","灰灰","雪白","可可","黑糖","虎斑","蜜桃","檸檬","薄荷","天空","薰衣草"];
 const isPc = c => /^pc([1-9]|1[0-2])$/.test(c || "");
 PC_IDS.forEach((id, i) => { CNAME[id] = "乞丐貓・" + PC_N[i]; });
-const SPECIAL = ["star","pj"].concat(BD_IDS, PC_IDS);   // 特別的貓：要完成條件才能選（例如填問卷）
+const SPECIAL = ["star","pj"].concat(BD_IDS, PC_IDS, QN_IDS);   // 特別的貓：要完成條件才能選（例如填問卷）
 const PC_YS = [["#efe3d3","#d7c3a8"],["#ffc68c","#f0a060"],["#c9ccd8","#a3a7b9"],["#ffffff","#e4e0ea"],["#a8775e","#8a5e48"],["#4a4452","#37323e"],["#e8c9a0","#b98d5c"],["#ffd6c8","#f4aa96"],["#fff0b0","#efd36c"],["#cdeedd","#9fd5bc"],["#d2e6fb","#9fc4ec"],["#e2d8f6","#bcaee6"]];
-const palOf = c => c==="off" ? Object.assign({}, PAL.white, OFF_PAL) : isPc(c) ? Object.assign({}, PAL.orange, {O:'#4a3428', Y: PC_YS[+c.slice(2)-1][0], S: PC_YS[+c.slice(2)-1][1], D: PC_YS[+c.slice(2)-1][1], M:'#4a3428'}) : isBd(c) ? bdPal(c) : c==="white" ? Object.assign({},PAL.white,{S:'#a9a4b6',D:'#a9a4b6'}) : PAL[c];
+const palOf = c => c==="off" ? Object.assign({}, PAL.white, OFF_PAL) : isQn(c) ? qnPal(c) : isPc(c) ? Object.assign({}, PAL.orange, {O:'#4a3428', Y: PC_YS[+c.slice(2)-1][0], S: PC_YS[+c.slice(2)-1][1], D: PC_YS[+c.slice(2)-1][1], M:'#4a3428'}) : isBd(c) ? bdPal(c) : c==="white" ? Object.assign({},PAL.white,{S:'#a9a4b6',D:'#a9a4b6'}) : PAL[c];
 function baseSit(c, face){
   let r = setEyes(c==="black"||c==="calico" ? plain(sit) : sit, face);
   if(c==="white"||c==="calico") r = calicoize(r);
@@ -265,6 +326,9 @@ function sprite(c, kind, opts){
   if(cache[key]) return cache[key];
   if(isBd(c)) return cache[key] = bdSprite(c, kind, opts && opts.plain, xm);
   if(isPc(c)) return window.PoorCat ? PoorCat.sprite(c, kind, opts, opts && opts.look) : sprite("orange", kind, opts);
+  if(isQn(c)){ let qp = qnPal(c); if(opts && opts.soft) qp = Object.assign({}, qp, {O: qp.D});
+    const qr = kind === "wave" ? wave(baseSit("white", "happy")) : kind === "loaf" ? LOAF : kind === "curl" ? CURL : setEyes(sit, ["normal","happy","sleep","love","angry","cry","surprised"].includes(kind) ? kind : "normal");
+    return cache[key] = qnTwinkle(pix(qnMark(qr.map(r => r.replace(/S/g, 'Y')), kind), qp, {pad: 1})); }
   let pal = palOf(c);
   if(opts && opts.soft) pal = Object.assign({}, pal, {O: pal.D});
   let rows;
@@ -347,5 +411,6 @@ ICON.gift = ["..O...O..",".OKO.OKO.","..OOKOO..","OOOOKOOOO","OYYYKYYYO","OOOOKO
 ICON.conf = ["K...Y..","..B...K",".Y..K..","B....B.","..K.Y..","Y.....B"];
 ICON.cup = ["O.....O","OWWWWWO","OKKKKKO","OKWKKKO",".OKKKO.","..OKO..","...O...","..OOO.."];
 ICON.horn = ["........OO","......OOKO","....OOYYKO","OOOOYYYYKO","OKKYYYYYKO","OOOOYYYYKO","....OOYYKO","......OOKO","........OO"];
+ICON.snow = ["....O....",".O..O..O.","..O.O.O..","...OOO...","OOOOOOOOO","...OOO...","..O.O.O..",".O..O..O.","....O...."];   // 雪花（任務卡）
 ICON.yarn = ["..OOOOO..",".OKKWKKO.","OKWKKWKKO","OKKWKKWKO","OWKKWKKKO","OKWKKWKWO",".OKKWKKO.","..OOOOOO.","......OOO"];   // 毛線球
-const Pix = { COLORS, CNAME, SPECIAL, sprite, icon, palOf, BD_IDS, BD_COL, isBd, PC_IDS, PC_N, isPc };
+const Pix = { COLORS, CNAME, SPECIAL, sprite, icon, palOf, BD_IDS, BD_COL, isBd, PC_IDS, PC_N, isPc, QN_IDS, QN_COL, isQn };

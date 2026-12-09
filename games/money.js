@@ -328,7 +328,7 @@ window.Money = {
         const ok = isNew ? await addRow(cur, row) : await editRow(cur, row[0], (st, j) => { st.e[j] = row; });
         if(!ok || ok === "full" || ok === "big"){ btn.disabled = false; ctx.toast(ok === "full" ? "這個月記太多筆了，記不下了" : ok === "big" ? "備註太長存不下，改短一點試試" : "存檔失敗，再試一次"); return; }
         if(M && !M.ms.includes(cur)) await upM(s => { if(!s.ms.includes(cur)) s.ms.push(cur); s.ms.sort(); return s; });
-        SFX.place ? SFX.place() : SFX.select(); close(); if(isNew) helperSay(row);
+        SFX.place ? SFX.place() : SFX.select(); close(); if(isNew){ helperSay(row); if(ctx.quest) ctx.quest("ledger"); }
         if(isNew && M && M.bud && !k){ const outT = mon[cur].e.filter(x => x[1] === 0).reduce((s, x) => s + x[2], 0); if(outT > M.bud && outT - row[2] <= M.bud) ctx.toast(`${sp(ctx.me.cat, "cry")} 這個月超過預算了！`, 3500); }
       });
     }
@@ -463,6 +463,7 @@ window.Money = {
       const ok = await upM(s => { const x = s.g.find(y => y.i === gid); if(!x) return s; before = before || JSON.stringify((s.wk && s.wk.k === wkKey() && s.wk.s) || {}); wkAdd(s, me8, a); x.s = x.s || {}; x.s[me8] = Math.max(0, (x.s[me8] || 0) + a); x.h = x.h || []; x.h.push([me8, a, Date.now(), note || ""]); if(x.h.length > 30) x.h.splice(0, x.h.length - 30);
         const tot = gSum(x); gname = x.n; if(tot >= x.t && !x.dn){ x.dn = Date.now(); reached = true; } if(tot < x.t) delete x.dn; return s; });
       if(ok && a > 0 && !solo()) passCheck(JSON.parse(before || "{}"));
+      if(ok && a > 0 && ctx.quest) ctx.quest("save");
       return ok ? { reached, gname } : null; }
     // 存錢比賽：剛剛超過對方 → 通知對方
     function passCheck(old){ const now = (M.wk && M.wk.s) || {}, mine0 = old[me8] || 0, mine1 = now[me8] || 0;

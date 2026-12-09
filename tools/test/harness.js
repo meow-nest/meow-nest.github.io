@@ -106,6 +106,23 @@ async function op(page, name, a){
       if(a.fn==='admin_full_knocks') return {today:DB.knock||3, week:(DB.knock||3)+5, last:new Date().toISOString()};
       if(a.fn==='admin_notice_set'){ const n={is_on:!!a.args.p_on, txt:a.args.p_text||'', lite:!!a.args.p_lite}; DB.notice=n; return n; }
       if(a.fn==='catlife_rank') return page.__clRank || { top: [], mine: null };   // 貓貓的一生排行（測試頁可以設定 page.__clRank）
+      // 任務限定「雪之女王喵」（docs/quest_cat.md）：quest_status／quest_tick／quest_claim。測試頁可以設 page.__noQuest = true（後端還沒做）
+      if(/^quest_(status|tick|claim)$/.test(a.fn||'')){ if(page.__noQuest) throw new Error('function '+a.fn+' does not exist');
+        const Q = DB.quest = DB.quest || {}, u = page.__uid || 'x', q = Q[u] = Q[u] || { days:[], games:[], plays:[], note:0, ledger:0, save:0, got:null };
+        const NEED = {day:3, game:3, play:5, note:1, ledger:1, save:1, text:10, sticker:1};
+        const msgs = k => DB.messages.filter(m=>m.sender===u && m.kind===k).length;
+        const st = () => { const p = {day:q.days.length, game:q.games.length, play:q.plays.length, note:q.note, ledger:q.ledger, save:q.save, text:msgs('text'), sticker:msgs('sticker')};
+          Object.keys(p).forEach(k=>{ p[k]=Math.min(p[k], NEED[k]); }); const done = Object.keys(NEED).every(k=>p[k]>=NEED[k]);
+          return { on:true, p, need:NEED, done, got: q.got }; };
+        if(a.fn==='quest_status') return st();
+        const g = a.args || {};
+        if(a.fn==='quest_tick'){ const t = String(g.p_task||''), ref = String(g.p_ref||'').slice(0,20), now = Date.now();
+          if(t==='day'){ const d = new Date(now+8*3600e3).toISOString().slice(0,10); if(page.__qDay) q.days.push(page.__qDay+q.days.length); else if(!q.days.includes(d)) q.days.push(d); }
+          else if(t==='game' && /^[a-z0-9]{2,20}$/.test(ref)){ if(!q.games.includes(ref)) q.games.push(ref); if(!q.plays.length || now - q.plays[q.plays.length-1] >= (page.__qGap ?? 180000)) q.plays.push(now); }
+          else if(['note','ledger','save'].includes(t)) q[t]++;
+          return st(); }
+        if(a.fn==='quest_claim'){ const c = +g.p_color; if(!(c>=1 && c<=6)) return {error:'bad_color'}; if(q.got) return {ok:true, color:q.got, again:true}; if(!st().done) return {error:'not_done'}; q.got = c; return {ok:true, color:c}; }
+      }
       if(a.fn==='poorcat_me') return DB.pc || {col:null, all: !!page.__pcAll, cats: !!page.__pcAll};
       if(a.fn==='poorcat_open'){ if(page.__pcAll) return {ok:true, all:true}; DB.pc = DB.pc || {col: page.__pcCol || 8, all:false}; return {ok:true, col:DB.pc.col, new:true}; }
       if(a.fn && a.fn.startsWith('survey_')){ const fs=require('fs'), cp=require('child_process'); if(!/^survey_[a-z]+$/.test(a.fn)) return null;
