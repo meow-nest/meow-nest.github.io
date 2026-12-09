@@ -14,7 +14,7 @@ const K = {
   // 給貓幣（養貓用）；還沒領養貓的話就不給
   async giveCoins(ctx, n, tag){
     if(!(n > 0)) return;
-    await ctx.update("pet", st => { if(!st || !window.PetLogic) return undefined; st = window.PetLogic.norm(JSON.parse(JSON.stringify(st)));
+    await ctx.update("pet", st => { if(!window.PetLogic) return undefined; st = window.PetLogic.wallet(st);
       st.coins = (st.coins||0) + n; st.log = (st.log||[]).concat([{ by: ctx.me.uid, a: tag, n, at: Date.now() }]).slice(-24); return st; });
   },
   // 大廳的「你 / ta」最佳成績

@@ -340,7 +340,7 @@ App.registerGame({
           const saved = await ctx.update("pool", st => { if(!st || st.seq !== st0.seq) return undefined; return ns; });
           if(saved){ s = saved;
             if(saved.win){ ctx.notifyPartner(saved.win === me() ? `${ctx.me.name} 在「喵喵撞球」贏了這局 🎱` : `${ctx.me.name} 在「喵喵撞球」打進小黑貓輸了，你贏了！🎉`);
-              if(saved.win === me()) ctx.update("pet", pt=>{ if(!pt || !window.PetLogic) return undefined; pt = window.PetLogic.norm(JSON.parse(JSON.stringify(pt))); pt.coins = (pt.coins||0) + 5; pt.log = (pt.log||[]).concat([{ by:me(), a:"pool", n:5, at:Date.now() }]).slice(-24); return pt; }).catch(()=>{}); }
+              if(saved.win === me()) ctx.update("pet", pt=>{ if(!window.PetLogic) return undefined; pt = window.PetLogic.wallet(pt); pt.coins = (pt.coins||0) + 5; pt.log = (pt.log||[]).concat([{ by:me(), a:"pool", n:5, at:Date.now() }]).slice(-24); return pt; }).catch(()=>{}); }
             else if(saved.turn !== me()) ctx.notifyPartner(`${ctx.me.name} 打完一桿了，輪到你打撞球囉 🎱`);
             return saved; }
           const cur = await ctx.getState("pool").catch(()=>null); s = cur ? cur.state : s; return null;

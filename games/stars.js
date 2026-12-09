@@ -108,7 +108,7 @@ App.registerGame({
       if(!r){ setTimeout(() => { step = 6; fold(); const mi = el.querySelector("#srMsg"); if(mi) mi.value = msg;
           const t = String(e1 && (e1.message || e1));
           ctx.toast(/jar_full/.test(t) ? "罐子滿了！回到罐子按「整理我的罐子」刪掉一些舊星星，就能放進去了" : /too_many_today/.test(t) ? "今天摺太多顆了，明天再繼續吧 ⭐" : noDb(e1) ? "星星罐正在升級中，請站長更新資料庫（更新 63）🙏" : "沒有放進去，網路不太穩，再按一次「放進罐子」試試", 4000); }, 300); return; }
-      if((r.today || 0) < 10) ctx.update("pet", pt => { if(!pt || !window.PetLogic) return undefined; pt = window.PetLogic.norm(JSON.parse(JSON.stringify(pt))); pt.coins = (pt.coins||0) + 1; return pt; }).catch(()=>{});
+      if((r.today || 0) < 10) ctx.update("pet", pt => { if(!window.PetLogic) return undefined; pt = window.PetLogic.wallet(pt); pt.coins = (pt.coins||0) + 1; return pt; }).catch(()=>{});
       const last = +(localStorage.getItem("mw_starsNote") || 0);
       if(Date.now() - last > 3*3600e3 && p()){ localStorage.setItem("mw_starsNote", String(Date.now())); ctx.notifyPartner(`${ctx.me.name} 在等你的時候摺了星星給你 ⭐ 忙完打開「等你的星星罐」看看`); }
       ping();

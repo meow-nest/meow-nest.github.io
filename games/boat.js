@@ -145,7 +145,7 @@ App.registerGame({
       ctx.broadcast({ g:"boat", k:"end", run:G.run, t, fish:B.fish, sync:B.syncN });
       showEnd(t, B.fish, B.syncN);
       await ctx.update("boat", st=>{ st = st || {}; st.live = false; st.best = st.best || {}; st.last = { course:ci, t, fish:B.fish }; if(st.best[ci]==null || t < st.best[ci]) st.best[ci] = t; return st; });
-      if(coins > 0) await ctx.update("pet", st=>{ if(!st || !window.PetLogic) return undefined; st = window.PetLogic.norm(JSON.parse(JSON.stringify(st)));
+      if(coins > 0) await ctx.update("pet", st=>{ if(!window.PetLogic) return undefined; st = window.PetLogic.wallet(st);
         st.coins = (st.coins||0) + coins; st.log = (st.log||[]).concat([{ by:me(), a:"boat", n:coins, at:Date.now() }]).slice(-24); return st; });
     }
     function showEnd(t, fish, sync){

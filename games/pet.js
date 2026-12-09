@@ -7,6 +7,8 @@ const dayKey = t => { const d = new Date((t||Date.now()) - 4*3600e3); return d.g
 const P = {
   STAGES,
   // v1 had a single cat at the top level; v2 keeps a list of cats
+  // 給貓幣用：還沒領養貓也先開一份存檔把貓幣存起來（以前沒領養就直接丟掉，夾娃娃機會說沒貓幣）
+  wallet(st){ return st ? P.norm(JSON.parse(JSON.stringify(st))) : { v:2, cats:[], spent:0, gift:0, log:[], petDay:{}, playDay:{} }; },
   norm(st){
     if(!st) return null; if(st.v===2) return st;
     const conv = o => Object.fromEntries(Object.entries(o||{}).map(([u,d])=>[u+":0", d]));
@@ -80,7 +82,7 @@ App.registerGame({
         const nm = ($("#paNm").value||"").trim().slice(0,8) || "小吐司", now = Date.now();
         const ns = await ctx.update("pet", st => {
           st = P.norm(st ? clone(st) : null);
-          if(!second && st) return undefined;
+          if(!second && st && st.cats.length) return undefined;   // 還沒領養也會有存檔（玩遊戲賺的貓幣先存著）
           if(!st) st = { v:2, cats:[], spent:0, gift:0, log:[], petDay:{}, playDay:{} };
           if(st.cats.length >= 2) return undefined;
           st.cats.push({ name:nm, color:pick, born:now, full:70, at:now, exp:0 });

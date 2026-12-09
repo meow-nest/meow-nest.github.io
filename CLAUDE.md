@@ -61,7 +61,7 @@
 
 ### 加新的 SQL
 
-1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **107**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
+1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **108**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
 2. 加進 all.sql：`printf '\n' >> supabase/all.sql && cat supabase/update_NN_名稱.sql >> supabase/all.sql`
 3. 先在本機 Postgres 測過，再推上去給站長連結。
 
@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **貓幣沒養貓也存＋星星罐接回（12/10，update_108）**：以前還沒領養貓的人玩遊戲拿到的貓幣直接丟掉（夾娃娃機說沒貓幣）→ pet.js `PetLogic.wallet(st)`（沒存檔就開一份 cats:[] 的），所有給貓幣的地方都用它；領養判斷改成 `st.cats.length`。星星罐 star_jar 用 from_uid 記，被登出換新帳號後看不到舊星星（user_merge 也沒搬）→ update_108：`star_gone`（members 刪除前記下）＋`star_member_back`（同暱稱重新加入自動搬）、`star_fix_orphans()`（以前掉的，用 messages 暱稱對回，後端手動跑）、唯讀 `check_star_orphans.sql`。最新的 SQL 是 update_108。
 - **分工（2026/12/8 起）**：前端（畫面、app.js、games/、style.css）由站長那邊設計；**後端（新主機的 API＋資料庫）由幫站長架主機的人負責**。前端需要新資料時，後端先做好 SQL（`supabase/update_NN_*.sql`，在新主機跑）＋新主機 `rpc-allowlist.json` 放行＋`tools/test/harness.js` 假資料，把 API 寫在下面這份狀態裡，前端照著接。
 - **感謝便利貼（update_100，12/8，後端好了、前端還沒做）**：贊助感謝名單，不記金額。表格 `thanks_notes`（只能用函式讀寫）。API（都用 `ctx.rpc`／`B.rpc`）：
   - `thanks_list()` → `[{id, name, wish, reply, at}]`（舊的在前面，最多 500 張；有登入的人都能看）

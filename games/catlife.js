@@ -637,7 +637,7 @@ App.registerGame({
           c.j = c.j || {}; if(run.job) c.j[run.job.id] = Math.max(c.j[run.job.id] == null ? -1 : c.j[run.job.id], run.job.lv);
           st.col[me()] = c; return st; });
         if(rec && ctx.partner()) ctx.notifyPartner(`${ctx.me.name} 的貓「${run.n}」活到了 ${fmtAge(m)}，創下新紀錄！`);
-        await ctx.update("pet", st => { if(!st || !window.PetLogic) return undefined; st = window.PetLogic.norm(JSON.parse(JSON.stringify(st)));
+        await ctx.update("pet", st => { if(!window.PetLogic) return undefined; st = window.PetLogic.wallet(st);
           st.coins = (st.coins || 0) + coins; st.log = (st.log || []).concat([{ by: me(), a: "catlife", n: coins, at: Date.now() }]).slice(-24); return st; });
       }catch(e){ ctx.toast("紀錄沒有存到，網路好像不太穩"); }
     }

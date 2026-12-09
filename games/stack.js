@@ -263,7 +263,7 @@ App.registerGame({
             st.last = { by: me(), score: r.score, floors: r.floors, at: Date.now() }; return st; });
           const pb = opts.foeBest;
           if(r.rec) ctx.notifyPartner(`${ctx.me.name} 在「疊貓貓」疊了 ${r.floors} 層，拿到新紀錄 ${r.score} 分！${pb && r.floors > pb ? "比你還高喔 😼" : ""}`);
-          if(r.coins > 0) await ctx.update("pet", st => { if(!st || !window.PetLogic) return undefined; st = window.PetLogic.norm(JSON.parse(JSON.stringify(st)));
+          if(r.coins > 0) await ctx.update("pet", st => { if(!window.PetLogic) return undefined; st = window.PetLogic.wallet(st);
             st.coins = (st.coins||0) + r.coins; st.log = (st.log||[]).concat([{ by: me(), a: "catstack", n: r.coins, at: Date.now() }]).slice(-24); return st; });
         } }));
         again = r === "again";

@@ -232,7 +232,7 @@ App.registerGame({
             st.plays[me()] = (st.plays[me()]||0) + 1; if(r.score > (st.best[me()]||0)) st.best[me()] = r.score; if(r.lines > (st.lines[me()]||0)) st.lines[me()] = r.lines;
             st.last = { by:me(), score:r.score, at:Date.now() }; return st; });
           if(r.rec) ctx.notifyPartner(`${ctx.me.name} 在「喵喵方塊」拿到新紀錄：${r.score} 分！`);
-          if(r.coins > 0) await ctx.update("pet", st=>{ if(!st || !window.PetLogic) return undefined; st = window.PetLogic.norm(JSON.parse(JSON.stringify(st)));
+          if(r.coins > 0) await ctx.update("pet", st=>{ if(!window.PetLogic) return undefined; st = window.PetLogic.wallet(st);
             st.coins = (st.coins||0) + r.coins; st.log = (st.log||[]).concat([{ by:me(), a:"tetris", n:r.coins, at:Date.now() }]).slice(-24); return st; });
         } }));
         again = r === "again";

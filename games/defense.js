@@ -155,7 +155,7 @@ App.registerGame({
       showEnd(won, W.wave);
       await ctx.update("defense", st=>{ st = st || {}; st.live = false; st.last = W.wave; if(!st.best || W.wave > st.best) st.best = W.wave; if(won) st.won = true; return st; });
       const coins = W.wave * 3 + (won ? 30 : 0);
-      await ctx.update("pet", st=>{ if(!st || !window.PetLogic) return undefined; st = window.PetLogic.norm(JSON.parse(JSON.stringify(st)));
+      await ctx.update("pet", st=>{ if(!window.PetLogic) return undefined; st = window.PetLogic.wallet(st);
         st.coins = (st.coins||0) + coins; st.log = (st.log||[]).concat([{ by:me(), a:"td", n:coins, at:Date.now() }]).slice(-24); return st; });
     }
     function showEnd(won, wave){
