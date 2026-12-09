@@ -13,11 +13,21 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 App.registerGame({
   id: "notes",
   name: "記事本",
-  desc: "記事、待辦清單、提醒",
+  desc: "記事、待辦清單、提醒、記帳、存錢",
   hidden: true,
   icon: () => Pix.icon("memo", { W:"#fffaf0" }),
   mount(el, ctx){
     const { esc, SFX } = ctx;
+    // 上面的分頁：記事｜記帳｜存錢（記帳、存錢在 games/money.js）
+    let tab = "notes"; try{ tab = sessionStorage.getItem("mw_ntTab") || "notes"; }catch(e){}
+    if(!window.Money) tab = "notes";
+    const outer = el; outer.innerHTML = `<div class="ntTop" id="ntTop"></div><div id="ntBody"></div>`; el = outer.querySelector("#ntBody");
+    let mnStop = null;
+    const TABS = [["notes", "記事", () => Pix.icon("memo", { W:"#fffaf0" })], ["ledger", "記帳", () => window.Money ? Money.icon("coin") : ""], ["savings", "存錢", () => window.Money ? Money.icon("pig") : ""]];
+    const paintTabs = () => { const t = outer.querySelector("#ntTop"); t.innerHTML = TABS.map(([k, n, icf]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}"><span>${icf()}</span>${n}</button>`).join("");
+      t.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { if(tab === b.dataset.tab) return; SFX.tap(); tab = b.dataset.tab; try{ sessionStorage.setItem("mw_ntTab", tab); }catch(e){} showTab(); })); };
+    const showTab = () => { paintTabs(); if(mnStop){ mnStop(); mnStop = null; } if(tab === "notes") view(); else mnStop = window.Money.mount(el, ctx, tab); };
+    this._mn = () => { if(mnStop){ mnStop(); mnStop = null; } };
     let s = null, filter = "all", q = "";
     const me = () => ctx.me.uid, p = () => ctx.partner();
     const list = () => (s && s.list) || [];
@@ -138,11 +148,12 @@ App.registerGame({
       o.querySelector(".ntEd").animate([{ transform: "translateY(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
       if(isNew) setTimeout(() => { const f = o.querySelector(n.t === "todo" ? "#neNew" : "#neB"); if(f) f.focus(); }, 200);
     }
-    this._u = ctx.onState("notes", st => { s = st; if(!document.querySelector(".ntSheet")) view(); });
-    this._t = setInterval(() => { if(!document.querySelector(".ntSheet") && list().some(n => n.rem && !n.done && n.rem.at <= Date.now() && n.rem.at > Date.now() - 31e3)) view(); }, 30000);
-    (async () => { const cur = await ctx.getState("notes").catch(() => null); s = cur ? cur.state : null; view(); })();
+    this._u = ctx.onState("notes", st => { s = st; if(tab === "notes" && !document.querySelector(".ntSheet")) view(); });
+    this._t = setInterval(() => { if(tab === "notes" && !document.querySelector(".ntSheet") && list().some(n => n.rem && !n.done && n.rem.at <= Date.now() && n.rem.at > Date.now() - 31e3)) view(); }, 30000);
+    paintTabs(); if(tab !== "notes") showTab();
+    (async () => { const cur = await ctx.getState("notes").catch(() => null); s = cur ? cur.state : null; if(tab === "notes") view(); })();
     if(window.__mock) window.__nt = { s: () => s };
   },
-  unmount(){ if(this._u) this._u(); clearInterval(this._t); document.querySelectorAll(".ntSheet").forEach(x => x.remove()); },
+  unmount(){ if(this._mn) this._mn(); if(this._u) this._u(); clearInterval(this._t); document.querySelectorAll(".ntSheet").forEach(x => x.remove()); },
 });
 })();
