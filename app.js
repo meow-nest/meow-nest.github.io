@@ -2476,7 +2476,7 @@ const App = (function(){
         <div class="auTop"><span>${st.active != null ? "有在用的小窩" : "小窩"} <b>${nUse}</b> / ${max||"不限"}</span><span>${Math.round(cPct*100)}%</span></div>${bar(cPct)}${st.active != null && st.waiting ? `<div class="k admNote">還在等另一半的 ${st.waiting} 個不算進上限</div>` : ""}
         <div class="auTop" style="margin-top:8px"><span>資料庫 <b>${dbMB.toFixed(1)} MB</b> / ${dbCap >= 1024 ? Math.round(dbCap/1024) + " GB" : dbCap + " MB"}</span><span>${dbPct < .01 ? "<1" : Math.round(dbPct*100)}%</span></div>${bar(dbPct)}
         ${on && on.now != null ? `<div class="auTop" style="margin-top:8px"><span>現在在線 <b>${on.now}</b> 人 / 同時上限 ${on.limit||200}</span><span>${Math.round(on.now/(on.limit||200)*100)}%</span></div>${bar(on.now/(on.limit||200))}
-        <div class="k admNote">今天最多同時 <b>${on.peak1}</b> 人・這 7 天最多 <b>${on.peak7}</b> 人${on.peak7 >= (on.limit||200)*.75 ? `<br><span class="waitWarn">快接近同時在線上限了，可以考慮升級 Supabase 方案</span>` : ""}</div>`
+        <div class="k admNote">今天最多同時 <b>${on.peak1}</b> 人・這 7 天最多 <b>${on.peak7}</b> 人${on.peak7 >= (on.limit||200)*.75 ? `<br><span class="waitWarn">快接近同時在線上限了，可以請架主機的人看看主機負載</span>` : ""}</div>`
         : `<div class="k admNote" style="margin-top:8px">在線人數：資料庫還沒加上這個設定（更新 21）</div>`}
         <div class="k admNote" id="admKnock"></div>
         <div class="k admNote" id="admIdleN">${st.idle60 ? `有 ${st.idle60} 個小窩超過 60 天沒人用，滿 90 天會自動刪除` : "沒有小窩快滿 90 天沒人用"}</div></div></div>

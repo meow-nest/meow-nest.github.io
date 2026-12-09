@@ -362,11 +362,11 @@ App.registerGame({
     // strokes are saved one batch at a time: while one save is on its way, new strokes wait and go together in the next one.
     // (saving every stroke at once made the two phones fight over the same version and could freeze the game)
     let saveQ = [], saving = false;
-    // 省即時訊息額度：畫的時候對方已經用即時筆畫看到了，存檔可以晚一點、幾筆一起存
-    //（停筆 1.5 秒、或累積 4 秒就存；回合結束前一定先存）
+    // 幾筆一起存（停筆 0.4 秒、或累積 1.5 秒就存；回合結束前一定先存）。12/9 新主機沒有即時訊息額度，從 1.5／4 秒調回比較即時
+    // （還是一批一批存：每一筆都馬上存，兩支手機會搶同一個版本卡住）
     let saveT = null, saveFirst = 0;
     function commit(parts){ myPend.push(...parts); saveQ.push(...parts); const t = Date.now(); if(!saveFirst) saveFirst = t;
-      clearTimeout(saveT); if(t - saveFirst >= 4000 || saveQ.length >= 30) flushSave(); else saveT = setTimeout(flushSave, 1500); }
+      clearTimeout(saveT); if(t - saveFirst >= 1500 || saveQ.length >= 30) flushSave(); else saveT = setTimeout(flushSave, 400); }
     async function flushSave(){
       clearTimeout(saveT); saveT = null;
       if(saving || !saveQ.length) return; saving = true; saveFirst = 0;
