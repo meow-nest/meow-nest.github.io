@@ -1105,7 +1105,11 @@ const App = (function(){
     const txt=$("txt"); const t=txt.value.trim(); if(!t) return;
     txt.value=""; txt.style.height="44px"; combo=0; showCombo(); if(chatUpdSend) chatUpdSend();
     SFX.send(); sendFx();
-    await sendMsg(t,"text");
+    if(!(await sendMsg(t,"text"))){
+      // 傳不出去：把字放回輸入框，不用重打（框裡已經又打了新的字就接在前面）
+      const cur = txt.value; txt.value = cur.trim() ? t + "\n" + cur : t;
+      try{ txt.dispatchEvent(new Event("input", { bubbles:true })); }catch(e){}
+    }
   }
   function sendFx(){
     const b=$("bSend").getBoundingClientRect();
@@ -1246,9 +1250,18 @@ const App = (function(){
   }
   async function sendMsg(body, kind){
     const rp = (kind==="text" || kind==="sticker") && replyTo ? JSON.stringify(replyTo) : null;
-    if(rp){ replyTo = null; drawReplyBar(); }
-    try{ const row = await B.send(body, kind, me.name, me.cat, rp); addMessage(row); if(kind === "text" || kind === "sticker") qsPoke(); }
-    catch(e){ toast("傳送失敗，請檢查網路"); }
+    const rpWas = replyTo; if(rp){ replyTo = null; drawReplyBar(); }
+    // 網路或伺服器一下子沒回應時自動再試（最多 3 次）；再試之前先看看是不是其實已經送到了（避免重複）
+    const had = new Set(messages.map(m => m.id)), gotIt = () => messages.some(m => !had.has(m.id) && m.sender === me.uid && m.kind === kind && m.body === body);
+    for(let i = 0; i < 3; i++){
+      if(i){ await new Promise(r => setTimeout(r, i === 1 ? 900 : 2500)); if(gotIt()) return true; }
+      try{ const row = await B.send(body, kind, me.name, me.cat, rp); addMessage(row); if(kind === "text" || kind === "sticker") qsPoke(); return true; }
+      catch(e){ console.warn("send fail", i, e); }
+    }
+    if(gotIt()) return true;
+    if(rpWas && !replyTo){ replyTo = rpWas; drawReplyBar(); }
+    toast(kind === "text" ? "傳送失敗，字幫你留在輸入框了，等一下再按傳送" : "傳送失敗，請檢查網路", 4000);
+    return false;
   }
   // 新訊息只加在最下面，不用每次把整個聊天室重畫一遍（訊息多的時候才不會卡）
   function appendMsg(m){
