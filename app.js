@@ -3499,12 +3499,15 @@ const App = (function(){
     ["note","寫一張記事","記事本 → 記事"],["ledger","記一筆帳","記事本 → 記帳"],["save","存一次錢到撲滿","記事本 → 存錢"],["text","在聊天室傳 10 則訊息","打字傳的訊息"],["sticker","傳一張貼圖","聊天室的貼圖"]];
   function qsSet(r){ if(!r || r.on !== true || !r.p || typeof r.p !== "object" || !r.need || typeof r.need !== "object"){ QS.on = false; return; }
     QS.on = true; QS.p = {}; QS.need = {}; QT.forEach(([k]) => { QS.need[k] = Math.max(1, +r.need[k] || 1); QS.p[k] = Math.max(0, Math.min(QS.need[k], +r.p[k] || 0)); });
+    QS.skip = Array.isArray(r.skip) ? r.skip.filter(k => typeof k === "string") : [];
     QS.done = !!r.done || QT.every(([k]) => QS.p[k] >= QS.need[k]); const g = +r.got || 0; QS.got = g >= 1 && g <= 6 ? g : 0; }
   async function qsLoad(){ try{ qsSet(await B.rpc("quest_status")); }catch(e){ QS.on = false; } QS.ok = true; return QS; }
-  const qsN = () => QT.filter(([k]) => (QS.p[k] || 0) >= (QS.need[k] || 1)).length;
+  // 伺服器說不用做的任務（單人小窩沒有聊天室：text／sticker）不顯示
+  const QTv = () => QT.filter(([k]) => !(QS.skip || []).includes(k));
+  const qsN = () => QTv().filter(([k]) => (QS.p[k] || 0) >= (QS.need[k] || 1)).length;
   const qsSnow = (on, big) => icon("snow", { O: on ? "#5fb4f0" : "#cfc6dc" });
   function qsToastUp(before){ const n = qsN(); if(n <= before) return; SFX.select && SFX.select();
-    toast(`<span class="qsToast">${qsSnow(true)}</span> 冬日任務 ${n}/${QT.length}${QS.done ? "・全部完成！去領雪之女王喵" : ""}`, 3400); }
+    toast(`<span class="qsToast">${qsSnow(true)}</span> 冬日任務 ${n}/${QTv().length}${QS.done ? "・全部完成！去領雪之女王喵" : ""}`, 3400); }
   const qsLast = {};
   async function questTick(task, ref){
     if(!QS.on || QS.got || !QT.some(([k]) => k === task || (task === "game" && k === "play"))) return;
@@ -3526,7 +3529,7 @@ const App = (function(){
     const n = qsN(), all = QS.done;
     w.innerHTML = `<button class="box qsCard ${all ? "ready" : ""}" id="qsCard"><span class="qsCc ${all ? "" : "lock"}">${sprite("qn1", "happy")}</span>
       <span class="qsCx"><b>冬日任務</b><i>${all ? "8 片雪花都集滿了，快來領！" : "集滿 8 片雪花，拿限定「雪之女王喵」"}</i>
-      <span class="qsDots">${QT.map(([k]) => `<em class="${(QS.p[k] || 0) >= (QS.need[k] || 1) ? "on" : ""}">${qsSnow((QS.p[k] || 0) >= (QS.need[k] || 1))}</em>`).join("")}<small>${n}/${QT.length}</small></span></span></button>`;
+      <span class="qsDots">${QTv().map(([k]) => `<em class="${(QS.p[k] || 0) >= (QS.need[k] || 1) ? "on" : ""}">${qsSnow((QS.p[k] || 0) >= (QS.need[k] || 1))}</em>`).join("")}<small>${n}/${QTv().length}</small></span></span></button>`;
     $("qsCard").addEventListener("click", () => { SFX.tap(); questOpen(); }); }
   async function questOpen(){
     if(document.querySelector(".qsModal")) return;
@@ -3540,10 +3543,10 @@ const App = (function(){
     box.innerHTML = `<div class="qsBox"><button class="qsX" aria-label="關閉">×</button>
       <div class="qsHd"><span class="qsCat ${QG || all ? "" : "lock"}">${sprite(QG ? "qn" + QG : "qn1", "happy")}</span>
         <div class="qsHt"><span class="qsTag">任務限定</span><b>雪之女王喵</b><i>冰晶皇冠、金邊披風，身邊會一閃一閃的高級小貓</i></div></div>
-      <div class="qsBar"><i style="width:${Math.round(n / QT.length * 100)}%"></i><span>${n} / ${QT.length} 片雪花</span></div>
-      <div class="qsList">${QT.map(([k, t, h]) => { const v = QS.p[k] || 0, nd = QS.need[k] || 1, ok = v >= nd;
+      <div class="qsBar"><i style="width:${Math.round(n / QTv().length * 100)}%"></i><span>${n} / ${QTv().length} 片雪花</span></div>
+      <div class="qsList">${QTv().map(([k, t, h]) => { const v = QS.p[k] || 0, nd = QS.need[k] || 1, ok = v >= nd;
         return `<div class="qsT ${ok ? "ok" : ""}"><span class="qsF">${qsSnow(ok)}</span><span class="qsTx"><b>${t}</b><i>${h}</i></span><span class="qsN">${ok ? icon("check", { G: "#5fb4f0" }) : `${v}/${nd}`}</span></div>`; }).join("")}</div>
-      ${QG ? `<div class="qsGot">已經領到了！到「設定 → 我的貓」可以換 6 種顏色</div>` : `<button class="btn qsGo" id="qsGo" ${all ? "" : "disabled"}>${all ? "領取雪之女王喵" : `還差 ${QT.length - n} 片雪花`}</button>`}
+      ${QG ? `<div class="qsGot">已經領到了！到「設定 → 我的貓」可以換 6 種顏色</div>` : `<button class="btn qsGo" id="qsGo" ${all ? "" : "disabled"}>${all ? "領取雪之女王喵" : `還差 ${QTv().length - n} 片雪花`}</button>`}
       <div class="qsTip">每個人自己集，單人小窩也能拿・一直都能領</div></div>`;
     box.querySelector(".qsX").addEventListener("click", () => o.remove());
     const go = box.querySelector("#qsGo"); if(go) go.addEventListener("click", () => { if(!QS.done) return; SFX.select && SFX.select(); qsPick(o); });

@@ -112,8 +112,9 @@ async function op(page, name, a){
         const NEED = {day:3, game:3, play:5, note:1, ledger:1, save:1, text:10, sticker:1};
         const msgs = k => DB.messages.filter(m=>m.sender===u && m.kind===k).length;
         const st = () => { const p = {day:q.days.length, game:q.games.length, play:q.plays.length, note:q.note, ledger:q.ledger, save:q.save, text:msgs('text'), sticker:msgs('sticker')};
+          if(page.__qSolo){ p.text = NEED.text; p.sticker = NEED.sticker; }   // 單人小窩（update_111）：傳訊息、貼圖算完成
           Object.keys(p).forEach(k=>{ p[k]=Math.min(p[k], NEED[k]); }); const done = Object.keys(NEED).every(k=>p[k]>=NEED[k]);
-          return { on:true, p, need:NEED, done, got: q.got }; };
+          return { on:true, p, need:NEED, done, got: q.got, skip: page.__qSolo ? ['text','sticker'] : [] }; };
         if(a.fn==='quest_status') return st();
         const g = a.args || {};
         if(a.fn==='quest_tick'){ const t = String(g.p_task||''), ref = String(g.p_ref||'').slice(0,20), now = Date.now();
