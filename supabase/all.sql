@@ -8675,91 +8675,6 @@ begin
 end $$;
 revoke all on function public.star_fix_orphans() from public, anon, authenticated;
 
--- 喵喵小窩 更新 108（12/10）：星星罐的星星接回來
---   問題：星星罐 star_jar 用「摺的人的帳號（from_uid）」記。有人被登出、用同暱稱重新加入小窩時會變成新帳號，
---         舊帳號摺的星星還在資料庫，但畫面用新帳號去找 → 對方看到「星星都不見了」（其實沒有刪）。
---         update_93 的 user_merge 也沒有搬 star_jar。
---   這次：
---     1. members 刪除前記下「這個小窩、這個暱稱、舊帳號」（star_gone，留 60 天）
---     2. 用同暱稱重新加入同一個小窩時，自動把舊帳號的星星搬到新帳號（star_member_back）
---     3. star_fix_orphans()：一次修好「以前就已經掉了」的星星（用 messages 的暱稱對回現在的成員）。
---        沒開權限，在新主機的資料庫跑：select public.star_fix_orphans();
---   可以重複執行
-
-create table if not exists public.star_gone (couple_id uuid not null, name text not null, uid uuid not null, at timestamptz not null default now());
-alter table public.star_gone enable row level security;
-revoke all on public.star_gone from public, anon, authenticated;
-create index if not exists star_gone_cn on public.star_gone (couple_id, name);
-
--- 把 p_old 摺的星星搬給 p_new（同一個小窩）；同一毫秒撞到的跳過
-create or replace function public.star_move(p_cid uuid, p_old uuid, p_new uuid) returns int
-language plpgsql security definer set search_path = public as $$
-declare n int;
-begin
-  if p_old is null or p_new is null or p_old = p_new then return 0; end if;
-  update star_jar s set from_uid = p_new
-   where s.couple_id = p_cid and s.from_uid = p_old
-     and not exists (select 1 from star_jar x where x.couple_id = p_cid and x.from_uid = p_new and x.at = s.at);
-  get diagnostics n = row_count;
-  return n;
-end $$;
-revoke all on function public.star_move(uuid, uuid, uuid) from public, anon, authenticated;
-
-create or replace function public.star_member_gone() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  if exists (select 1 from star_jar where couple_id = old.couple_id and from_uid = old.user_id limit 1) then
-    insert into star_gone(couple_id, name, uid) values (old.couple_id, old.name, old.user_id);
-  end if;
-  delete from star_gone where at < now() - interval '60 days';
-  return old;
-end $$;
-drop trigger if exists star_member_gone on public.members;
-create trigger star_member_gone before delete on public.members for each row execute function public.star_member_gone();
-
-create or replace function public.star_member_back() returns trigger
-language plpgsql security definer set search_path = public as $$
-declare g record;
-begin
-  for g in select * from star_gone where couple_id = new.couple_id and name = new.name and uid <> new.user_id order by at loop
-    -- 舊帳號又回到這個小窩（還是成員）就不搬
-    if not exists (select 1 from members where user_id = g.uid and couple_id = new.couple_id) then
-      perform star_move(new.couple_id, g.uid, new.user_id);
-    end if;
-  end loop;
-  delete from star_gone where couple_id = new.couple_id and name = new.name;
-  return new;
-end $$;
-drop trigger if exists star_member_back on public.members;
-create trigger star_member_back after insert or update of couple_id on public.members for each row execute function public.star_member_back();
-
--- 以前就掉了的：星星的 from_uid 已經不是這個小窩的成員 → 用那個帳號在聊天室最後用的暱稱，
--- 找現在同小窩、同暱稱的成員（只有剛好一位時才搬，不會猜）
-create or replace function public.star_fix_orphans() returns json
-language plpgsql security definer set search_path = public as $$
-declare r record; n int; tot int := 0; cnt int := 0;
-begin
-  for r in
-    with o as (
-      select distinct s.couple_id, s.from_uid from star_jar s
-      where not exists (select 1 from members m where m.user_id = s.from_uid and m.couple_id = s.couple_id)
-    ), nm as (
-      select o.couple_id, o.from_uid,
-        (select ms.name from messages ms where ms.couple_id = o.couple_id and ms.sender = o.from_uid order by ms.created_at desc limit 1) as name
-      from o
-    )
-    select nm.couple_id, nm.from_uid, (array_agg(m.user_id))[1] as to_uid
-    from nm join members m on m.couple_id = nm.couple_id and m.name = nm.name
-    where nm.name is not null
-    group by nm.couple_id, nm.from_uid
-    having count(*) = 1
-  loop
-    n := star_move(r.couple_id, r.from_uid, r.to_uid);
-    if n > 0 then tot := tot + n; cnt := cnt + 1; end if;
-  end loop;
-  return json_build_object('people', cnt, 'stars', tot);
-end $$;
-revoke all on function public.star_fix_orphans() from public, anon, authenticated;
 
 -- ======================== update_109_party_bc_loop.sql ========================
 -- 喵喵小窩 更新 109（12/10）：修「跟其他小窩的朋友一起玩」房間裡的無限循環
@@ -8778,3 +8693,64 @@ create trigger rt_bc_pmem_u after update on public.party_members
   for each row when (old.* is distinct from new.*) execute function public.rt_party_bc();
 
 select '房間廣播循環修好了（update_109）' as result;
+
+-- 喵喵小窩 更新 110（12/10）：貓幣補償 180 個（每個小窩一次）
+--   給誰（兩種都符合也只給一次）：
+--     A. 貓幣沒存到的小窩：還沒領養貓（沒有養貓存檔，或存檔裡沒有貓），但玩過會給貓幣的遊戲
+--        （12/10 以前沒領養貓時，遊戲給的貓幣會直接丟掉）
+--     B. 星星不見的小窩：星星罐裡有「摺的時間比摺的人加入小窩還早」的星星
+--        ＝換新帳號後被 update_108 接回來的
+--   貓幣加在小窩共用的養貓存檔 game_state 'pet'（沒有就開一份沒有貓的，跟前端 PetLogic.wallet 一樣）。
+--   coin_comp 記住給過了：可以重複執行，不會多給。
+--   不用改 rpc-allowlist。
+
+create table if not exists public.coin_comp (
+  couple_id uuid not null,
+  id text not null,
+  why text not null,
+  n int not null,
+  at timestamptz not null default now(),
+  primary key (couple_id, id)
+);
+alter table public.coin_comp enable row level security;
+revoke all on public.coin_comp from public, anon, authenticated;
+alter table public.coin_comp add column if not exists done boolean not null default false;   -- 已經加進存檔了
+
+with a as (   -- A：沒領養貓、玩過會給貓幣的遊戲
+  select distinct g.couple_id from public.game_state g
+  where split_part(g.game, ':', 1) in ('blast','boat','catlife','defense','match3','memory','memoryduo','whack','pool','runaway','catstack','stars')
+    and not exists (
+      select 1 from public.game_state p where p.couple_id = g.couple_id and p.game = 'pet'
+        and (not (p.state ? 'cats') or jsonb_array_length(case when jsonb_typeof(p.state->'cats') = 'array' then p.state->'cats' else '[]'::jsonb end) > 0)
+    )
+), b as (     -- B：星星被接回來的
+  select distinct s.couple_id from public.star_jar s
+  join public.members m on m.user_id = s.from_uid and m.couple_id = s.couple_id
+  where to_timestamp(s.at / 1000.0) < m.created_at
+), t as (
+  select couple_id, string_agg(why, '+' order by why) as why from (
+    select couple_id, 'coins' as why from a union all select couple_id, 'stars' from b
+  ) x
+  where exists (select 1 from public.couples c where c.id = x.couple_id)
+  group by couple_id
+)
+insert into public.coin_comp(couple_id, id, why, n)
+select couple_id, 'comp1210', why, 180 from t
+on conflict do nothing;
+
+update public.game_state g set
+  state = jsonb_set(g.state, '{coins}', to_jsonb(coalesce(case when jsonb_typeof(g.state->'coins') = 'number' then floor((g.state->>'coins')::numeric)::int end, 0) + 180)),
+  version = g.version + 1, updated_at = now()
+from public.coin_comp c
+where c.id = 'comp1210' and not c.done and g.couple_id = c.couple_id and g.game = 'pet';
+
+insert into public.game_state(couple_id, game, version, state)
+select c.couple_id, 'pet', 1, '{"v":2,"cats":[],"spent":0,"gift":0,"log":[],"petDay":{},"playDay":{},"coins":180}'::jsonb
+from public.coin_comp c
+where c.id = 'comp1210' and not c.done
+  and not exists (select 1 from public.game_state g where g.couple_id = c.couple_id and g.game = 'pet');
+
+update public.coin_comp set done = true where id = 'comp1210' and not done;
+
+-- 跑完看結果：幾個小窩、各是哪一種
+select why, count(*) as nests from public.coin_comp where id = 'comp1210' group by why order by why;

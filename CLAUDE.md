@@ -61,7 +61,7 @@
 
 ### 加新的 SQL
 
-1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **109**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
+1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **110**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
 2. 加進 all.sql：`printf '\n' >> supabase/all.sql && cat supabase/update_NN_名稱.sql >> supabase/all.sql`
 3. 先在本機 Postgres 測過，再推上去給站長連結。
 
@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **貓幣補償 180（update_110，12/10）**：一次性，每個小窩給一次（`coin_comp` 表，id `comp1210`、`done`，重跑不會多給）。對象：A＝沒領養貓但玩過會給貓幣的遊戲（12/10 前貓幣被丟掉）；B＝星星罐有「摺的時間比摺的人加入還早」的星星（被 108 接回的）。加在 game_state 'pet' 的 coins（沒有就開一份沒有貓的）。以後要再發補償就換一個 id。
 - **房間廣播無限循環（update_109，12/10）**：`party_mine` 每次都 update party_members 的 cat／name（沒變也 update），更新 95 的 trigger `rt_bc_pmem` 就廣播 `{t:"mem"}` → 房間裡每支手機 `ptHandlers.members` → `ptRefresh` → 又 `party_mine`……越滾越多（12/10 新主機流量限制一天擋下約 1200 次 party_mine）。109 把 trigger 拆成 insert/delete 的 `rt_bc_pmem`＋update 的 `rt_bc_pmem_u`（`when (old.* is distinct from new.*)`），沒變的 update 不廣播。**以後新增會廣播的 trigger，update 要加 `when (old.* is distinct from new.*)`**，前端收到「有變」就重新查詢的地方要小心循環。
 - **貓幣沒養貓也存＋星星罐接回（12/10，update_108）**：以前還沒領養貓的人玩遊戲拿到的貓幣直接丟掉（夾娃娃機說沒貓幣）→ pet.js `PetLogic.wallet(st)`（沒存檔就開一份 cats:[] 的），所有給貓幣的地方都用它；領養判斷改成 `st.cats.length`。星星罐 star_jar 用 from_uid 記，被登出換新帳號後看不到舊星星（user_merge 也沒搬）→ update_108：`star_gone`（members 刪除前記下）＋`star_member_back`（同暱稱重新加入自動搬）、`star_fix_orphans()`（以前掉的，用 messages 暱稱對回，後端手動跑）、唯讀 `check_star_orphans.sql`。最新的 SQL 是 update_108。
 - **傳訊息失敗不會吃字（12/10，沒有 SQL）**：以前 `sendText` 先清空輸入框再傳，失敗就只 toast、字不見。現在 `sendMsg` 回傳成功與否：失敗自動再試 3 次（0.9 秒、2.5 秒），再試前用 `had`（送出前已有的訊息 id）檢查是不是其實已經送到（避免重複）；全失敗時字放回輸入框、回覆對象還原。
