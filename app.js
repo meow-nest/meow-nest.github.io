@@ -803,7 +803,7 @@ const App = (function(){
     const nPin = gl.filter(g => pins.includes(g.id)).length;
     gCards.splice(nPin, 0, thxCard());
     const gNote = `<p class="gNote">本站遊戲純屬娛樂，不是賭博。貓幣、股市資金等都是虛擬的，不能儲值、不能換成現金或獎品。</p>`;
-    html = html.replace('<div id="truceHome">', () => bugCardHtml() + '<div id="truceHome">');
+    html = html.replace('<div id="truceHome">', () => iaHomeHtml() + bugCardHtml() + '<div id="truceHome">');
     if(fbUnread > 0) html = html.replace('<div id="truceHome">', `<div class="box banner fbBan" id="fbBan"><span class="bi">📮</span><div style="flex:1">站長回覆你的回報了！</div><button class="btn" id="bFbH">看看</button></div><div id="truceHome">`);
     // 第 1 頁最下面：大大的「去玩遊戲」卡片（新來的人才找得到遊戲在第 2 頁），3 個遊戲的小圖＋有幾個遊戲；還沒翻過遊戲頁的人箭頭會跳
     const gArt = g => window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon();
@@ -811,7 +811,7 @@ const App = (function(){
     html = html.replace('<div class="hTiles" id="hTiles">', () => `<button class="box hGoG${gSeen ? "" : " fresh"}" id="hGoG"><span class="hGoArt">${gl.slice(0, 3).map((g, i) => `<i style="--r:${[-8, 4, -3][i]}deg">${gArt(g)}</i>`).join("")}</span><span class="hGoT"><b>來玩遊戲！</b><small>共 ${gl.length} 個・往左滑也可以</small>${gNew ? `<em>NEW　${esc(gNew.name)}</em>` : ""}</span><span class="hGoA">▶</span></button><div class="hTiles" id="hTiles">`);
     html = html.replace('<button class="box hGoG', () => xmCardHtml() + '<div id="qsCardW"></div><button class="box hGoG');
     v.innerHTML = homePagesHtml(html, gCards, gNote);
-    xmCardBind(); qsCardRefresh(); bugCardBind();
+    xmCardBind(); qsCardRefresh(); bugCardBind(); iaHomeBind();
     renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
     const bfh=$("bFbH"); if(bfh) bfh.addEventListener("click", ()=>askFeedback());
     v.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ if(pinEdit){ SFX.tap(); gPinToggle(b.dataset.g); render(); return; } go("game-"+b.dataset.g); }));
@@ -2416,6 +2416,25 @@ const App = (function(){
     if(m === "auth_busy") return "伺服器有點忙，暫時確認不到你的登入。<b>你的帳號和資料都還在</b>，請過一下再試，不要清掉瀏覽器資料喔。";
     if(bootErrNet(e)) return "連不上伺服器，可能是網路不穩或伺服器在忙。<b>你的資料都還在</b>，等一下再試試看。";
     return esc(m); };
+  // ---- 在 LINE／IG／脆 裡面開的人：首頁提醒用「連結裝置」把小窩搬到 Chrome／Safari（12/12）----
+  // 這些 App 內的瀏覽器有自己的儲存空間，換瀏覽器就找不到小窩；連結裝置可以把同一個帳號帶過去
+  function iaHomeHtml(){
+    if(!inAppName) return "";
+    try{ if(+localStorage.getItem("mw_iaHide") > Date.now()) return ""; }catch(e){}
+    const br = isIOS ? "Safari" : "Chrome";
+    return `<div class="box iaHome" id="iaHome"><div class="iaHd">${sprite(me.cat || "orange", "surprised")}<div><b>你現在是在「${inAppName}」裡面用小窩</b><small>${inAppName} 清掉資料、或改用 ${br} 打開時，會找不到這個小窩</small></div></div>
+      <div class="iaSteps"><div><i>1</i>${isIOS ? `按「複製網址」，打開 Safari 貼上` : `按「用 Chrome 開」`}</div><div><i>2</i>在 ${br} 那邊按「用已登入的裝置連結」</div><div><i>3</i>回來這裡按「產生連結數字」，輸入到 ${br}</div></div>
+      <div class="iaBtns">${isIOS ? `<button class="btn sub" id="iaCopy">複製網址</button>` : `<button class="btn sub" id="iaOut">用 Chrome 開</button>`}<button class="btn" id="iaLink">產生連結數字</button></div>
+      <button class="iaX" id="iaX">之後再說</button></div>`;
+  }
+  function iaHomeBind(){
+    const r = $("iaHome"); if(!r) return;
+    const url = location.origin + location.pathname;
+    const o = r.querySelector("#iaOut"); if(o) o.addEventListener("click", () => { SFX.tap(); openOutside(); });
+    const c = r.querySelector("#iaCopy"); if(c) c.addEventListener("click", async () => { SFX.tap(); try{ await navigator.clipboard.writeText(url); c.textContent = "已複製！"; }catch(e){ prompt("長按複製這個網址：", url); } });
+    r.querySelector("#iaLink").addEventListener("click", () => linkShow());
+    r.querySelector("#iaX").addEventListener("click", () => { try{ localStorage.setItem("mw_iaHide", String(Date.now() + 3 * 86400e3)); }catch(e){} r.remove(); });
+  }
   // ---- 六日修 bug 回報區（每天都能傳，站長每週六、日統一修）----
   // 送出時內容最前面加上 BUG_TAG，後台靠這個認出是六日回報（不用改資料庫）
   const BUG_TAG = "【六日回報】";
@@ -2600,12 +2619,54 @@ const App = (function(){
         <div class="bdLH"><b>大家的生日</b><button class="btn sub" id="admBdL">看列表</button></div><div id="admBdList"></div><button class="btn sub" id="admBdP" style="width:100%;margin-top:6px">預覽生日領取畫面</button></div></div>
       <div class="box admBox admFold ${admOpen("gift", false) ? "open" : ""}" data-fold="gift"><h3 class="admFH">🎁 限定小貓<small>查詢・補發睡衣小貓</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人說換手機後限定小貓不見了：輸入 ta 的邀請碼，看看小窩裡每個人什麼時候加入、有沒有領過。睡衣小貓只有 11/30 以前能領，「12/1 前就在」的人說法才合理。</div>
         <div class="bdAdm"><input id="admGfC" placeholder="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="btn" id="admGfQ" style="flex:none;width:auto;padding:6px 16px">查詢</button></div><div id="admGfR"></div></div></div>
+      <div class="box admBox admFold ${admOpen("merge", false) ? "open" : ""}" data-fold="merge"><h3 class="admFH">🔗 接回帳號<small>被登出後換了暱稱</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人被登出、用<b>不同的暱稱</b>重新加入，舊的遊戲紀錄就接不回來（同一個暱稱會自動接）。輸入 ta 的邀請碼，先點「舊帳號」、再點「現在的帳號」，按接回就好。</div>
+        <div class="bdAdm"><input id="admMgC" placeholder="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="btn" id="admMgQ" style="flex:none;width:auto;padding:6px 16px">查詢</button></div><div id="admMgR"></div></div></div>
       <div class="box admBox admFold ${admOpen("ndel", false) ? "open" : ""}" data-fold="ndel"><h3 class="admFH">🗑 小窩刪除<small id="admDelN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admDel"><div class="k">讀取中…</div></div></div>
       <div class="box admBox admFold ${admOpen("prep", false) ? "open" : ""}" data-fold="prep"><h3 class="admFH">🚩 配對檢舉<small id="admPrN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admPr"><div class="k">讀取中…</div></div></div>
       <div class="box admBox admFold ${admOpen("survey", true) ? "open" : ""}" data-fold="survey"><h3 class="admFH">📋 意見問卷<small id="admSvN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admSv"><div class="k">讀取中…</div></div></div>`;
     body.querySelectorAll(".admFH").forEach(h=>h.addEventListener("click", ()=>{ const box = h.closest(".admFold"), k = box.dataset.fold, open = !box.classList.contains("open");
       box.classList.toggle("open", open); admFoldSet(k, open); SFX.tap(); }));
     admSurvey(); admReports(); admNestWatch(); admNotice(); admKnock();
+    /* 接回帳號（update_113）：舊帳號 → 現在的帳號 */
+    { const q = $("admMgQ"); if(q) q.addEventListener("click", async () => { const c = $("admMgC").value.trim(), box = $("admMgR"); if(!c){ toast("先填邀請碼"); return; }
+        SFX.tap(); clearInterval(admTimer);
+        const day = t => t ? new Date(t).toLocaleString("zh-TW", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit", hour12:false }) : "";
+        const draw = async () => { box.innerHTML = `<div class="k">查詢中…</div>`; let r;
+          try{ r = await B.rpc("admin_merge_list", { p_code:c }); }
+          catch(e){ box.innerHTML = `<div class="k">${/admin_merge|function|not allowed|404|PGRST/i.test(String(e.message||e)) ? "後端還沒加上這個功能（更新 113）" : "讀不到，再試一次"}</div>`; return; }
+          if(!r || !r.ok){ box.innerHTML = `<div class="k">找不到這個小窩，檢查一下邀請碼</div>`; return; }
+          const G = r.gone || [], M = r.members || [];
+          let old = null, nw = null;
+          const row = (x, k, sub) => `<button class="gfRow mgRow" data-k="${k}" data-u="${esc(x.uid)}"><span class="gfCat">${sprite(x.cat || "gray", k === "g" ? "sleep" : "happy")}</span><span class="gfWho"><b>${esc(x.name || "（沒有暱稱）")}</b><i>${sub}・${esc(String(x.uid).slice(0, 8))}</i></span><span class="mgTag"></span></button>`;
+          box.innerHTML = `<div class="mgH">① 舊帳號（已經不在小窩）</div>${G.length ? G.map(x => row(x, "g", `最後出現 ${day(x.last)}`)).join("") : `<div class="k">沒有找到舊帳號（90 天內沒說過話的找不到）</div>`}
+            <div class="mgH">② 現在的帳號</div>${M.map(x => row(x, "m", `${day(x.joined)} 加入`)).join("")}
+            <div class="k" style="margin-top:4px">舊帳號還佔著位置的話，第一下直接點「現在的帳號」裡的那個舊帳號就好（接回時會把它移出小窩）。</div>
+            <div class="mgDo"><div id="mgSum" class="k">先點舊帳號，再點現在的帳號</div><button class="btn" id="mgGo" disabled>接回</button></div>`;
+          const sum = box.querySelector("#mgSum"), go = box.querySelector("#mgGo");
+          const nameOf2 = u => { const x = G.concat(M).find(y => y.uid === u); return x ? x.name : String(u).slice(0, 8); };
+          const paint = () => { box.querySelectorAll(".mgRow").forEach(b => { const u = b.dataset.u; b.classList.toggle("mgO", u === old); b.classList.toggle("mgN", u === nw);
+              b.querySelector(".mgTag").textContent = u === old ? "舊的" : u === nw ? "接到這裡" : ""; });
+            const ghost = old && M.some(x => x.uid === old);
+            go.disabled = !(old && nw && old !== nw); go.dataset.arm = "";
+            go.textContent = "接回";
+            sum.innerHTML = old && nw ? `把「<b>${esc(nameOf2(old))}</b>」的紀錄接到「<b>${esc(nameOf2(nw))}</b>」${ghost ? `<br><span style="color:#d35d7b">「${esc(nameOf2(old))}」還在小窩裡，接回後會被移出小窩</span>` : ""}` : old ? "再點要接到哪個「現在的帳號」" : "先點舊帳號，再點現在的帳號"; };
+          box.querySelectorAll(".mgRow").forEach(b => b.addEventListener("click", () => { SFX.tap(); const u = b.dataset.u;
+            // 第一下＝舊的；之後點現在的帳號＝接到這裡；再點一次同一個＝取消
+            if(u === old){ old = null; }
+            else if(u === nw){ nw = null; }
+            else if(!old || b.dataset.k === "g"){ old = u; }
+            else { nw = u; }
+            paint(); }));
+          go.addEventListener("click", async () => { if(go.disabled) return;
+            if(go.dataset.arm !== "1"){ go.dataset.arm = "1"; go.textContent = "再按一次確定接回"; setTimeout(() => { if(go.isConnected && go.dataset.arm === "1"){ go.dataset.arm = ""; go.textContent = "接回"; } }, 3000); return; }
+            go.disabled = true; go.textContent = "接回中…";
+            try{ const x = await B.rpc("admin_merge_do", { p_code:c, p_old:old, p_new:nw });
+              if(x && x.ok){ SFX.select(); const m = (x.res && x.res.merge) || {}; toast(`接回好了！搬了 ${+m.saves || 0} 份遊戲存檔${x.res && x.res.stars ? `、${x.res.stars} 顆星星` : ""}<br>請 ta 重新整理就看得到`, 5000); draw(); }
+              else { const R = { new_not_here:"「現在的帳號」不在這個小窩", old_other_nest:"舊帳號現在在別的小窩，不能接", old_not_here:"舊帳號不是這個小窩的", bad:"選錯了，再選一次", not_found:"找不到這個小窩" };
+                toast(R[x && x.reason] || "沒有成功，再試一次", 4000); paint(); } }
+            catch(e){ toast("沒有成功：" + esc(String(e && e.message || e).slice(0, 60)), 4000); paint(); } });
+          paint(); };
+        draw(); }); }
     /* 限定小貓查詢／補發（update_99） */
     { const q = $("admGfQ"); if(q) q.addEventListener("click", async () => { const c = $("admGfC").value.trim(), box = $("admGfR"); if(!c){ toast("先填邀請碼"); return; }
         SFX.tap(); box.innerHTML = `<div class="k">查詢中…</div>`;

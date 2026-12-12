@@ -5848,3 +5848,20 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 .ntCap i b{display:block;height:100%;background:#f6c45f}
 .ntCap.full i b{background:#f0708d}
 .ntCap small{color:var(--muted);font-size:11px}
+/* 站長後台：接回帳號（update_113） */
+.mgH{margin:10px 0 2px;font-size:13px;color:var(--pinkT)}
+.mgRow{width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.mgRow.mgO{border-color:#d35d7b;background:#ffe1e7;color:#4a3328}
+.mgRow.mgN{border-color:#2f6b3f;background:#dff3e4;color:#2f4a35}
+.mgTag{flex:none;font-size:12px}
+.mgDo{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px;border:2px dashed var(--line)}
+.mgDo .k{flex:1;text-align:left;margin:0}
+.mgDo .btn{flex:none;width:auto;padding:6px 14px}
+/* App 內瀏覽器（LINE／IG／脆）首頁提醒（12/12） */
+.iaHome{border:3px solid #5a3b2e;background:#e8f4ff;color:#3a3a52;padding:10px;position:relative}
+.iaHd{display:flex;gap:10px;align-items:center}.iaHd>svg,.iaHd>img{flex:0 0 46px;width:46px;height:auto}
+.iaHd b{display:block;font-weight:400;font-size:15px;color:#2b4a6b}.iaHd small{display:block;font-size:12px;line-height:1.5;color:#5a6b80}
+.iaSteps{margin:8px 0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.iaSteps i{font-style:normal;display:inline-block;width:20px;height:20px;line-height:18px;text-align:center;background:#f6c45f;border:2px solid #5a3b2e;color:#5a3b2e;margin-right:6px;font-size:12px}
+.iaBtns{display:flex;gap:8px}.iaBtns .btn{flex:1;padding:8px 4px}
+.iaX{display:block;margin:6px auto 0;background:none;border:0;font:inherit;font-size:12px;color:#5a6b80;text-decoration:underline;cursor:pointer}

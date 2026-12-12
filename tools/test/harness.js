@@ -45,6 +45,13 @@ async function op(page, name, a){
       let out=''; try{ out=cp.execSync('su postgres -c "psql -q -t -A -d t -f /tmp/rt.sql" 2>&1',{encoding:'utf8'}); }catch(e){ out=String(e.stdout||e); }
       const m=out.match(/RES:(.*)/s); if(!m){ console.log('SQLERR',a.fn,out.slice(0,300)); throw new Error(out.slice(0,200)); }
       return JSON.parse(m[1].trim()); }
+      // 站長後台「接回帳號」（update_113）：DB.mergeGone = [{uid, name, msgs, last}] 放假的舊帳號；admin_merge_do 只記錄在 DB.mergeLog
+      if(a.fn === 'admin_merge_list'){ if(page.__notOwner) throw new Error('not_owner');
+        const mem = Object.values(DB.members).map(m => ({ uid: m.user_id, name: m.name, cat: m.cat, joined: m.created_at || new Date().toISOString() }));
+        return { ok: true, code: String((a.args||{}).p_code||'').toUpperCase(), members: mem, gone: DB.mergeGone || [] }; }
+      if(a.fn === 'admin_merge_do'){ if(page.__notOwner) throw new Error('not_owner'); const g = a.args || {};
+        (DB.mergeLog = DB.mergeLog || []).push([g.p_old, g.p_new]); DB.mergeGone = (DB.mergeGone || []).filter(x => x.uid !== g.p_old);
+        return { ok: true, res: { merge: { ok: true, saves: 3, backup: 0 }, stars: 2 } }; }
       // 連結裝置（需求 docs/link_device.md）：DB.links[舊uid] = {code, exp, state, claim, dev, prefs}；憑證用 uid 假裝（mock 的 setSession 直接換 uid）
       if(/^link_(new|mine|approve|claim|poll|cancel)$/.test(a.fn||'')){ const L = DB.links = DB.links || {}, g = a.args || {}, me = page.__uid, now = Date.now();
         if(page.__noLink) throw new Error('function '+a.fn+' does not exist');

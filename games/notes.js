@@ -28,11 +28,23 @@ App.registerGame({
       t.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { if(tab === b.dataset.tab) return; SFX.tap(); tab = b.dataset.tab; try{ sessionStorage.setItem("mw_ntTab", tab); }catch(e){} showTab(); })); };
     const showTab = () => { paintTabs(); if(mnStop){ mnStop(); mnStop = null; } if(tab === "notes") view(); else mnStop = window.Money.mount(el, ctx, tab); };
     this._mn = () => { if(mnStop){ mnStop(); mnStop = null; } };
+    // 記事本分本（12/12）：每份存檔上限 20KB，滿了自動開下一本 notes:2、notes:3…（第 1 本的 n＝共幾本）
+    // 畫面上還是同一個記事本；每則記事只放在其中一本
+    const MAX_P = 8, CAP = 17000;
+    const pk = i => i === 1 ? "notes" : "notes:" + i;
+    const bytes = o => { try{ return new Blob([JSON.stringify(o || {})]).size; }catch(e){ return 0; } };
     let s = null, filter = "all", q = "";
+    const P = {};   // 第 i 本的存檔 state（1 本＝s）
+    const pages = () => { const n = Math.max(1, Math.min(MAX_P, +((s && s.n) || 1) || 1)); return Array.from({ length: n }, (_, i) => i + 1); };
+    const pg = i => i === 1 ? s : P[i];
+    const pageOf = id => pages().find(i => { const t = pg(i); return t && Array.isArray(t.list) && t.list.some(x => x && x.id === id); }) || 0;
     const me = () => ctx.me.uid, p = () => ctx.partner();
     // 存檔裡的 id／顏色先整理過才放進畫面（防止被塞 HTML）
     const okN = n => { if(!n || typeof n !== "object") return null; n.id = String(n.id == null ? "" : n.id).replace(/[^\w-]/g, "").slice(0, 40); if(!/^#[0-9a-f]{3,8}$/i.test(n.color || "")) n.color = COLORS[0][0]; if(n.by != null) n.by = String(n.by).replace(/[^\w-]/g, ""); return n.id ? n : null; };
-    const list = () => { if(!(s && Array.isArray(s.list))) return []; if(s._ok !== s.list){ s.list = s.list.map(okN).filter(Boolean); s._ok = s.list; } return s.list; };
+    // 整理過的清單記在 WeakMap（以前記在存檔物件的 _ok 上，存檔時會被一起存進去，整份記事本變兩倍大、提早滿）
+    const okd = new WeakMap();
+    const list1 = t => { if(!(t && Array.isArray(t.list))) return []; if(okd.get(t) !== t.list){ if("_ok" in t) delete t._ok; t.list = t.list.map(okN).filter(Boolean); okd.set(t, t.list); } return t.list; };
+    const list = () => { const seen = {}, out = []; pages().forEach(i => list1(pg(i)).forEach(n => { if(!seen[n.id]){ seen[n.id] = 1; out.push(n); } })); return out; };
     const remWho = r => !r ? "" : r.to === "both" ? "我們" : r.to === "me" ? (r.by === me() ? "我" : ctx.nameOf(r.by)) : (r.by === me() ? (p() ? p().name : "ta") : "我");
     const relTo = r => r.by === me() || r.to === "both" ? r.to : r.to === "me" ? "ta" : "me";
     const due = n => n.rem && !n.done && n.rem.at <= Date.now();
@@ -58,7 +70,7 @@ App.registerGame({
         ${up.length ? `<div class="ntUp"><span>接下來的提醒</span>${up.map(n => `<button data-id="${n.id}">⏰ ${fmt(n.rem.at)}　${esc(n.title || (n.body || "").slice(0, 18) || "待辦清單")}</button>`).join("")}</div>` : ""}
         <div class="ntTabs">${[["all","全部"],["todo","待辦"],["rem","有提醒"]].map(([k, t]) => `<button data-f="${k}" class="${filter === k ? "on" : ""}">${t}</button>`).join("")}</div>
         <div class="ntGrid">${L.length ? L.map(card).join("") : `<div class="ntEmpty">${ctx.sprite(ctx.me.cat || "orange", "sleep")}<p>${all.length ? "找不到喔" : "還沒有記事～<br>按「＋ 記事」寫下第一則吧"}</p></div>`}</div>
-        ${(() => { const u = Math.min(100, Math.round(new Blob([JSON.stringify(s || {})]).size / 20000 * 100)); return u >= 60 ? `<div class="ntCap${u >= 85 ? " full" : ""}"><div>記事本已經用了 <b>${u}%</b>${u >= 85 ? "，快滿了！" : ""}</div><i><b style="width:${u}%"></b></i><small>滿了就存不進去，刪掉用不到的記事就會空出位置</small></div>` : ""; })()}
+        ${(() => { const tot = pages().reduce((a, i) => a + bytes(pg(i)), 0), u = Math.min(100, Math.round(tot / (MAX_P * CAP) * 100)); return u >= 60 ? `<div class="ntCap${u >= 85 ? " full" : ""}"><div>記事本已經用了 <b>${u}%</b>${u >= 85 ? "，快滿了！" : ""}</div><i><b style="width:${u}%"></b></i><small>滿了就存不進去，刪掉用不到的記事就會空出位置</small></div>` : ""; })()}
         <div class="k" style="text-align:center">記事本是你們兩個人共用的，都看得到、都能改 📒</div></div>`;
       el.querySelector("#ntAdd").addEventListener("click", () => { SFX.tap(); edit({ id: uid(), t: "text", title: "", body: "", color: COLORS[(Math.random()*COLORS.length)|0][0] }, true); });
       el.querySelector("#ntTodo").addEventListener("click", () => { SFX.tap(); edit({ id: uid(), t: "todo", title: "", items: [], color: COLORS[(Math.random()*COLORS.length)|0][0] }, true); });
@@ -66,11 +78,33 @@ App.registerGame({
       el.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => { const n = list().find(x => x.id === b.dataset.id); if(n){ SFX.tap(); edit(JSON.parse(JSON.stringify(n)), false); } }));
       const Q = el.querySelector("#ntQ"); Q.addEventListener("input", () => { q = Q.value; const pos = Q.selectionStart; view(); const Q2 = el.querySelector("#ntQ"); Q2.focus(); try{ Q2.setSelectionRange(pos, pos); }catch(e){} });
     }
+    // 把記事放進第 i 本（null＝放不進去）
+    const putIn = (i, n) => ctx.update(pk(i), st => { st = st || {}; st.list = Array.isArray(st.list) ? st.list : []; if(i === 1 && !st.n) st.n = pages().length;
+      const k = st.list.findIndex(x => x && x.id === n.id); if(k >= 0) st.list[k] = n; else st.list.push(n); return st; });
+    const dropFrom = (i, id) => ctx.update(pk(i), st => { if(!st || !Array.isArray(st.list) || !st.list.some(x => x && x.id === id)) return undefined; st.list = st.list.filter(x => !x || x.id !== id); return st; });
+    async function addPage(){   // 多開一本（最多 MAX_P 本），回傳新的本數
+      const k = pages().length + 1; if(k > MAX_P) return 0;
+      const ns = await ctx.update("notes", st => { st = st || { list: [] }; st.n = Math.max(+(st.n || 1), k); return st; });
+      if(ns) s = ns; return ns ? k : 0;
+    }
     async function saveNote(n, isNew){
       n.up = Date.now(); if(isNew){ n.by = me(); n.at = Date.now(); }
-      const ns = await ctx.update("notes", st => { st = st || {}; st.list = st.list || []; const i = st.list.findIndex(x => x.id === n.id); if(i >= 0) st.list[i] = n; else st.list.push(n); if(st.list.length > 400) st.list.splice(0, st.list.length - 400); return st; });
-      if(ns){ s = ns; if(isNew && ctx.quest) ctx.quest("note"); }
-      return !!ns;
+      const at = pageOf(n.id);
+      let ok = null, where = 0;
+      if(at){ ok = await putIn(at, n); where = at; }   // 原本在哪一本就先存回那一本
+      if(!ok && ctx.updErr && ctx.updErr() !== "too_big" && at) return false;   // 網路問題：不要亂搬
+      if(!ok){
+        // 找一本放得下的（先估大小，再真的存；最後一本也滿了就開新的一本）
+        const need = bytes(n) + 40;
+        const cand = pages().filter(i => i !== at && bytes(pg(i)) + need < CAP);
+        for(const i of cand){ ok = await putIn(i, n); if(ok){ where = i; break; } if(ctx.updErr && ctx.updErr() !== "too_big") return false; }
+        if(!ok){ const k = await addPage(); if(k){ ok = await putIn(k, n); where = k; } }
+        if(ok && at && where !== at) await dropFrom(at, n.id);   // 搬家了：舊的那本拿掉
+      }
+      if(!ok) return false;
+      if(where === 1) s = ok; else P[where] = ok;
+      if(isNew && ctx.quest) ctx.quest("note");
+      return true;
     }
     async function syncAlarm(n){
       if(!ctx.backend || !ctx.backend.memoSet) return true;
@@ -111,7 +145,7 @@ App.registerGame({
         const del = o.querySelector("#neDel"); if(del) del.addEventListener("click", async () => {
           if(!del.dataset.arm){ del.dataset.arm = 1; del.textContent = "再按一次刪除"; setTimeout(() => { if(del.isConnected){ delete del.dataset.arm; del.textContent = "🗑"; } }, 2500); return; }
           SFX.tap(); o.remove();
-          await ctx.update("notes", st => { if(!st || !st.list) return undefined; st.list = st.list.filter(x => x.id !== n.id); return st; });
+          const at = pageOf(n.id); if(at){ const r = await dropFrom(at, n.id); if(r){ if(at === 1) s = r; else P[at] = r; } }
           if(n.rem && ctx.backend && ctx.backend.memoSet) ctx.backend.memoSet(n.id, "", null, []).catch(()=>{});
           ctx.toast("刪掉了"); });
         o.querySelectorAll("input,textarea").forEach(x => x.addEventListener("input", () => { dirty = true; }));
@@ -154,11 +188,19 @@ App.registerGame({
       o.querySelector(".ntEd").animate([{ transform: "translateY(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
       if(isNew) setTimeout(() => { const f = o.querySelector(n.t === "todo" ? "#neNew" : "#neB"); if(f) f.focus(); }, 200);
     }
-    this._u = ctx.onState("notes", st => { s = st; if(tab === "notes" && !document.querySelector(".ntSheet")) view(); });
+    const redraw = () => { if(tab === "notes" && !document.querySelector(".ntSheet")) view(); };
+    const subs = {};
+    const watch = () => pages().forEach(i => { if(i === 1 || subs[i]) return;
+      subs[i] = ctx.onState(pk(i), st => { P[i] = st; redraw(); });
+      ctx.getState(pk(i)).then(c => { if(c && !P[i]){ P[i] = c.state; redraw(); } }).catch(() => {}); });
+    const u1 = ctx.onState("notes", st => { s = st; watch(); redraw(); });
+    this._u = () => { u1(); Object.values(subs).forEach(f => f && f()); };
     this._t = setInterval(() => { if(tab === "notes" && !document.querySelector(".ntSheet") && list().some(n => n.rem && !n.done && n.rem.at <= Date.now() && n.rem.at > Date.now() - 31e3)) view(); }, 30000);
     paintTabs(); if(tab !== "notes") showTab();
-    (async () => { const cur = await ctx.getState("notes").catch(() => null); s = cur ? cur.state : null; if(tab === "notes") view(); })();
-    if(window.__mock) window.__nt = { s: () => s };
+    (async () => { const cur = await ctx.getState("notes").catch(() => null); s = cur ? cur.state : null;
+      await Promise.all(pages().filter(i => i > 1).map(i => ctx.getState(pk(i)).then(c => { P[i] = c ? c.state : null; }).catch(() => {})));
+      watch(); if(tab === "notes") view(); })();
+    if(window.__mock) window.__nt = { s: () => s, P: () => P, pages };
   },
   unmount(){ if(this._mn) this._mn(); if(this._u) this._u(); clearInterval(this._t); document.querySelectorAll(".ntSheet").forEach(x => x.remove()); },
 });

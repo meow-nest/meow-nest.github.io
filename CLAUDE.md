@@ -61,7 +61,7 @@
 
 ### 加新的 SQL
 
-1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **112**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
+1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **113**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
 2. 加進 all.sql：`printf '\n' >> supabase/all.sql && cat supabase/update_NN_名稱.sql >> supabase/all.sql`
 3. 先在本機 Postgres 測過，再推上去給站長連結。
 
@@ -109,6 +109,9 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **記事本自動分本（12/12，沒有 SQL）**：`games/notes.js` 一本（一份存檔）放不下就自動開 `notes:2`…最多 8 本（`MAX_P`，每本估到 17KB `CAP` 就換本），第 1 本 `notes` 的 `n`＝共幾本；`pages()`／`pg(i)`／`pageOf(id)`、`list()` 把全部本合起來、`putIn`／`dropFrom`／`addPage`、`saveNote` 先存回原本那本，太大就搬到放得下的那本（或開新的一本）再從舊的拿掉；每本都有 `onState`（`watch()`）。**修了一個大 bug**：12/9 防 XSS 加的 `s._ok` 會被一起存進存檔（整份記事本變兩倍大、提早滿），改成 WeakMap `okd`，讀到舊存檔的 `_ok` 會刪掉。用量條 `.ntCap` 改成算全部本數。`window.__nt.pages()`／`P()` 測試用。
+- **後台「接回帳號」（update_113，12/12，要請後端在新主機跑＋allowlist）**：被登出後用**不同暱稱**重新加入時用。後台 `data-fold="merge"`（`#admMgC`／`#admMgQ`／`#admMgR`、`.mgRow`／`.mgO`／`.mgN`）：輸入邀請碼 → `admin_merge_list(p_code)` 回 `{ok, members:[{uid,name,cat,joined}], gone:[{uid,name,msgs,last}]}`（gone＝90 天內在這個小窩說過話或在 `merge_gone`、現在不是任何小窩成員的帳號）→ 先點舊的、再點現在的 → `admin_merge_do(p_code, p_old, p_new)`（新的一定要是這個小窩成員；舊的不能在別的小窩；舊的還佔著這個小窩的位置時會先移出小窩；內部 `user_merge2`）。錯誤 reason：not_found／bad／new_not_here／old_other_nest／old_not_here；非站長丟 `not_owner`。harness：`DB.mergeGone` 放假舊帳號、`DB.mergeLog` 記接回。
+- **在 LINE／IG／脆 裡面用小窩的提醒（12/12，沒有 SQL）**：首頁第 1 頁 `#iaHome`（`iaHomeHtml`／`iaHomeBind`，`inAppName` 有值才顯示）：說明換瀏覽器會找不到小窩，3 步驟用「連結裝置」搬到 Chrome／Safari（「用 Chrome 開」`openOutside`／iPhone「複製網址」、「產生連結數字」`linkShow()`），「之後再說」藏 3 天（`mw_iaHide`）。
 - **全站檢查（12/12，沒有 SQL）**：模擬手機在情侶／單人／家人／站長（電腦 1366x768＋星空夜貓）四種情況打開全部頁面和 33 個遊戲、點按鈕，沒有錯誤；all.sql 在空資料庫跑兩次都沒錯；聖誕樹用假時鐘（12/16、12/24、12/30）測過。修了：①`update()` 存檔失敗（超過 20KB `too_big`、網路斷）以前會丟錯誤、畫面沒反應 → 改成回傳 null，`ctx.updErr()` 看原因（"too_big"／"net"），網路錯會自己重試 2 次；②記事本存不進去時剛寫的字會不見 → 重新打開編輯視窗（`edit(n, isNew, true)`），太大時說「記事本滿了」，用量 ≥60% 時列表下面顯示 `.ntCap` 用量條（記事本全部存在一份 `notes` 存檔，上限 20KB；以後可以照記帳的做法分好幾本）；③開 App 連不上時的英文錯誤換成中文（`bootErrTxt`／`bootErrNet`），網路／伺服器忙會 20 秒後自動重試；④開通知失敗的英文錯誤換成中文（`pushErrTxt`）；⑤六日回報選到的遊戲在星空夜貓看不到字。測試腳本 `/tmp/smoke.js`（不在倉庫）。
 - **六日修 bug 回報區（12/12，沒有 SQL）**：站長只在週六、日修 bug。首頁第 1 頁稱號下面 `#bugCard`（`bugCardHtml`／`bugCardBind`，一～日小格子、六日粉紅、今天加框；台灣時間 `tpWeekday()`，六日按鈕變「今天在修」）→ `bugReport()` 表單：問題種類 `BUG_KIND`、在哪裡（首頁／聊天室／設定／鍵盤／各遊戲）（6 個像素按鈕 `#bugW`，選「遊戲」展開遊戲卡片 `#bugG`）、說明 ≤380 字，自動附 `devName()`。用原本的 `B.sendFeedback` 送，內容前面加 `BUG_TAG`＝「【六日回報】」；後台 `isBugFb(f)` 認出來：黃色 `.bugTag`、`.admFbI.isBug`、回報信箱分頁「六日回報」（`admTab="bug"`，只列還沒處理完的），泡泡顯示時 `bugStrip` 拿掉記號。pixel.js `ICON.wrench`。harness 的 `feedback` 會存進 `DB.fb`，`adminFeedback` 會回傳（`window.__owner = true` 看後台）。
 - **登入不會再被默默換成新帳號（12/12，data.js）**：`B.init` 以前 `getSession()` 拿不到就開新的匿名帳號 → 伺服器卡時有人被登出變新帳號（星星、遊戲分數、任務進度對不上）。現在手機有 `meow-auth` 時先重試 getSession／refreshSession 4 次（0.8／2／4 秒）；伺服器只是忙（`authBusy`）就丟 `auth_busy`（錯誤畫面說帳號還在、等一下再試、不要清瀏覽器資料），伺服器明確說登入無效才開新帳號，舊 uid 記在 localStorage `meow-auth-lost`。
