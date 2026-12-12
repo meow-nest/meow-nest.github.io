@@ -972,6 +972,7 @@ const App = (function(){
     if(m.kind==="memo" && String(m.body||"").startsWith("📮") && messages.some(x => x.kind==="memo" && x.id < m.id && x.sender !== me.uid && x.body===m.body && Math.abs(new Date(x.created_at) - new Date(m.created_at)) < 120000)) return "";
     if(m.kind==="memo" && isAdmin && String(m.body||"").startsWith("📮") && !String(m.body||"").startsWith("📮 站長回覆")) return `<div class="msg sys memoMsg"><button class="bub" data-goadm="1">${esc(m.body)}</button></div>`;
     if(m.kind==="memo") return String(m.body||"").startsWith("📮 站長回覆") ? `<div class="msg sys memoMsg"><button class="bub" data-gofb="1">${esc(m.body)}</button></div>` : `<div class="msg sys memoMsg"><button class="bub" data-gonotes="1">${esc(m.body)}</button></div>`;
+    if(m.kind==="call" && /全家/.test(m.body||"")) return `<div class="msg sys callMsg"><span class="bub">${esc(m.body)}</span><button class="cbk" data-gcjoin="${m.body.includes("視訊")?1:0}">${/開了/.test(m.body) ? "加入" : "再開一通"}</button></div>`;
     if(m.kind==="call") return `<div class="msg sys callMsg"><span class="bub">${esc(m.body)}</span><button class="cbk" data-callback="${m.body.includes("視訊")?1:0}">${m.sender===me.uid ? "再打一次" : "回撥"}</button></div>`;
     if(m.kind==="album") return `<div class="msg sys albumMsg"><button class="bub" data-goalbum>${esc(m.body)}<br><small>點我去整理相簿 ▶</small></button></div>`;
     if(m.kind==="photo_gone") return `<div class="msg ${mine?"me":""}">${mine?"":`<span class="av">${sprite(m.cat||catOf(m.sender),"normal")}</span>`}<div class="bub gone">📷 照片已刪除</div><span class="tm">${hhmm(m.created_at)}</span></div>`;
@@ -1045,8 +1046,8 @@ const App = (function(){
     $("bStk").addEventListener("click", ()=>{ showKb(false); $("stk").classList.toggle("hidden"); });
     if($("bSched")) $("bSched").addEventListener("click", ()=>{ SFX.tap(); showKb(false); schedWriter(); });
     if($("bSearch")){ $("bSearch").addEventListener("click", ()=>{ SFX.tap(); showKb(false); openSearch(); });
-      $("bCallA").addEventListener("click", ()=>{ showKb(false); startCall(false); });
-      $("bCallV").addEventListener("click", ()=>{ showKb(false); startCall(true); }); }
+      $("bCallA").addEventListener("click", ()=>{ showKb(false); gcCan() ? gcChooser(false) : startCall(false); });
+      $("bCallV").addEventListener("click", ()=>{ showKb(false); gcCan() ? gcChooser(true) : startCall(true); }); }
 
     $("stk").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ if(b.dataset.s==="poke"){ sendMsg("poke","poke"); SFX.meow(); } else sendMsg(b.dataset.s,"sticker"); $("stk").classList.add("hidden"); }));
     bindVoiceLongPress($("list")); bindSwipeReply($("list")); drawPinBar(); drawReplyBar(); $("list").addEventListener("click", e=>{ const im=e.target.closest(".pic img"); if(im && im.src){ viewPhoto(im.src); return; }
@@ -1054,6 +1055,8 @@ const App = (function(){
       { const w = e.target.closest("[data-watch]"); if(w){ famWatchOpen(w.dataset.watch); return; } }
       { const w = e.target.closest("[data-finv]"); if(w){ let o = null; try{ o = JSON.parse(w.dataset.finv); }catch(e){} if(o) finvJoin(o); return; } }
       const cb = e.target.closest("[data-callback]"); if(cb){ startCall(cb.dataset.callback==="1"); return; }
+      { const gj = e.target.closest("[data-gcjoin]"); if(gj){ const v = gj.dataset.gcjoin === "1";
+        if(GCLIVE && Date.now() - GCLIVE.at < 12000) gcJoin(GCLIVE.id, v); else if(gcCan()) gcStart(v); else toast("通話已經結束了"); return; } }
       if(e.target.closest("[data-gonotes]")){ SFX.tap(); go("game-notes"); return; }
       if(e.target.closest("[data-gofb]")){ askFeedback(); return; }
       if(e.target.closest("[data-goadm]")){ SFX.tap(); go("home"); return; }
@@ -4544,7 +4547,7 @@ const App = (function(){
   async function postCallLog(text){ try{ const row = await B.send(text, "call", me.name, me.cat); addMessage(row); }catch(e){} }
   async function startCall(video){
     const p = partner(); if(!p){ toast("要等 ta 加入小窩才能打電話喔"); return; }
-    if(CALL){ toast("已經在通話中了"); return; }
+    if(CALL || GC){ toast("已經在通話中了"); return; }
     if(!navigator.mediaDevices || !window.RTCPeerConnection){ toast("這個瀏覽器不支援通話 (´・ω・`)"); return; }
     let local; try{ local = await getMedia(video); }catch(e){ toast(video ? "要允許使用相機和麥克風才能視訊喔" : "要允許使用麥克風才能打電話喔"); return; }
     CALL = { id: Date.now() + "-" + Math.random().toString(36).slice(2,6), role:"caller", video, local, peer:p.user_id, phase:"ringing", ice:[], camOn:true, micOn:true, facing:"user", started: Date.now() };
@@ -4589,12 +4592,12 @@ const App = (function(){
   async function wakeOn(){ try{ if(!("wakeLock" in navigator) || wakeL || document.visibilityState !== "visible") return; wakeL = await navigator.wakeLock.request("screen"); wakeL.addEventListener("release", ()=>{ wakeL = null; }); }catch(e){ wakeL = null; } }
   function wakeOff(){ try{ wakeL && wakeL.release(); }catch(e){} wakeL = null; }
   function dimOn(){
-    if(!CALL || document.getElementById("callDim")) return;
+    if((!CALL && !GC) || document.getElementById("callDim")) return;
     const d = document.createElement("div"); d.id = "callDim"; d.className = "callDim";
     d.innerHTML = `<div><b>通話中</b><span id="dimTm"></span><small>螢幕已調暗，電話會繼續<br>點兩下回到通話畫面</small></div>`;
     document.body.appendChild(d); let lt = 0;
     d.addEventListener("click", ()=>{ const t = Date.now(); if(t - lt < 450) d.remove(); lt = t; });
-    const up = () => { if(!document.getElementById("callDim")) return; if(!CALL){ d.remove(); return; } const e = document.getElementById("dimTm"); if(e) e.textContent = CALL.t0 ? fmtDur((Date.now()-CALL.t0)/1000) : ""; setTimeout(up, 1000); }; up();
+    const up = () => { if(!document.getElementById("callDim")) return; const c = CALL || GC; if(!c){ d.remove(); return; } const e = document.getElementById("dimTm"); if(e) e.textContent = c.t0 ? fmtDur((Date.now()-c.t0)/1000) : ""; setTimeout(up, 1000); }; up();
   }
   // 螢幕關掉又打開時，如果麥克風被系統停掉了，自動重新接上
   async function micFix(){
@@ -4707,6 +4710,7 @@ const App = (function(){
     if(p.k==="ring"){
       if(CALL && CALL.id === p.id && CALL.role === "callee"){ if(p.sdp && !CALL.offer) CALL.offer = p.sdp; return; }
       if(CALL){ if(CALL.id !== p.id && CALL.phase!=="ringing") ctx.broadcast({ g:"call", k:"busy", id:p.id }); return; }
+      if(typeof GC !== "undefined" && GC){ ctx.broadcast({ g:"call", k:"busy", id:p.id }); return; }
       if(declined.has(p.id)) return;
       CALL = { id:p.id, role:"callee", video:!!p.video, peer:p.from, phase:"incoming", ice:[], camOn:true, micOn:true, facing:"user", offer: p.sdp || null };
       callUI(); ringTone("in"); clearNotifs && clearNotifs(); callIce().catch(()=>{});
@@ -4736,6 +4740,216 @@ const App = (function(){
     if(p.k==="hang"){ endCall("對方掛斷了", "hang_by_them"); }
   });
   window.addEventListener("pagehide", ()=>{ if(CALL){ csend(CALL.phase==="ringing" ? "cancel" : "hang"); } });
+
+  // ======== 全家通話（12/12，沒有 SQL）========
+  // 家人模式 3 人以上：每支手機跟其他每支手機直接連（mesh），伺服器只幫忙傳「打招呼」的訊息，聲音畫面不經過伺服器。
+  // 語音最多 6 人；視訊最多 4 個人開鏡頭（第 5 個以後用語音加入）。uid 小的那邊送 offer，避免兩邊同時送。
+  // 訊號：B.bcast({ g:"gcall", k, id, from, to? })；k＝ring 響鈴／join 我加入了／here 我在（回給剛加入的人）／alive 每 5 秒報到／leave／offer／answer／ice
+  const GC_MAX = 6, GC_VMAX = 4;
+  let GC = null, GCLIVE = null;   // GC＝我正在的全家通話；GCLIVE＝別人正在的全家通話（我沒加入）
+  const gcDeclined = new Set();
+  const gcSend = (k, extra) => { if(!B.bcast) return; B.bcast(Object.assign({ g:"gcall", k, id: GC && GC.id, from: me.uid }, extra || {})); };
+  const gcCan = () => isFam() && others().length >= 2;
+  const gcName = uid => { const m = members.find(x => x.user_id === uid); return m ? m.name : "家人"; };
+  const gcCat = uid => { const m = members.find(x => x.user_id === uid); return (m && m.cat) || "white"; };
+  const gcSdp = d => d.toJSON ? d.toJSON() : { type: d.type, sdp: d.sdp };
+  function gcChooser(video){
+    SFX.tap();
+    const p = partner();
+    const o = modal(`<h3>${video ? "視訊" : "語音"}通話</h3>
+      <button class="btn gcOpt" data-o="all"><span>${others().slice(0, 5).map(m => sprite(m.cat || "white", "happy")).join("")}</span><b>全家一起通話</b><small>${video ? "最多 4 人開鏡頭，其他人用語音" : "最多 6 人"}</small></button>
+      ${p ? `<button class="btn sub gcOpt" data-o="one"><span>${sprite(p.cat || "white", "happy")}</span><b>只打給 ${esc(p.name)}</b><small>一對一</small></button>` : ""}
+      <button class="btn sub" data-o="x" style="width:100%;margin-top:6px">取消</button>`, "gcPick");
+    o.querySelectorAll("[data-o]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.o; o.remove(); if(k === "all") gcStart(video); else if(k === "one") startCall(video); }));
+  }
+  async function gcStart(video){
+    if(CALL || GC){ toast("已經在通話中了"); return; }
+    if(GCLIVE && Date.now() - GCLIVE.at < 12000){ return gcJoin(GCLIVE.id, video); }   // 家人已經在通話了：直接加入
+    if(!navigator.mediaDevices || !window.RTCPeerConnection){ toast("這個瀏覽器不支援通話 (´・ω・`)"); return; }
+    let local; try{ local = await getMedia(video); }catch(e){ toast(video ? "要允許使用相機和麥克風才能視訊喔" : "要允許使用麥克風才能打電話喔"); return; }
+    GC = { id: "g" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), video, local, peers: {}, micOn: true, camOn: true, facing: "user", t0: 0, start: Date.now(), host: true };
+    gcUI(); ringTone("out");
+    const ring = () => GC && gcSend("ring", { video, name: me.name, cat: me.cat });
+    ring(); GC.ringBc = setInterval(() => { if(!GC || Object.keys(GC.peers).length || Date.now() - GC.start > 45000){ clearInterval(GC.ringBc); return; } ring(); }, 3000);
+    GC.alive = setInterval(() => gcSend("alive", { video: GC.video, list: gcList() }), 5000);
+    GC.timeout = setTimeout(() => { if(GC && !Object.keys(GC.peers).length){ gcEnd("家人都沒有接 (´・ω・`)"); } }, 50000);
+    postCallLog(`📞 ${me.name} 開了全家${video ? "視訊" : "語音"}通話，快來加入！`);
+    wakeOn(); callIce().catch(() => {});
+  }
+  const gcList = () => [me.uid].concat(Object.keys(GC ? GC.peers : {}));
+  async function gcJoin(id, video){
+    if(CALL || GC) return;
+    const n = GCLIVE && GCLIVE.id === id ? (GCLIVE.list || []).length : 0;
+    if(n >= GC_MAX){ toast(`全家通話最多 ${GC_MAX} 個人，現在滿了`); return; }
+    let useV = !!video;
+    if(useV && n >= GC_VMAX){ useV = false; toast(`視訊最多 ${GC_VMAX} 個人開鏡頭，你先用語音加入`, 3500); }
+    let local; try{ local = await getMedia(useV); }catch(e){ toast("要允許使用麥克風" + (useV ? "和相機" : "") + "才能加入喔"); return; }
+    GC = { id, video: !!(GCLIVE && GCLIVE.video), local, peers: {}, micOn: true, camOn: true, facing: "user", t0: Date.now(), start: Date.now() };
+    gcInvClose(); stopGcRing(); gcBanner(false);
+    gcSend("join", { name: me.name, cat: me.cat });
+    GC.alive = setInterval(() => gcSend("alive", { video: GC.video, list: gcList() }), 5000);
+    SFX.select(); gcUI(); wakeOn();
+    GC.lonely = setTimeout(() => { if(GC && !Object.keys(GC.peers).length) gcEnd("大家好像都離開了"); }, 20000);
+  }
+  async function gcPeer(uid, offer){
+    const c0 = GC; const ice = await callIce(); if(GC !== c0 || !GC) return null;
+    if(GC.peers[uid]){ try{ GC.peers[uid].pc.close(); }catch(e){} }
+    const pc = new RTCPeerConnection({ iceServers: ice, iceCandidatePoolSize: 2 });
+    const P = GC.peers[uid] = { pc, ice: [], stream: null, st: "connecting", at: Date.now() };
+    GC.local.getTracks().forEach(t => pc.addTrack(t, GC.local));
+    pc.onicecandidate = e => { if(e.candidate && GC && GC.peers[uid] === P) gcSend("ice", { to: uid, c: e.candidate.toJSON() }); };
+    pc.ontrack = e => { P.stream = e.streams[0]; gcUI(); };
+    pc.onconnectionstatechange = () => { if(!GC || GC.peers[uid] !== P) return; const s = pc.connectionState; P.st = s;
+      if(s === "connected"){ if(!GC.t0) GC.t0 = Date.now(); stopRing(); clearInterval(GC.ringBc); clearTimeout(GC.timeout); clearTimeout(GC.lonely); SFX.select(); }
+      if(s === "failed"){ gcDrop(uid, `連不上 ${gcName(uid)}（可能是網路擋住了）`); }
+      gcUI(); };
+    if(offer){ const off = await pc.createOffer(); await pc.setLocalDescription(off); gcSend("offer", { to: uid, sdp: gcSdp(pc.localDescription) }); }
+    setTimeout(() => { if(GC && GC.peers[uid] === P && P.st !== "connected") gcDrop(uid, `連不上 ${gcName(uid)}（可能是網路擋住了）`); }, 30000);
+    return P;
+  }
+  function gcDrop(uid, msg){
+    if(!GC || !GC.peers[uid]) return; const P = GC.peers[uid];
+    try{ P.pc.close(); }catch(e){} try{ P.ac && P.ac.close(); }catch(e){} delete GC.peers[uid];
+    if(msg) toast(msg); gcUI();
+    if(!Object.keys(GC.peers).length && GC.t0){ clearTimeout(GC.lonely); GC.lonely = setTimeout(() => { if(GC && !Object.keys(GC.peers).length) gcEnd("大家都離開了，通話結束"); }, 4000); }
+  }
+  function gcEnd(msg){
+    if(!GC) return; const g = GC; GC = null; wakeOff(); { const d = document.getElementById("callDim"); if(d) d.remove(); }
+    try{ B.bcast && B.bcast({ g:"gcall", k:"leave", id: g.id, from: me.uid }); }catch(e){}
+    [g.ringBc, g.alive, g.timer].forEach(t => clearInterval(t)); [g.timeout, g.lonely].forEach(t => clearTimeout(t));
+    if(g.ringT) clearInterval(g.ringT); if(navigator.vibrate) navigator.vibrate(0);
+    Object.values(g.peers).forEach(P => { try{ P.pc.close(); }catch(e){} try{ P.ac && P.ac.close(); }catch(e){} });
+    g.local && g.local.getTracks().forEach(t => t.stop());
+    const ov = document.getElementById("gcOv"); if(ov) ov.remove(); document.body.classList.remove("inCall");
+    if(msg) toast(msg); SFX.next && SFX.next();
+    if(g.host && g.t0) postCallLog(`📞 全家${g.video ? "視訊" : "語音"}通話 ${fmtDur((Date.now() - g.t0) / 1000)}`);
+  }
+  function stopGcRing(){ if(GC && GC.ringT){ clearInterval(GC.ringT); GC.ringT = null; } stopRing(); }
+  // 響鈴的邀請視窗
+  let gcInv = null;
+  function gcInvClose(){ if(gcInv){ clearInterval(gcInv.t); clearTimeout(gcInv.to); if(navigator.vibrate) navigator.vibrate(0); gcInv.o.remove(); gcInv = null; } }
+  function gcInvite(p){
+    if(gcInv && gcInv.id === p.id){ gcInv.upd(); return; }
+    gcInvClose();
+    const o = document.createElement("div"); o.className = "callOv gcInv"; document.body.appendChild(o);
+    const upd = () => { const L = (GCLIVE && GCLIVE.id === p.id && GCLIVE.list) || [p.from];
+      o.innerHTML = `<div class="callBg"></div><div class="callTop"><b class="callName">${esc(p.name || gcName(p.from))} 開了全家通話！</b>
+        <div class="gcInvCats">${L.slice(0, 6).map(u => `<div>${sprite(gcCat(u), "wave")}<span>${esc(gcName(u))}</span></div>`).join("")}</div>
+        <div class="callStatus"><span class="bubble">${p.video ? "🎥 視訊" : "📞 語音"}・${L.length} 人在線上，要加入嗎？</span></div></div>
+        <div class="callBtns"><button class="cBtn end" data-g="no"><span class="ci">${icon("phone")}</span><span class="cl">不要</span></button>${p.video ? `<button class="cBtn ok alt" data-g="a"><span class="ci">${icon("mic")}</span><span class="cl">用語音</span></button>` : ""}<button class="cBtn ok" data-g="${p.video ? "v" : "a"}"><span class="ci">${icon(p.video ? "vcam" : "phone")}</span><span class="cl">加入</span></button></div>`;
+      o.querySelectorAll("[data-g]").forEach(b => b.addEventListener("click", () => { SFX.tap(); const k = b.dataset.g; if(k === "no"){ gcDeclined.add(p.id); gcInvClose(); gcBanner(true); return; } gcJoin(p.id, k === "v"); })); };
+    upd();
+    let n = 0; const once = () => { SFX.meow(1.12); if(navigator.vibrate) navigator.vibrate([300, 200, 300]); n++; };
+    once();
+    gcInv = { id: p.id, o, upd, t: setInterval(() => { if(n < 15) once(); }, 2200), to: setTimeout(() => { gcInvClose(); gcBanner(true); }, 40000) };
+  }
+  // 沒加入的人：最上面小橫幅「全家正在通話 N 人 加入」
+  function gcBanner(show){
+    let b = document.getElementById("gcBan");
+    const ok = show && !GC && !CALL && GCLIVE && Date.now() - GCLIVE.at < 12000 && !gcInv;
+    if(!ok){ if(b) b.remove(); return; }
+    if(!b){ b = document.createElement("div"); b.id = "gcBan"; b.className = "gcBan"; document.body.appendChild(b); }
+    const L = GCLIVE.list || [];
+    b.innerHTML = `<span class="gcBc">${L.slice(0, 4).map(u => sprite(gcCat(u), "happy")).join("")}</span><span class="gcBt">全家正在${GCLIVE.video ? "視訊" : "通話"}・${L.length} 人</span><button class="gcBj">加入</button><button class="gcBx" aria-label="收起">✕</button>`;
+    b.querySelector(".gcBj").onclick = () => { SFX.tap(); gcJoin(GCLIVE.id, GCLIVE.video); };
+    b.querySelector(".gcBx").onclick = () => { GCLIVE.hide = GCLIVE.id; b.remove(); };
+  }
+  // 通話畫面：每個人一格
+  function gcUI(){
+    if(!GC) return; let ov = document.getElementById("gcOv");
+    if(!ov){ ov = document.createElement("div"); ov.id = "gcOv"; document.body.appendChild(ov); }
+    const ids = Object.keys(GC.peers), live = ids.some(u => GC.peers[u].st === "connected");
+    if(GC.mini){ document.body.classList.remove("inCall"); ov.className = "callOv mini gcMini";
+      ov.innerHTML = `<div class="mFace">${sprite(me.cat || "orange", "love")}</div><div class="mInfo"><b>全家通話・${ids.length + 1} 人</b><span class="timer" id="gcTm">0:00</span></div>
+        <button class="mB ${GC.micOn ? "" : "off"}" data-c="mic">${icon("mic")}</button><button class="mB end" data-c="hang">${icon("phone")}</button>${gcAudios(ids)}`;
+      ov.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); gcBtn(b.dataset.c); }));
+      ov.onclick = e => { if(e.target.closest("[data-c]")) return; GC.mini = false; gcUI(); };
+      gcAttach(ov); gcTimer(); return; }
+    document.body.classList.add("inCall"); ov.onclick = null;
+    ov.className = "callOv gcOv n" + Math.min(6, ids.length + 1);
+    const hasCam = GC.local && GC.local.getVideoTracks().length;
+    const tile = (u, mine) => { const P = mine ? null : GC.peers[u], st = mine ? GC.local : P && P.stream;
+      const vid = st && st.getVideoTracks().some(t => t.readyState === "live" && t.enabled !== false) && (!mine || GC.camOn);
+      const wait = !mine && P && P.st !== "connected";
+      return `<div class="gcT${wait ? " wait" : ""}" data-u="${esc(u)}">${vid ? `<video data-v="${esc(u)}" autoplay playsinline muted class="${mine && GC.facing === "user" ? "mirror" : ""}"></video>` : `<div class="gcCat">${sprite(mine ? (me.cat || "orange") : gcCat(u), wait ? "surprised" : "love")}</div>`}
+        <span class="gcN">${mine ? "你" : esc(gcName(u))}${mine && !GC.micOn ? "（靜音）" : ""}${wait ? "・連線中…" : ""}</span></div>`; };
+    const B2 = (c, cls, ic, label) => `<button class="cBtn ${cls}" data-c="${c}"><span class="ci">${ic}</span><span class="cl">${label}</span></button>`;
+    ov.innerHTML = `<div class="callBg"></div>
+      <div class="gcHead"><b>全家${GC.video ? "視訊" : "語音"}通話</b><span class="timer" id="gcTm">${live ? "0:00" : ""}</span>${!ids.length ? `<span class="bubble">等家人加入<i class="ell"><b>.</b><b>.</b><b>.</b></i></span>` : ""}</div>
+      <div class="gcGrid">${tile(me.uid, true)}${ids.map(u => tile(u, false)).join("")}</div>
+      <div class="callTip">通話時不要關掉螢幕，大家才聽得到喔・人越多越耗電</div>
+      <div class="callBtns">${B2("mic", GC.micOn ? "" : "off", icon("mic"), GC.micOn ? "靜音" : "已靜音")}${hasCam ? B2("cam", GC.camOn ? "" : "off", icon("camera"), GC.camOn ? "關鏡頭" : "開鏡頭") + B2("flip", "", icon("spark"), "翻轉") : B2("dim", "", icon("moon"), "暗螢幕")}${B2("mini", "mini", icon("dots"), "縮小")}${B2("hang", "end", icon("phone"), "離開")}</div>
+      ${gcAudios(ids)}`;
+    ov.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => gcBtn(b.dataset.c)));
+    gcAttach(ov); gcTimer();
+  }
+  const gcAudios = ids => ids.map(u => `<audio data-a="${esc(u)}" autoplay playsinline></audio>`).join("");
+  function gcAttach(ov){
+    ov.querySelectorAll("audio[data-a]").forEach(a => { const P = GC.peers[a.dataset.a]; if(P && P.stream && a.srcObject !== P.stream){ a.srcObject = P.stream; a.play().catch(() => {}); } });
+    ov.querySelectorAll("video[data-v]").forEach(v => { const u = v.dataset.v, st = u === me.uid ? GC.local : (GC.peers[u] || {}).stream; if(st && v.srcObject !== st){ v.srcObject = st; v.play().catch(() => {}); } });
+  }
+  function gcTimer(){
+    if(GC.timer) return;
+    GC.timer = setInterval(() => { if(!GC) return; const t = document.getElementById("gcTm"); if(t && GC.t0 && Object.values(GC.peers).some(P => P.st === "connected")) t.textContent = fmtDur((Date.now() - GC.t0) / 1000); gcTalk(); }, 250);
+  }
+  // 誰在講話：那一格會亮
+  function gcTalk(){
+    const ov = document.getElementById("gcOv"); if(!ov || !GC) return;
+    Object.entries(GC.peers).forEach(([u, P]) => { try{
+      if(!P.stream || !P.stream.getAudioTracks().length) return;
+      if(!P.an){ const AC = window.AudioContext || window.webkitAudioContext; P.ac = new AC(); const src = P.ac.createMediaStreamSource(P.stream); P.an = P.ac.createAnalyser(); P.an.fftSize = 256; src.connect(P.an); P.buf = new Uint8Array(256); }
+      if(P.ac.state === "suspended") P.ac.resume().catch(() => {});
+      P.an.getByteTimeDomainData(P.buf); let m = 0; for(const v of P.buf) m = Math.max(m, Math.abs(v - 128));
+      const el = ov.querySelector(`.gcT[data-u="${CSS.escape(u)}"]`); if(el) el.classList.toggle("talk", m > 10);
+    }catch(e){ P.an = P.an || 0; } });
+  }
+  async function gcBtn(c){
+    if(!GC) return; SFX.tap();
+    if(c === "hang") return gcEnd("你離開了全家通話");
+    if(c === "mini"){ GC.mini = true; gcUI(); return; }
+    if(c === "dim"){ dimOn(); return; }
+    if(c === "mic"){ GC.micOn = !GC.micOn; GC.local.getAudioTracks().forEach(t => t.enabled = GC.micOn); gcUI(); }
+    if(c === "cam"){ GC.camOn = !GC.camOn; GC.local.getVideoTracks().forEach(t => t.enabled = GC.camOn); gcUI(); }
+    if(c === "flip"){ try{ const facing = GC.facing === "user" ? "environment" : "user"; const ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } }); const nt = ns.getVideoTracks()[0];
+      for(const P of Object.values(GC.peers)){ const snd = P.pc.getSenders().find(x => x.track && x.track.kind === "video"); if(snd) await snd.replaceTrack(nt); }
+      GC.local.getVideoTracks().forEach(t => { t.stop(); GC.local.removeTrack(t); }); GC.local.addTrack(nt); GC.facing = facing; gcUI(); }catch(e){ toast("沒辦法切換鏡頭"); } }
+  }
+  ctx.onBroadcast(async p => {
+    if(!p || p.g !== "gcall" || !isFam()) return;
+    const k = p.k;
+    // 還沒加入的人：記下目前在進行的全家通話
+    if(k === "ring" || k === "alive" || k === "join"){
+      if(!GC || GC.id !== p.id){
+        const was = GCLIVE && GCLIVE.id === p.id ? GCLIVE : null;
+        GCLIVE = { id: p.id, video: !!p.video || !!(was && was.video), at: Date.now(), list: p.list || (was ? Array.from(new Set((was.list || []).concat([p.from]))) : [p.from]), hide: was && was.hide };
+        if(k === "ring" && !GC && !CALL && !gcDeclined.has(p.id)) gcInvite(p);
+        else if(gcInv && gcInv.id === p.id) gcInv.upd();
+        else if(GCLIVE.hide !== p.id) gcBanner(true);
+      }
+    }
+    if(k === "leave" && GCLIVE && GCLIVE.id === p.id){ GCLIVE.list = (GCLIVE.list || []).filter(u => u !== p.from); if(!GCLIVE.list.length){ GCLIVE = null; gcInvClose(); } gcBanner(true); }
+    if(!GC || p.id !== GC.id) return;
+    if(k === "join"){ gcSend("here", { to: p.from }); if(me.uid < p.from) await gcPeer(p.from, true); gcUI(); }
+    if(k === "here"){ if(me.uid < p.from && !GC.peers[p.from]) await gcPeer(p.from, true); }
+    if(k === "alive" && Array.isArray(p.list)){
+      // 補上漏掉的連線（例如兩個人同時加入）
+      for(const u of p.list){ if(u !== me.uid && !GC.peers[u] && me.uid < u && members.some(m => m.user_id === u)) await gcPeer(u, true); } }
+    if(p.to !== me.uid) { if(k === "leave") gcDrop(p.from, `${gcName(p.from)} 離開了`); return; }
+    if(k === "offer"){ const P = await gcPeer(p.from, false); if(!P) return; await P.pc.setRemoteDescription(p.sdp); const ans = await P.pc.createAnswer(); await P.pc.setLocalDescription(ans);
+      gcSend("answer", { to: p.from, sdp: gcSdp(P.pc.localDescription) }); for(const c of P.ice.splice(0)){ try{ await P.pc.addIceCandidate(c); }catch(e){} } gcUI(); }
+    if(k === "answer"){ const P = GC.peers[p.from]; if(P && P.pc.signalingState === "have-local-offer"){ await P.pc.setRemoteDescription(p.sdp); for(const c of P.ice.splice(0)){ try{ await P.pc.addIceCandidate(c); }catch(e){} } } }
+    if(k === "ice"){ const P = GC.peers[p.from]; if(!P) return; if(P.pc.remoteDescription){ try{ await P.pc.addIceCandidate(p.c); }catch(e){} } else P.ice.push(p.c); }
+  });
+  setInterval(() => { if(GCLIVE && Date.now() - GCLIVE.at > 15000){ GCLIVE = null; gcBanner(false); } }, 5000);
+  window.addEventListener("pagehide", () => { if(GC) gcSend("leave"); });
+  document.addEventListener("visibilitychange", () => { if(GC && document.visibilityState === "visible"){ wakeOn(); gcMicFix(); } });
+  async function gcMicFix(){
+    if(!GC || !GC.local) return; const t = GC.local.getAudioTracks()[0]; if(t && t.readyState === "live" && !t.muted) return;
+    try{ const ns = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); const nt = ns.getAudioTracks()[0]; if(!GC){ nt.stop(); return; }
+      nt.enabled = GC.micOn; for(const P of Object.values(GC.peers)){ const snd = P.pc.getSenders().find(x => x.track && x.track.kind === "audio") || P.pc.getSenders().find(x => !x.track); if(snd) await snd.replaceTrack(nt); }
+      if(t){ try{ t.stop(); }catch(e){} GC.local.removeTrack(t); } GC.local.addTrack(nt); toast("麥克風重新接上了"); }catch(e){}
+  }
+  if(window.__mock) window.__gc = () => ({ GC, GCLIVE, peers: GC ? Object.fromEntries(Object.entries(GC.peers).map(([u, P]) => [u, P.st])) : null });
 
   // ---- 重新開一局要兩個人都同意 ----
   // game modules: ctx.restartable(id, { title, done:()=>bool, run:async()=>{} }) on mount, ctx.askRestart(id) from the button.
