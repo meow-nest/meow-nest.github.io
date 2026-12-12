@@ -2421,12 +2421,14 @@ const App = (function(){
   function bugCardBind(){ const b = $("bugCard"); if(b) b.addEventListener("click", () => bugReport()); }
   function bugReport(){
     SFX.tap();
-    const gNames = games.filter(g => !g.wip).map(g => g.name);
-    const where = ["首頁","聊天室","設定","鍵盤"].concat(gNames, ["其他地方"]);
+    const gl = games.filter(g => !g.wip);
+    const gArt = g => window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : `<span class="gaI">${g.icon ? g.icon() : ""}</span>`;
+    const WH = [["首頁", icon("home")], ["聊天室", icon("chat")], ["設定", icon("gear")], ["鍵盤", icon("keys")], ["遊戲", icon("play")], ["其他地方", icon("qmark")]];
     const o = modal(`<h3>六日修 bug 回報區</h3>
       <div class="bugHd">${sprite("orange", "wave")}<div>每天都可以傳，站長<b>每週六、日</b>統一修。<br>站長會回覆你，回覆時間看站長的作息，請耐心等等 🐾</div></div>
       <h4 class="fbMH">1. 遇到什麼問題？</h4><div class="bugChips" id="bugK">${BUG_KIND.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join("")}</div>
-      <h4 class="fbMH">2. 在哪裡發生的？</h4><select id="bugW" class="bugSel"><option value="">選一個…</option>${where.map(w => `<option>${esc(w)}</option>`).join("")}</select>
+      <h4 class="fbMH">2. 在哪裡發生的？</h4><div class="bugWh" id="bugW">${WH.map(([w, ic]) => `<button data-w="${w}"><i>${ic}</i>${w}</button>`).join("")}</div>
+      <div class="bugGs hidden" id="bugG"><div class="bugGsT">是哪個遊戲？</div><div class="bugGsL">${gl.map(g => `<button data-g="${esc(g.name)}"><i>${gArt(g)}</i><span>${esc(g.name)}</span></button>`).join("")}</div></div>
       <h4 class="fbMH">3. 發生了什麼事？</h4>
       <textarea id="bugTxt" maxlength="380" rows="4" class="fbTxt" placeholder="例如：按開始以後畫面就不動了，重新整理也一樣…"></textarea>
       <div class="fbCnt"><span id="bugN">0</span> / 380</div>
@@ -2435,16 +2437,23 @@ const App = (function(){
       <button class="btn" id="bugGo" style="width:100%">送出回報</button>
       <button class="btn sub" id="bugMine" style="width:100%;margin-top:8px">看我和站長的對話</button>
       <button class="btn sub" id="bugNo" style="width:100%;margin-top:8px">關閉</button>`, "fbModal bugModal");
-    let kind = "";
+    let kind = "", wh = "", wg = "";
+    const gBox = o.querySelector("#bugG");
+    o.querySelectorAll("#bugW [data-w]").forEach(b => b.addEventListener("click", () => { SFX.tap(); wh = b.dataset.w;
+      o.querySelectorAll("#bugW [data-w]").forEach(x => x.classList.toggle("on", x === b));
+      gBox.classList.toggle("hidden", wh !== "遊戲"); if(wh === "遊戲") setTimeout(() => gBox.scrollIntoView({ block:"nearest", behavior:"smooth" }), 30); }));
+    o.querySelectorAll("#bugG [data-g]").forEach(b => b.addEventListener("click", () => { SFX.tap(); wg = b.dataset.g;
+      o.querySelectorAll("#bugG [data-g]").forEach(x => x.classList.toggle("on", x === b)); }));
     o.querySelectorAll("#bugK [data-k]").forEach(b => b.addEventListener("click", () => { SFX.tap(); kind = b.dataset.k; o.querySelectorAll("#bugK [data-k]").forEach(x => x.classList.toggle("on", x === b)); }));
     const ta = o.querySelector("#bugTxt"), err = o.querySelector("#bugErr");
     ta.addEventListener("input", () => { o.querySelector("#bugN").textContent = ta.value.length; });
     o.querySelector("#bugNo").addEventListener("click", () => o.remove());
     o.querySelector("#bugMine").addEventListener("click", () => { o.remove(); askFeedback(); });
     o.querySelector("#bugGo").addEventListener("click", async () => {
-      const w = o.querySelector("#bugW").value, t = ta.value.trim();
+      const w = wh === "遊戲" ? wg : wh, t = ta.value.trim();
       if(!kind){ err.textContent = "先選一下遇到什麼問題喔"; return; }
-      if(!w){ err.textContent = "選一下在哪裡發生的喔"; return; }
+      if(!wh){ err.textContent = "選一下在哪裡發生的喔"; return; }
+      if(!w){ err.textContent = "選一下是哪個遊戲喔"; return; }
       if(!t){ err.textContent = "寫一點發生了什麼事，站長才找得到問題"; return; }
       err.textContent = "";
       const kt = (BUG_KIND.find(x => x[0] === kind) || [, ""])[1];

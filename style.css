@@ -5828,3 +5828,16 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 .bugTag{font-style:normal;font-size:11px;background:#ffdf86;color:#5a3b2e;border:2px solid #5a3b2e;padding:0 5px}
 .admFbI.isBug{border-left:6px solid #f6c45f}
 .admTabs .bugTab.on{background:#f6c45f;color:#5a3b2e}
+.bugWh{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px}
+.bugWh button{display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;font-size:13px;padding:7px 2px 5px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:2px 2px 0 var(--line)}
+.bugWh button i{display:flex;height:22px;align-items:center}.bugWh button i svg{height:20px;width:auto}
+.bugWh button.on{background:#f0708d;color:#fff;border-color:#5a3b2e;transform:translate(1px,1px);box-shadow:1px 1px 0 #5a3b2e}
+.bugGs{border:2px dashed var(--line);background:var(--paper);padding:6px;margin:2px 0 6px}
+.bugGsT{font-size:12px;color:var(--muted);margin-bottom:4px}
+.bugGsL{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;max-height:calc(230px / var(--z,1));overflow-y:auto;padding:2px}
+.bugGsL button{display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:11px;line-height:1.25;padding:4px 2px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-width:0}
+.bugGsL button>i{display:block;width:58px;height:46px;overflow:hidden;position:relative}
+.bugGsL button>i .ga{position:absolute;left:0;top:0;width:96px;height:76px;transform:scale(.6);transform-origin:0 0}
+.bugGsL button>i .gaI{display:flex;justify-content:center;align-items:center;height:100%}.bugGsL button>i .gaI svg,.bugGsL button>i .gaI img{height:40px;width:auto}
+.bugGsL button span{width:100%;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bugGsL button.on{background:#ffe9a8;border-color:#5a3b2e;outline:2px solid #f0708d;outline-offset:-4px}
