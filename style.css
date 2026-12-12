@@ -5865,3 +5865,7 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 .iaSteps i{font-style:normal;display:inline-block;width:20px;height:20px;line-height:18px;text-align:center;background:#f6c45f;border:2px solid #5a3b2e;color:#5a3b2e;margin-right:6px;font-size:12px}
 .iaBtns{display:flex;gap:8px}.iaBtns .btn{flex:1;padding:8px 4px}
 .iaX{display:block;margin:6px auto 0;background:none;border:0;font:inherit;font-size:12px;color:#5a6b80;text-decoration:underline;cursor:pointer}
+/* 已經在小窩又點了別的邀請連結（12/12） */
+.swAsk p{line-height:1.7;margin:6px 0}
+.swWarn{border:3px solid #d35d7b;background:#fff0f4;color:#4a3328;padding:8px 10px;margin:8px 0 12px;line-height:1.7;font-size:14px;text-align:left}
+.swWarn b{font-weight:400;color:#c03a5c}

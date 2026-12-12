@@ -2435,6 +2435,28 @@ const App = (function(){
     r.querySelector("#iaLink").addEventListener("click", () => linkShow());
     r.querySelector("#iaX").addEventListener("click", () => { try{ localStorage.setItem("mw_iaHide", String(Date.now() + 3 * 86400e3)); }catch(e){} r.remove(); });
   }
+  // ---- 已經在小窩裡又點了別的小窩的邀請連結（12/12）----
+  // 以前會直接進「加入小窩」畫面，加入後就離開原本的小窩；原本的小窩只剩自己的話會整個被刪掉、紀錄救不回來
+  async function switchAsk(mem, code){
+    let n = 0; try{ n = ((await B.members()) || []).length; }catch(e){}
+    const alone = n <= 1;
+    const v = $("view");
+    v.innerHTML = `<div class="box form swAsk"><div class="preview">${sprite(mem.cat || "orange", "surprised")}</div>
+      <h2>你已經有小窩了</h2>
+      <p>你現在在小窩 <b>${esc(mem.code)}</b>（暱稱「${esc(mem.name || "")}」）。<br>這個連結是邀請你加入<b>另一個</b>小窩 <b>${esc(String(code).toUpperCase().slice(0, 8))}</b>。</p>
+      <div class="swWarn">${alone
+        ? `<b>現在的小窩只有你一個人。</b><br>加入新的小窩後，現在的小窩和裡面的紀錄（遊戲進度、記事、記帳、星星罐…）<b>會全部刪掉，救不回來</b>。`
+        : `加入新的小窩後，你會<b>離開現在的小窩</b>，在那裡的遊戲進度和紀錄不會跟著你過去。`}
+        <br>一個帳號同時只能在一個小窩。</div>
+      <button class="btn" id="swStay" style="width:100%">回到我的小窩</button>
+      <button class="btn sub" id="swGo" style="width:100%;margin-top:8px">我知道，還是要換小窩</button></div>`;
+    $("swStay").addEventListener("click", () => { location.replace(location.pathname + "#home"); location.reload(); });
+    const go = $("swGo");
+    go.addEventListener("click", () => {
+      if(go.dataset.arm !== "1"){ go.dataset.arm = "1"; go.textContent = alone ? "再按一次：刪掉現在的小窩並換過去" : "再按一次確定換小窩"; return; }
+      onboarding(code);
+    });
+  }
   // ---- 六日修 bug 回報區（每天都能傳，站長每週六、日統一修）----
   // 送出時內容最前面加上 BUG_TAG，後台靠這個認出是六日回報（不用改資料庫）
   const BUG_TAG = "【六日回報】";
@@ -5863,6 +5885,7 @@ const App = (function(){
       if(lk){ try{ const u = new URL(location.href); u.searchParams.delete("link"); history.replaceState(null, "", u.pathname + u.search + u.hash); }catch(e){} }
       const mem = await B.membership();
       if(mem && (!code || code.toUpperCase()===mem.code)){ me.name = me.name||mem.name; me.cat = me.cat||mem.cat; await enterNest(false); }
+      else if(mem && code){ await switchAsk(mem, code); }   // 已經在小窩裡，又點了別人的邀請連結：先說清楚會離開現在的小窩
       else onboarding(code||"");
       if(lk) setTimeout(() => linkJoin(lk), 400);
     }catch(e){
