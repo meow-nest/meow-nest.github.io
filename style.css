@@ -5972,3 +5972,7 @@ body.fbOpen{overflow:hidden}
 .fbMn{font-weight:400;font-size:12px;color:var(--pinkT)}
 .fbBoss{display:flex;align-items:center;justify-content:center;width:34px;height:34px;box-sizing:border-box;background:#fff3c4;border:3px solid var(--line)}.fbBoss svg{width:20px!important;height:auto!important}
 .fbMI .fbMW{margin:4px 0 6px}
+/* 回覆畫面打開喵喵鍵盤時：畫面縮到鍵盤上面（鍵盤在比較下層，不然會被蓋住） */
+body.dockKb .fbSheet{bottom:var(--dockH,300px)}
+body.dockKb .fbsRe{margin-bottom:8px}
+body.dockKb .fbsRe .fbTpl,body.dockKb .fbsDel{display:none}
