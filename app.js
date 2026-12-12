@@ -221,12 +221,20 @@ const App = (function(){
     return stateCache[game] || null;
   }
   function emitState(game){ (stateSubs[game]||[]).forEach(h=>{ try{ h(stateCache[game] ? clone(stateCache[game].state) : null); }catch(e){ console.error(e); } }); if(game==="moqi") renderMeter(); if(game==="notes") refreshTiles(); }
+  let updErr = "";   // 最近一次 update 失敗的原因（"too_big"＝存檔超過 20KB、"net"＝連不上）
   async function update(game, fn){
+    updErr = "";
     for(let i=0;i<6;i++){
       const cur = await getState(game);
       const ns = fn(clone(cur ? cur.state : null));
       if(ns===undefined) return null;
-      const v = await B.casState(game, cur ? cur.version : 0, ns);
+      let v;
+      // 以前存檔失敗（太大、網路斷掉）會直接丟錯誤，畫面上什麼都不說、剛寫的東西也不見 → 改成回傳 null 並記下原因
+      try{ v = await B.casState(game, cur ? cur.version : 0, ns); }
+      catch(e){ const m = String((e && e.message) || e || "");
+        if(/too_big/.test(m)){ updErr = "too_big"; return null; }
+        if(i < 2){ await new Promise(r => setTimeout(r, 900 * (i + 1))); continue; }
+        updErr = "net"; toast("連不上伺服器，這次沒有存到，等一下再試"); return null; }
       if(v){
         // 貓幣由伺服器檢查（超過上限會被扣回去），所以存完再讀一次伺服器上真正的樣子
         if(game==="pet"){ const real = await B.getState(game).catch(()=>null); if(real && real.version===v){ stateCache[game] = { version:v, state:real.state }; emitState(game);
@@ -245,7 +253,7 @@ const App = (function(){
   async function notifyPartner(text){ const p=partner(); if(!p || isOnline(p.user_id)) return; try{ const row=await B.send(text,"game",me.name,me.cat); addMessage(row); }catch(e){} }
 
   const ctx = { get me(){return me}, partner, isOnline, nameOf, catOf, players, sprite, icon, SFX, burst, toast, floatSvg, esc,
-    getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("home") };
+    getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, updErr: () => updErr, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("home") };
   ctx.rawGetState = getState; ctx.rawOnState = onState;
   // 只補還沒問過的（設定頁問過就不再問伺服器）
   ctx.myCats = async () => { try{ await Promise.all([SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad(), QS.ok ? 0 : qsLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
@@ -2402,6 +2410,12 @@ const App = (function(){
     });
   }
 
+  // 開 App 失敗時的說明：網路／伺服器忙的錯誤換成看得懂的話，並自動再試
+  const bootErrNet = e => { const m = String((e && e.message) || e || ""); return m === "auth_busy" || /fetch|network|timeout|timed out|load failed|502|503|504|gateway|unavailable/i.test(m); };
+  const bootErrTxt = e => { const m = String((e && e.message) || e || "");
+    if(m === "auth_busy") return "伺服器有點忙，暫時確認不到你的登入。<b>你的帳號和資料都還在</b>，請過一下再試，不要清掉瀏覽器資料喔。";
+    if(bootErrNet(e)) return "連不上伺服器，可能是網路不穩或伺服器在忙。<b>你的資料都還在</b>，等一下再試試看。";
+    return esc(m); };
   // ---- 六日修 bug 回報區（每天都能傳，站長每週六、日統一修）----
   // 送出時內容最前面加上 BUG_TAG，後台靠這個認出是六日回報（不用改資料庫）
   const BUG_TAG = "【六日回報】";
@@ -5455,6 +5469,12 @@ const App = (function(){
     await B.savePush(sub.toJSON());
     store.set("mw_push","1");
   }
+  // 推播錯誤換成看得懂的話（小米等瀏覽器常見 push service error）
+  const pushErrTxt = e => { const m = String((e && (e.name + " " + e.message)) || e || "");
+    if(/push service|AbortError|Registration failed/i.test(m)) return "這個瀏覽器的通知服務沒回應。Android 建議用 Chrome 打開，或稍後再試";
+    if(/NotAllowed|denied|permission/i.test(m)) return "通知權限被關掉了，請到手機設定打開這個 App 的通知";
+    if(/fetch|network|timeout|5\d\d/i.test(m)) return "連不上伺服器，等一下再試";
+    return esc(String((e && e.message) || e).slice(0, 80)); };
   async function disablePush(){
     try{ const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, rj) => setTimeout(() => rj(new Error("sw")), 4000))]); const sub = await reg.pushManager.getSubscription();
       if(sub){ const ep = sub.endpoint; await sub.unsubscribe().catch(()=>{}); if(B.delPush) await B.delPush(ep); } }catch(e){}
@@ -5470,7 +5490,7 @@ const App = (function(){
       if(perm!=="granted"){ toast("沒有允許通知，之後可以在設定裡再開"); return; }
       await subscribePush(); store.set("mw_pushOff","");
       toast(`${icon("bell")} 通知開好了！<br>之後收不到的話，到設定 → 通知 →「收不到通知？」`, 6000);
-    }catch(e){ console.error(e); toast("開啟通知失敗："+esc(e.message||e), 5000); }
+    }catch(e){ console.error(e); toast("開啟通知失敗：" + pushErrTxt(e), 6000); }
   }
 
   async function resetPush(){   // 重新訂閱：舊的訂閱失效時常常就是收不到的原因
@@ -5485,7 +5505,7 @@ const App = (function(){
       const old = await reg.pushManager.getSubscription(); if(old) await old.unsubscribe().catch(()=>{});
       await subscribePush();
       toast(`${icon("bell")} 通知重新設定好了！再傳一則測試看看`, 5000); return true;
-    }catch(e){ console.error(e); toast("重新設定失敗："+esc(e.message||e), 5000); return false; }
+    }catch(e){ console.error(e); toast("重新設定失敗：" + pushErrTxt(e), 6000); return false; }
   }
   function showPushHelp(){
     SFX.tap();
@@ -5786,7 +5806,8 @@ const App = (function(){
       if(lk) setTimeout(() => linkJoin(lk), 400);
     }catch(e){
       console.error(e);
-      $("view").innerHTML = `<div class="box form"><div class="preview">${sprite("orange","surprised")}</div><h2>連不上小窩</h2><div class="err">${(e && e.message) === "auth_busy" ? "伺服器有點忙，暫時確認不到你的登入。<b>你的帳號和資料都還在</b>，請過一下再按「再試一次」，不要清掉瀏覽器資料喔。" : esc(e.message||e)}</div><button class="btn" data-reload="1">再試一次</button>${miniCard()}</div>`; const rl = $("view").querySelector("[data-reload]"); if(rl) rl.addEventListener("click", ()=>location.reload());
+      $("view").innerHTML = `<div class="box form"><div class="preview">${sprite("orange","surprised")}</div><h2>連不上小窩</h2><div class="err">${bootErrTxt(e)}</div><button class="btn" data-reload="1">再試一次</button>${bootErrNet(e) ? `<div class="k" id="bootAuto" style="text-align:center;margin-top:6px"></div>` : ""}${miniCard()}</div>`; const rl = $("view").querySelector("[data-reload]"); if(rl) rl.addEventListener("click", ()=>location.reload());
+      if(bootErrNet(e)){ let n = 20; const ba = $("bootAuto"); const tk = setInterval(() => { if(!ba || !ba.isConnected){ clearInterval(tk); return; } n--; ba.textContent = `${n} 秒後自動再試一次…`; if(n <= 0){ clearInterval(tk); location.reload(); } }, 1000); if(ba) ba.textContent = `${n} 秒後自動再試一次…`; }
     }
   }
 

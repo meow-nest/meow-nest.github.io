@@ -5840,4 +5840,11 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 .bugGsL button>i .ga{position:absolute;left:0;top:0;width:96px;height:76px;transform:scale(.6);transform-origin:0 0}
 .bugGsL button>i .gaI{display:flex;justify-content:center;align-items:center;height:100%}.bugGsL button>i .gaI svg,.bugGsL button>i .gaI img{height:40px;width:auto}
 .bugGsL button span{width:100%;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.bugGsL button.on{background:#ffe9a8;border-color:#5a3b2e;outline:2px solid #f0708d;outline-offset:-4px}
+.bugGsL button.on{background:#ffe9a8;color:#4a3328;border-color:#5a3b2e;outline:2px solid #f0708d;outline-offset:-4px}
+/* 記事本快滿的提示（12/12） */
+.ntCap{border:2px solid var(--line);background:var(--card);color:var(--ink);padding:6px 10px;margin:8px 0;font-size:13px}
+.ntCap b{font-weight:400;color:var(--pinkT)}
+.ntCap i{display:block;height:8px;border:2px solid var(--line);background:var(--paper);margin:4px 0}
+.ntCap i b{display:block;height:100%;background:#f6c45f}
+.ntCap.full i b{background:#f0708d}
+.ntCap small{color:var(--muted);font-size:11px}

@@ -58,6 +58,7 @@ App.registerGame({
         ${up.length ? `<div class="ntUp"><span>接下來的提醒</span>${up.map(n => `<button data-id="${n.id}">⏰ ${fmt(n.rem.at)}　${esc(n.title || (n.body || "").slice(0, 18) || "待辦清單")}</button>`).join("")}</div>` : ""}
         <div class="ntTabs">${[["all","全部"],["todo","待辦"],["rem","有提醒"]].map(([k, t]) => `<button data-f="${k}" class="${filter === k ? "on" : ""}">${t}</button>`).join("")}</div>
         <div class="ntGrid">${L.length ? L.map(card).join("") : `<div class="ntEmpty">${ctx.sprite(ctx.me.cat || "orange", "sleep")}<p>${all.length ? "找不到喔" : "還沒有記事～<br>按「＋ 記事」寫下第一則吧"}</p></div>`}</div>
+        ${(() => { const u = Math.min(100, Math.round(new Blob([JSON.stringify(s || {})]).size / 20000 * 100)); return u >= 60 ? `<div class="ntCap${u >= 85 ? " full" : ""}"><div>記事本已經用了 <b>${u}%</b>${u >= 85 ? "，快滿了！" : ""}</div><i><b style="width:${u}%"></b></i><small>滿了就存不進去，刪掉用不到的記事就會空出位置</small></div>` : ""; })()}
         <div class="k" style="text-align:center">記事本是你們兩個人共用的，都看得到、都能改 📒</div></div>`;
       el.querySelector("#ntAdd").addEventListener("click", () => { SFX.tap(); edit({ id: uid(), t: "text", title: "", body: "", color: COLORS[(Math.random()*COLORS.length)|0][0] }, true); });
       el.querySelector("#ntTodo").addEventListener("click", () => { SFX.tap(); edit({ id: uid(), t: "todo", title: "", items: [], color: COLORS[(Math.random()*COLORS.length)|0][0] }, true); });
@@ -81,9 +82,9 @@ App.registerGame({
       return ctx.backend.memoSet(n.id, `⏰ ${ctx.nameOf(n.rem.by) || ""}的提醒：${text}`, new Date(n.rem.at).toISOString(), [...new Set(ids)]);
     }
     // ---------- editor ----------
-    function edit(n, isNew){
+    function edit(n, isNew, again){
       const o = document.createElement("div"); o.className = "ntSheet";
-      let dirty = false;
+      let dirty = !!again;   // 存檔失敗重新打開時，再按完成一定要再存一次
       const P = p();
       function paint(){
         o.innerHTML = `<div class="ntEd" style="--nc:${n.color}">
@@ -136,8 +137,11 @@ App.registerGame({
         if(isNew && empty){ view(); return; }
         if(!dirty && !isNew){ view(); return; }
         if(n.rem && n.rem.at < Date.now() - 60e3 && !n.done && dirty){ /* past time: keep but it shows as 時間到 */ }
-        const ok = await saveNote(n, isNew);
-        if(!ok){ ctx.toast("存檔失敗，再試一次"); return; }
+        const ok = await saveNote(n, isNew).catch(() => false);
+        if(!ok){   // 存不進去時不要讓剛寫的字不見：重新打開編輯視窗
+          const big = ctx.updErr && ctx.updErr() === "too_big";
+          ctx.toast(big ? "記事本滿了，存不進去 🥺<br>刪掉幾則用不到的記事，再按一次完成" : "存檔失敗，剛寫的內容還在，再按一次完成試試", 6000);
+          view(); edit(n, isNew, true); return; }
         const sch = await Promise.resolve(syncAlarm(n)).catch(() => false);
         if(n.rem && !n.done && n.rem.at > Date.now()){
           if(sch) ctx.toast(`⏰ 好，${fmt(n.rem.at)} 會提醒${n.rem.to === "both" ? "你們" : n.rem.to === "me" ? "你" : (p() ? esc(p().name) : "ta")}`);
