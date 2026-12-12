@@ -5901,3 +5901,5 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 .gcOv .cBtn.end .ci svg,.gcInv .cBtn.end .ci svg,.gcMini .mB.end svg{transform:rotate(135deg)}
 .gcOv .cBtn{width:66px}
 .gcOv.n1 .gcGrid{grid-template-columns:1fr;max-width:300px}
+.gcPick .gcWhy{display:block;text-align:center;font-size:13px;line-height:1.6;color:var(--muted);text-decoration:none;margin:2px 0 4px}
+.gcPick .gcWhy b{font-weight:400;color:var(--pinkT);text-decoration:underline}

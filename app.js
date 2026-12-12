@@ -4746,6 +4746,7 @@ const App = (function(){
   // 語音最多 6 人；視訊最多 4 個人開鏡頭（第 5 個以後用語音加入）。uid 小的那邊送 offer，避免兩邊同時送。
   // 訊號：B.bcast({ g:"gcall", k, id, from, to? })；k＝ring 響鈴／join 我加入了／here 我在（回給剛加入的人）／alive 每 5 秒報到／leave／offer／answer／ice
   const GC_MAX = 6, GC_VMAX = 4;
+  const GC_WHY = "https://www.threads.com/share/BAZvDPj2vA";   // 站長在脆的說明貼文（為什麼只能這樣做、會有什麼問題）
   let GC = null, GCLIVE = null;   // GC＝我正在的全家通話；GCLIVE＝別人正在的全家通話（我沒加入）
   const gcDeclined = new Set();
   const gcSend = (k, extra) => { if(!B.bcast) return; B.bcast(Object.assign({ g:"gcall", k, id: GC && GC.id, from: me.uid }, extra || {})); };
@@ -4759,6 +4760,7 @@ const App = (function(){
     const o = modal(`<h3>${video ? "視訊" : "語音"}通話</h3>
       <button class="btn gcOpt" data-o="all"><span>${others().slice(0, 5).map(m => sprite(m.cat || "white", "happy")).join("")}</span><b>全家一起通話</b><small>${video ? "最多 4 人開鏡頭，其他人用語音" : "最多 6 人"}</small></button>
       ${p ? `<button class="btn sub gcOpt" data-o="one"><span>${sprite(p.cat || "white", "happy")}</span><b>只打給 ${esc(p.name)}</b><small>一對一</small></button>` : ""}
+      <a class="gcWhy" href="${GC_WHY}" target="_blank" rel="noopener">為什麼最多 6 人？會不會卡？<b>到脆看站長的說明 →</b></a>
       <button class="btn sub" data-o="x" style="width:100%;margin-top:6px">取消</button>`, "gcPick");
     o.querySelectorAll("[data-o]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.o; o.remove(); if(k === "all") gcStart(video); else if(k === "one") startCall(video); }));
   }
