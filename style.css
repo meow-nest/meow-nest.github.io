@@ -5995,3 +5995,23 @@ body.dockKb .fbsRe .fbTpl,body.dockKb .fbsDel{display:none}
 @keyframes fbRxPop{0%{transform:scale(0)}100%{transform:none}}
 @keyframes fbRxIn{0%{transform:scale(.6) translateY(6px);opacity:0}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.fbRx,.fbRxBar{animation:none}}
+/* 聊天室表情回應（12/13，update_115） */
+.msg .bubW{position:relative;display:flex;flex-direction:column;min-width:0}
+.msg.me .bubW{align-items:flex-end}
+.msg.hasRx{margin-bottom:14px}
+.mRx{position:absolute;bottom:-17px;left:6px;z-index:1;display:flex;align-items:center;gap:1px;height:24px;padding:0 5px;background:var(--paper);border:2px solid var(--line);border-radius:12px;box-shadow:1px 2px 0 var(--shadow);font:inherit;font-size:11px;color:var(--ink);cursor:pointer;animation:fbRxPop .35s cubic-bezier(.3,1.7,.5,1)}
+.msg.me .mRx{left:auto;right:6px}
+.mRx.mine{border-color:var(--pinkT);background:var(--pinkL)}
+.mRxI{display:block;width:16px;height:16px}.mRxI svg{width:16px!important;height:16px!important;display:block}
+.mRx b{font-weight:400;margin:0 1px 0 3px}
+.mmRx{display:flex;justify-content:space-between;gap:2px;margin:-4px 0 12px;padding:6px 8px;background:var(--paper);border:3px solid var(--line);border-radius:22px;box-shadow:3px 3px 0 var(--shadow)}
+.mmRx button{width:40px;height:40px;padding:5px;border:0;background:none;border-radius:50%;cursor:pointer;transition:transform .12s}
+.mmRx button svg{width:100%;height:100%;display:block}
+.mmRx button:active{transform:scale(1.3)}
+.mmRx button.on{background:var(--pinkL);box-shadow:inset 0 0 0 2px var(--pinkT)}
+.mRxList{display:flex;flex-direction:column;gap:8px;max-height:calc(50vh / var(--z,1));overflow-y:auto}
+.mRxRow{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--card);border:2px solid var(--line)}
+.mRxRow b{flex:1;font-weight:400;font-size:15px;text-align:left}
+.mRxAv svg{width:30px;height:30px;display:block}
+.mRxBig{width:26px;height:26px}.mRxBig svg{width:26px;height:26px;display:block}
+.mRxRow .btn{width:auto;padding:4px 12px;font-size:13px}

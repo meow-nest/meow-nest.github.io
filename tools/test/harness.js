@@ -160,6 +160,9 @@ async function op(page, name, a){
       return {ok:true}; }
       if(a.fn==='claw_status') return {day:new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}),lineup:['sp_night','sp_gold','penguin','rabbit','cake','sushi','cat_orange','cat_white','cat_gray','cat_loaf','cat_sleepy','cat_heart','cat_grump','cat_wow','cat_cry','cat_bsleep','mouse','chick','bear','dog','frog','bird'],free_left:7,admin:true}; if(a.fn==='claw_pay') return {ok:true,free_left:10}; return null;
     case 'myFeedback': return DB.myFb || []; case 'fbUnread': return 0;
+    case 'msgReact': { if(DB.noRx) throw new Error('function msg_react does not exist'); DB.rx = DB.rx || {}; const o = DB.rx[a.id] = DB.rx[a.id] || {}; if(a.r) o[a.uid] = a.r; else delete o[a.uid];
+      setTimeout(()=>emit({t:'rx', coupleId:a.cid, m:a.id, u:a.uid, r:a.r||null}), 30); return {ok:true}; }
+    case 'msgReacts': { const out = []; for(const id of a.ids||[]){ const o = (DB.rx||{})[id]; if(o) for(const u in o) out.push({m:id, u, r:o[u]}); } return out; }
     case 'fbReact': case 'adminFbReact': { const L = name === 'fbReact' ? (DB.myFb||[]) : (DB.fb||[]); const f = L.find(x=>x.id===a.id), t = f && f.thread && f.thread[a.i];
       if(!t || t.by !== (name === 'fbReact' ? 'a' : 'u')) return {error:'bad_i'}; if(a.r) t.r = a.r; else delete t.r;
       if(name === 'adminFbReact' && a.r && a.i === f.thread.length - 1){ f.done = true; f.wip = false; } (DB.rxLog = DB.rxLog || []).push([name, a.id, a.i, a.r]); return {ok:true}; }

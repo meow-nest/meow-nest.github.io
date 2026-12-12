@@ -11,7 +11,7 @@
       realtime: { params: { eventsPerSecond: 10 } },
     });
     const B = { kind: "supabase", uid: null, coupleId: null, code: null, _ch: null,
-      _h: { msg: [], state: [], members: [], presence: [], status: [], bc: [] } };
+      _h: { msg: [], state: [], members: [], presence: [], status: [], bc: [], rx: [] } };
 
     // 12/12：以前只要 getSession 拿不到登入（例如伺服器剛好卡住、換新憑證失敗），就直接開一個新的匿名帳號
     // → 使用者「突然被登出、資料都不見」。現在手機裡有存過登入時：先重試換新憑證，伺服器忙就報錯讓他重新整理，
@@ -111,6 +111,8 @@
     B.unsend = (id) => rpcOrThrow("unsend_message", { p_id: id });
     B.myFeedback = () => rpcOrThrow("my_feedback");
     B.feedbackFollowup = (id, body) => rpcOrThrow("feedback_followup", { p_id: id, p_body: body });
+    B.msgReact = (id, r) => rpcOrThrow("msg_react", { p_msg: id, p_r: r || null });
+    B.msgReacts = (ids) => rpcOrThrow("msg_reacts", { p_ids: ids });
     B.fbReact = (id, i, r) => rpcOrThrow("feedback_react", { p_id: id, p_i: i, p_r: r || null });
     B.adminFbReact = (id, i, r) => rpcOrThrow("admin_feedback_react", { p_id: id, p_i: i, p_r: r || null });
     B.myFeedbackUnread = async () => { try { return (await rpcOrThrow("my_feedback_unread")) || 0; } catch (e) { return 0; } };
@@ -262,7 +264,8 @@
             if (p.s !== undefined) B._h.state.forEach(h => h(p.g, p.v, p.s));
             else B.getState(p.g).then(d => { if (d) B._h.state.forEach(h => h(p.g, d.version, d.state)); }).catch(() => {});   // 更新 96：存檔太大只說第幾版，自己讀
           }
-          else if (p.t === "mem") B._h.members.forEach(h => h()); });
+          else if (p.t === "mem") B._h.members.forEach(h => h());
+          else if (p.t === "rx" && p.m) B._h.rx.forEach(h => h(p)); });
       } else {
         ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: f }, p => B._h.msg.forEach(h => h(p.new)));
         ch.on("postgres_changes", { event: "*", schema: "public", table: "game_state", filter: f }, p => { const r = p.new; if (r && r.game) B._h.state.forEach(h => h(r.game, r.version, r.state)); });
@@ -355,7 +358,7 @@
   // ---------------- Mock (tests only) ----------------
   function MockBackend(){
     const call = (op, args) => window.__mock(op, args || {});
-    const B = { kind: "mock", uid: null, coupleId: null, code: null, _h: { msg: [], state: [], members: [], presence: [], status: [], bc: [] } };
+    const B = { kind: "mock", uid: null, coupleId: null, code: null, _h: { msg: [], state: [], members: [], presence: [], status: [], bc: [], rx: [] } };
     window.__mockEvent = (ev) => {
       if (ev.coupleId !== B.coupleId) return;
       if (ev.t === "msg") B._h.msg.forEach(h => h(ev.row));
@@ -363,6 +366,7 @@
       if (ev.t === "members") B._h.members.forEach(h => h());
       if (ev.t === "presence") B._h.presence.forEach(h => h(ev.list));
       if (ev.t === "bc" && ev.from !== B.uid) B._h.bc.forEach(h => h(ev.payload));
+      if (ev.t === "rx") B._h.rx.forEach(h => h(ev));
     };
     B.bcast = (payload) => { call("bc", { cid: B.coupleId, uid: B.uid, payload }); };
     B.lobbyConnect = (h) => { window.__lobby = h; };   // 測試：用 window.__lobby("w", {...}) 假裝伺服器發飄屏
@@ -406,6 +410,8 @@
     B.unsend = async (id) => call("unsend", { id });
     B.myFeedback = async () => call("myFeedback");
     B.feedbackFollowup = async (id, body) => call("fbFollow", { id, body });
+    B.msgReact = async (id, r) => call("msgReact", { cid: B.coupleId, uid: B.uid, id, r });
+    B.msgReacts = async (ids) => call("msgReacts", { cid: B.coupleId, ids });
     B.fbReact = async (id, i, r) => call("fbReact", { id, i, r });
     B.adminFbReact = async (id, i, r) => call("adminFbReact", { id, i, r });
     B.myFeedbackUnread = async () => (await call("fbUnread")) || 0;

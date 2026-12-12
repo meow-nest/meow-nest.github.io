@@ -61,7 +61,7 @@
 
 ### 加新的 SQL
 
-1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **113**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
+1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **115**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
 2. 加進 all.sql：`printf '\n' >> supabase/all.sql && cat supabase/update_NN_名稱.sql >> supabase/all.sql`
 3. 先在本機 Postgres 測過，再推上去給站長連結。
 
@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **聊天室表情回應（update_115，12/13，後端跑好了、allowlist 也加了；更新通知 `msgrx`）**：表 `msg_reacts(msg_id, user_id, couple_id, r)`（每人每則一個，訊息刪掉跟著刪），`msg_react(p_msg, p_r)`（空的＝拿掉，只能 text/sticker/image/voice/poke/letter，放好用資料庫廣播 `{t:"rx", m, u, r}`）、`msg_reacts(p_ids)`。前端 app.js `MRX`（訊息 id→{uid:表情}）、`mRxLoad`（drawList 後把還沒問過的一批問）、`mRxSet`、`mRxWho`（點 `.mRx` 看誰放了什麼）、`mRxHtml`；泡泡外面多包一層 `.bubW`（表情掛在泡泡下緣）。長按選單最上面 `.mmRx`、點兩下泡泡＝愛心。data.js `B._h.rx`／`B.on("rx")`。harness `DB.rx`。測試 `/tmp/mrx.js`（家人 3 人）。
 - **回報信箱表情回應（update_114，12/13）**：像 IG 私訊，對方的訊息長按／點兩下（愛心）／按旁邊的小貓圓圈 `.fbRxAdd` 跳 `fbRxPick`（`.fbRxBar`），6 種 `FB_RX`＝heart／thumb／paw（自己畫的掌印＋閃閃 `FB_PAW`）／star／happy／cry，存在 thread 那一句的 `r`，徽章 `.fbRx`。共用 `fbRxBind(root, f, send, redraw)`：使用者 `B.fbReact`→`feedback_react(p_id, p_i, p_r)`（只能對 by='a'），站長 `B.adminFbReact`→`admin_feedback_react`（只能對 by='u'；對最後一句放＝自動已處理）。`fbNeed` 最後一句有 r 就不算等你回。不發推播。新主機 allowlist 要加這兩個（12/13 前端先發，後端還沒跑時按了會說「還沒開放」）。harness 有假資料（`DB.rxLog`）。
 - **iPhone 首頁往下滑換頁卡住（12/13，沒有 SQL）**：Safari 網址列縮放會觸發 resize → `fitFirst` 重算第 1 頁高度 → 畫面一直跳。現在 resize 只有寬度變或高度差 ≥160 才重算（`ffW`／`ffH`），`fitFirst` 用 `min(innerHeight, clientHeight)`；`.hPages.anim` 補 `overflow-x:hidden`（舊 iPhone 不支援 clip）。
 - **咪的小碗（還沒發布）**：`games/bowl.js` 收在本機 `/tmp/bowl_keep.js`（換帳號就不在），試玩頁是站長的 Claude artifact。站長選了臉 C2、身體 K1、抽到玩偶用「D 伸長手」巴掌。12/13 站長說先放著。

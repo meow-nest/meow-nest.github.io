@@ -962,6 +962,46 @@ const App = (function(){
     const f=$("fab"); if(f) f.classList.remove("hidden");
     renderBadge();
   }
+  // ---- 聊天室表情回應（12/13，update_115）：每人每則一個，家人小窩合在一起顯示 ----
+  const MRX = {};          // 訊息 id → { uid: 表情 }
+  const mrxAsked = new Set();
+  const MRX_KINDS = /^(text|sticker|image|voice|poke|letter)$/;
+  function mRxHtml(m){
+    const o = MRX[m.id]; if(!o) return ""; const cnt = {}, ord = [];
+    for(const u in o){ const r = o[u]; if(!FB_RX.some(x => x[0] === r)) continue; if(!cnt[r]){ cnt[r] = 0; ord.push(r); } cnt[r]++; }
+    if(!ord.length) return ""; const mineR = o[me.uid];
+    return `<button class="mRx${mineR ? " mine" : ""}" data-rxw="${m.id}">${ord.map(r => `<span class="mRxI">${fbRxIc(r)}</span>`).join("")}${Object.keys(o).length > 1 ? `<b>${Object.keys(o).length}</b>` : ""}</button>`;
+  }
+  let mrxT = 0;
+  function mRxLoad(){   // 畫面上的訊息還沒問過表情的，一批一起問
+    clearTimeout(mrxT); mrxT = setTimeout(async () => {
+      if(!B || !B.msgReacts) return;
+      const ids = messages.filter(m => m.id > 0 && MRX_KINDS.test(m.kind) && m.sender && !mrxAsked.has(m.id)).map(m => m.id).slice(-300);
+      if(!ids.length) return; ids.forEach(i => mrxAsked.add(i));
+      try{ const list = await B.msgReacts(ids); let any = false;
+        (list || []).forEach(x => { (MRX[x.m] = MRX[x.m] || {})[x.u] = x.r; any = true; });
+        if(any && chatVisible()) drawList(false, true); }
+      catch(e){ ids.forEach(i => mrxAsked.delete(i)); }
+    }, 250);
+  }
+  async function mRxSet(id, r){
+    const o = MRX[id] = MRX[id] || {}, was = o[me.uid] || "";
+    if(r) o[me.uid] = r; else delete o[me.uid];
+    if(chatVisible()) drawList(false, true); if(r){ SFX.select(); haptic(); }
+    try{ const x = await B.msgReact(id, r || ""); if(x && x.error) throw new Error(x.error); }
+    catch(e){ if(was) o[me.uid] = was; else delete o[me.uid]; if(chatVisible()) drawList(false, true);
+      toast(/msg_react|function|not.allowed|404/i.test(String(e.message || e)) ? "表情回應還沒開放（要等後端更新）" : "沒有成功，再試一次"); }
+  }
+  function mRxWho(id){   // 點表情：看誰放了什麼（家人小窩很多人時看得到），自己的可以拿掉
+    const o = MRX[id] || {}, rows = Object.entries(o).filter(([, r]) => FB_RX.some(x => x[0] === r));
+    if(!rows.length) return; SFX.tap();
+    rows.sort((a, b) => (a[0] === me.uid ? -1 : b[0] === me.uid ? 1 : 0));
+    const md = modal(`<h3>表情回應</h3><div class="mRxList">${rows.map(([u, r]) => { const meR = u === me.uid;
+      return `<div class="mRxRow"><span class="mRxAv">${sprite(catOf(u) || "white", "happy")}</span><b>${meR ? "你" : esc(nameOf(u) || "家人")}</b><span class="mRxBig">${fbRxIc(r)}</span>${meR ? `<button class="btn sub" data-rxrm>拿掉</button>` : ""}</div>`; }).join("")}</div>
+      <button class="btn sub" data-x style="width:100%;margin-top:10px">關閉</button>`);
+    md.querySelector("[data-x]").onclick = () => md.remove();
+    const rm = md.querySelector("[data-rxrm]"); if(rm) rm.onclick = () => { md.remove(); mRxSet(id, ""); };
+  }
   function msgHtml(m){
     const mine = m.sender===me.uid;
     if(m.kind==="game") return `<div class="msg sys"><div class="bub">${/^[🏳🤝💗]/u.test(m.body)||m.body.includes("心情")?"":"🎮 "}${esc(m.body)}</div></div>`;
@@ -1005,7 +1045,8 @@ const App = (function(){
     const p = partner(); let read = mine && p && (p.last_read||0) >= m.id;
     if(isFam() && mine){ const n = others().filter(x => (x.last_read||0) >= m.id).length; read = n ? (others().length > 1 ? `已讀 ${n}` : "已讀") : ""; } else if(read) read = "已讀";
     const who = isFam() && !mine && others().length > 1 ? `<span class="mWho">${esc(m.name || nameOf(m.sender))}</span>` : "";
-    return `<div class="msg ${mine?"me":""} ${m.kind==="poke"?"poke":""} ${who?"named":""}">${mine?"":av}${who}${bub}<span class="tm">${read?`<span class="rd">${read}</span>`:""}${hhmm(m.created_at)}</span></div>`;
+    const rxh = mRxHtml(m);
+    return `<div class="msg ${mine?"me":""} ${m.kind==="poke"?"poke":""} ${who?"named":""}${rxh ? " hasRx" : ""}">${mine?"":av}${who}<span class="bubW">${bub}${rxh}</span><span class="tm">${read?`<span class="rd">${read}</span>`:""}${hhmm(m.created_at)}</span></div>`;
   }
   let kb = null;
   function viewChat(v){
@@ -1206,6 +1247,13 @@ const App = (function(){
     if(!L._olderBound){ L._olderBound = true; L.addEventListener("scroll", ()=>{ if(L.scrollTop < 40) loadOlder(); }, { passive:true }); }
     L.querySelectorAll(".pic img").forEach(im=>im.addEventListener("load",()=>{ if(atBottom && !keep) L.scrollTop=L.scrollHeight; }));
     fillImages();
+    if(!L._rxBound){ L._rxBound = true; let lt = 0, lid = 0;   // 點兩下文字泡泡＝愛心（再點兩下拿掉）
+      L.addEventListener("click", e => { const b = e.target.closest(".bub,.stk"); const w = b && b.closest("[data-mid]");
+        if(!w || w.classList.contains("sys") || !B.msgReact || e.target.closest("button,a,[data-voice],img")) return;
+        const id = +w.dataset.mid, m = messages.find(x => x.id === id); if(!m || !m.sender || !MRX_KINDS.test(m.kind)) return;
+        const now = Date.now(); if(id === lid && now - lt < 320){ lt = 0; mRxSet(id, (MRX[id] || {})[me.uid] === "heart" ? "" : "heart"); } else { lt = now; lid = id; } }); }
+    L.querySelectorAll("[data-rxw]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); mRxWho(+b.dataset.rxw); }));
+    mRxLoad();
     if(atBottom && !keep) L.scrollTop=L.scrollHeight;
   }
   async function shrink(file){
@@ -4594,7 +4642,8 @@ const App = (function(){
     const pinned = pinList().some(p=>p.id===m.id);
     const canCopy = m.kind==="text" || m.kind==="game" || m.kind==="status" || m.kind==="greet";
     const canReply = !/^(game|status|greet|pin|album|truce|makeup|photo_gone)$/.test(m.kind);
-    const o = modal(`<div class="mmPrev">${esc(msgPreview(m))}</div>
+    const canRx = B.msgReact && m.id > 0 && m.sender && MRX_KINDS.test(m.kind), myR = (MRX[m.id] || {})[me.uid] || "";
+    const o = modal(`${canRx ? `<div class="mmRx">${FB_RX.map(([k, n]) => `<button data-mrx="${k}" class="${k === myR ? "on" : ""}" aria-label="${n}">${fbRxIc(k)}</button>`).join("")}</div>` : ""}<div class="mmPrev">${esc(msgPreview(m))}</div>
       ${canReply ? `<button class="btn" id="mmReply" style="width:100%;margin-bottom:8px">↩ 回覆</button>` : ""}
       <button class="btn ${pinned?"sub":""}" id="mmPin" style="width:100%"><span class="h3i">${icon("pin")}</span> ${pinned?"取消置頂":"置頂這則訊息"}</button>
       ${isVoice ? (saved ? `<button class="btn sub" id="vmUn" style="width:100%;margin-top:8px">取消儲存語音（24 小時後消失）</button>` : `<button class="btn" id="vmSave" style="width:100%;margin-top:8px"><span class="h3i">${icon("star")}</span> 儲存這段語音</button>`) : ""}
@@ -4607,6 +4656,7 @@ const App = (function(){
       try{ await B.unsend(m.id); o.remove(); if(pinned) togglePin(m, false); dropMsg(m.id); ctx.broadcast({ g:"msgdel", id: m.id }); SFX.tap(); toast("訊息收回了"); }
       catch(e){ console.error(e); md.disabled = false; md.dataset.arm = ""; md.textContent = "🗑 收回這則訊息"; toast(/unsend|function/i.test(String(e.message||e)) ? "網站還沒設定好收回功能" : "收回失敗，請檢查網路再試一次", 4000); }
     });
+    o.querySelectorAll("[data-mrx]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.mrx; o.remove(); mRxSet(m.id, k === myR ? "" : k); }));
     o.querySelector("#mmPin").addEventListener("click", ()=>{ o.remove(); togglePin(m, !pinned); });
     const rb = o.querySelector("#mmReply"); if(rb) rb.addEventListener("click", ()=>{ o.remove(); startReply(m); });
     const cp = o.querySelector("#mmCopy"); if(cp) cp.addEventListener("click", async ()=>{ o.remove(); try{ await navigator.clipboard.writeText(m.body); toast("複製好了"); }catch(e){ toast("複製失敗"); } });
@@ -6089,6 +6139,7 @@ const App = (function(){
   async function enterNest(justCreated){
     $("top").classList.remove("hidden"); $("nav").classList.remove("hidden");
     B.on("msg", addMessage);
+    if(B._h && B._h.rx) B.on("rx", p => { if(!p || !p.m || p.u === me.uid) return; const o = MRX[p.m] = MRX[p.m] || {}; if(p.r) o[p.u] = p.r; else delete o[p.u]; if(chatVisible()) drawList(false, true); });
     B.on("bc", p=>{ if(p && p.from !== me.uid && (!p.to || p.to === me.uid)) bcSubs.slice().forEach(h=>{ try{ h(p); }catch(e){} }); });
     setInterval(() => { if(liteGate("flp", 30000)) famLivePoll(); }, 15000); setTimeout(famLivePoll, 3000); finvWatch();
     document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") famLivePoll(); });
