@@ -6015,3 +6015,8 @@ body.dockKb .fbsRe .fbTpl,body.dockKb .fbsDel{display:none}
 .mRxAv svg{width:30px;height:30px;display:block}
 .mRxBig{width:26px;height:26px}.mRxBig svg{width:26px;height:26px;display:block}
 .mRxRow .btn{width:auto;padding:4px 12px;font-size:13px}
+/* iPhone Safari：vh 會算到網址列後面，彈窗下面的「關閉」被蓋住；排行榜改成上面固定、只有名單捲、關閉一直在最下面（12/13） */
+.svModal .cmBox{max-height:calc(88dvh / var(--z,1))}
+.lrModal .cmBox{display:flex;flex-direction:column;overflow:hidden}
+.lrModal .cmBox>*{flex:none}
+.lrModal .lrList{flex:1 1 auto;min-height:140px;max-height:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
