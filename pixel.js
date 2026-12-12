@@ -414,3 +414,15 @@ ICON.horn = ["........OO","......OOKO","....OOYYKO","OOOOYYYYKO","OKKYYYYYKO","O
 ICON.snow = ["....O....",".O..O..O.","..O.O.O..","...OOO...","OOOOOOOOO","...OOO...","..O.O.O..",".O..O..O.","....O...."];   // 雪花（任務卡）
 ICON.yarn = ["..OOOOO..",".OKKWKKO.","OKWKKWKKO","OKKWKKWKO","OWKKWKKKO","OKWKKWKWO",".OKKWKKO.","..OOOOOO.","......OOO"];   // 毛線球
 const Pix = { COLORS, CNAME, SPECIAL, sprite, icon, palOf, BD_IDS, BD_COL, isBd, PC_IDS, PC_N, isPc, QN_IDS, QN_COL, isQn };
+// 扳手（六日修 bug 回報區）
+ICON.wrench = [
+"......OOO.",
+".....OLLO.",
+"....OLGO..",
+"...OLGO.OO",
+"..OLGOOLLO",
+".OLGGGGGO.",
+"OLGGGGOO..",
+"OGGGGO....",
+"OGGO......",
+".OO......."];

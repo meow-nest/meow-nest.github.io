@@ -5797,3 +5797,34 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 .crFeel{font-weight:400;font-size:13px;padding:1px 8px;border:2px solid #5a3b2e;background:#fff3c4;color:#5a3b2e}
 .crFeel.burst{background:#ffd2bf}.crFeel.soft{background:#f3dcfb}
 .crTabs::after{content:"";flex:0 0 2px}
+/* 六日修 bug 回報區（12/12） */
+.bugCard{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;font:inherit;color:#4a3328;padding:8px 10px;border:3px solid #5a3b2e;
+  background:repeating-linear-gradient(135deg,#ffe9a8 0 12px,#ffdf86 12px 24px);box-shadow:3px 3px 0 #5a3b2e;position:relative}
+.bugCard:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #5a3b2e}
+.bugArt{position:relative;flex:0 0 52px;height:52px;display:flex;align-items:flex-end;justify-content:center;background:#fff6d6;border:2px solid #5a3b2e}
+.bugArt>svg:first-child,.bugArt>img:first-child{width:46px;height:auto}
+.bugW{position:absolute;right:-8px;top:-8px;width:24px;transform:rotate(-10deg);animation:bugW 2.4s ease-in-out infinite}
+.bugW svg{width:24px;height:auto;display:block}
+@keyframes bugW{0%,70%,100%{transform:rotate(-10deg)}78%{transform:rotate(-38deg)}86%{transform:rotate(8deg)}}
+.bugT{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.bugT b{font-weight:400;font-size:16px;color:#5a3b2e}
+.bugT small{font-size:12px;color:#7a5a45;line-height:1.4}
+.bugDays{display:flex;gap:3px;margin-top:3px}
+.bugDays i{font-style:normal;font-size:11px;width:17px;height:17px;line-height:15px;text-align:center;border:1px solid #c9a66b;color:#b08a55;background:#fff8e0}
+.bugDays i.fx{background:#f0708d;border-color:#5a3b2e;color:#fff}
+.bugDays i.td{outline:2px solid #5a3b2e;outline-offset:1px}
+.bugGo{flex:0 0 auto;background:#5a3b2e;color:#ffe9a8;font-size:13px;padding:5px 8px;border:2px solid #5a3b2e;white-space:nowrap}
+.bugCard.today .bugGo{background:#f0708d;color:#fff;animation:bugBlink 1.6s steps(2) infinite}
+@keyframes bugBlink{50%{opacity:.65}}
+.bugModal .bugHd{display:flex;gap:10px;align-items:center;background:#fff6d6;color:#4a3328;border:2px solid #5a3b2e;padding:6px 8px;font-size:13px;line-height:1.6;margin-bottom:4px}
+.bugModal .bugHd>svg,.bugModal .bugHd>img{flex:0 0 44px;width:44px;height:auto}
+.bugChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.bugChips button{font:inherit;font-size:13px;padding:5px 8px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.bugChips button.on{background:#f0708d;color:#fff;border-color:#5a3b2e}
+.bugSel{width:100%;font:inherit;font-size:16px;padding:6px;border:2px solid var(--line);background:var(--paper);color:var(--ink);margin-bottom:4px}
+.bugDev{font-size:12px;text-align:left;margin:2px 0 6px}
+.bugOk{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:6px 0;line-height:1.7}
+.bugOk>svg,.bugOk>img{width:72px;height:auto}.bugOk b{font-weight:400;font-size:18px}
+.bugTag{font-style:normal;font-size:11px;background:#ffdf86;color:#5a3b2e;border:2px solid #5a3b2e;padding:0 5px}
+.admFbI.isBug{border-left:6px solid #f6c45f}
+.admTabs .bugTab.on{background:#f6c45f;color:#5a3b2e}

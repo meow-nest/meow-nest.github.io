@@ -33,7 +33,8 @@ async function op(page, name, a){
       const v=DB.state[k].version; setTimeout(()=>emit({t:'state',coupleId:a.cid,game:a.game,version:v,state:a.state}),40); return v; }
     case 'bc': { setTimeout(()=>emit({t:'bc',coupleId:a.cid,from:a.uid,payload:a.payload}),20); return true; }
     case 'adminStats': return {total:1061,active:743,max:1500,people:1,waiting:318,modes:{solo:1},active1:1,active7:1,new7:1,idle60:0,msgs7:0,db:1048576,db_limit_mb:20000,unread:0};
-    case 'adminFeedback': return []; case 'adminUsers': return [];
+    case 'adminFeedback': return (DB.fb||[]).slice().reverse(); case 'adminUsers': return [];
+    case 'feedback': { DB.fb = DB.fb || []; const m = Object.values(DB.members).find(x=>x.uid===a.uid) || {}; DB.fb.push({ id: DB.fb.length+1, name: m.name || '小A', code: 'AB12CD', body: a.body, created_at: new Date().toISOString(), done:false, wip:false }); return true; }
     case 'siteNotice': return DB.notice || null;
     case 'rpc': if(page.__pg && !/^(stock_|claw_)/.test(a.fn||'')){  // 有設定 page.__pg：rpc 直接打本機 Postgres（資料庫 t）
       const fs=require('fs'), cp=require('child_process');

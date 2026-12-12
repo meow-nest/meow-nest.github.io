@@ -61,7 +61,7 @@
 
 ### 加新的 SQL
 
-1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **111**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
+1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **112**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
 2. 加進 all.sql：`printf '\n' >> supabase/all.sql && cat supabase/update_NN_名稱.sql >> supabase/all.sql`
 3. 先在本機 Postgres 測過，再推上去給站長連結。
 
@@ -109,6 +109,9 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **六日修 bug 回報區（12/12，沒有 SQL）**：站長只在週六、日修 bug。首頁第 1 頁稱號下面 `#bugCard`（`bugCardHtml`／`bugCardBind`，一～日小格子、六日粉紅、今天加框；台灣時間 `tpWeekday()`，六日按鈕變「今天在修」）→ `bugReport()` 表單：問題種類 `BUG_KIND`、在哪裡（首頁／聊天室／設定／鍵盤／各遊戲）、說明 ≤380 字，自動附 `devName()`。用原本的 `B.sendFeedback` 送，內容前面加 `BUG_TAG`＝「【六日回報】」；後台 `isBugFb(f)` 認出來：黃色 `.bugTag`、`.admFbI.isBug`、回報信箱分頁「六日回報」（`admTab="bug"`，只列還沒處理完的），泡泡顯示時 `bugStrip` 拿掉記號。pixel.js `ICON.wrench`。harness 的 `feedback` 會存進 `DB.fb`，`adminFeedback` 會回傳（`window.__owner = true` 看後台）。
+- **登入不會再被默默換成新帳號（12/12，data.js）**：`B.init` 以前 `getSession()` 拿不到就開新的匿名帳號 → 伺服器卡時有人被登出變新帳號（星星、遊戲分數、任務進度對不上）。現在手機有 `meow-auth` 時先重試 getSession／refreshSession 4 次（0.8／2／4 秒）；伺服器只是忙（`authBusy`）就丟 `auth_busy`（錯誤畫面說帳號還在、等一下再試、不要清瀏覽器資料），伺服器明確說登入無效才開新帳號，舊 uid 記在 localStorage `meow-auth-lost`。
+- **同暱稱重新加入自動接回資料（update_112，12/12，要請後端在新主機跑）**：`merge_gone`（members 刪除前記下 couple＋name＋uid，留 30 天）→ 同小窩同暱稱新帳號加入時 trigger `merge_member_back` 排進 `merge_todo` → `meow_tick` 每分鐘呼叫 `merge_run_pending()`（一次最多 20 組，在加入以外的時間跑，防作弊 guard 才不會擋）→ `user_merge2(舊, 新)`＝`user_merge`＋`star_move`＋quest_prog／quest_got。12/12 麵包（遊戲分數歸零）、嘿嘿嘿（被登出好幾次）的小窩請後端用 `user_merge_candidates`＋`user_merge2` 手動接回（邀請碼不寫進倉庫），嘿嘿嘿小窩另外開 allcats 當補償。
 - **雪之女王喵單人小窩（update_111，12/11）**：單人小窩沒有聊天室，text／sticker 做不到 → `quest_state` 對 room mode＝solo 直接算這兩項完成，多回傳 `skip:["text","sticker"]`；前端 `QS.skip`／`QTv()`（不顯示 skip 的任務，雪花總數變 6）。harness `page.__qSolo`。
 - **貓幣補償 180（update_110，12/10）**：一次性，每個小窩給一次（`coin_comp` 表，id `comp1210`、`done`，重跑不會多給）。對象：A＝沒領養貓但玩過會給貓幣的遊戲（12/10 前貓幣被丟掉）；B＝星星罐有「摺的時間比摺的人加入還早」的星星（被 108 接回的）。加在 game_state 'pet' 的 coins（沒有就開一份沒有貓的）。以後要再發補償就換一個 id。
 - **房間廣播無限循環（update_109，12/10）**：`party_mine` 每次都 update party_members 的 cat／name（沒變也 update），更新 95 的 trigger `rt_bc_pmem` 就廣播 `{t:"mem"}` → 房間裡每支手機 `ptHandlers.members` → `ptRefresh` → 又 `party_mine`……越滾越多（12/10 新主機流量限制一天擋下約 1200 次 party_mine）。109 把 trigger 拆成 insert/delete 的 `rt_bc_pmem`＋update 的 `rt_bc_pmem_u`（`when (old.* is distinct from new.*)`），沒變的 update 不廣播。**以後新增會廣播的 trigger，update 要加 `when (old.* is distinct from new.*)`**，前端收到「有變」就重新查詢的地方要小心循環。

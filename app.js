@@ -795,6 +795,7 @@ const App = (function(){
     const nPin = gl.filter(g => pins.includes(g.id)).length;
     gCards.splice(nPin, 0, thxCard());
     const gNote = `<p class="gNote">本站遊戲純屬娛樂，不是賭博。貓幣、股市資金等都是虛擬的，不能儲值、不能換成現金或獎品。</p>`;
+    html = html.replace('<div id="truceHome">', () => bugCardHtml() + '<div id="truceHome">');
     if(fbUnread > 0) html = html.replace('<div id="truceHome">', `<div class="box banner fbBan" id="fbBan"><span class="bi">📮</span><div style="flex:1">站長回覆你的回報了！</div><button class="btn" id="bFbH">看看</button></div><div id="truceHome">`);
     // 第 1 頁最下面：大大的「去玩遊戲」卡片（新來的人才找得到遊戲在第 2 頁），3 個遊戲的小圖＋有幾個遊戲；還沒翻過遊戲頁的人箭頭會跳
     const gArt = g => window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon();
@@ -802,7 +803,7 @@ const App = (function(){
     html = html.replace('<div class="hTiles" id="hTiles">', () => `<button class="box hGoG${gSeen ? "" : " fresh"}" id="hGoG"><span class="hGoArt">${gl.slice(0, 3).map((g, i) => `<i style="--r:${[-8, 4, -3][i]}deg">${gArt(g)}</i>`).join("")}</span><span class="hGoT"><b>來玩遊戲！</b><small>共 ${gl.length} 個・往左滑也可以</small>${gNew ? `<em>NEW　${esc(gNew.name)}</em>` : ""}</span><span class="hGoA">▶</span></button><div class="hTiles" id="hTiles">`);
     html = html.replace('<button class="box hGoG', () => xmCardHtml() + '<div id="qsCardW"></div><button class="box hGoG');
     v.innerHTML = homePagesHtml(html, gCards, gNote);
-    xmCardBind(); qsCardRefresh();
+    xmCardBind(); qsCardRefresh(); bugCardBind();
     renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
     const bfh=$("bFbH"); if(bfh) bfh.addEventListener("click", ()=>askFeedback());
     v.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ if(pinEdit){ SFX.tap(); gPinToggle(b.dataset.g); render(); return; } go("game-"+b.dataset.g); }));
@@ -2349,7 +2350,7 @@ const App = (function(){
   // ---- 站長信箱（回報＋對話）----
   let fbUnread = 0;
   const fbThread = f => (f.thread && f.thread.length) ? f.thread : [{ by:"u", body:f.body, at:f.created_at }].concat(f.reply ? [{ by:"a", body:f.reply, at:f.replied_at }] : []);
-  const fbBubbles = (f, uName, aName) => `<div class="fbTh">${fbThread(f).map(t=>`<div class="fbT ${t.by==="a"?"a":"u"}"><div class="fbTH"><b>${esc(t.by==="a" ? aName : uName)}</b><i>${agoTxt(t.at)}</i></div><div class="fbTB">${esc(t.body)}</div></div>`).join("")}</div>`;
+  const fbBubbles = (f, uName, aName) => `<div class="fbTh">${fbThread(f).map(t=>`<div class="fbT ${t.by==="a"?"a":"u"}"><div class="fbTH"><b>${esc(t.by==="a" ? aName : uName)}</b><i>${agoTxt(t.at)}</i></div><div class="fbTB">${esc(bugStrip(t.body))}</div></div>`).join("")}</div>`;
   function fbBadges(){
     const bf = $("bFeedback"); if(bf) bf.innerHTML = `📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}`;
     const ban = $("fbBan");
@@ -2398,6 +2399,62 @@ const App = (function(){
       try{ await B.sendFeedback(t); SFX.select(); toast("送出了 🐾 謝謝你！站長看到會盡快處理"); ta.value = ""; o.querySelector("#fbN").textContent = "0"; b.disabled = false; b.textContent = "送出新回報"; drawMine(); }
       catch(e){ console.error(e); b.disabled = false; b.textContent = "送出新回報";
         const m = String(e.message||e); toast(tooMany(m) || (/send_feedback|function/i.test(m) ? "網站還沒設定好回報功能" : "送出失敗，請檢查網路再試一次"), 4000); }
+    });
+  }
+
+  // ---- 六日修 bug 回報區（每天都能傳，站長每週六、日統一修）----
+  // 送出時內容最前面加上 BUG_TAG，後台靠這個認出是六日回報（不用改資料庫）
+  const BUG_TAG = "【六日回報】";
+  const isBugFb = f => String((fbThread(f)[0] || {}).body || f.body || "").startsWith(BUG_TAG);
+  const bugStrip = t => String(t || "").startsWith(BUG_TAG) ? String(t).slice(BUG_TAG.length) : t;
+  const BUG_KIND = [["stuck","畫面卡住／打不開"],["game","遊戲怪怪的"],["lost","資料或東西不見了"],["send","訊息傳不出去"],["look","畫面跑掉、看不清楚"],["other","其他問題"]];
+  const tpWeekday = () => new Date(Date.now() + 8*3600e3).getUTCDay();   // 台灣時間星期幾（0＝日）
+  function bugCardHtml(){
+    const wd = tpWeekday(), fixDay = wd === 0 || wd === 6;
+    const days = ["一","二","三","四","五","六","日"].map((d, i) => { const n = (i + 1) % 7;
+      return `<i class="${n === 0 || n === 6 ? "fx" : ""}${n === wd ? " td" : ""}">${d}</i>`; }).join("");
+    return `<button class="box bugCard${fixDay ? " today" : ""}" id="bugCard" data-notap>
+      <span class="bugArt">${sprite(me.cat || "orange", fixDay ? "wave" : "happy")}<span class="bugW">${icon("wrench", { G:"#9aa7b0", L:"#e4ebef" })}</span></span>
+      <span class="bugT"><b>六日修 bug 回報區</b><small>遇到問題寫這裡，六日統一修</small><span class="bugDays">${days}</span></span>
+      <span class="bugGo">${fixDay ? "今天在修" : "我要回報"}</span></button>`;
+  }
+  function bugCardBind(){ const b = $("bugCard"); if(b) b.addEventListener("click", () => bugReport()); }
+  function bugReport(){
+    SFX.tap();
+    const gNames = games.filter(g => !g.wip).map(g => g.name);
+    const where = ["首頁","聊天室","設定","鍵盤"].concat(gNames, ["其他地方"]);
+    const o = modal(`<h3>六日修 bug 回報區</h3>
+      <div class="bugHd">${sprite("orange", "wave")}<div>每天都可以傳，站長<b>每週六、日</b>統一修。<br>站長會回覆你，回覆時間看站長的作息，請耐心等等 🐾</div></div>
+      <h4 class="fbMH">1. 遇到什麼問題？</h4><div class="bugChips" id="bugK">${BUG_KIND.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join("")}</div>
+      <h4 class="fbMH">2. 在哪裡發生的？</h4><select id="bugW" class="bugSel"><option value="">選一個…</option>${where.map(w => `<option>${esc(w)}</option>`).join("")}</select>
+      <h4 class="fbMH">3. 發生了什麼事？</h4>
+      <textarea id="bugTxt" maxlength="380" rows="4" class="fbTxt" placeholder="例如：按開始以後畫面就不動了，重新整理也一樣…"></textarea>
+      <div class="fbCnt"><span id="bugN">0</span> / 380</div>
+      <p class="k bugDev">會一起送出：你的暱稱、小窩邀請碼、手機和瀏覽器（${esc(devName())}），方便站長找問題。</p>
+      <div class="err" id="bugErr"></div>
+      <button class="btn" id="bugGo" style="width:100%">送出回報</button>
+      <button class="btn sub" id="bugMine" style="width:100%;margin-top:8px">看我和站長的對話</button>
+      <button class="btn sub" id="bugNo" style="width:100%;margin-top:8px">關閉</button>`, "fbModal bugModal");
+    let kind = "";
+    o.querySelectorAll("#bugK [data-k]").forEach(b => b.addEventListener("click", () => { SFX.tap(); kind = b.dataset.k; o.querySelectorAll("#bugK [data-k]").forEach(x => x.classList.toggle("on", x === b)); }));
+    const ta = o.querySelector("#bugTxt"), err = o.querySelector("#bugErr");
+    ta.addEventListener("input", () => { o.querySelector("#bugN").textContent = ta.value.length; });
+    o.querySelector("#bugNo").addEventListener("click", () => o.remove());
+    o.querySelector("#bugMine").addEventListener("click", () => { o.remove(); askFeedback(); });
+    o.querySelector("#bugGo").addEventListener("click", async () => {
+      const w = o.querySelector("#bugW").value, t = ta.value.trim();
+      if(!kind){ err.textContent = "先選一下遇到什麼問題喔"; return; }
+      if(!w){ err.textContent = "選一下在哪裡發生的喔"; return; }
+      if(!t){ err.textContent = "寫一點發生了什麼事，站長才找得到問題"; return; }
+      err.textContent = "";
+      const kt = (BUG_KIND.find(x => x[0] === kind) || [, ""])[1];
+      const body = `${BUG_TAG}${kt}｜${w}\n${t}\n（${devName()}）`.slice(0, 500);
+      const b = o.querySelector("#bugGo"); b.disabled = true; b.textContent = "送出中…";
+      try{ await B.sendFeedback(body); SFX.select();
+        o.querySelector(".cmBox").innerHTML = `<div class="bugOk">${sprite("orange", "love")}<b>收到了，謝謝你！</b><div>站長會在<b>週六、日</b>修，回覆會出現在「站長信箱」，手機也會收到通知。</div><button class="btn" id="bugOkX" style="width:100%">好</button></div>`;
+        o.querySelector("#bugOkX").addEventListener("click", () => o.remove()); }
+      catch(e){ console.error(e); b.disabled = false; b.textContent = "送出回報"; const m = String(e.message || e);
+        err.textContent = m.includes("too_many") ? "一小時最多只能傳 10 則喔，晚點再試" : "送出失敗，請檢查網路再試一次"; }
     });
   }
   // ---- 站長後台 ----
@@ -2478,7 +2535,8 @@ const App = (function(){
       admLastKey = k;
     } else admLastKey = JSON.stringify([st, fb, us, on]);
     const keepY = window.scrollY;
-    const fbAll = fb || []; fb = admTab==="new" ? fbAll.filter(f=>!f.done && !f.wip) : admTab==="wip" ? fbAll.filter(f=>!f.done && f.wip) : fbAll;
+    const fbAll = fb || []; fb = admTab==="new" ? fbAll.filter(f=>!f.done && !f.wip) : admTab==="wip" ? fbAll.filter(f=>!f.done && f.wip) : admTab==="bug" ? fbAll.filter(f=>!f.done && isBugFb(f)) : fbAll;
+    const nBug = fbAll.filter(f=>!f.done && isBugFb(f)).length;
     const at = $("admAt"); if(at) at.textContent = "更新於 " + new Date().toLocaleTimeString("zh-TW", { hour:"2-digit", minute:"2-digit" });
     const M = st.modes || {}, max = st.max || 0, dbMB = (st.db||0)/1048576, dbCap = +st.db_limit_mb || 76800, dbPct = Math.min(1, dbMB/dbCap), nUse = st.active != null ? st.active : st.total, cPct = max ? Math.min(1, nUse/max) : 0;
     const tile = (n, label, sub) => `<div class="admTile"><b>${n}</b><span>${label}</span>${sub ? `<i>${sub}</i>` : ""}</div>`;
@@ -2489,13 +2547,13 @@ const App = (function(){
         ${tile(st.active7, st.people_based ? "這 7 天上線的人" : "這 7 天有動靜的小窩")}${tile(st.new7, "這 7 天新開")}${tile(st.msgs7, "這 7 天訊息")}</div>
       <div class="box admBox admFold ${admOpen("notice", false) ? "open" : ""}" data-fold="notice" id="admNotice"><h3 class="admFH">📢 緊急公告／省電模式<small>讀取中…</small><i class="admArr">▾</i></h3><div class="admFB"></div></div>
       <div class="box admBox"><h3>📮 回報信箱 ${st.unread ? `<span class="admBadge">${st.unread}</span>` : ""}</h3>
-        <div class="admTabs"><button data-t="new" class="${admTab==="new"?"on":""}">未處理${fbAll.filter(f=>!f.done&&!f.wip).length ? ` ${fbAll.filter(f=>!f.done&&!f.wip).length}` : ""}</button><button data-t="wip" class="${admTab==="wip"?"on":""}">處理中${fbAll.filter(f=>!f.done&&f.wip).length ? ` ${fbAll.filter(f=>!f.done&&f.wip).length}` : ""}</button><button data-t="all" class="${admTab==="all"?"on":""}">全部</button></div>
-        <div class="admFb">${(fb||[]).length ? fb.map(f=>`<div class="admFbI ${f.done?"done":""} ${f.wip&&!f.done?"wip":""}" data-id="${f.id}">
-            <div class="admFbH"><b>${esc(f.name||"（沒有暱稱）")}</b><span class="cpy" data-c="${esc(f.code||"")}">${esc(f.code||"")}</span>${f.wip&&!f.done ? `<em class="fbWipT">🔧 處理中</em>` : f.done ? `<em class="fbDoneT">✓ 已處理</em>` : ""}<i>${agoTxt(f.last_at||f.created_at)}</i></div>
+        <div class="admTabs"><button data-t="new" class="${admTab==="new"?"on":""}">未處理${fbAll.filter(f=>!f.done&&!f.wip).length ? ` ${fbAll.filter(f=>!f.done&&!f.wip).length}` : ""}</button><button data-t="wip" class="${admTab==="wip"?"on":""}">處理中${fbAll.filter(f=>!f.done&&f.wip).length ? ` ${fbAll.filter(f=>!f.done&&f.wip).length}` : ""}</button><button data-t="bug" class="bugTab ${admTab==="bug"?"on":""}">六日回報${nBug ? ` ${nBug}` : ""}</button><button data-t="all" class="${admTab==="all"?"on":""}">全部</button></div>
+        <div class="admFb">${(fb||[]).length ? fb.map(f=>`<div class="admFbI ${f.done?"done":""} ${f.wip&&!f.done?"wip":""} ${isBugFb(f)?"isBug":""}" data-id="${f.id}">
+            <div class="admFbH"><b>${esc(f.name||"（沒有暱稱）")}</b><span class="cpy" data-c="${esc(f.code||"")}">${esc(f.code||"")}</span>${isBugFb(f) ? `<em class="bugTag">六日回報</em>` : ""}${f.wip&&!f.done ? `<em class="fbWipT">🔧 處理中</em>` : f.done ? `<em class="fbDoneT">✓ 已處理</em>` : ""}<i>${agoTxt(f.last_at||f.created_at)}</i></div>
             ${(()=>{ const th = fbThread(f); return th.length>1 && th[th.length-1].by==="u" && th.some(t=>t.by==="a") ? `<span class="fbNew">對方又回覆了</span>` : ""; })()}${fbBubbles(f, f.name||"對方", "👑 你")}
             <div class="admReBox hidden"><textarea maxlength="500" rows="3" placeholder="${f.alive===false ? "這個小窩已經刪除了，對方收不到回覆" : "回覆給對方，對方的手機會收到通知"}"></textarea><div class="admFbA"><button data-a="cancel">取消</button><button data-a="send" class="pri">送出回覆</button></div></div>
             <div class="admFbA admActs"><button data-a="reply">💬 回覆</button>${f.done ? "" : `<button data-a="wip">${f.wip ? "↩ 取消處理中" : "🔧 處理中"}</button>`}<button data-a="done">${f.done ? "↩ 改回未處理" : "✓ 已處理"}</button>${isBoss() ? `<button data-a="del">🗑 刪除</button>` : ""}</div></div>`).join("")
-          : `<div class="k" style="text-align:center;padding:10px">${admTab==="new" ? "目前沒有未處理的回報 🐾" : admTab==="wip" ? "目前沒有處理中的回報" : "還沒有人傳回報"}</div>`}</div></div>
+          : `<div class="k" style="text-align:center;padding:10px">${admTab==="new" ? "目前沒有未處理的回報 🐾" : admTab==="wip" ? "目前沒有處理中的回報" : admTab==="bug" ? "目前沒有還沒修的六日回報 🐾" : "還沒有人傳回報"}</div>`}</div></div>
       <div class="box admBox admFold ${admOpen("modes", false) ? "open" : ""}" data-fold="modes"><h3 class="admFH">小窩模式<small>${st.waiting ? `${st.waiting} 個在等人` : ""}</small><i class="admArr">▾</i></h3><div class="admFB">${["couple","bestie","bro","family","solo"].map(modeRow).join("")}
         ${st.waiting ? `<div class="k admNote">有 ${st.waiting} 個雙人小窩還在等另一個人加入</div>` : ""}</div></div>
       <div class="box admBox admFold ${admOpen("usage", true) ? "open" : ""}" data-fold="usage"><h3 class="admFH">用量<small>${Math.round(cPct*100)}%</small><i class="admArr">▾</i></h3><div class="admFB">
@@ -5719,7 +5777,7 @@ const App = (function(){
       if(lk) setTimeout(() => linkJoin(lk), 400);
     }catch(e){
       console.error(e);
-      $("view").innerHTML = `<div class="box form"><div class="preview">${sprite("orange","surprised")}</div><h2>連不上小窩</h2><div class="err">${esc(e.message||e)}</div><button class="btn" data-reload="1">再試一次</button>${miniCard()}</div>`; const rl = $("view").querySelector("[data-reload]"); if(rl) rl.addEventListener("click", ()=>location.reload());
+      $("view").innerHTML = `<div class="box form"><div class="preview">${sprite("orange","surprised")}</div><h2>連不上小窩</h2><div class="err">${(e && e.message) === "auth_busy" ? "伺服器有點忙，暫時確認不到你的登入。<b>你的帳號和資料都還在</b>，請過一下再按「再試一次」，不要清掉瀏覽器資料喔。" : esc(e.message||e)}</div><button class="btn" data-reload="1">再試一次</button>${miniCard()}</div>`; const rl = $("view").querySelector("[data-reload]"); if(rl) rl.addEventListener("click", ()=>location.reload());
     }
   }
 

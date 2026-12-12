@@ -13,9 +13,30 @@
     const B = { kind: "supabase", uid: null, coupleId: null, code: null, _ch: null,
       _h: { msg: [], state: [], members: [], presence: [], status: [], bc: [] } };
 
+    // 12/12：以前只要 getSession 拿不到登入（例如伺服器剛好卡住、換新憑證失敗），就直接開一個新的匿名帳號
+    // → 使用者「突然被登出、資料都不見」。現在手機裡有存過登入時：先重試換新憑證，伺服器忙就報錯讓他重新整理，
+    // 不會變新帳號；只有伺服器明確說這個登入已經失效，才開新帳號（舊帳號 id 記在 meow-auth-lost，給後端接回用）。
+    const authBusy = e => { if (!e) return false; const st = +e.status || 0;
+      return e.name === "AuthRetryableFetchError" || st === 0 || st === 408 || st === 429 || st >= 500 || /fetch|network|timeout|Failed to/i.test(e.message || ""); };
+    const storedAuth = () => { try { const j = JSON.parse(LS.get("meow-auth") || "null"); const s = j && (j.currentSession || j);
+      return s && s.refresh_token && s.user && s.user.id ? s : null; } catch (e) { return null; } };
     B.init = async () => {
-      let { data: { session } } = await sb.auth.getSession();
+      const had = storedAuth();
+      let session = null, lastErr = null;
+      for (let i = 0; i < 4; i++) {
+        const r = await sb.auth.getSession().catch(e => ({ data: { session: null }, error: e }));
+        session = r && r.data && r.data.session; lastErr = r && r.error;
+        if (session || !had) break;
+        const rr = await sb.auth.refreshSession({ refresh_token: had.refresh_token }).catch(e => ({ data: { session: null }, error: e }));
+        if (rr && rr.data && rr.data.session) { session = rr.data.session; break; }
+        lastErr = (rr && rr.error) || lastErr;
+        if (lastErr && !authBusy(lastErr)) break;   // 伺服器明確說失效：不用再試
+        await new Promise(res => setTimeout(res, [800, 2000, 4000][i] || 4000));
+        if (!storedAuth()) LS.set("meow-auth", JSON.stringify(had));   // supabase-js 清掉了就放回去再試
+      }
+      if (!session && had && (!lastErr || authBusy(lastErr))) throw new Error("auth_busy");
       if (!session) {
+        if (had) LS.set("meow-auth-lost", JSON.stringify({ uid: had.user.id, at: Date.now() }));
         const { data, error } = await sb.auth.signInAnonymously();
         if (error) throw new Error("anon:" + error.message);
         session = data.session;
