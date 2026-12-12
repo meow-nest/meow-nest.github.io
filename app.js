@@ -2361,7 +2361,10 @@ const App = (function(){
   // ---- 站長信箱（回報＋對話）----
   let fbUnread = 0;
   const fbThread = f => (f.thread && f.thread.length) ? f.thread : [{ by:"u", body:f.body, at:f.created_at }].concat(f.reply ? [{ by:"a", body:f.reply, at:f.replied_at }] : []);
-  const fbBubbles = (f, uName, aName) => `<div class="fbTh">${fbThread(f).map(t=>`<div class="fbT ${t.by==="a"?"a":"u"}"><div class="fbTH"><b>${esc(t.by==="a" ? aName : uName)}</b><i>${agoTxt(t.at)}</i></div><div class="fbTB">${esc(bugStrip(t.body))}</div></div>`).join("")}</div>`;
+  // 使用者那邊：跟站長後台同一套像素泡泡（自己在右邊、站長在左邊）
+  const fbUserBubbles = f => `<div class="fbUTh">${fbThread(f).map(t => { const a = t.by === "a";
+    return `<div class="fbM ${a ? "u" : "a"}">${a ? `<span class="fbMav fbBoss">${icon("crown")}</span>` : ""}<div class="fbMb">${a ? `<b class="fbMn">站長</b>` : ""}<div class="fbMt">${esc(bugStrip(t.body).trim())}</div><i>${agoTxt(t.at)}</i></div></div>`; }).join("")}</div>`;
+  const fbBubbles = (f, uName, aName) => `<div class="fbTh">${fbThread(f).map(t=>`<div class="fbT ${t.by==="a"?"a":"u"}"><div class="fbTH"><b>${esc(t.by==="a" ? aName : uName)}</b><i>${agoTxt(t.at)}</i></div><div class="fbTB">${esc(bugStrip(t.body).trim())}</div></div>`).join("")}</div>`;
   function fbBadges(){
     const bf = $("bFeedback"); if(bf) bf.innerHTML = `📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}`;
     const ban = $("fbBan");
@@ -2385,7 +2388,7 @@ const App = (function(){
     const drawMine = () => B.myFeedback && B.myFeedback().then(list=>{ const el = o.querySelector("#fbMine"); if(!el) return;
       if(!list || !list.length){ el.innerHTML = ""; return; }
       el.innerHTML = `<h4 class="fbMH" style="margin-top:4px">💬 我和站長的對話</h4>` + list.map(f=>{ const th = fbThread(f), hasA = th.some(t=>t.by==="a"), last = th[th.length-1];
-        return `<div class="fbMI ${f.user_seen===false?"new":""}" data-id="${f.id}">${f.user_seen===false ? `<span class="fbNew">新回覆</span>` : ""}${fbBubbles(f, "你", "👑 站長")}
+        return `<div class="fbMI ${f.user_seen===false?"new":""}" data-id="${f.id}"><div class="fbUH">${f.user_seen===false ? `<span class="fbNew">新回覆</span>` : ""}${f.done ? `<em class="fbS done">已處理</em>` : f.wip ? `<em class="fbS wip">處理中</em>` : ""}<i>${new Date(f.created_at).toLocaleDateString("zh-TW", { month:"numeric", day:"numeric" })} 的回報</i></div>${fbUserBubbles(f)}
           ${f.wip && !f.done ? `<div class="fbMW fbWipU">🔧 站長正在處理中，好了會再告訴你</div>` : last.by==="u" ? `<div class="fbMW">${hasA ? "站長看到會再回覆你 🐾" : "站長還沒回覆，看到會盡快處理 🐾"}</div>` : ""}
           <div class="fbRe hidden"><textarea maxlength="500" rows="2" placeholder="${hasA ? "回覆站長…" : "想補充什麼？"}"></textarea><div class="admFbA"><button data-a="cancel">取消</button><button data-a="send" class="pri">送出</button></div></div>
           <div class="admFbA fbActs"><button data-a="reply">${hasA ? "💬 回覆站長" : "✏️ 補充"}</button></div></div>`; }).join("");
@@ -2593,6 +2596,7 @@ const App = (function(){
     catch(e){ console.error(e); if(!quiet) body.innerHTML = `<div class="box k" style="text-align:center">讀不到資料 🥺<br>${/admin_|function/i.test(String(e.message||e)) ? "資料庫還沒加上站長後台的設定（更新 11）" : "請檢查網路再按更新"}</div>`; return; }
     if(!$("admBody")) return;
     // 每分鐘的自動更新：資料沒變就不重畫；正在打字／點開回覆框／鍵盤開著也先不重畫（不然打到一半會被洗掉）
+    if(quiet && document.querySelector(".fbSheet")) return;   // 正在看某一則回報的對話：先不要重畫
     if(quiet){
       const k = JSON.stringify([st, fb, us, on]);
       const busy = body.querySelector("input:focus, textarea:focus") || [...body.querySelectorAll("input[type=text], input:not([type]), textarea")].some(x => x.value && x.value.trim()) || body.querySelector(".admActs.hidden") || document.querySelector(".dockKbHost") || document.querySelector(".careModal");
@@ -2615,11 +2619,8 @@ const App = (function(){
       <div class="box admBox admFold ${admOpen("notice", false) ? "open" : ""}" data-fold="notice" id="admNotice"><h3 class="admFH">📢 緊急公告／省電模式<small>讀取中…</small><i class="admArr">▾</i></h3><div class="admFB"></div></div>
       <div class="box admBox"><h3>📮 回報信箱 ${st.unread ? `<span class="admBadge">${st.unread}</span>` : ""}</h3>
         <div class="admTabs"><button data-t="new" class="${admTab==="new"?"on":""}">未處理${fbAll.filter(f=>!f.done&&!f.wip).length ? ` ${fbAll.filter(f=>!f.done&&!f.wip).length}` : ""}</button><button data-t="wip" class="${admTab==="wip"?"on":""}">處理中${fbAll.filter(f=>!f.done&&f.wip).length ? ` ${fbAll.filter(f=>!f.done&&f.wip).length}` : ""}</button><button data-t="bug" class="bugTab ${admTab==="bug"?"on":""}">六日回報${nBug ? ` ${nBug}` : ""}</button><button data-t="all" class="${admTab==="all"?"on":""}">全部</button></div>
-        <div class="admFb">${(fb||[]).length ? fb.map(f=>`<div class="admFbI ${f.done?"done":""} ${f.wip&&!f.done?"wip":""} ${isBugFb(f)?"isBug":""}" data-id="${f.id}">
-            <div class="admFbH"><b>${esc(f.name||"（沒有暱稱）")}</b><span class="cpy" data-c="${esc(f.code||"")}">${esc(f.code||"")}</span>${isBugFb(f) ? `<em class="bugTag">六日回報</em>` : ""}${f.wip&&!f.done ? `<em class="fbWipT">🔧 處理中</em>` : f.done ? `<em class="fbDoneT">✓ 已處理</em>` : ""}<i>${agoTxt(f.last_at||f.created_at)}</i></div>
-            ${(()=>{ const th = fbThread(f); return th.length>1 && th[th.length-1].by==="u" && th.some(t=>t.by==="a") ? `<span class="fbNew">對方又回覆了</span>` : ""; })()}${fbBubbles(f, f.name||"對方", "👑 你")}
-            <div class="admReBox hidden"><textarea maxlength="500" rows="3" placeholder="${f.alive===false ? "這個小窩已經刪除了，對方收不到回覆" : "回覆給對方，對方的手機會收到通知"}"></textarea><div class="admFbA"><button data-a="cancel">取消</button><button data-a="send" class="pri">送出回覆</button></div></div>
-            <div class="admFbA admActs"><button data-a="reply">💬 回覆</button>${f.done ? "" : `<button data-a="wip">${f.wip ? "↩ 取消處理中" : "🔧 處理中"}</button>`}<button data-a="done">${f.done ? "↩ 改回未處理" : "✓ 已處理"}</button>${isBoss() ? `<button data-a="del">🗑 刪除</button>` : ""}</div></div>`).join("")
+        ${(()=>{ const n = fbAll.filter(fbNeed).length; return n ? `<div class="fbSum">${icon("mail")}有 <b>${n}</b> 則在等你回覆</div>` : ""; })()}
+        <div class="admFb fbList">${(fb||[]).length ? fb.slice().sort((a,b)=> (fbNeed(b)-fbNeed(a)) || (new Date(b.last_at||b.created_at) - new Date(a.last_at||a.created_at))).reduce((g, f) => { const k = fbKey(f), x = g.find(y => y.k === k); x ? x.l.push(f) : g.push({ k, l:[f] }); return g; }, []).map(g => g.l.length > 1 ? fbGroupHtml(g) : fbRowHtml(g.l[0])).join("")
           : `<div class="k" style="text-align:center;padding:10px">${admTab==="new" ? "目前沒有未處理的回報 🐾" : admTab==="wip" ? "目前沒有處理中的回報" : admTab==="bug" ? "目前沒有還沒修的六日回報 🐾" : "還沒有人傳回報"}</div>`}</div></div>
       <div class="box admBox admFold ${admOpen("modes", false) ? "open" : ""}" data-fold="modes"><h3 class="admFH">小窩模式<small>${st.waiting ? `${st.waiting} 個在等人` : ""}</small><i class="admArr">▾</i></h3><div class="admFB">${["couple","bestie","bro","family","solo"].map(modeRow).join("")}
         ${st.waiting ? `<div class="k admNote">有 ${st.waiting} 個雙人小窩還在等另一個人加入</div>` : ""}</div></div>
@@ -2734,20 +2735,89 @@ const App = (function(){
       if(q) q.addEventListener("focus", ()=>clearInterval(admTimer));
       body.querySelectorAll(".admSort [data-s]").forEach(b=>b.addEventListener("click", ()=>{ admSort = b.dataset.s; admShow = 20; SFX.tap(); body.querySelectorAll(".admSort [data-s]").forEach(x=>x.classList.toggle("on", x===b)); drawUsers(); })); }
     body.querySelectorAll(".admTabs [data-t]").forEach(b=>b.addEventListener("click", ()=>{ admTab = b.dataset.t; SFX.tap(); drawAdmin(); }));
-    body.querySelectorAll(".admFbI").forEach(it=>{ const id = +it.dataset.id, f = fb.find(x=>x.id===id);
-      const rb = it.querySelector(".admReBox"), acts = it.querySelector(".admActs");
-      it.querySelector('[data-a="reply"]').addEventListener("click", ()=>{ SFX.tap(); rb.classList.remove("hidden"); acts.classList.add("hidden"); rb.querySelector("textarea").focus(); clearInterval(admTimer); });
-      rb.querySelector('[data-a="cancel"]').addEventListener("click", ()=>{ rb.classList.add("hidden"); acts.classList.remove("hidden"); });
-      rb.querySelector('[data-a="send"]').addEventListener("click", async e=>{ const t = rb.querySelector("textarea").value.trim(); if(!t){ toast("先寫一點回覆喔"); return; }
-        const b = e.currentTarget; b.disabled = true; b.textContent = "送出中…";
-        try{ await B.adminReply(id, t); if(!f.done) await B.adminFeedbackSet(id, false, false).catch(()=>{}); SFX.select(); toast("回覆送出了 🐾"); drawAdmin(); }
-        catch(err){ console.error(err); b.disabled = false; b.textContent = "送出回覆"; toast(/admin_reply|function/i.test(String(err.message||err)) ? "資料庫還沒加上回覆功能（更新 12）" : "沒有成功，再試一次", 4000); } });
-      const wipB = it.querySelector('[data-a="wip"]'); if(wipB) wipB.addEventListener("click", async ()=>{ try{ await B.adminFeedbackWip(id, !f.wip); SFX.select(); toast(f.wip ? "改回未處理了" : "標成處理中了，對方也看得到 🔧"); drawAdmin(); }catch(e){ toast(/admin_feedback_wip|function/i.test(String(e.message||e)) ? "資料庫還沒加上處理中（更新 41）" : "沒有成功，再試一次", 4000); } });
-      it.querySelector('[data-a="done"]').addEventListener("click", async ()=>{ try{ await B.adminFeedbackSet(id, !f.done, false); SFX.select(); drawAdmin(); }catch(e){ toast("沒有成功，再試一次"); } });
-      const delB = it.querySelector('[data-a="del"]'); if(delB) delB.addEventListener("click", async e=>{ const b = e.currentTarget; if(b.dataset.arm !== "1"){ b.dataset.arm = "1"; b.textContent = "再按一次刪除"; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm = ""; b.textContent = "🗑 刪除"; } }, 2500); return; }
-        try{ await B.adminFeedbackSet(id, false, true); SFX.tap(); drawAdmin(); }catch(err){ toast("沒有成功，再試一次"); } });
-    });
+    body.querySelectorAll(".fbRow").forEach(r => r.addEventListener("click", () => { SFX.tap(); if(r.dataset.g != null) fbGroupOpen(r.dataset.g, fb); else fbOpen(+r.dataset.id, fbAll); }));
     if(quiet) window.scrollTo(0, keepY);   // 自動更新後停在原本看的位置
+  }
+
+  // ---- 站長回報信箱（12/12 改版）：列表一則一行，點開才看整段對話、在下面回覆 ----
+  const fbNeed = f => { const th = fbThread(f), last = th[th.length - 1]; return !f.done && last && last.by === "u"; };   // 最後一句是對方說的＝在等你回
+  const fbCatOf = f => { const s = String(f.code || "") + (f.name || ""); let h = 0; for(const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return COLORS.filter(c => c !== "off")[Math.abs(h) % 5]; };
+  const fbParts = f => ({ tag: isBugFb(f) ? "六日回報" : "", text: bugStrip(String((fbThread(f)[0] || {}).body || f.body || "")).trim() });
+  const fbKey = f => (f.code || "") + "|" + (f.name || "");   // 同一個小窩、同一個暱稱＝同一個人
+  const fbSortL = l => l.slice().sort((a,b) => (fbNeed(b)-fbNeed(a)) || (new Date(b.last_at||b.created_at) - new Date(a.last_at||a.created_at)));
+  function fbGroupHtml(g){
+    const l = fbSortL(g.l), f = l[0], nNeed = l.filter(fbNeed).length, th = fbThread(f), last = th[th.length - 1] || {};
+    const prev = (last.by === "a" ? "你：" : "") + bugStrip(String(last.body || "")).replace(/\s+/g, " ").slice(0, 40);
+    return `<button class="fbRow fbGrp${nNeed ? " need" : ""}${l.every(x => x.done) ? " done" : ""}" data-g="${esc(g.k)}">
+      <span class="fbAv">${sprite(fbCatOf(f), nNeed ? "surprised" : "happy")}</span>
+      <span class="fbMid"><span class="fbNm"><b>${esc(f.name || "（沒有暱稱）")}</b><em class="fbS cnt">${l.length} 則回報</em>${l.some(isBugFb) ? `<em class="fbS bug">六日回報</em>` : ""}</span><small>${esc(prev)}</small></span>
+      <span class="fbRt"><i>${agoTxt(f.last_at || f.created_at)}</i>${nNeed ? `<span class="fbWait">${nNeed > 1 ? nNeed + " 則" : ""}等你回</span>` : ""}</span></button>`;
+  }
+  function fbGroupOpen(k, list){
+    const l = fbSortL((list || []).filter(f => fbKey(f) === k)); if(!l.length){ drawAdmin(); return; }
+    document.querySelectorAll(".fbSheet").forEach(x => x.remove());
+    const o = document.createElement("div"); o.className = "fbSheet"; document.body.appendChild(o); document.body.classList.add("fbOpen");
+    const f0 = l[0];
+    o.innerHTML = `<div class="fbsTop"><button class="fbsBack" data-x>‹ 回信箱</button><div class="fbsWho">${sprite(fbCatOf(f0), "happy")}<span><b>${esc(f0.name || "（沒有暱稱）")}</b><span class="cpy">${esc(f0.code || "")}</span></span></div></div>
+      <div class="fbgHint">${esc(f0.name || "ta")} 傳了 ${l.length} 則回報，點一則看對話</div>
+      <div class="fbgList">${l.map(f => { const th = fbThread(f), first = fbParts(f).text.replace(/\s+/g, " ").slice(0, 34), need = fbNeed(f);
+        return `<button class="fbRow${need ? " need" : ""}${f.done ? " done" : ""}" data-id="${f.id}"><span class="fbMid"><span class="fbNm">${isBugFb(f) ? `<em class="fbS bug">六日回報</em>` : ""}${f.done ? `<em class="fbS done">已處理</em>` : f.wip ? `<em class="fbS wip">處理中</em>` : `<em class="fbS">新的</em>`}<small class="fbgD">${new Date(f.created_at).toLocaleDateString("zh-TW", { month:"numeric", day:"numeric" })} 傳的</small></span><span class="fbgT">${esc(first)}</span></span>
+          <span class="fbRt"><i>${agoTxt(f.last_at || f.created_at)}</i>${need ? `<span class="fbWait">等你回</span>` : `<span class="fbCnt">${th.length} 則</span>`}</span></button>`; }).join("")}</div>`;
+    o.querySelector("[data-x]").onclick = () => { SFX.tap(); o.remove(); document.body.classList.remove("fbOpen"); drawAdmin(); };
+    o.querySelector(".cpy").onclick = () => { try{ navigator.clipboard.writeText(f0.code || ""); toast("邀請碼複製了"); }catch(_){} };
+    o.querySelectorAll(".fbRow").forEach(r => r.onclick = () => { SFX.tap(); fbOpen(+r.dataset.id, list, () => fbGroupOpen(k, list)); });
+  }
+  function fbRowHtml(f){
+    const th = fbThread(f), last = th[th.length - 1] || {}, need = fbNeed(f);
+    const prev = (last.by === "a" ? "你：" : "") + bugStrip(String(last.body || "")).replace(/\s+/g, " ").slice(0, 40);
+    const st = f.done ? `<em class="fbS done">已處理</em>` : f.wip ? `<em class="fbS wip">處理中</em>` : "";
+    return `<button class="fbRow${need ? " need" : ""}${f.done ? " done" : ""}" data-id="${f.id}">
+      <span class="fbAv">${sprite(fbCatOf(f), need ? "surprised" : "happy")}</span>
+      <span class="fbMid"><span class="fbNm"><b>${esc(f.name || "（沒有暱稱）")}</b>${isBugFb(f) ? `<em class="fbS bug">六日回報</em>` : ""}${st}</span><small>${esc(prev)}</small></span>
+      <span class="fbRt"><i>${agoTxt(f.last_at || f.created_at)}</i>${need ? `<span class="fbWait">等你回</span>` : th.length > 1 ? `<span class="fbCnt">${th.length} 則</span>` : ""}</span></button>`;
+  }
+  const FB_TPL = ["收到了，謝謝你的回報！站長週末會來修 🐾", "已經修好了，重新整理（或重開 App）看看～", "可以再多說一點嗎？例如在哪個畫面、按了什麼之後發生的？", "這個問題我記下來了，修好會再跟你說", "謝謝你的建議！我會想想怎麼加進去 🐱"];
+  async function fbOpen(id, list, back){
+    let f = (list || []).find(x => x.id === id); if(!f) return; const orig = f;
+    document.querySelectorAll(".fbSheet").forEach(x => x.remove());
+    const o = document.createElement("div"); o.className = "fbSheet"; document.body.appendChild(o); document.body.classList.add("fbOpen");
+    let doneAfter = false;
+    const close = (gone) => { o.remove(); document.body.classList.remove("fbOpen"); if(back && !gone){ if(f !== orig) Object.assign(orig, f); back(); } else drawAdmin(); };
+    const paint = (keepTxt) => {
+      const th = fbThread(f), pp = fbParts(f), cat = fbCatOf(f), txt = keepTxt != null ? keepTxt : "";
+      o.innerHTML = `<div class="fbsTop"><button class="fbsBack" data-x>‹ ${back ? "返回" : "回信箱"}</button><div class="fbsWho">${sprite(cat, "happy")}<span><b>${esc(f.name || "（沒有暱稱）")}</b><span class="cpy" data-c="${esc(f.code || "")}">${esc(f.code || "")}</span></span></div></div>
+        <div class="fbsSt"><button data-s="new" class="${!f.done && !f.wip ? "on" : ""}">新的</button><button data-s="wip" class="${!f.done && f.wip ? "on wip" : ""}">🔧 處理中</button><button data-s="done" class="${f.done ? "on done" : ""}">✓ 已處理</button></div>
+        ${f.alive === false ? `<div class="fbsWarn">這個小窩已經刪除了，對方收不到回覆</div>` : ""}
+        <div class="fbsTh">${th.map((t, i) => { const a = t.by === "a", body = i === 0 ? pp.text : bugStrip(t.body).trim();
+          return `<div class="fbM ${a ? "a" : "u"}">${a ? "" : `<span class="fbMav">${sprite(cat, "happy")}</span>`}<div class="fbMb">${i === 0 && pp.tag ? `<em class="fbS bug">${esc(pp.tag)}</em>` : ""}<div class="fbMt">${esc(body)}</div><i>${a ? "你・" : ""}${agoTxt(t.at)}</i></div></div>`; }).join("")}</div>
+        <div class="fbsRe"><div class="fbTpl">${FB_TPL.map((t, i) => `<button data-t="${i}">${esc(t.length > 14 ? t.slice(0, 13) + "…" : t)}</button>`).join("")}</div>
+          <textarea maxlength="500" rows="3" placeholder="${f.alive === false ? "這個小窩已經刪除了" : "回覆給 " + esc(f.name || "對方") + "，對方的手機會收到通知"}"></textarea>
+          <div class="fbsAct"><label class="fbChk"><input type="checkbox" ${doneAfter ? "checked" : ""}> 送出後標成已處理</label><button class="btn" data-send>送出回覆</button></div>
+          ${isBoss() ? `<button class="fbsDel" data-del>🗑 刪除這則回報</button>` : ""}</div>`;
+      const ta = o.querySelector("textarea"); ta.value = txt;
+      o.querySelector("[data-x]").onclick = () => { SFX.tap(); close(); };
+      o.querySelector(".cpy").onclick = e => { e.stopPropagation(); try{ navigator.clipboard.writeText(f.code || ""); toast("邀請碼複製了"); }catch(_){} };
+      o.querySelector(".fbChk input").onchange = e => { doneAfter = e.target.checked; };
+      o.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { SFX.tap(); const t = FB_TPL[+b.dataset.t]; ta.value = ta.value.trim() ? ta.value.trim() + "\n" + t : t; ta.dispatchEvent(new Event("input")); });
+      o.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => { const k = b.dataset.s; SFX.tap();
+        try{ if(k === "done"){ if(!f.done) await B.adminFeedbackSet(f.id, true, false); }
+          else { if(f.done) await B.adminFeedbackSet(f.id, false, false); await B.adminFeedbackWip(f.id, k === "wip"); }
+          f.done = k === "done"; f.wip = k === "wip"; SFX.select(); toast(k === "done" ? "標成已處理了" : k === "wip" ? "標成處理中了，對方也看得到 🔧" : "改回新的了"); paint(ta.value); }
+        catch(e){ toast("沒有成功，再試一次"); } });
+      o.querySelector("[data-send]").onclick = async e => { const t = ta.value.trim(); if(!t){ toast("先寫一點回覆喔"); return; }
+        const b = e.currentTarget; b.disabled = true; b.textContent = "送出中…";
+        try{ await B.adminReply(f.id, t);
+          if(doneAfter) await B.adminFeedbackSet(f.id, true, false).catch(() => {}); else if(f.done) await B.adminFeedbackSet(f.id, false, false).catch(() => {});
+          SFX.select(); toast("回覆送出了 🐾");
+          const all = await B.adminFeedback(true).catch(() => null); const nf = all && all.find(x => x.id === f.id);
+          if(nf) f = nf; else { f.thread = fbThread(f).concat([{ by: "a", body: t, at: new Date().toISOString() }]); if(doneAfter) f.done = true; }
+          paint(""); }
+        catch(err){ console.error(err); b.disabled = false; b.textContent = "送出回覆"; toast("沒有成功，再試一次", 4000); } };
+      const del = o.querySelector("[data-del]"); if(del) del.onclick = async () => { if(del.dataset.arm !== "1"){ del.dataset.arm = "1"; del.textContent = "再按一次刪除"; setTimeout(() => { if(del.isConnected){ del.dataset.arm = ""; del.textContent = "🗑 刪除這則回報"; } }, 2500); return; }
+        try{ await B.adminFeedbackSet(f.id, false, true); SFX.tap(); toast("刪除了"); if(back){ const i = list.indexOf(orig); if(i >= 0) list.splice(i, 1); close(); } else close(); }catch(e){ toast("沒有成功，再試一次"); } };
+      const thEl = o.querySelector(".fbsTh"); requestAnimationFrame(() => { thEl.scrollTop = thEl.scrollHeight; });
+    };
+    paint();
   }
   // ---- 刪除小窩 ----
   function wipeLocal(){   // keep only look-and-feel preferences on this phone

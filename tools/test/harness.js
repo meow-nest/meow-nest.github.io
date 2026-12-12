@@ -33,8 +33,11 @@ async function op(page, name, a){
       const v=DB.state[k].version; setTimeout(()=>emit({t:'state',coupleId:a.cid,game:a.game,version:v,state:a.state}),40); return v; }
     case 'bc': { setTimeout(()=>emit({t:'bc',coupleId:a.cid,from:a.uid,payload:a.payload}),20); return true; }
     case 'adminStats': return {total:1061,active:743,max:1500,people:1,waiting:318,modes:{solo:1},active1:1,active7:1,new7:1,idle60:0,msgs7:0,db:1048576,db_limit_mb:20000,unread:0};
-    case 'adminFeedback': return (DB.fb||[]).slice().reverse(); case 'adminUsers': return [];
+    case 'adminFeedback': return (DB.fb||[]).filter(f=>a.all||!f.done).slice().reverse(); case 'adminUsers': return [];
     case 'feedback': { DB.fb = DB.fb || []; const m = Object.values(DB.members).find(x=>x.uid===a.uid) || {}; DB.fb.push({ id: DB.fb.length+1, name: m.name || '小A', code: 'AB12CD', body: a.body, created_at: new Date().toISOString(), done:false, wip:false }); return true; }
+    case 'adminReply': { const f=(DB.fb||[]).find(x=>x.id===a.id); if(f){ f.thread=(f.thread&&f.thread.length?f.thread:[{by:'u',body:f.body,at:f.created_at}]).concat([{by:'a',body:a.body,at:new Date().toISOString()}]); f.last_at=new Date().toISOString(); } return true; }
+    case 'adminFeedbackSet': { const L=DB.fb||[]; const i=L.findIndex(x=>x.id===a.id); if(i>=0){ if(a.del) L.splice(i,1); else { L[i].done=!!a.done; if(a.done) L[i].wip=false; } } return true; }
+    case 'adminFeedbackWip': { const f=(DB.fb||[]).find(x=>x.id===a.id); if(f) f.wip=!!a.on; return true; }
     case 'siteNotice': return DB.notice || null;
     case 'rpc': if(page.__pg && !/^(stock_|claw_)/.test(a.fn||'')){  // 有設定 page.__pg：rpc 直接打本機 Postgres（資料庫 t）
       const fs=require('fs'), cp=require('child_process');
@@ -156,7 +159,7 @@ async function op(page, name, a){
         A.trades.unshift({at:Date.now()/1000|0,sym:s,qty:q,price:px[s],fee}); return {ok:true,price:px[s],fee,qty:q,cash:A.cash,hold:A.hold}; }
       return {ok:true}; }
       if(a.fn==='claw_status') return {day:new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}),lineup:['sp_night','sp_gold','penguin','rabbit','cake','sushi','cat_orange','cat_white','cat_gray','cat_loaf','cat_sleepy','cat_heart','cat_grump','cat_wow','cat_cry','cat_bsleep','mouse','chick','bear','dog','frog','bird'],free_left:7,admin:true}; if(a.fn==='claw_pay') return {ok:true,free_left:10}; return null;
-    case 'myFeedback': return []; case 'fbUnread': return 0;
+    case 'myFeedback': return DB.myFb || []; case 'fbUnread': return 0;
     case 'track': { (DB.pres[a.cid]=DB.pres[a.cid]||{})[a.uid]=a.meta; page.__cid=a.cid; pres(a.cid); return true; }
   }
 }
