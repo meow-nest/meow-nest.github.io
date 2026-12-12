@@ -1047,7 +1047,8 @@ const App = (function(){
     const updSend = () => { const b=$("bSend"); if(!b) return; const voice = !NO_MEDIA && !txt.value.trim() && !(kb && kb.composing()); b.classList.toggle("mic", voice); b.innerHTML = voice ? icon("mic",{K:"#ffffff",W:"#ffd1dc"}) : "傳送"; };
     chatUpdSend = updSend; updSend();
     txt.addEventListener("input", e=>{ if(!sysKb) return; autoSize(); if(e.inputType && e.inputType.startsWith("delete")) typeFx("del"); else typeFx("key"); });
-    txt.addEventListener("keydown", e=>{ if(sysKb && e.key==="Enter" && !e.shiftKey && !e.isComposing && e.keyCode!==229){ e.preventDefault(); sendText(); } });
+    // 12/12：電腦用實體鍵盤按 Enter 也要能送出（以前只有手機鍵盤模式才送，電腦按 Enter 只會換行 → 以為傳不出去）；Shift＋Enter 換行
+    txt.addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey && !e.isComposing && e.keyCode!==229 && (sysKb || e.isTrusted)){ e.preventDefault(); if(kb && kb.composing && kb.composing()){ try{ kb.flush(); }catch(_){} } sendText(); } });
     $("bStk").addEventListener("click", ()=>{ showKb(false); $("stk").classList.toggle("hidden"); });
     if($("bSched")) $("bSched").addEventListener("click", ()=>{ SFX.tap(); showKb(false); schedWriter(); });
     if($("bSearch")){ $("bSearch").addEventListener("click", ()=>{ SFX.tap(); showKb(false); openSearch(); });
