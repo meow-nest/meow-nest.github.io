@@ -147,8 +147,8 @@ body.compact #top .mid{padding-bottom:26px}
 
 /* built-in keyboard */
 body.kbd #nav{display:none}
-body.kbd{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
-body.kbd .chat{height:calc(calc(100dvh / var(--z,1)) - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+body.kbd{padding-bottom:calc(6px + env(safe-area-inset-bottom) + var(--kbLift,0px))}
+body.kbd .chat{height:calc(calc(100dvh / var(--z,1)) - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--kbLift,0px))}
 #kbd{border-top:3px solid var(--kb-line);background:var(--kb-bg);
   background-image:radial-gradient(circle at 12px 12px,var(--kb-dot) 3px,transparent 4px),radial-gradient(circle at 36px 30px,var(--kb-dot) 3px,transparent 4px);background-size:48px 40px}
 .ime{user-select:none;-webkit-user-select:none;position:relative;padding-top:6px}
@@ -2134,7 +2134,7 @@ input.drIn:focus{outline:none}
 body.drkb .stkFab,body.drkb .stkTray{display:none}
 
 /* 遊戲裡的喵喵鍵盤：跟聊天室一樣固定在螢幕最下面 */
-.dockKbHost{position:fixed;left:0;right:0;bottom:0;z-index:138;border-top:3px solid var(--kb-line);background:var(--kb-bg);padding:12px 0 env(safe-area-inset-bottom);max-width:560px;margin:0 auto}
+.dockKbHost{position:fixed;left:0;right:0;bottom:0;z-index:138;border-top:3px solid var(--kb-line);background:var(--kb-bg);padding:12px 0 calc(env(safe-area-inset-bottom) + var(--kbLift,0px));max-width:560px;margin:0 auto}
 body.dockKb{padding-bottom:var(--dockH,300px)}
 body.dockKb #nav,body.dockKb #fab,body.dockKb .stkFab,body.dockKb .stkTray{display:none}
 .kbSwap{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:2px solid var(--line);background:var(--card);padding:3px;z-index:2}

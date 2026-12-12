@@ -487,7 +487,7 @@ const IME = (function(){
       if(!probT) probT = setTimeout(()=>{ probT = 0; updateProbs(); }, 0);
       const conv = dictReady ? convert(st.syl) : st.syl.join("").replace(/\*/g,"");
       const ph = composing() ? `<u>${esc(conv)}</u><b>${esc(curStr())}</b>` : "";
-      if(preEl._h !== ph){ preEl._h = ph; preEl.innerHTML = ph; }
+      if(preEl._h !== ph){ preEl._h = ph; preEl.innerHTML = ph; if(!ph){ preEl.style.display = "none"; void preEl.offsetHeight; preEl.style.display = ""; } }   // iPhone 有時清空了還留著舊的注音 → 強迫重畫
       if(!candRaf) candRaf = requestAnimationFrame(renderCands);
     }
     let probT = 0;
@@ -528,7 +528,7 @@ const IME = (function(){
       if(b.classList.contains("asx")){ assoc = null; refresh(); return; }
       if(b.classList.contains("syskb")){ opt.toSys(); return; }
       if(b.classList.contains("hansk")){ LS_.set("mw_kbHans", wantHans() ? "0" : "1"); opt.fx("key"); candEl._idle = null; if(wantHans()) t2sLoad().then(() => refresh()).catch(() => {}); refresh(); return; }
-      if(b.classList.contains("hidek")){ opt.hide(); return; }
+      if(b.classList.contains("hidek")){ clearTimeout(rep.t); clearTimeout(rep.i); opt.hide(); return; }
       if(b.classList.contains("setk")){ openSettings(); return; }
       if(b.classList.contains("pastek")){ try{ const t = await navigator.clipboard.readText(); if(t){ opt.commit(t); opt.fx("pick", Math.min(4,[...t].length)); } }catch(err){ b.textContent = "沒辦法貼上"; } }
     });
@@ -718,8 +718,13 @@ const IME = (function(){
             clearTimeout(rep.t); clearInterval(rep.i);
             const stop = ()=>{ clearTimeout(rep.t); clearInterval(rep.i); b.removeEventListener("pointerup", stop); b.removeEventListener("pointercancel", stop); b.removeEventListener("pointerleave", stop); };
             b.addEventListener("pointerup", stop); b.addEventListener("pointercancel", stop); b.addEventListener("pointerleave", stop);
-            const t0 = Date.now();
-            rep.t = setTimeout(()=>{ const tick = ()=>{ back(); updEnter(); rep.i = setTimeout(tick, Date.now()-t0 > 1600 ? 35 : 75); }; tick(); }, 420);
+            const t0 = Date.now(); rep.stop = stop;
+            // 12/12：iPhone 放開手指有時收不到 pointerup → 一直刪、一直響。手指放開（任何地方）、鍵盤收起／被拿掉、刪到沒東西就停
+            const gone = () => !b.isConnected || !imeEl || !imeEl.isConnected || imeEl.offsetParent === null;
+            rep.t = setTimeout(()=>{ const tick = ()=>{ if(gone() || Date.now() - t0 > 20000){ stop(); return; }
+                const had = !!(curStr() || st.syl.length || (ROM(mode) && RS.raw) || (opt.textBefore ? opt.textBefore() : true));
+                if(!had){ stop(); return; }
+                back(); updEnter(); rep.i = setTimeout(tick, Date.now()-t0 > 1600 ? 35 : 75); }; tick(); }, 420);
           }
         });
         if(alt){
@@ -754,6 +759,11 @@ const IME = (function(){
       }
     }
     const rep = {};
+    const REP_EV = ["pointerup", "pointercancel", "touchend", "touchcancel"];
+    const repStop = () => { clearTimeout(rep.t); clearTimeout(rep.i); if(rep.stop) rep.stop(); rep.stop = null;
+      if(imeEl && !imeEl.isConnected){ REP_EV.forEach(t => window.removeEventListener(t, repStop, true)); document.removeEventListener("visibilitychange", repStop); } };
+    REP_EV.forEach(t => window.addEventListener(t, repStop, true));
+    document.addEventListener("visibilitychange", repStop);
     // ---------- voice input ----------
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     let rec = null;

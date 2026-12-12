@@ -208,7 +208,12 @@ const App = (function(){
   function setupHaptic(){ try{ const inp=document.createElement("input"); inp.type="checkbox"; inp.setAttribute("switch",""); inp.id="hapSw"; const lab=document.createElement("label"); lab.htmlFor="hapSw"; const w=document.createElement("div"); w.setAttribute("aria-hidden","true"); w.style.cssText="position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"; w.append(inp,lab); document.body.appendChild(w); hapLabel=lab; }catch(e){} }
   const kbPrefs = () => ({ preview: store.get("mw_kbpop")!=="0", altnum: store.get("mw_kbnum")!=="0", smart: store.get("mw_kbsmart")!=="0", hint: store.get("mw_kbhint")!=="0" });
   const kbSound = () => SFX.kbStyle()!=="off", kbVib = () => store.get("mw_kbvib")!=="0";
-  function applyKbSize(){ document.body.dataset.kbsize = store.get("mw_kbsize") || "m"; }
+  function applyKbSize(){ document.body.dataset.kbsize = store.get("mw_kbsize") || "m"; applyKbLift(); }
+  // 12/12：iPhone 的 Safari 下面有工具列，喵喵鍵盤最下面那排會被蓋住 → 鍵盤往上抬（自動：iPhone 用瀏覽器開時抬一點）
+  const KB_LIFT = { "0":0, "1":30, "2":60 };
+  function kbLiftAuto(){ const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+    const sa = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; return ios && !sa ? "1" : "0"; }
+  function applyKbLift(){ const v = store.get("mw_kblift") || "auto"; document.body.style.setProperty("--kbLift", KB_LIFT[v === "auto" ? kbLiftAuto() : v] + "px"); }
   function haptic(){ try{ if(typeof navigator.vibrate==="function"){ navigator.vibrate(12); return; } if(hapLabel) hapLabel.click(); }catch(e){} }
   function burst(){ for(let i=0;i<10;i++) setTimeout(()=>{ const d=document.createElement("div"); d.className="float"; d.innerHTML=icon(i%3===0?"fish":i%3===1?"heart":"star"); d.style.left=(8+Math.random()*80)+"vw"; d.style.top=(60+Math.random()*20)+"vh"; document.body.appendChild(d); setTimeout(()=>d.remove(),2300); }, i*80); }
   function floatSvg(svg, left){ const d=document.createElement("div"); d.className="float"; d.innerHTML=svg; d.style.left=(left??(20+Math.random()*60))+"vw"; d.style.top="70vh"; document.body.appendChild(d); setTimeout(()=>d.remove(),2300); }
@@ -1519,6 +1524,7 @@ const App = (function(){
       <h4>按鍵聲音</h4>${kbSndHtml()}
       <h4>游標樣式</h4><div class="isAnm isCar" data-kbcar>${CARETS.map(([v,n])=>`<button data-v="${v}" class="${(store.get("mw_caret")||"ear")===v?"on":""}">${n}</button>`).join("")}</div>
       <h4>手感</h4>
+      <div class="kbOpt"><span>鍵盤高度</span><div class="seg" data-kblift>${[["auto","自動"],["0","貼底"],["1","抬高"],["2","再高"]].map(([v,n])=>`<button data-v="${v}" class="${(store.get("mw_kblift")||"auto")===v?"on":""}">${n}</button>`).join("")}</div></div>
       <div class="kbOpt"><span>按鍵大小</span><div class="seg" data-kbsz>${[["s","小"],["m","中"],["l","大"]].map(([v,n])=>`<button data-v="${v}" class="${(store.get("mw_kbsize")||"m")===v?"on":""}">${n}</button>`).join("")}</div></div>
       ${KB_TOGS.map(([k,n])=>`<div class="kbOpt"><span>${n}</span><button class="tog ${store.get(k)!=="0"?"on":""}" data-tog="${k}"><i></i></button></div>`).join("")}
       <div class="kbMeowOnly"><h4>配色</h4><div class="isThm">${KB_THEMES.map(([id,n,bg,ac])=>`<button data-t="${id}" class="${(store.get("mw_kb")||"strawberry")===id?"on":""}"><span class="sw" style="background:${bg}"><i style="background:${ac}"></i></span>${n}</button>`).join("")}</div>
@@ -1536,6 +1542,7 @@ const App = (function(){
       host.querySelectorAll("[data-kbhans] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbHans", b.dataset.v); SFX.kb("key"); redraw(); again(); }));
       host.querySelectorAll("[data-kbdk] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbdark", b.dataset.v); applyKbStyle(); applyKbImg(); SFX.kb("key"); redraw(); again(); })); }
     host.querySelectorAll("[data-kbcar] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_caret", b.dataset.v); caretRefresh(); SFX.kb("key"); host.querySelectorAll("[data-kbcar] button").forEach(x=>x.classList.toggle("on", x===b)); }));
+    host.querySelectorAll("[data-kblift] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kblift", b.dataset.v); applyKbLift(); SFX.kb("key"); host.querySelectorAll("[data-kblift] button").forEach(x=>x.classList.toggle("on", x===b)); redraw(); }));
     host.querySelectorAll("[data-kbsz] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbsize", b.dataset.v); applyKbSize(); SFX.kb("key"); host.querySelectorAll("[data-kbsz] button").forEach(x=>x.classList.toggle("on", x===b)); redraw(); }));
     host.querySelectorAll("[data-tog]").forEach(b=>b.addEventListener("click", ()=>{ const k = b.dataset.tog, on = store.get(k)==="0"; store.set(k, on?"1":"0"); b.classList.toggle("on", on); SFX.kb("key"); if(k==="mw_kbvib" && on) haptic(); if(k==="mw_kbnum"||k==="mw_kbhint") redraw(); if(k==="mw_kbline") applyKbImg(); }));
     host.querySelectorAll(".isThm [data-t]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kb", b.dataset.t); applyKbTheme(); host.querySelectorAll(".isThm button").forEach(x=>x.classList.toggle("on", x===b)); SFX.kb("pick"); }));
@@ -2253,7 +2260,7 @@ const App = (function(){
   // ---- 連結裝置：手機＋電腦一起用同一個帳號（需求 docs/link_device.md，後端 link_*）----
   // 舊裝置：設定 → 換手機 →「連結另一台裝置」產生 6 位數＋QR；新裝置輸入 → 舊裝置按允許 → 新裝置拿到同一個帳號的登入憑證
   const LINK_KEYS = ["mw_theme","mw_font","mw_anim","mw_wall","mw_sfx","mw_chStyle","mw_tapfx","mw_snow","mw_lobOff","mw_pins","mw_pick_mode",
-    "mw_sysKb","mw_kbLangs","mw_kbHans","mw_kb","mw_kbsize","mw_kbline","mw_kbkeya","mw_kbdark","mw_kbvol","mw_kbvib","mw_kbstyle","mw_kbnum","mw_kbhint","mw_caret","mw_kbsnd","mw_kbsmart","mw_kbsfx","mw_kbpop","mw_imeLearn",
+    "mw_sysKb","mw_kblift","mw_kbLangs","mw_kbHans","mw_kb","mw_kbsize","mw_kbline","mw_kbkeya","mw_kbdark","mw_kbvol","mw_kbvib","mw_kbstyle","mw_kbnum","mw_kbhint","mw_caret","mw_kbsnd","mw_kbsmart","mw_kbsfx","mw_kbpop","mw_imeLearn",
     "mw_newsSeen","mw_offSeen","mw_pcSeen","mw_gSeen","mw_kbSetSeen","mw_instHide"];
   function linkPrefs(){ const o = {}; let n = 0;
     LINK_KEYS.forEach(k => { const v = store.get(k); if(v == null || v.length > 6000 || n + v.length > 14000) return; o[k] = v; n += v.length; });
