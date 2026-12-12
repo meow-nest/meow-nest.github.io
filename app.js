@@ -737,10 +737,14 @@ const App = (function(){
     if(!p || !p.classList.contains("on")) return;
     p.style.minHeight = "";
     const top = p.getBoundingClientRect().top + window.scrollY, navH = nav && !nav.classList.contains("hidden") ? nav.offsetHeight : 0;
-    const barH = bar ? bar.offsetHeight + 22 : 0, avail = window.innerHeight - top - navH - barH - 32;
+    const barH = bar ? bar.offsetHeight + 22 : 0, avail = Math.min(window.innerHeight, document.documentElement.clientHeight || 1e9) - top - navH - barH - 32;
     if(avail > p.offsetHeight) p.style.minHeight = avail + "px";
   }
-  window.addEventListener("resize", ()=>{ if(route === "home") fitFirst(); });
+  // iPhone Safari 往下滑時網址列會縮起來，也會觸發 resize（只有高度變）。那時候重算第 1 頁高度，畫面會一直跳、捲不下去，
+  // 所以只有寬度變了（轉向）或高度差很多時才重算。
+  let ffW = window.innerWidth, ffH = window.innerHeight;
+  window.addEventListener("resize", ()=>{ const w = window.innerWidth, h = window.innerHeight;
+    if(w === ffW && Math.abs(h - ffH) < 160) return; ffW = w; ffH = h; if(route === "home") fitFirst(); });
   function homePagesBind(v){
     const box = $("hPages"); if(!box) return;
     const pgs = [...box.children], n = pgs.length;
@@ -2370,8 +2374,50 @@ const App = (function(){
   let fbUnread = 0;
   const fbThread = f => (f.thread && f.thread.length) ? f.thread : [{ by:"u", body:f.body, at:f.created_at }].concat(f.reply ? [{ by:"a", body:f.reply, at:f.replied_at }] : []);
   // 使用者那邊：跟站長後台同一套像素泡泡（自己在右邊、站長在左邊）
-  const fbUserBubbles = f => `<div class="fbUTh">${fbThread(f).map(t => { const a = t.by === "a";
-    return `<div class="fbM ${a ? "u" : "a"}">${a ? `<span class="fbMav fbBoss">${icon("crown")}</span>` : ""}<div class="fbMb">${a ? `<b class="fbMn">站長</b>` : ""}<div class="fbMt">${esc(bugStrip(t.body).trim())}</div><i>${agoTxt(t.at)}</i></div></div>`; }).join("")}</div>`;
+  // 回報對話的表情回應（像 IG 私訊）：對方的訊息長按／點兩下／按旁邊的小笑臉就能放一個表情，再按一次同一個就拿掉
+  const FB_RX = [["heart", "愛心"], ["thumb", "讚"], ["paw", "貓掌"], ["star", "星星"], ["happy", "開心"], ["cry", "感動"]];
+  // 貓掌用自己畫的掌印（粉紅肉球），內建的 paw 圖示太小看不清楚
+  const FB_PAW = ["...........S...","..........SYS..","....OOO.OOOS...","...OPPPOPPPO...","...OPLPOPLPO...",".OOOPPPOPPPOOO.","OPPPOOO.OOOPPPO","OPLPO.....OPLPO","OPPPO.....OPPPO",".OOO.......OOO.","....OOOOOOO....","...OPPPPPPPO...","..OPLPPPPPPPO..","..OPPPPPPPPPO..","..OPPPPPPPPPO..","...OPPPOPPPO...","....OOO.OOO...."];
+  const fbPawSvg = (() => { const C = { O:"#5a3b2e", P:"#f58fa8", L:"#ffd6e0", S:"#ffd84d", Y:"#fff6b0" }; let r = ""; FB_PAW.forEach((row, y) => [...row].forEach((c, x) => { if(C[c]) r += `<rect x="${x}" y="${y}" width="1.04" height="1.04" fill="${C[c]}"/>`; }));
+    return `<svg viewBox="0 0 15 17" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`; })();
+  const fbRxIc = k => k === "happy" ? sprite("orange", "happy") : k === "cry" ? sprite("white", "cry") : k === "paw" ? fbPawSvg : icon(k);
+  const fbRxBadge = t => t.r && FB_RX.some(x => x[0] === t.r) ? `<span class="fbRx" title="${esc((FB_RX.find(x => x[0] === t.r) || [])[1] || "")}">${fbRxIc(t.r)}</span>` : "";
+  const fbRxAdd = `<button class="fbRxAdd" aria-label="放表情">${sprite("gray", "happy")}</button>`;
+  const fbUserBubbles = f => `<div class="fbUTh">${fbThread(f).map((t, i) => { const a = t.by === "a", can = a && f.thread && f.thread.length;
+    return `<div class="fbM ${a ? "u" : "a"}${t.r ? " hasRx" : ""}" data-i="${i}"${can ? ` data-rx="1"` : ""}>${a ? `<span class="fbMav fbBoss">${icon("crown")}</span>` : ""}<div class="fbMb">${a ? `<b class="fbMn">站長</b>` : ""}<div class="fbMt">${esc(bugStrip(t.body).trim())}</div><i>${agoTxt(t.at)}</i>${fbRxBadge(t)}</div>${can ? fbRxAdd : ""}</div>`; }).join("")}</div>`;
+  // 選表情的小泡泡（固定在那則訊息上面）
+  function fbRxPick(bub, cur, onPick){
+    document.querySelectorAll(".fbRxBar").forEach(x => x.remove());
+    const bar = document.createElement("div"); bar.className = "fbRxBar";
+    bar.innerHTML = FB_RX.map(([k, n]) => `<button data-k="${k}" class="${k === cur ? "on" : ""}" aria-label="${n}">${fbRxIc(k)}</button>`).join("");
+    document.body.appendChild(bar);
+    const r = bub.getBoundingClientRect(), bw = bar.offsetWidth, bh = bar.offsetHeight;
+    let x = Math.min(Math.max(8, r.left + r.width / 2 - bw / 2), window.innerWidth - bw - 8), y = r.top - bh - 8;
+    if(y < 8) y = r.bottom + 8;
+    bar.style.left = x + "px"; bar.style.top = y + "px";
+    const off = e => { if(bar.contains(e.target)) return; bar.remove(); document.removeEventListener("pointerdown", off, true); };
+    setTimeout(() => document.addEventListener("pointerdown", off, true), 0);
+    bar.querySelectorAll("[data-k]").forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.k; bar.remove(); document.removeEventListener("pointerdown", off, true); onPick(k === cur ? "" : k); });
+    SFX.tap();
+  }
+  // 把可以回應的訊息接上：長按、點兩下（愛心）、旁邊的小笑臉
+  function fbRxBind(root, f, send, redraw){
+    root.querySelectorAll(".fbM[data-rx]").forEach(m => {
+      const i = +m.dataset.i, bub = m.querySelector(".fbMb");
+      const set = async k => { const th = f.thread, t = th && th[i]; if(!t) return; const was = t.r || "";
+        if(k) t.r = k; else delete t.r; redraw(); if(k) SFX.select && SFX.select();
+        try{ const r = await send(f.id, i, k); if(r && r.error) throw new Error(r.error); }
+        catch(e){ if(was) t.r = was; else delete t.r; redraw(); toast(/feedback_react|function|not.allowed|404/i.test(String(e.message || e)) ? "表情回應還沒開放（要等後端更新）" : "沒有成功，再試一次"); } };
+      const pick = () => fbRxPick(bub, (f.thread[i] || {}).r || "", set);
+      const add = m.querySelector(".fbRxAdd"); if(add) add.onclick = e => { e.stopPropagation(); pick(); };
+      let lt = 0, lastTap = 0, sx = 0, sy = 0;
+      bub.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; clearTimeout(lt); lt = setTimeout(() => { lt = 0; try{ navigator.vibrate && navigator.vibrate(12); }catch(_){} pick(); }, 450); });
+      bub.addEventListener("pointermove", e => { if(Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 10) clearTimeout(lt); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(ev => bub.addEventListener(ev, () => clearTimeout(lt)));
+      bub.addEventListener("contextmenu", e => e.preventDefault());
+      bub.addEventListener("click", () => { const now = Date.now(); if(now - lastTap < 320){ lastTap = 0; const c = (f.thread[i] || {}).r; set(c === "heart" ? "" : "heart"); } else lastTap = now; });
+    });
+  }
   const fbBubbles = (f, uName, aName) => `<div class="fbTh">${fbThread(f).map(t=>`<div class="fbT ${t.by==="a"?"a":"u"}"><div class="fbTH"><b>${esc(t.by==="a" ? aName : uName)}</b><i>${agoTxt(t.at)}</i></div><div class="fbTB">${esc(bugStrip(t.body).trim())}</div></div>`).join("")}</div>`;
   function fbBadges(){
     const bf = $("bFeedback"); if(bf) bf.innerHTML = `📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}`;
@@ -2395,12 +2441,14 @@ const App = (function(){
     const tooMany = m => m.includes("too_many") ? "一小時最多只能傳 10 則喔，晚點再試" : null;
     const drawMine = () => B.myFeedback && B.myFeedback().then(list=>{ const el = o.querySelector("#fbMine"); if(!el) return;
       if(!list || !list.length){ el.innerHTML = ""; return; }
-      el.innerHTML = `<h4 class="fbMH" style="margin-top:4px">💬 我和站長的對話</h4>` + list.map(f=>{ const th = fbThread(f), hasA = th.some(t=>t.by==="a"), last = th[th.length-1];
+      el.innerHTML = `<h4 class="fbMH" style="margin-top:4px">💬 我和站長的對話</h4><p class="fbRxHint">長按站長的訊息（或按旁邊的小貓）可以放表情</p>` + list.map(f=>{ const th = fbThread(f), hasA = th.some(t=>t.by==="a"), last = th[th.length-1];
         return `<div class="fbMI ${f.user_seen===false?"new":""}" data-id="${f.id}"><div class="fbUH">${f.user_seen===false ? `<span class="fbNew">新回覆</span>` : ""}${f.done ? `<em class="fbS done">已處理</em>` : f.wip ? `<em class="fbS wip">處理中</em>` : ""}<i>${new Date(f.created_at).toLocaleDateString("zh-TW", { month:"numeric", day:"numeric" })} 的回報</i></div>${fbUserBubbles(f)}
           ${f.wip && !f.done ? `<div class="fbMW fbWipU">🔧 站長正在處理中，好了會再告訴你</div>` : last.by==="u" ? `<div class="fbMW">${hasA ? "站長看到會再回覆你 🐾" : "站長還沒回覆，看到會盡快處理 🐾"}</div>` : ""}
           <div class="fbRe hidden"><textarea maxlength="500" rows="2" placeholder="${hasA ? "回覆站長…" : "想補充什麼？"}"></textarea><div class="admFbA"><button data-a="cancel">取消</button><button data-a="send" class="pri">送出</button></div></div>
           <div class="admFbA fbActs"><button data-a="reply">${hasA ? "💬 回覆站長" : "✏️ 補充"}</button></div></div>`; }).join("");
       el.querySelectorAll(".fbMI").forEach(it=>{ const id = +it.dataset.id, rb = it.querySelector(".fbRe"), acts = it.querySelector(".fbActs"), ta2 = rb.querySelector("textarea");
+        { const f = list.find(x => x.id === id); if(f && B.fbReact){ const redraw = () => { const old = it.querySelector(".fbUTh"); const tmp = document.createElement("div"); tmp.innerHTML = fbUserBubbles(f); const nu = tmp.firstElementChild; old.replaceWith(nu); fbRxBind(nu, f, B.fbReact, redraw); };
+          fbRxBind(it.querySelector(".fbUTh"), f, B.fbReact, redraw); } }
         acts.querySelector('[data-a="reply"]').addEventListener("click", ()=>{ SFX.tap(); rb.classList.remove("hidden"); acts.classList.add("hidden"); ta2.focus(); });
         rb.querySelector('[data-a="cancel"]').addEventListener("click", ()=>{ rb.classList.add("hidden"); acts.classList.remove("hidden"); });
         rb.querySelector('[data-a="send"]').addEventListener("click", async e=>{ const t = ta2.value.trim(); if(!t){ toast("先寫一點內容喔"); return; }
@@ -2748,7 +2796,7 @@ const App = (function(){
   }
 
   // ---- 站長回報信箱（12/12 改版）：列表一則一行，點開才看整段對話、在下面回覆 ----
-  const fbNeed = f => { const th = fbThread(f), last = th[th.length - 1]; return !f.done && last && last.by === "u"; };   // 最後一句是對方說的＝在等你回
+  const fbNeed = f => { const th = fbThread(f), last = th[th.length - 1]; return !f.done && last && last.by === "u" && !last.r; };   // 最後一句是對方說的＝在等你回
   const fbCatOf = f => { const s = String(f.code || "") + (f.name || ""); let h = 0; for(const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return COLORS.filter(c => c !== "off")[Math.abs(h) % 5]; };
   const fbParts = f => ({ tag: isBugFb(f) ? "六日回報" : "", text: bugStrip(String((fbThread(f)[0] || {}).body || f.body || "")).trim() });
   const fbKey = f => (f.code || "") + "|" + (f.name || "");   // 同一個小窩、同一個暱稱＝同一個人
@@ -2789,7 +2837,7 @@ const App = (function(){
     let f = (list || []).find(x => x.id === id); if(!f) return; const orig = f;
     document.querySelectorAll(".fbSheet").forEach(x => x.remove());
     const o = document.createElement("div"); o.className = "fbSheet"; document.body.appendChild(o); document.body.classList.add("fbOpen");
-    let doneAfter = false;
+    let doneAfter = false, keepScroll = null;
     const close = (gone) => { o.remove(); document.body.classList.remove("fbOpen"); if(back && !gone){ if(f !== orig) Object.assign(orig, f); back(); } else drawAdmin(); };
     const paint = (keepTxt) => {
       const th = fbThread(f), pp = fbParts(f), cat = fbCatOf(f), txt = keepTxt != null ? keepTxt : "";
@@ -2797,7 +2845,8 @@ const App = (function(){
         <div class="fbsSt"><button data-s="new" class="${!f.done && !f.wip ? "on" : ""}">新的</button><button data-s="wip" class="${!f.done && f.wip ? "on wip" : ""}">🔧 處理中</button><button data-s="done" class="${f.done ? "on done" : ""}">✓ 已處理</button></div>
         ${f.alive === false ? `<div class="fbsWarn">這個小窩已經刪除了，對方收不到回覆</div>` : ""}
         <div class="fbsTh">${th.map((t, i) => { const a = t.by === "a", body = i === 0 ? pp.text : bugStrip(t.body).trim();
-          return `<div class="fbM ${a ? "a" : "u"}">${a ? "" : `<span class="fbMav">${sprite(cat, "happy")}</span>`}<div class="fbMb">${i === 0 && pp.tag ? `<em class="fbS bug">${esc(pp.tag)}</em>` : ""}<div class="fbMt">${esc(body)}</div><i>${a ? "你・" : ""}${agoTxt(t.at)}</i></div></div>`; }).join("")}</div>
+          const can = !a && f.thread && f.thread.length;
+          return `<div class="fbM ${a ? "a" : "u"}${t.r ? " hasRx" : ""}" data-i="${i}"${can ? ` data-rx="1"` : ""}>${a ? "" : `<span class="fbMav">${sprite(cat, "happy")}</span>`}<div class="fbMb">${i === 0 && pp.tag ? `<em class="fbS bug">${esc(pp.tag)}</em>` : ""}<div class="fbMt">${esc(body)}</div><i>${a ? "你・" : ""}${agoTxt(t.at)}</i>${fbRxBadge(t)}</div>${can ? fbRxAdd : ""}</div>`; }).join("")}</div>
         <div class="fbsRe"><div class="fbTpl">${FB_TPL.map((t, i) => `<button data-t="${i}">${esc(t.length > 14 ? t.slice(0, 13) + "…" : t)}</button>`).join("")}</div>
           <textarea maxlength="500" rows="3" placeholder="${f.alive === false ? "這個小窩已經刪除了" : "回覆給 " + esc(f.name || "對方") + "，對方的手機會收到通知"}"></textarea>
           <div class="fbsAct"><label class="fbChk"><input type="checkbox" ${doneAfter ? "checked" : ""}> 送出後標成已處理</label><button class="btn" data-send>送出回覆</button></div>
@@ -2823,7 +2872,10 @@ const App = (function(){
         catch(err){ console.error(err); b.disabled = false; b.textContent = "送出回覆"; toast("沒有成功，再試一次", 4000); } };
       const del = o.querySelector("[data-del]"); if(del) del.onclick = async () => { if(del.dataset.arm !== "1"){ del.dataset.arm = "1"; del.textContent = "再按一次刪除"; setTimeout(() => { if(del.isConnected){ del.dataset.arm = ""; del.textContent = "🗑 刪除這則回報"; } }, 2500); return; }
         try{ await B.adminFeedbackSet(f.id, false, true); SFX.tap(); toast("刪除了"); if(back){ const i = list.indexOf(orig); if(i >= 0) list.splice(i, 1); close(); } else close(); }catch(e){ toast("沒有成功，再試一次"); } };
-      const thEl = o.querySelector(".fbsTh"); requestAnimationFrame(() => { thEl.scrollTop = thEl.scrollHeight; });
+      const thEl = o.querySelector(".fbsTh"); requestAnimationFrame(() => { thEl.scrollTop = keepScroll != null ? keepScroll : thEl.scrollHeight; keepScroll = null; });
+      // 表情回應：回應最後一句（例如對方說謝謝）＝當作回覆了，自動標成已處理
+      if(B.adminFbReact) fbRxBind(thEl, f, async (id, i, k) => { const r = await B.adminFbReact(id, i, k); if(k && i === f.thread.length - 1 && !f.done){ f.done = true; f.wip = false; toast("放好表情了，這則標成已處理 ✓"); const te = o.querySelector(".fbsTh"); keepScroll = te ? te.scrollTop : null; paint(o.querySelector("textarea") ? o.querySelector("textarea").value : ""); } return r; },
+        () => { keepScroll = thEl.scrollTop; paint(ta.value); });
     };
     paint();
   }

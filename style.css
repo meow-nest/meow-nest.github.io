@@ -3644,7 +3644,7 @@ body[data-theme="night"] .box.ckCard{background:var(--card)}
 .hPg.first>#truceHome:empty{display:none}
 /* 翻頁動畫（app.js 的 H_FX 決定用哪一種）：fxOut＝離開的那頁（疊在上面）、fxIn＝進來的那頁；fwd 往後翻、back 往前翻 */
 .hPages{position:relative}
-.hPages.anim{overflow-x:clip}
+.hPages.anim{overflow-x:hidden;overflow-x:clip}
 .hPg.fxOut{display:block!important;position:absolute;left:0;right:0;z-index:1;pointer-events:none;animation-duration:.42s;animation-fill-mode:both}
 .hPg.fxIn{animation-duration:.42s;animation-fill-mode:both}
 /* 1 滑動 */
@@ -5976,3 +5976,22 @@ body.fbOpen{overflow:hidden}
 body.dockKb .fbSheet{bottom:var(--dockH,300px)}
 body.dockKb .fbsRe{margin-bottom:8px}
 body.dockKb .fbsRe .fbTpl,body.dockKb .fbsDel{display:none}
+/* 回報對話的表情回應（12/13，像 IG 私訊） */
+.fbMb{position:relative}
+.fbM.hasRx{margin-bottom:12px}
+.fbRx{position:absolute;bottom:-15px;width:26px;height:24px;display:flex;align-items:center;justify-content:center;background:var(--paper);border:2px solid var(--line);border-radius:12px;box-shadow:1px 2px 0 var(--shadow);animation:fbRxPop .35s cubic-bezier(.3,1.7,.5,1)}
+.fbM.u .fbRx{right:-8px}.fbM.a .fbRx{left:-8px}
+.fbRx svg{width:16px!important;height:16px!important;display:block}
+.fbMb{-webkit-touch-callout:none}
+.fbRxAdd{flex:none;align-self:center;width:28px;height:28px;padding:2px;border:2px dashed var(--line);border-radius:50%;background:transparent;opacity:.45;cursor:pointer}
+.fbRxAdd svg{width:100%;height:100%;display:block;filter:grayscale(1)}
+.fbRxAdd:active,.fbRxAdd:hover{opacity:1}
+.fbRxBar{position:fixed;z-index:400;display:flex;gap:2px;padding:5px 7px;background:var(--paper);border:3px solid var(--line);border-radius:22px;box-shadow:3px 3px 0 var(--shadow);animation:fbRxIn .22s cubic-bezier(.3,1.6,.5,1)}
+.fbRxBar button{width:38px;height:38px;padding:5px;border:0;background:none;border-radius:50%;cursor:pointer;transition:transform .12s}
+.fbRxBar button svg{width:100%;height:100%;display:block}
+.fbRxBar button:active{transform:scale(1.3)}
+.fbRxBar button.on{background:var(--pinkL);box-shadow:inset 0 0 0 2px var(--pinkT)}
+.fbRxHint{margin:-4px 0 8px;font-size:12px;color:var(--muted);text-align:left}
+@keyframes fbRxPop{0%{transform:scale(0)}100%{transform:none}}
+@keyframes fbRxIn{0%{transform:scale(.6) translateY(6px);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.fbRx,.fbRxBar{animation:none}}

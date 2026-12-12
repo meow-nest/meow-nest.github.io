@@ -111,6 +111,8 @@
     B.unsend = (id) => rpcOrThrow("unsend_message", { p_id: id });
     B.myFeedback = () => rpcOrThrow("my_feedback");
     B.feedbackFollowup = (id, body) => rpcOrThrow("feedback_followup", { p_id: id, p_body: body });
+    B.fbReact = (id, i, r) => rpcOrThrow("feedback_react", { p_id: id, p_i: i, p_r: r || null });
+    B.adminFbReact = (id, i, r) => rpcOrThrow("admin_feedback_react", { p_id: id, p_i: i, p_r: r || null });
     B.myFeedbackUnread = async () => { try { return (await rpcOrThrow("my_feedback_unread")) || 0; } catch (e) { return 0; } };
     B.myFeedbackSeen = async () => { try { await rpcOrThrow("my_feedback_seen"); } catch (e) {} };
     B.touch = async () => { try { await sb.rpc("touch_me"); } catch (e) {} };
@@ -404,6 +406,8 @@
     B.unsend = async (id) => call("unsend", { id });
     B.myFeedback = async () => call("myFeedback");
     B.feedbackFollowup = async (id, body) => call("fbFollow", { id, body });
+    B.fbReact = async (id, i, r) => call("fbReact", { id, i, r });
+    B.adminFbReact = async (id, i, r) => call("adminFbReact", { id, i, r });
     B.myFeedbackUnread = async () => (await call("fbUnread")) || 0;
     B.myFeedbackSeen = async () => call("fbSeen");
     B.touch = async () => {};
