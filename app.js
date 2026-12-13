@@ -929,7 +929,10 @@ const App = (function(){
   };
   let lastSeen = +(store.get("mw_seen")||0);
   const imgCache = {};
-  function unread(){ return messages.filter(m=>m.id>lastSeen && m.sender!==me.uid && m.kind!=="ping").length; }
+  // 站長小窩：「📮 ○○ 傳了回報／回覆了」是回報信箱的提醒（後台有自己的數字），不算進聊天的未讀；
+  // 伺服器會幫小窩每個人各插一則（推播用），所以其他管理員以前會一次算 2～3 則（12/13）
+  const fbMemo = m => m.kind==="memo" && String(m.body||"").startsWith("📮") && !String(m.body||"").startsWith("📮 站長回覆");
+  function unread(){ return messages.filter(m=>m.id>lastSeen && m.sender!==me.uid && m.kind!=="ping" && !(isAdmin && fbMemo(m))).length; }
   let lastReported = 0;
   function markSeen(){
     const mx=messages.reduce((a,m)=>Math.max(a,m.id),0);
@@ -6198,7 +6201,7 @@ const App = (function(){
     try{ const q = await B.quotaMB(); if(q) albumLimit = q*1e6; }catch(e){}
     setTimeout(loadSite, 5000); setInterval(loadSite, 6*3600e3);
     if(B.touch){ B.touch(); setInterval(()=>B.touch(), 3*3600e3); }
-    B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); xmasApply(); if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
+    B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); xmasApply(); renderBadge(); if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
       const hb = document.querySelector('#nav [data-go="home"]'); if(hb) hb.lastChild.textContent = "後台";
       if(route==="home") render(); }).catch(()=>{});
     try{ const rm = await getState("room"); roomMode = validMode(rm && rm.state && rm.state.mode); roomWing = rm && rm.state && rm.state.wing === "devil" ? "devil" : "angel"; roomWc = validWc(rm && rm.state && rm.state.wc); roomDc = validDc(rm && rm.state && rm.state.dc); }catch(e){}
