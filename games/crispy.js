@@ -373,9 +373,19 @@ App.registerGame({
     const imgTag = (id, cls) => `<img class="${cls || ""}" src="${itemImg(id)}" alt="">`;
 
     // ================= 聲音 =================
-    function audio(){ if(ac){ if(ac.state !== "running") ac.resume().catch(() => {}); return ac; }
-      const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null; ac = new AC(); const m = ac.createGain(); m.gain.value = .6; m.connect(ac.destination); ac._m = m; return ac; }
-    const noise = () => { if(ac._nb) return ac._nb; const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return ac._nb = b; };
+    // iPhone Safari：同一頁開兩個 AudioContext、或很多聲音疊在一起爆音時會出現雜音（12/13 回報爆漿時怪聲）
+    // → 跟網站共用同一個 AudioContext（SFX.audioCtx），再加一個壓縮器防止疊太大聲破音
+    function audio(){
+      if(ac && ac.state === "closed") ac = null;
+      if(!ac){ let c = null; try{ c = SFX.audioCtx && SFX.audioCtx(); }catch(e){}
+        if(!c){ const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null; c = new AC(); c._own = 1; }
+        ac = c; }
+      if(!ac._cr){ const m = ac.createGain(), cp = ac.createDynamicsCompressor(); m.gain.value = .55;
+        cp.threshold.value = -14; cp.knee.value = 10; cp.ratio.value = 8; cp.attack.value = .003; cp.release.value = .15;
+        m.connect(cp); cp.connect(ac.destination); ac._cr = m; }
+      ac._m = ac._cr;
+      if(ac.state !== "running") ac.resume().catch(() => {}); return ac; }
+    const noise = () => { if(ac._crNb) return ac._crNb; const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return ac._crNb = b; };
     const ok = () => SFX.on && audio();
     const env = (gg, t, peak, a, dec) => { gg.gain.setValueAtTime(.0001, t); gg.gain.exponentialRampToValueAtTime(Math.max(.0002, peak), t + a); gg.gain.exponentialRampToValueAtTime(.0001, t + a + dec); };
     const osc = (type, t, f0, f1, dur, peak, a) => { const o = ac.createOscillator(), gg = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if(f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur * .8);
@@ -897,7 +907,7 @@ App.registerGame({
       raf = requestAnimationFrame(loop); }
 
     if(view === "table") showTable(); else showMarket();
-    STOP = () => { alive = false; ov.remove(); el.removeAttribute("data-notap"); el.classList.remove("crRoot"); cancelAnimationFrame(raf); window.removeEventListener("resize", fitT); setTimeout(() => { try{ ac && ac.close(); }catch(e){} }, 300);
+    STOP = () => { alive = false; ov.remove(); el.removeAttribute("data-notap"); el.classList.remove("crRoot"); cancelAnimationFrame(raf); window.removeEventListener("resize", fitT); setTimeout(() => { try{ if(ac && ac._own) ac.close(); else if(ac && ac._cr){ ac._cr.disconnect(); ac._cr = null; } }catch(e){} }, 300);
       if(item && !item.broken){ cart.unshift(item.id); saveCart(); } };
     if(window.__mock) window.__crDbg = { get touches(){ return touches.size; }, get cs(){ return cs; }, place, hit: (x, y, a) => hit(x, y, a), get item(){ return item; }, get parts(){ return parts; }, cart: () => cart, showTable, showMarket };
   },

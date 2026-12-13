@@ -35,7 +35,7 @@ async function op(page, name, a){
     case 'adminStats': return {total:1061,active:743,max:1500,people:1,waiting:318,modes:{solo:1},active1:1,active7:1,new7:1,idle60:0,msgs7:0,db:1048576,db_limit_mb:20000,unread:0};
     case 'adminFeedback': return (DB.fb||[]).filter(f=>a.all||!f.done).slice().reverse(); case 'adminUsers': return [];
     case 'feedback': { DB.fb = DB.fb || []; const m = Object.values(DB.members).find(x=>x.uid===a.uid) || {}; DB.fb.push({ id: DB.fb.length+1, name: m.name || '小A', code: 'AB12CD', body: a.body, created_at: new Date().toISOString(), done:false, wip:false }); return true; }
-    case 'adminReply': { const f=(DB.fb||[]).find(x=>x.id===a.id); if(f){ f.thread=(f.thread&&f.thread.length?f.thread:[{by:'u',body:f.body,at:f.created_at}]).concat([{by:'a',body:a.body,at:new Date().toISOString()}]); f.last_at=new Date().toISOString(); } return true; }
+    case 'adminReply': { const f=(DB.fb||[]).find(x=>x.id===a.id); if(f){ f.done=true; f.wip=false; f.thread=(f.thread&&f.thread.length?f.thread:[{by:'u',body:f.body,at:f.created_at}]).concat([{by:'a',body:a.body,at:new Date().toISOString()}]); f.last_at=new Date().toISOString(); } return true; }
     case 'adminFeedbackSet': { const L=DB.fb||[]; const i=L.findIndex(x=>x.id===a.id); if(i>=0){ if(a.del) L.splice(i,1); else { L[i].done=!!a.done; if(a.done) L[i].wip=false; } } return true; }
     case 'adminFeedbackWip': { const f=(DB.fb||[]).find(x=>x.id===a.id); if(f) f.wip=!!a.on; return true; }
     case 'siteNotice': return DB.notice || null;

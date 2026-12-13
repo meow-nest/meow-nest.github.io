@@ -155,7 +155,7 @@ const App = (function(){
       if(b){ const s=c.createBufferSource(); s.buffer=b; s.connect(out); s.start(); return; }
       kbRender(st); try{ S.fn(c,out,c.currentTime,k); }catch(e){} }
     const N={C5:523,E5:659,G5:784,A5:880,C6:1047,E6:1319,G6:1568};
-    return { tone, kb, kbStyle, KB_SOUNDS, get kbReady(){ return Object.keys(kbBufs); }, kbWarm(){ if(ensure()) kbRender(kbStyle()); }, get on(){return on}, toggle(){ on=!on; store.set("mw_sfx",on?"1":"0"); if(on) this.select(); return on; },
+    return { tone, kb, kbStyle, KB_SOUNDS, audioCtx(){ return ensure(); }, get kbReady(){ return Object.keys(kbBufs); }, kbWarm(){ if(ensure()) kbRender(kbStyle()); }, get on(){return on}, toggle(){ on=!on; store.set("mw_sfx",on?"1":"0"); if(on) this.select(); return on; },
       tap(){ const f=900+Math.random()*300; tone(f,.06,{to:f*1.6,vol:.18,lp:3000}); },
       select(){ tone(N.E5,.07,{vol:.3}); tone(N.A5,.1,{vol:.3,delay:.07}); },
       match(){ [N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>tone(f,.13,{vol:.32,delay:i*.09})); tone(N.E6,.25,{vol:.22,delay:.38,type:"triangle"}); tone(N.G6,.3,{vol:.18,delay:.46,type:"triangle"}); },
@@ -1046,7 +1046,7 @@ const App = (function(){
     if(isFam() && mine){ const n = others().filter(x => (x.last_read||0) >= m.id).length; read = n ? (others().length > 1 ? `已讀 ${n}` : "已讀") : ""; } else if(read) read = "已讀";
     const who = isFam() && !mine && others().length > 1 ? `<span class="mWho">${esc(m.name || nameOf(m.sender))}</span>` : "";
     const rxh = mRxHtml(m);
-    return `<div class="msg ${mine?"me":""} ${m.kind==="poke"?"poke":""} ${who?"named":""}${rxh ? " hasRx" : ""}">${mine?"":av}${who}<span class="bubW">${bub}${rxh}</span><span class="tm">${read?`<span class="rd">${read}</span>`:""}${hhmm(m.created_at)}</span></div>`;
+    return `<div class="msg ${mine?"me":""} ${m.kind==="poke"?"poke":""} ${who?"named":""}${rxh ? " hasRx" : ""}">${mine?"":av}${who}<span class="bubW">${bub}${rxh}<button class="mMore" aria-label="訊息選項" title="訊息選項（也可以按右鍵）">⋯</button></span><span class="tm">${read?`<span class="rd">${read}</span>`:""}${hhmm(m.created_at)}</span></div>`;
   }
   let kb = null;
   function viewChat(v){
@@ -2912,10 +2912,12 @@ const App = (function(){
       o.querySelector("[data-send]").onclick = async e => { const t = ta.value.trim(); if(!t){ toast("先寫一點回覆喔"); return; }
         const b = e.currentTarget; b.disabled = true; b.textContent = "送出中…";
         try{ await B.adminReply(f.id, t);
-          if(doneAfter) await B.adminFeedbackSet(f.id, true, false).catch(() => {}); else if(f.done) await B.adminFeedbackSet(f.id, false, false).catch(() => {});
+          // 伺服器的 admin_reply 會自動標成已處理；沒勾「送出後標成已處理」就改回「處理中」
+          if(doneAfter) await B.adminFeedbackSet(f.id, true, false).catch(() => {});
+          else { await B.adminFeedbackSet(f.id, false, false).catch(() => {}); await B.adminFeedbackWip(f.id, true).catch(() => {}); }
           SFX.select(); toast("回覆送出了 🐾");
           const all = await B.adminFeedback(true).catch(() => null); const nf = all && all.find(x => x.id === f.id);
-          if(nf) f = nf; else { f.thread = fbThread(f).concat([{ by: "a", body: t, at: new Date().toISOString() }]); if(doneAfter) f.done = true; }
+          if(nf) f = nf; else { f.thread = fbThread(f).concat([{ by: "a", body: t, at: new Date().toISOString() }]); f.done = doneAfter; f.wip = !doneAfter; }
           paint(""); }
         catch(err){ console.error(err); b.disabled = false; b.textContent = "送出回覆"; toast("沒有成功，再試一次", 4000); } };
       const del = o.querySelector("[data-del]"); if(del) del.onclick = async () => { if(del.dataset.arm !== "1"){ del.dataset.arm = "1"; del.textContent = "再按一次刪除"; setTimeout(() => { if(del.isConnected){ del.dataset.arm = ""; del.textContent = "🗑 刪除這則回報"; } }, 2500); return; }
@@ -4634,7 +4636,10 @@ const App = (function(){
       t = setTimeout(()=>{ t = null; b._lp = true; const v = b.querySelector("[data-voice]"); if(v) v._lp = true; haptic(); msgMenu(+b.dataset.mid); }, 520); });
     ["pointerup","pointercancel","pointerleave","scroll"].forEach(ev=>L.addEventListener(ev, clear, {passive:true}));
     L.addEventListener("pointermove", e=>{ if(t && el && (Math.abs(e.movementX)+Math.abs(e.movementY) > 6)) clear(); });
-    L.addEventListener("contextmenu", e=>{ if(e.target.closest("[data-mid]")) e.preventDefault(); });
+    // 電腦：右鍵、或滑鼠移到訊息上出現的「⋯」，都可以打開訊息選單（以前右鍵被擋掉、電腦不知道要長按）
+    L.addEventListener("contextmenu", e=>{ const b = e.target.closest("[data-mid]"); if(!b) return; e.preventDefault();
+      if(!b.classList.contains("sys") && !e.target.closest(".letterBub,[data-makeup],[data-goalbum],[data-watch],[data-finv]") && !document.querySelector(".careModal")) msgMenu(+b.dataset.mid); });
+    L.addEventListener("click", e=>{ const m = e.target.closest(".mMore"); if(!m) return; e.stopPropagation(); const b = m.closest("[data-mid]"); if(b) msgMenu(+b.dataset.mid); });
   }
   function msgMenu(id){
     const m = messages.find(x=>x.id===id); if(!m || m.kind==="ping") return;
