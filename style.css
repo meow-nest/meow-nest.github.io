@@ -6031,3 +6031,7 @@ body.dockKb .fbsRe .fbTpl,body.dockKb .fbsDel{display:none}
 /* 家人「我們家」貓咪卡片：底色是寫死的淺色，名字也寫死深色（星空夜貓以前看不到字，12/13） */
 .famCat:not(.sel):not(.add){color:#5a3b2e}
 .famCat.sel b{color:var(--ink)}
+/* iPhone Safari（沒加到主畫面）：網址列縮起來後，點螢幕最下面一條會先叫出網址列、按鈕按不到，
+   網址列縮放時固定的選單也會跟著晃 → 選單抬高一點、自己一層畫（12/13 檸檬回報） */
+body.iosWeb #nav{padding-bottom:calc(20px + env(safe-area-inset-bottom));-webkit-transform:translateZ(0);transform:translateZ(0)}
+body.iosWeb{padding-bottom:calc(104px + env(safe-area-inset-bottom))}

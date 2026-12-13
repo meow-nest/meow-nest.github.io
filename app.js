@@ -213,7 +213,8 @@ const App = (function(){
   const KB_LIFT = { "0":0, "1":30, "2":60 };
   function kbLiftAuto(){ const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
     const sa = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; return ios && !sa ? "1" : "0"; }
-  function applyKbLift(){ const v = store.get("mw_kblift") || "auto"; document.body.style.setProperty("--kbLift", KB_LIFT[v === "auto" ? kbLiftAuto() : v] + "px"); }
+  function applyKbLift(){ const v = store.get("mw_kblift") || "auto"; document.body.style.setProperty("--kbLift", KB_LIFT[v === "auto" ? kbLiftAuto() : v] + "px");
+    document.body.classList.toggle("iosWeb", kbLiftAuto() === "1"); }   // iPhone 用 Safari 開（不是加到主畫面）：下面選單抬高一點（12/13）
   function haptic(){ try{ if(typeof navigator.vibrate==="function"){ navigator.vibrate(12); return; } if(hapLabel) hapLabel.click(); }catch(e){} }
   function burst(){ for(let i=0;i<10;i++) setTimeout(()=>{ const d=document.createElement("div"); d.className="float"; d.innerHTML=icon(i%3===0?"fish":i%3===1?"heart":"star"); d.style.left=(8+Math.random()*80)+"vw"; d.style.top=(60+Math.random()*20)+"vh"; document.body.appendChild(d); setTimeout(()=>d.remove(),2300); }, i*80); }
   function floatSvg(svg, left){ const d=document.createElement("div"); d.className="float"; d.innerHTML=svg; d.style.left=(left??(20+Math.random()*60))+"vw"; d.style.top="70vh"; document.body.appendChild(d); setTimeout(()=>d.remove(),2300); }
