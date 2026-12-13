@@ -116,7 +116,8 @@ async function op(page, name, a){
         const x = T.find(x=>x.id===g.p_id); if(!x) return {error:'not_found'}; Object.assign(x, {name:n, wish:w, reply:r}); if(g.p_color!==undefined) x.color=g.p_color; return {ok:true}; }
       if(a.fn==='admin_full_knocks') return {today:DB.knock||3, week:(DB.knock||3)+5, last:new Date().toISOString()};
       if(a.fn==='admin_notice_set'){ const n={is_on:!!a.args.p_on, txt:a.args.p_text||'', lite:!!a.args.p_lite}; DB.notice=n; return n; }
-      if(a.fn==='catlife_rank') return page.__clRank || { top: [], mine: null };   // 貓貓的一生排行（測試頁可以設定 page.__clRank）
+      if(a.fn==='catlife_rank') return page.__clRank || { top: [], mine: null };
+      if(a.fn==='blast_rank'){ if(page.__noBlastRank) throw new Error('function blast_rank does not exist'); return page.__blRank || { top: [], total: 0, mine: null }; }   // 喵喵方塊排行（update_116）   // 貓貓的一生排行（測試頁可以設定 page.__clRank）
       // 任務限定「雪之女王喵」（docs/quest_cat.md）：quest_status／quest_tick／quest_claim。測試頁可以設 page.__noQuest = true（後端還沒做）
       if(/^quest_(status|tick|claim)$/.test(a.fn||'')){ if(page.__noQuest) throw new Error('function '+a.fn+' does not exist');
         const Q = DB.quest = DB.quest || {}, u = page.__uid || 'x', q = Q[u] = Q[u] || { days:[], games:[], plays:[], note:0, ledger:0, save:0, got:null };
