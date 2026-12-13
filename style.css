@@ -6035,3 +6035,7 @@ body.dockKb .fbsRe .fbTpl,body.dockKb .fbsDel{display:none}
    網址列縮放時固定的選單也會跟著晃 → 選單抬高一點、自己一層畫（12/13 檸檬回報） */
 body.iosWeb #nav{padding-bottom:calc(20px + env(safe-area-inset-bottom));-webkit-transform:translateZ(0);transform:translateZ(0)}
 body.iosWeb{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+/* 回報對話：複製整則回報（12/13） */
+.fbsTop .fbsWho{flex:1}
+.fbsCopy{flex:none;font:inherit;font-size:13px;padding:6px 10px;border:2px solid var(--line);background:var(--pinkL);color:var(--ink);box-shadow:2px 2px 0 var(--shadow);cursor:pointer}
+.fbsCopy:active{transform:translate(2px,2px);box-shadow:none}

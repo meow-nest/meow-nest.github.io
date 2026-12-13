@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **後台回報「複製回報」（12/13，沒有 SQL）**：`fbOpen` 的 `.fbsTop` 右邊 `[data-cpall]`（`.fbsCopy`），把暱稱（邀請碼）＋第一則＋後來的對話（站長：／暱稱：）用 `copyText` 複製，站長貼給 Claude 不用截圖。只有後台有。
 - **iPhone Safari 下面選單晃、點不到（12/13，沒有 SQL）**：`applyKbLift` 時 iPhone 而且不是加到主畫面（`kbLiftAuto()==="1"`）→ `body.iosWeb`：`#nav` 底下多 12px、translateZ(0)，body padding-bottom 跟著加。原因推測是 Safari 網址列縮起來後點最下面一條會先叫出網址列。檸檬回報的，等她試。
 - **星空夜貓「我們家」名字看不到（12/13，沒有 SQL）**：`.famCat` 底色寫死淺色，名字改寫死深色（`.famCat:not(.sel):not(.add)`），選中的 `.sel` 用 `var(--ink)`。
 - **回報回覆狀態＋電腦訊息選單＋脆皮聲音（12/13，沒有 SQL）**：①伺服器 `admin_reply` 會自動 done=true，前端沒勾「送出後標成已處理」時一律改回 done=false＋`adminFeedbackWip(true)`（＝處理中）；harness adminReply 也會設 done。②電腦（hover＋滑鼠）訊息泡泡角落 `.mMore`「⋯」、右鍵 contextmenu 都打開 `msgMenu`。③crispy.js `audio()` 改用網站的 AudioContext（`SFX.audioCtx()`，app.js 新增）＋DynamicsCompressor，離開時不關共用的（`_own` 才關）；iPhone 兩個 AudioContext／疊音爆音會有雜音。

@@ -2890,7 +2890,7 @@ const App = (function(){
     const close = (gone) => { o.remove(); document.body.classList.remove("fbOpen"); if(back && !gone){ if(f !== orig) Object.assign(orig, f); back(); } else drawAdmin(); };
     const paint = (keepTxt) => {
       const th = fbThread(f), pp = fbParts(f), cat = fbCatOf(f), txt = keepTxt != null ? keepTxt : "";
-      o.innerHTML = `<div class="fbsTop"><button class="fbsBack" data-x>‹ ${back ? "返回" : "回信箱"}</button><div class="fbsWho">${sprite(cat, "happy")}<span><b>${esc(f.name || "（沒有暱稱）")}</b><span class="cpy" data-c="${esc(f.code || "")}">${esc(f.code || "")}</span></span></div></div>
+      o.innerHTML = `<div class="fbsTop"><button class="fbsBack" data-x>‹ ${back ? "返回" : "回信箱"}</button><div class="fbsWho">${sprite(cat, "happy")}<span><b>${esc(f.name || "（沒有暱稱）")}</b><span class="cpy" data-c="${esc(f.code || "")}">${esc(f.code || "")}</span></span></div><button class="fbsCopy" data-cpall>複製回報</button></div>
         <div class="fbsSt"><button data-s="new" class="${!f.done && !f.wip ? "on" : ""}">新的</button><button data-s="wip" class="${!f.done && f.wip ? "on wip" : ""}">🔧 處理中</button><button data-s="done" class="${f.done ? "on done" : ""}">✓ 已處理</button></div>
         ${f.alive === false ? `<div class="fbsWarn">這個小窩已經刪除了，對方收不到回覆</div>` : ""}
         <div class="fbsTh">${th.map((t, i) => { const a = t.by === "a", body = i === 0 ? pp.text : bugStrip(t.body).trim();
@@ -2903,6 +2903,11 @@ const App = (function(){
       const ta = o.querySelector("textarea"); ta.value = txt;
       o.querySelector("[data-x]").onclick = () => { SFX.tap(); close(); };
       o.querySelector(".cpy").onclick = e => { e.stopPropagation(); try{ navigator.clipboard.writeText(f.code || ""); toast("邀請碼複製了"); }catch(_){} };
+      // 整則回報（含後面的對話）複製成文字，貼給 Claude 或存起來，不用一直截圖（12/13）
+      o.querySelector("[data-cpall]").onclick = async e => { e.stopPropagation(); SFX.tap();
+        const t = fbThread(f).map((x, i) => { const b = bugStrip(x.body).trim(); return i === 0 ? b : (x.by === "a" ? "站長：" : (f.name || "對方") + "：") + b; });
+        const txt = `${f.name || "（沒有暱稱）"}（${f.code || "沒有邀請碼"}）\n${t[0] || ""}` + (t.length > 1 ? "\n\n— 後來的對話 —\n" + t.slice(1).join("\n") : "");
+        toast(await copyText(txt) ? "整則回報複製好了" : "沒辦法自動複製"); };
       o.querySelector(".fbChk input").onchange = e => { doneAfter = e.target.checked; };
       o.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { SFX.tap(); const t = FB_TPL[+b.dataset.t]; ta.value = ta.value.trim() ? ta.value.trim() + "\n" + t : t; ta.dispatchEvent(new Event("input")); });
       o.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => { const k = b.dataset.s; SFX.tap();
