@@ -5707,7 +5707,12 @@ const App = (function(){
     $("wPick") && $("wPick").querySelectorAll("[data-w]").forEach(b=>b.addEventListener("click", async ()=>{ const w = b.dataset.w; if(w===roomWing) return; SFX.select();
       roomWing = w; $("wPick").querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on", x===b)); lastHdr = ""; renderHeader();
       ["dcH","dcPick"].forEach(id=>{ const e=$(id); if(e) e.hidden = w!=="devil"; }); ["wcH","wcPick"].forEach(id=>{ const e=$(id); if(e) e.hidden = w==="devil"; });
-      try{ await update("room", st=>Object.assign(st||{}, { wing:w })); }catch(e){} toast(`換成${w==="angel"?"小天使":"小惡魔"}翅膀了`); }));
+      // 以前存檔失敗也會說「換好了」，重新打開又變回原本的翅膀 → 失敗就改回來並老實說
+      let ok = null; try{ ok = await update("room", st=>Object.assign(st||{}, { wing:w })); }catch(e){}
+      if(!ok || ok.wing !== w){ const back = w === "devil" ? "angel" : "devil"; roomWing = back; $("wPick") && $("wPick").querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on", x.dataset.w===back)); lastHdr = ""; renderHeader();
+        ["dcH","dcPick"].forEach(id=>{ const e=$(id); if(e) e.hidden = back!=="devil"; }); ["wcH","wcPick"].forEach(id=>{ const e=$(id); if(e) e.hidden = back==="devil"; });
+        SFX.miss(); if(updErr !== "net") toast("翅膀沒有換成功，請再按一次"); return; }
+      toast(`換成${w==="angel"?"小天使":"小惡魔"}翅膀了`); }));
     $("dcPick") && $("dcPick").querySelectorAll("[data-dc]").forEach(b=>b.addEventListener("click", async ()=>{ const c = b.dataset.dc; if(c===roomDc) return; SFX.select();
       roomDc = c; $("dcPick").querySelectorAll("[data-dc]").forEach(x=>x.classList.toggle("on", x===b)); lastHdr = ""; renderHeader(); renderMeter();
       try{ await update("room", st=>Object.assign(st||{}, { dc:c })); }catch(e){} toast(`Lv40 惡魔翅膀換成「${D40C[c].n}」了`); }));

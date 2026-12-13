@@ -404,6 +404,10 @@ App.registerGame({
       if(th < .2) for(let i = 0; i < 4; i++) osc("sine", t + .01 + i * .02, 3200 + Math.random() * 2400, 0, .05, .05); }
     let lastTick = 0;
     function tick(){ if(!ok()) return; const now = performance.now(); if(now - lastTick < 45) return; lastTick = now; nz(ac.currentTime, "highpass", 4500 + Math.random() * 2500, 0, 1, .006, .06 + Math.random() * .06); }
+    // 渣渣掉到桌上的聲音：以前每顆都用 tick，碎屑一多就變成連續「噠噠噠」（12/13 寶寶回報），改成更輕、更稀疏
+    let lastLand = 0;
+    function land(){ if(!ok()) return; const now = performance.now(); if(now - lastLand < 140) return; lastLand = now;
+      if(Math.random() < .45) return; nz(ac.currentTime, "highpass", 5200 + Math.random() * 2400, 0, 1, .004, .02 + Math.random() * .025); }
     let lastSq = 0;
     function squelch(v){ if(!ok()) return; const now = performance.now(); if(now - lastSq < 130) return; lastSq = now; const t = ac.currentTime;
       nz(t, "bandpass", 820 + Math.random() * 300, 240, 5, .16, .3 * v, .01); osc("sine", t, 320 + Math.random() * 80, 170, .12, .08 * v, .01); }
@@ -805,7 +809,7 @@ App.registerGame({
         if(p.z <= 0 && p.vz < 0){ p.b++; p.z = 0;
           if(p.k === "dr"){ addPud(p.x, p.y, p.col, 1 + (item && item.f.k === "liquid" ? 1.5 : .6)); plop(.6); parts.splice(i, 1); continue; }
           if(p.k === "gl"){ addPud(p.x, p.y, p.col, 0, 1); parts.splice(i, 1); continue; }
-          if(p.b === 1) tick();
+          if(p.b === 1) land();
           p.vz *= -.3; p.vx *= .55; p.vy *= .55;
           if(Math.abs(p.vz) < 2.5 || p.b > 3){ bakePart(p); parts.splice(i, 1); } } }
       // 擦桌子

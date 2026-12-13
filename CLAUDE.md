@@ -109,6 +109,8 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **換翅膀沒存到會說（12/13，沒有 SQL）**：熏熏回報小天使隔天變回小惡魔。以前 `update("room")` 失敗（回傳 null）畫面照樣說「換成…翅膀了」、本機先顯示新翅膀，重開才發現沒存到。現在 `#wPick` 檢查回傳值，失敗就把 roomWing／按鈕改回去＋「翅膀沒有換成功，請再按一次」。另一個可能是同小窩別人選了小惡魔（翅膀是全小窩共用），已請站長問。**以後用 `update()` 都要看回傳值**（12/12 起失敗回 null 不丟錯誤）。
+- **脆皮捏捏碎屑落地聲（12/13，沒有 SQL）**：crispy.js `land()` 取代 `tick()`：更輕、約一半不出聲、間隔 ≥140ms（寶寶回報「噠噠答答」）。
 - **釣魚總共釣到幾條（12/13，沒有 SQL；更新通知 `fishtotal`）**：fishing.js `tot(uid)`＝dex[uid] 每種魚條數加總，顯示在 `.fsBoard` 和圖鑑標題 `.fsTot`。
 - **喵喵方塊全站排行榜（update_116，12/13，等後端跑＋allowlist 加 `blast_rank`）**：`blast_guard`（只能改自己的 best、plays+1 時才能變高、≤99999）、`blast_rank()`（前 30＋自己，別人名字第一個字＋＊）。前端改好的 `games/blocks.js`（大廳 `#tsRank`、`rank()` 用 `.nbRk` 樣式）**還沒 commit**，收在本機 `/home/claude/blocks_rank_pending.js`（換帳號就不在，要重做照 nobump 的 rank()）；CSS `#tsRank`／`.tsRkIc` 已經在 style.css。harness `page.__blRank`／`page.__noBlastRank`。後端好了再發，並加更新通知「喵喵方塊有全站排行榜了」。
 - **後台回報「複製回報」（12/13，沒有 SQL）**：`fbOpen` 的 `.fbsTop` 右邊 `[data-cpall]`（`.fbsCopy`），把暱稱（邀請碼）＋第一則＋後來的對話（站長：／暱稱：）用 `copyText` 複製，站長貼給 Claude 不用截圖。只有後台有。
