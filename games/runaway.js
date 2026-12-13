@@ -275,7 +275,7 @@ function play(opts){
     }
     function loop(t){ if(done) return; const dt = Math.max(0, Math.min(.05, (t - last)/1000 || 0)); last = t;
       try{
-        if(cv.width < 4 || cv.height < 4 || Math.abs(cv.width - cv.clientWidth) > 2) size();
+        if(cv.width < 4 || cv.height < 4) size();   // 不再每一格都問 clientWidth（會強迫瀏覽器排版，手機很慢）；大小改變由 resize 處理
         if(R) step(dt); if(R) render();
       }catch(e){ console.error(e); }   // keep running even if one frame fails
       raf = requestAnimationFrame(loop); }
