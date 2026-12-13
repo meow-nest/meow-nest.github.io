@@ -477,10 +477,12 @@ App.registerGame({
       const p = ctx.partner(), dex = (s && s.dex) || {}, best = (s && s.best) || {};
       const mine = Object.keys(dex[me()]||{}).length, theirs = p ? Object.keys(dex[p.user_id]||{}).length : 0;
       const last = s && s.lastCatch;
+      // 總共釣到幾條（圖鑑裡每種魚的條數加起來，12/13 喵友建議）
+      const tot = u => Object.entries(dex[u]||{}).reduce((a,[k,n]) => a + (FISH[k] && +n > 0 ? +n : 0), 0);
       box.innerHTML = `<div class="fsHero">${sprite(ctx.me.cat,"happy")}<div class="fsRod"></div><div class="fsWater"></div></div>
         <div class="fsBoard">
-          <div><b>${esc(ctx.me.name)}</b><span>最高 ${best[me()]||0} 分</span><span>圖鑑 ${mine}/${FISH.length}</span></div>
-          ${p?`<div><b>${esc(p.name)}</b><span>最高 ${best[p.user_id]||0} 分</span><span>圖鑑 ${theirs}/${FISH.length}</span></div>`:""}
+          <div><b>${esc(ctx.me.name)}</b><span>最高 ${best[me()]||0} 分</span><span>圖鑑 ${mine}/${FISH.length}</span><span>總共釣到 ${tot(me())} 條</span></div>
+          ${p?`<div><b>${esc(p.name)}</b><span>最高 ${best[p.user_id]||0} 分</span><span>圖鑑 ${theirs}/${FISH.length}</span><span>總共釣到 ${tot(p.user_id)} 條</span></div>`:""}
         </div>
         ${last ? `<div class="fsNews">📣 ${esc(ctx.nameOf(last.by))} 剛剛釣到 <b style="color:${R[FISH[last.id].r].c}">${R[FISH[last.id].r].n}・${esc(FISH[last.id].n)}</b>！</div>` : ""}
         ${FA ? raceHtml() : ""}
@@ -496,7 +498,7 @@ App.registerGame({
       const p = ctx.partner(), dex = (s && s.dex) || {}, mine = dex[me()]||{}, theirs = p ? (dex[p.user_id]||{}) : {};
       const tab = dexView.tab == null ? -1 : dexView.tab, list = (tab<0 ? FISH.slice() : FISH.filter(f=>f.r===tab)).sort((a,b)=>a.r-b.r||a.id-b.id);
       const cnt = r => FISH.filter(f=>(r<0||f.r===r) && mine[f.id]).length + "/" + FISH.filter(f=>r<0||f.r===r).length;
-      box.innerHTML = `<div class="fsDexHd"><button class="btn sub" id="fsBack">◀ 返回</button><b>魚類圖鑑 ${Object.keys(mine).filter(k=>FISH[k]).length}/${FISH.length}</b></div>
+      box.innerHTML = `<div class="fsDexHd"><button class="btn sub" id="fsBack">◀ 返回</button><b>魚類圖鑑 ${Object.keys(mine).filter(k=>FISH[k]).length}/${FISH.length}<small class="fsTot">總共釣到 ${Object.entries(mine).reduce((a,[k,n]) => a + (FISH[k] && +n > 0 ? +n : 0), 0)} 條</small></b></div>
         <div class="fsTabs">${[-1,0,1,2,3,4].map(r=>`<button data-r="${r}" class="${r===tab?"on":""}" style="${r>=0?`border-color:${R[r].c}`:""}">${r<0?"全部":R[r].n}<i>${cnt(r)}</i></button>`).join("")}</div>
         <div class="fsDex">${list.map(f=>{ const n = mine[f.id]||0, t = theirs[f.id]||0;
           return `<div class="fsCell ${n?"":"un"}" style="border-color:${R[f.r].c}">${fishSvg(f, !n)}<b>${n?esc(f.n):"？？？"}</b><i style="color:${R[f.r].c}">${R[f.r].n}</i>${n?`<span>x${n}</span>`:""}${t?`<em title="${p?esc(p.name):""}">💗</em>`:""}</div>`; }).join("")}</div>

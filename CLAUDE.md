@@ -61,7 +61,7 @@
 
 ### 加新的 SQL
 
-1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **115**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
+1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **116**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
 2. 加進 all.sql：`printf '\n' >> supabase/all.sql && cat supabase/update_NN_名稱.sql >> supabase/all.sql`
 3. 先在本機 Postgres 測過，再推上去給站長連結。
 
@@ -109,6 +109,8 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **釣魚總共釣到幾條（12/13，沒有 SQL；更新通知 `fishtotal`）**：fishing.js `tot(uid)`＝dex[uid] 每種魚條數加總，顯示在 `.fsBoard` 和圖鑑標題 `.fsTot`。
+- **喵喵方塊全站排行榜（update_116，12/13，等後端跑＋allowlist 加 `blast_rank`）**：`blast_guard`（只能改自己的 best、plays+1 時才能變高、≤99999）、`blast_rank()`（前 30＋自己，別人名字第一個字＋＊）。前端改好的 `games/blocks.js`（大廳 `#tsRank`、`rank()` 用 `.nbRk` 樣式）**還沒 commit**，收在本機 `/home/claude/blocks_rank_pending.js`（換帳號就不在，要重做照 nobump 的 rank()）；CSS `#tsRank`／`.tsRkIc` 已經在 style.css。harness `page.__blRank`／`page.__noBlastRank`。後端好了再發，並加更新通知「喵喵方塊有全站排行榜了」。
 - **後台回報「複製回報」（12/13，沒有 SQL）**：`fbOpen` 的 `.fbsTop` 右邊 `[data-cpall]`（`.fbsCopy`），把暱稱（邀請碼）＋第一則＋後來的對話（站長：／暱稱：）用 `copyText` 複製，站長貼給 Claude 不用截圖。只有後台有。
 - **iPhone Safari 下面選單晃、點不到（12/13，沒有 SQL）**：`applyKbLift` 時 iPhone 而且不是加到主畫面（`kbLiftAuto()==="1"`）→ `body.iosWeb`：`#nav` 底下多 12px、translateZ(0)，body padding-bottom 跟著加。原因推測是 Safari 網址列縮起來後點最下面一條會先叫出網址列。檸檬回報的，等她試。
 - **星空夜貓「我們家」名字看不到（12/13，沒有 SQL）**：`.famCat` 底色寫死淺色，名字改寫死深色（`.famCat:not(.sel):not(.add)`），選中的 `.sel` 用 `var(--ink)`。
