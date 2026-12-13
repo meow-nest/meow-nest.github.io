@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **星空夜貓「我們家」名字看不到（12/13，沒有 SQL）**：`.famCat` 底色寫死淺色，名字改寫死深色（`.famCat:not(.sel):not(.add)`），選中的 `.sel` 用 `var(--ink)`。
 - **回報回覆狀態＋電腦訊息選單＋脆皮聲音（12/13，沒有 SQL）**：①伺服器 `admin_reply` 會自動 done=true，前端沒勾「送出後標成已處理」時一律改回 done=false＋`adminFeedbackWip(true)`（＝處理中）；harness adminReply 也會設 done。②電腦（hover＋滑鼠）訊息泡泡角落 `.mMore`「⋯」、右鍵 contextmenu 都打開 `msgMenu`。③crispy.js `audio()` 改用網站的 AudioContext（`SFX.audioCtx()`，app.js 新增）＋DynamicsCompressor，離開時不關共用的（`_own` 才關）；iPhone 兩個 AudioContext／疊音爆音會有雜音。檸檬回報「iPhone 底下選單不固定」還在等她描述（網站不能傳圖）。
 - **iPhone 排行榜關閉按不到（12/13，沒有 SQL）**：Safari 的 vh 含網址列 → `.svModal .cmBox` 改 `88dvh`；`.lrModal .cmBox` 改 flex 直排、只有 `.lrList` 捲（overscroll-behavior:contain），「關閉」固定在最下面（不再是彈窗裡又一層捲動）。**以後做長彈窗：高度用 dvh，避免捲動區裡再包捲動區。**
 - **聊天室表情回應（update_115，12/13，後端跑好了、allowlist 也加了；更新通知 `msgrx`）**：表 `msg_reacts(msg_id, user_id, couple_id, r)`（每人每則一個，訊息刪掉跟著刪），`msg_react(p_msg, p_r)`（空的＝拿掉，只能 text/sticker/image/voice/poke/letter，放好用資料庫廣播 `{t:"rx", m, u, r}`）、`msg_reacts(p_ids)`。前端 app.js `MRX`（訊息 id→{uid:表情}）、`mRxLoad`（drawList 後把還沒問過的一批問）、`mRxSet`、`mRxWho`（點 `.mRx` 看誰放了什麼）、`mRxHtml`；泡泡外面多包一層 `.bubW`（表情掛在泡泡下緣）。長按選單最上面 `.mmRx`、點兩下泡泡＝愛心。data.js `B._h.rx`／`B.on("rx")`。harness `DB.rx`。測試 `/tmp/mrx.js`（家人 3 人）。
