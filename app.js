@@ -2230,36 +2230,38 @@ const App = (function(){
     if(!want && sn) sn.remove();
   }
   // ---- 小窩的聖誕音樂（12/15～12/26，只在首頁放；聖誕節過了自動不放）----
-  // 曲子是〈Jingle Bells〉（1857 年，已經是公共財），自己編成音樂盒＋鈴鐺，用 WebAudio 合成。設定「其他」和首頁聖誕卡下面可以關（mw_xmBgm="0"）。網站音效關掉時也不放。
+  // 曲子是〈We Wish You a Merry Christmas〉（傳統民謠，已經是公共財），自己編成鐵琴華爾滋＋低音＋鈴鼓，用 WebAudio 合成。設定「其他」和首頁聖誕卡下面可以關（mw_xmBgm="0"）。網站音效關掉時也不放。
   const XBGM = (() => {
     const N = m => 440 * 2 ** ((m - 69) / 12);
-    // [音, 拍數]；0＝休息
-    const A1 = [[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],[77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5]];
-    const MEL = A1.concat([[76,1],[74,1],[74,1],[76,1],[74,2],[79,2]], A1, [[79,1],[79,1],[77,1],[74,1],[72,4]]);
-    const BAS = [48,48,48,48,41,48,43,43, 48,48,48,48,41,48,43,48];   // 每小節一個
-    const BPM = 132, SPB = 60 / BPM;
-    let on = false, bus = null, timer = 0, t0 = 0, mi = 0, mt = 0, bar = 0, loopAt = 0, unlockBound = false;
+    // 〈We Wish You a Merry Christmas〉（傳統民謠，公共財）3/4 拍：[音, 拍數]；鐵琴旋律＋低音＋鈴鼓＋雪橇鈴
+    const WW = [[79,1],[79,.5],[81,.5],[79,.5],[78,.5],[76,1],[76,1],[76,1],[81,1],[81,.5],[83,.5],[81,.5],[79,.5],[78,1],[74,1],[74,1],[83,1],[83,.5],[84,.5],[83,.5],[81,.5],[79,1],[76,1],[74,.5],[74,.5],[76,1],[81,1],[78,1],[79,2],[74,1]];
+    const MEL = WW.concat(WW), BAS = [43,48,45,50,47,52,48,43, 43,48,45,50,47,52,48,43];   // 每小節的低音（第 7 小節後半換 D）
+    const BPM = 186, SPB = 60 / BPM, M = 3;
+    let on = false, bus = null, timer = 0, t0 = 0, mi = 0, mt = 0, bar = 0, unlockBound = false, NZ = null;
     const want = () => { try{ return xmasOn() && store.get("mw_xmBgm") !== "0" && SFX.on && route === "home" && !document.hidden && !CALL && !GC; }catch(e){ return false; } };   // 通話中不放
-    function note(c, f, at, d, v){ const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain();
-      o.type = "sine"; o2.type = "triangle"; o.frequency.value = f; o2.frequency.value = f * 2;
-      const g2 = c.createGain(); g2.gain.value = .25; o2.connect(g2); g2.connect(g); o.connect(g);
-      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .01); g.gain.exponentialRampToValueAtTime(.0008, at + Math.max(.35, d * 1.4));
-      g.connect(bus); o.start(at); o2.start(at); o.stop(at + d * 1.4 + .1); o2.stop(at + d * 1.4 + .1); }
-    function bell(c, at, v){ const len = .08, b = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0);
-      for(let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
-      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = "highpass"; f.frequency.value = 7000; g.gain.value = v;
-      s.connect(f); f.connect(g); g.connect(bus); s.start(at); }
-    function tick(){ const c = SFX.audioCtx(); if(!c || !bus){ stop(); return; } const ahead = c.currentTime + .35;
-      // 旋律
-      while(t0 + mt * SPB < ahead){ const [m, d] = MEL[mi]; if(m) note(c, N(m), t0 + mt * SPB, d * SPB, .16); mt += d; mi++;
-        if(mi >= MEL.length){ mi = 0; } }
-      // 低音＋鈴鐺（一小節 4 拍）
-      while(t0 + bar * 4 * SPB < ahead){ const at = t0 + bar * 4 * SPB, r = BAS[bar % BAS.length];
-        note(c, N(r), at, 1.6 * SPB, .13); note(c, N(r + 7), at + 2 * SPB, 1.4 * SPB, .09);
-        for(let k = 0; k < 4; k++) bell(c, at + (k + .5) * SPB, k % 2 ? .05 : .035);
+    function dec(g, at, v, end){ g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .003); g.gain.exponentialRampToValueAtTime(.0005, end); }
+    function osc(c, t, f, at, end, d){ const o = c.createOscillator(); o.type = t; o.frequency.value = f; o.connect(d); o.start(at); o.stop(end + .05); }
+    function glock(c, f, at, d, v){ const g = c.createGain(), h = c.createGain(); h.gain.value = .18; h.connect(g); g.connect(bus); const e = at + 1.1 + d * .3;
+      dec(g, at, v, e); osc(c, "sine", f, at, e, g); osc(c, "sine", f * 4, at, at + .4, h); }
+    function bass(c, f, at, d, v){ const g = c.createGain(), h = c.createGain(); h.gain.value = .4; h.connect(g); g.connect(bus); const e = at + d * .9;
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .008); g.gain.exponentialRampToValueAtTime(v * .35, e - .02); g.gain.linearRampToValueAtTime(0, e);
+      osc(c, "triangle", f, at, e, g); osc(c, "sine", f * 2, at, e, h); }
+    function kick(c, at, v){ const g = c.createGain(), o = c.createOscillator(); o.frequency.setValueAtTime(160, at); o.frequency.exponentialRampToValueAtTime(45, at + .12);
+      o.connect(g); g.connect(bus); dec(g, at, v, at + .28); o.start(at); o.stop(at + .3); }
+    function nz(c, at, dur, type, f, v, q){ if(!NZ){ NZ = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = NZ.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = NZ; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q || 1;
+      s.connect(b); b.connect(g); g.connect(bus); dec(g, at, v, at + dur); s.start(at, Math.random() * .5); s.stop(at + dur + .05); }
+    const tamb = (c, at, v) => { nz(c, at, .14, "highpass", 5500, v); nz(c, at + .01, .1, "bandpass", 7500, v * .7, 6); };
+    const sleigh = (c, at, v) => { nz(c, at, .09, "highpass", 7000, v); nz(c, at + .02, .07, "bandpass", 9000, v * .6, 4); };
+    function tick(){ const c = SFX.audioCtx(); if(!c || !bus){ stop(); return; } const ahead = c.currentTime + .4;
+      while(t0 + mt * SPB < ahead){ const [m, d] = MEL[mi]; glock(c, N(m), t0 + mt * SPB, d * SPB, .17); mt += d; mi = (mi + 1) % MEL.length; }
+      while(t0 + bar * M * SPB < ahead){ const at = t0 + bar * M * SPB, k = bar % BAS.length, T = b => at + b * SPB;
+        bass(c, N(BAS[k]), T(0), (k % 8 === 6 ? 1.5 : 3) * SPB, .26); if(k % 8 === 6) bass(c, N(50), T(1.5), 1.5 * SPB, .22);
+        kick(c, T(0), .4); tamb(c, T(1), .045); tamb(c, T(2), .045);
+        if(k >= 8){ sleigh(c, T(.5), .035); sleigh(c, T(1.5), .035); sleigh(c, T(2.5), .035); }
         bar++; } }
     function start(){ if(on) return; const c = SFX.audioCtx(); if(!c || c.state !== "running") return;
-      bus = c.createGain(); bus.gain.setValueAtTime(0, c.currentTime); bus.gain.linearRampToValueAtTime(.55, c.currentTime + 1.2); bus.connect(c.destination);
+      const cp = c.createDynamicsCompressor(); cp.connect(c.destination); bus = c.createGain(); bus.gain.setValueAtTime(0, c.currentTime); bus.gain.linearRampToValueAtTime(.5, c.currentTime + 1.2); bus.connect(cp);
       on = true; t0 = c.currentTime + .1; mi = 0; mt = 0; bar = 0; tick(); timer = setInterval(tick, 120); }
     function stop(){ on = false; clearInterval(timer); timer = 0; const b = bus; bus = null;
       if(b){ try{ const c = b.context; b.gain.cancelScheduledValues(c.currentTime); b.gain.setValueAtTime(b.gain.value, c.currentTime); b.gain.linearRampToValueAtTime(0, c.currentTime + .5); }catch(e){} setTimeout(() => { try{ b.disconnect(); }catch(e){} }, 700); } }
