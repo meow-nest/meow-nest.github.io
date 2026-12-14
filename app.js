@@ -2178,7 +2178,7 @@ const App = (function(){
     paw:  ["....OO....","...OYYO...","..OOOOOO..",".OHPCCPCO.","OCPCCCCPDO","OCCCPPCCDO","OCCPPPPCDO",".OCPPPPDO.","..OODDOO..","....OO...."],   // 12/15 改成奶油色小球＋粉紅貓掌印
   };
   const ORN_T = [["red","紅色球","#e2574c","#b8323f"],["blue","藍色球","#6fa8e8","#3f78b8"],["gold","金色球","#ffd36b","#d9a441"],["pink","粉紅球","#f6a5b8","#d9708c"],["star","星星"],["bell","鈴鐺"],["cane","拐杖糖"],["gift","小禮物","#9fd4a0","#5fa86a"],["heart","愛心","#f28ba3","#c9607c"],["snow","雪花"],["paw","貓掌","#fff4e6","#e8c9a8"]];
-  function ornSvg(t){ const d = ORN_T.find(x => x[0] === t) || ORN_T[0], key = ORN[t] ? t : "red";
+  function ornSvg(t){ const d = ORN_T.find(x => x[0] === t) || ORN_T[0], key = Object.prototype.hasOwnProperty.call(ORN, d[0]) ? d[0] : "red";
     return pxArt(ORN[key], { O:"#5a3b2e", Y:"#ffd36b", H:"#ffffff", C:d[2] || "#e2574c", D:d[3] || "#b8323f", R:"#e2574c", W: t === "snow" ? "#9fd0f5" : "#ffffff", B:"#4f8fd0", P:"#f28ba3" }); }
   // 樹上可以掛的位置（固定，每個小窩都一樣）
   const XTIERS = [[22, 72, 30], [44, 108, 46], [72, 142, 60], [100, 172, 74]];   // [頂, 底, 底的半寬]
@@ -2215,7 +2215,7 @@ const App = (function(){
     return h + `</svg>`;
   }
   const xmName = u => { const m = members.find(m => String(m.user_id).slice(0, 8) === u); return m ? (m.user_id === me.uid ? (me.name || "我") : m.name) : null; };
-  const xmO = st => (st && Array.isArray(st.o) ? st.o : []).filter(x => x && typeof x === "object" && Number.isInteger(x.s));   // 存檔壞掉也不會當掉
+  const xmO = st => (st && Array.isArray(st.o) ? st.o : []).filter(x => x && typeof x === "object" && Number.isInteger(x.s) && x.s >= 0 && x.s < XSLOTS.length).slice(0, XSLOTS.length);   // 存檔壞掉（或被亂改）也不會當掉；位置要在樹上
   const xmToday = st => xmO(st).filter(x => x.u === String(me.uid).slice(0, 8) && x.d === tpDay()).length;
   // ---- 全站聖誕氣氛：下雪、標題的燈串、小貓戴聖誕帽 ----
   function xmasApply(){
@@ -2266,7 +2266,7 @@ const App = (function(){
       P.querySelectorAll("[data-ot]").forEach(b => b.addEventListener("click", () => { pick = b.dataset.ot; store.set("mw_xmPick", pick); SFX.tap(); P.querySelectorAll("[data-ot]").forEach(x => x.classList.toggle("on", x === b)); }));
       $("xmGo").addEventListener("click", () => { SFX.tap(); placing = !placing; $("xmGo").textContent = placing ? "先不要掛" : "選好了，點樹上的位置掛上去"; draw(); if(placing) $("xmScene").scrollIntoView({ behavior: "smooth", block: "center" }); });
     };
-    async function hang(si){ const msg = ($("xmMsg") && $("xmMsg").value || "").trim(); if([...msg].length > 20) return;
+    async function hang(si){ const msg = ($("xmMsg") && $("xmMsg").value || "").trim(); if([...msg].length > 20){ toast("想說的話最多 20 個字"); return; }
       const u8 = String(me.uid).slice(0, 8); let why = "";
       const r = await update("xmastree", s => { s = { v: 1, o: xmO(s) };
         if(s.o.some(x => x.s === si)){ why = "taken"; return undefined; }
@@ -2279,11 +2279,11 @@ const App = (function(){
       draw(); toast("掛上去了！");
       if(xmToday(st) === 1) notifyPartner(`${me.name || "我"} 在我們的聖誕樹上掛了一個裝飾`);
     }
-    function showOrn(x){ const nm = xmName(x.u) || x.n || "喵友", tn = (ORN_T.find(t => t[0] === x.t) || [0, "裝飾"])[1];
-      const o = modal(`<div class="xmOrnBig"><svg viewBox="0 0 10 10" shape-rendering="crispEdges">${ornSvg(x.t)}</svg></div><div style="text-align:center"><b>${esc(nm)}</b> 掛的${esc(tn)}<div class="k">${esc(String(x.d || "").slice(5).replace("-", "/"))}</div>${x.m ? `<div class="xmMsgB">「${esc(x.m)}」</div>` : ""}</div><button class="btn sub" id="xmOk" style="width:100%;margin-top:12px">好</button>`, "xmModal");
+    function showOrn(x){ const nm = xmName(x.u) || (typeof x.n === "string" && x.n.slice(0, 12)) || "喵友", tn = (ORN_T.find(t => t[0] === x.t) || [0, "裝飾"])[1];
+      const o = modal(`<div class="xmOrnBig"><svg viewBox="0 0 10 10" shape-rendering="crispEdges">${ornSvg(x.t)}</svg></div><div style="text-align:center"><b>${esc(nm)}</b> 掛的${esc(tn)}<div class="k">${/^\d{4}-\d{2}-\d{2}$/.test(String(x.d)) ? String(x.d).slice(5).replace("-", "/") : ""}</div>${typeof x.m === "string" && x.m ? `<div class="xmMsgB">「${esc(x.m.slice(0, 20))}」</div>` : ""}</div><button class="btn sub" id="xmOk" style="width:100%;margin-top:12px">好</button>`, "xmModal");
       o.querySelector("#xmOk").addEventListener("click", () => o.remove()); }
     const off = onState("xmastree", s => { st = s; draw(); });
-    const obs = new MutationObserver(() => { if(!document.body.contains($("xmScene") || document.createElement("i")) || !$("xmScene")){ off(); obs.disconnect(); } });
+    const scene = $("xmScene"), obs = new MutationObserver(() => { if(!document.body.contains(scene)){ off(); obs.disconnect(); } });
     obs.observe(v, { childList: true });
     if(xmasEve()) setTimeout(() => { const e = $("xmEveB"); if(e) e.classList.add("on"); }, 300);
     draw(); getState("xmastree").then(r => { st = r ? r.state : null; draw(); }).catch(() => draw());
