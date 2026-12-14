@@ -2238,7 +2238,7 @@ const App = (function(){
     const MEL = WW.concat(WW), BAS = [43,48,45,50,47,52,48,43, 43,48,45,50,47,52,48,43];   // 每小節的低音（第 7 小節後半換 D）
     const BPM = 186, SPB = 60 / BPM, M = 3;
     let on = false, bus = null, timer = 0, t0 = 0, mi = 0, mt = 0, bar = 0, unlockBound = false, NZ = null;
-    const want = () => { try{ return xmasOn() && store.get("mw_xmBgm") !== "0" && SFX.on && route === "home" && !document.hidden && !CALL && !GC; }catch(e){ return false; } };   // 通話中不放
+    const want = () => { try{ return xmasOn() && store.get("mw_xmBgm") !== "0" && SFX.on && route === (isAdmin ? "games" : "home") && !document.hidden && !CALL && !GC; }catch(e){ return false; } };   // 通話中不放；站長的小窩首頁是「遊戲」頁（route games，home 是後台）
     function dec(g, at, v, end){ g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .003); g.gain.exponentialRampToValueAtTime(.0005, end); }
     function osc(c, t, f, at, end, d){ const o = c.createOscillator(); o.type = t; o.frequency.value = f; o.connect(d); o.start(at); o.stop(end + .05); }
     function glock(c, f, at, d, v){ const g = c.createGain(), h = c.createGain(); h.connect(g); g.connect(bus); const e = at + 1.1 + d * .3;
