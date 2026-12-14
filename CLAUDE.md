@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **聖誕樹頂端星星放大（12/15，沒有 SQL）**：`xTreeSvg` 星星改成 13×13 像素圖、`scale(1.5)`，後面加光暈 `.xmGlow`（radialGradient `xmGlow`，lit 時 r 30、平常 20，CSS `xmGlowP` 呼吸）。
 - **聖誕樹防亂改存檔（12/15，沒有 SQL）**：`ornSvg` 只認 `ORN_T` 的名字（以前存檔塞 "constructor" 之類會讓樹和首頁聖誕卡片整個畫不出來）；`xmO` 只留位置在 0～XSLOTS 的；`showOrn` 名字／話／日期先整理再 esc；離開聖誕樹頁一定拿掉 onState（`scene` 比對）；留言超過 20 字會提示。XSS fuzz（名字、話、日期、種類塞 `"><img onerror>`）沒有執行。
 - **閨蜜還沒加入看不到記事本＋聖誕樹貓掌重畫（12/15，沒有 SQL）**：`homeTiles()` 以前另一半還沒加入（`!p`）時整排小格子都不見（希回報閨蜜模式找不到記事本），現在跟單人一樣先放「記事」「養貓」。聖誕樹裝飾 `ORN.paw` 改成奶油色小球＋粉紅貓掌印（顏色鍵 `P`），已掛的也會跟著換。
 - **站長小窩貓爪未讀不算回報提醒（12/13，沒有 SQL）**：`notify_owner` 會幫站長小窩每個人各插一則「📮 ○○ 傳了回報／回覆了」memo（推播用），以前 `unread()` 也算進去（其他管理員一則算 2～3 次）。現在 `fbMemo(m)` 的提醒在 `isAdmin` 時不算未讀（後台有自己的數字），isOwner 確認後 `renderBadge()`。

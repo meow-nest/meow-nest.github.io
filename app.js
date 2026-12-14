@@ -2204,8 +2204,10 @@ const App = (function(){
     // 燈串
     XTIERS.forEach(([t, b, w], ti) => { for(let j = 0; j < 7; j++){ const f = (j + .5) / 7, x = 80 - w * .82 + w * 1.64 * f, y = t + (b - t) * .72 + Math.sin(f * Math.PI) * 6;
       h += `<rect class="xmLt d${(j + ti) % 3}" x="${(x - 1.5).toFixed(1)}" y="${(y - 1.5).toFixed(1)}" width="3" height="3" fill="${["#ffd36b","#f6a5b8","#9fd4f0","#b5e3a8"][(j + ti) % 4]}"/>`; } });
-    // 頂端的星星
-    h += `<g class="xmTop" transform="translate(73 8)">${pxArt(["....YY....","...YYYY...","YYYYYYYYYY",".YYYYYYYY.","..YYYYYY..",".YYY..YYY.","YY......YY"], { Y: lit ? "#ffe066" : "#d9a441" })}</g>`;
+    // 頂端的星星（12/15 放大、加光暈；30 個裝飾或聖誕夜更亮）
+    h += `<defs><radialGradient id="xmGlow"><stop offset="0" stop-color="#fff6c0" stop-opacity="${lit ? .95 : .6}"/><stop offset=".45" stop-color="#ffd36b" stop-opacity="${lit ? .5 : .25}"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient></defs>`;
+    h += `<circle class="xmGlow" cx="80" cy="12" r="${lit ? 30 : 20}" fill="url(#xmGlow)"/>`;
+    h += `<g class="xmTop" transform="translate(70.25 2.5) scale(1.5)">${pxArt(["......O......",".....OYO.....",".....OYO.....","....OYHYO....","OOOOOYHYOOOOO","OYYYYHHYYYYYO",".OYYYYHYYYYO.","..OYYYYYYYO..","...OYYYYYO...","..OYYYOYYYO..","..OYYO.OYYO..",".OYO.....OYO.",".OO.......OO."], { O:"#b07a1a", Y: lit ? "#ffe066" : "#ffd36b", H:"#fffbe0" })}</g>`;
     // 裝飾
     o.forEach((x, i) => { const p = XSLOTS[x.s]; if(!p) return;
       h += `<g class="xmOrn${opt && opt.fresh === x.s ? " fresh" : ""}" data-oi="${i}" transform="translate(${p[0] - 6} ${p[1] - 5}) scale(1.25)"><rect x="-1" y="-1" width="12" height="12" fill="transparent"/>${ornSvg(x.t)}</g>`; });

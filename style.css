@@ -6043,3 +6043,10 @@ body.iosWeb{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .fsDexHd b .fsTot{display:block;font-size:12px;color:var(--muted)}
 /* 喵喵方塊排行榜按鈕（12/13） */
 #tsRank{display:flex;align-items:center;justify-content:center;gap:6px}.tsRkIc svg{width:20px;height:20px;display:block}
+
+/* 聖誕樹頂端星星的光暈（12/15） */
+.xmTree .xmGlow{transform-box:fill-box;transform-origin:center;animation:xmGlowP 2.4s ease-in-out infinite}
+.xmTree .xmTop{filter:drop-shadow(0 0 2px #fff3a0)}
+.xmTree.lit .xmGlow{animation-duration:1.6s}
+@keyframes xmGlowP{50%{transform:scale(1.18);opacity:.8}}
+@media (prefers-reduced-motion: reduce){.xmTree .xmGlow{animation:none}}
