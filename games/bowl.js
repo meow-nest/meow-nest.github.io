@@ -107,6 +107,7 @@ const YARN = [
 const YARN_PAL = { O, A:"#f28ba3", B:"#ffd1dc" };
 // 技能卡小圖示
 const IC = {
+  crown:  ["O.O.O.O.O","OYOYOYOYO","OYYYYYYYO","OYPYYYPYO","OYYYYYYYO","OOOOOOOOO"],
   peek: [".OOO.OOO.","OPPPOPPPO","OPKPOPKPO","OPPPOPPPO",".OOO.OOO."],
   skip: ["O....O...","OO...OO..","OYO..OYO.","OYYO.OYYO","OYO..OYO.","OO...OO..","O....O..."],
   move: ["...O.....","..OYO....",".OYYYOOOO","OYYYYYYYO",".OYYYOOOO","..OYO....","...O....."],
@@ -668,10 +669,11 @@ App.registerGame({
                   <b>${lock ? "？？？" : esc(o.n)}</b><small>第 ${n} 關${lock ? "" : "・貓爪 " + o.lives}</small>
                   ${ok ? `<span class="stamp">已打敗</span>` : ""}${cur ? `<span class="go">挑戰中</span>` : ""}</button>`; }).join("")}</div>`; }).join("")}</div>
         <div class="bwBox"><div class="bwBH">無限模式<small>一直換對手，看你能連勝幾場</small></div>
-          <div class="bwEnd"><div>最高連勝 <b>${st.best || 0}</b></div><button class="bwBtn" data-endless>開始挑戰</button></div></div>
+          <div class="bwEnd"><div>最高連勝 <b>${st.best || 0}</b></div><button class="bwBtn ghost bwRkB" data-rank>${pic("crown")}排行榜</button><button class="bwBtn" data-endless>開始挑戰</button></div></div>
         <div class="bwMenuFoot"><button class="bwHelpB" data-help>怎麼玩？</button>${musBtn()}</div></div>`;
       el.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { tap(); start("stage", +b.dataset.lv); });
       el.querySelector("[data-endless]").onclick = () => { tap(); start("endless"); };
+      el.querySelector("[data-rank]").onclick = () => { tap(); rankSheet(); };
       el.querySelector("[data-help]").onclick = () => { tap(); help(); };
       MUS.song("nap"); musBind(); musSync();
       if(!st.seenHelp){ LS.set({ seenHelp:1 }); help(); }
@@ -705,6 +707,7 @@ App.registerGame({
             op: { lives: o.lives, max: o.lives, cards: [], shield: false, fish: 0 },
             bowls: [], round: 0, turn: "me", tw: null, shown: 0, known: {}, hicUsed: false, picks: 0, timer: 0, messed: false };
       if(mode === "stage" && st.bonus){ G.me.cards.push(st.bonus); LS.set({ bonus:null }); }
+      if(mode === "endless" && !streak) srvGo();
       render(); intro();
     }
     async function intro(){
@@ -1048,10 +1051,10 @@ App.registerGame({
       if(G.mode === "stage" && win){
         const cl = Object.assign({}, st.cl || {}); cl[G.lv] = 1; const bonus = G.lv < OPP.length ? pickOne(CARD_IDS) : null;
         LS.set({ cl, lv: Math.max(st.lv || 1, Math.min(OPP.length, G.lv + 1)), bonus });
-        extra = bonus ? `<div class="bwBonus"><span>${pic(CARDS[bonus].ic)}</span>過關獎勵：技能卡「${CARDS[bonus].n}」<small>下一關一開始就有</small></div>` : `<p>六隻對手貓都打敗了！去無限模式挑戰連勝吧。</p>`;
+        extra = bonus ? `<div class="bwBonus"><span>${pic(CARDS[bonus].ic)}</span>過關獎勵：技能卡「${CARDS[bonus].n}」<small>下一關一開始就有</small></div>` : `<p>全部的對手貓都打敗了！去無限模式挑戰連勝吧。</p>`;
       }
       let rec = false;
-      if(G.mode === "endless"){ if(win) G.streak++; if(G.streak > (st.best || 0)){ LS.set({ best: G.streak }); rec = true; } }
+      if(G.mode === "endless"){ if(win) G.streak++; if(G.streak > (st.best || 0)){ LS.set({ best: G.streak }); rec = true; } srvDone(G.streak); }
       const mode = G.mode, lv = G.lv;
       const s = sheet(`<div class="bwVs"><span>${spr(myCat, win ? "love" : "cry")}</span><b>VS</b><span class="ob">${bust(o.art, win ? "cry" : "happy")}</span></div>
         <h3>${win ? (mode === "stage" ? `打敗${esc(o.n)}了！` : "贏了！") : `${esc(o.n)}贏了…`}</h3>
@@ -1065,6 +1068,22 @@ App.registerGame({
       const n = s.o.querySelector("[data-n]"); if(n) n.onclick = () => { tap(); s.close(); start("stage", lv + 1); };
       const r = s.o.querySelector("[data-r]"); if(r) r.onclick = () => { tap(); s.close(); G = null; start(mode, lv); };
       const c = s.o.querySelector("[data-c]"); if(c) c.onclick = () => { tap(); s.close(); G = keep; start("endless"); };
+    }
+    // ---------- 無限模式排行榜（伺服器：update_117 bowl_guard／bowl_rank） ----------
+    const UID = String((ctx.me && ctx.me.uid) || "");
+    const obj = v => (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
+    function srvGo(){ if(!UID || !ctx.update) return; ctx.update("bowl", st => { st = obj(st); st.go = Object.assign({}, obj(st.go), { [UID]: Math.random().toString(36).slice(2, 8) }); return st; }).catch(() => {}); }
+    function srvDone(n){ if(!UID || !ctx.update) return; ctx.update("bowl", st => { st = obj(st); const pl = obj(st.plays), be = obj(st.best);
+      st.plays = Object.assign({}, pl, { [UID]: (+pl[UID] || 0) + 1 }); st.best = Object.assign({}, be, { [UID]: Math.max(+be[UID] || 0, n | 0) }); return st; }).catch(() => {}); }
+    async function rankSheet(){
+      const s = sheet(`<h3>${pic("crown")} 全站排行榜</h3><p>比誰在無限模式連勝最多場</p><div class="bwRkL" id="bwRkL"><p>讀取中…</p></div><div class="bwBtns"><button class="bwBtn" data-x>關閉</button></div>`, "bwRkS");
+      s.o.querySelector("[data-x]").onclick = () => { tap(); s.close(); };
+      let r; try{ r = await ctx.rpc("bowl_rank"); }catch(e){ const L = s.o.querySelector("#bwRkL"); if(L) L.innerHTML = `<p>${/bowl_rank|function|not_allowed|allow/i.test(String(e && e.message || e)) ? "排行榜還在準備中，等站長更新資料庫" : "讀不到排行榜，等一下再試"}</p>`; return; }
+      const L = s.o.querySelector("#bwRkL"); if(!L || !r) return;
+      const top = Array.isArray(r.top) ? r.top : [], me = r.mine, CAT = c => (typeof c === "string" && /^[a-z0-9]{1,12}$/.test(c)) ? c : "orange";
+      const row = (x, mine) => { const rk = x.rk | 0, b = x.best | 0; return `<div class="nbRk${mine ? " me" : ""}${rk <= 3 ? " t" + rk : ""}"><b>${rk <= 3 ? `<i>${pic("crown")}</i>` : ""}${rk}</b><span class="c">${spr(CAT(x.cat || (mine ? myCat : "")), rk === 1 ? "love" : "happy")}</span><span class="n">${mine ? esc((ctx.me && ctx.me.name) || "你") + "（你）" : esc(x.name || "")}</span><em>${b} 連勝</em></div>`; };
+      L.innerHTML = top.length ? `<div class="nbRks">${top.map(x => row(x, x.me)).join("")}${me && !top.some(x => x.me) ? `<div class="nbGap">⋯</div>${row(me, true)}` : ""}</div><p>共 ${(r.total | 0) || top.length} 人上榜</p>`
+        : `<p>還沒有人上榜，第一名就是你的！</p>`;
     }
     function clearT(){ timers.forEach(t => clearTimeout(t)); timers.clear(); if(G && G.timer) clearInterval(G.timer); }
 
@@ -1113,6 +1132,8 @@ const CSS = `
 .bwPst.cur{padding-bottom:16px;animation:bwCur 1.4s ease-in-out infinite}@keyframes bwCur{50%{box-shadow:0 0 0 4px #ffe066,3px 4px 0 rgba(0,0,0,.35)}}
 .bwPst.boss{grid-column:1/-1;justify-self:center;width:62%;background:#f7d98a;border-color:#3a2530;box-shadow:0 0 0 3px #c99a2e,3px 4px 0 3px rgba(0,0,0,.35)}.bwPst.boss .pt{color:#7a2a1a}
 .bwPst.lock{background:#d8c9a8;box-shadow:2px 3px 0 rgba(0,0,0,.3);cursor:default}.bwPst.lock .av{background:#bfb29a}.bwPst.lock .av svg{filter:brightness(0);opacity:.35}.bwPst.lock b{color:#7a6a58}.bwPst.lock .pt{color:#9a8a70}.bwPst.lock .pin{background:#9a9088}
+.bwRkB{display:flex;align-items:center;gap:4px;margin-left:auto}.bwRkB svg{width:16px;height:16px}
+.bwRkS .bwCard{max-height:86dvh;display:flex;flex-direction:column}.bwRkS h3 svg{width:22px;height:22px;display:inline-block;vertical-align:-3px}.bwRkL{overflow:auto;overscroll-behavior:contain;min-height:80px;text-align:left}.bwRkL>p{text-align:center}
 .bwEnd{display:flex;align-items:center;justify-content:space-between;gap:8px}.bwEnd b{font-weight:400;font-size:22px;color:#c0506d}
 .bwMenuFoot{display:flex;justify-content:center;align-items:center;gap:14px}
 .bwMus{flex:none;display:flex;align-items:center;gap:4px;background:#fff;border:2px solid var(--ln);box-shadow:2px 2px 0 var(--ln);padding:2px 6px;font-size:12px!important}.bwMus svg{width:16px;height:16px}.bwMus.off{opacity:.6}

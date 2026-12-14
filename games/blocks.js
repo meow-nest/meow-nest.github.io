@@ -217,8 +217,21 @@ App.registerGame({
         <div class="tsHow"><span>方塊不能轉</span><span>連續消除有 Combo</span><span>一次消越多分數越高</span><span>3 個都放不下就結束</span></div>
         <div class="tsBest">${row(ctx.me.name, me())}${p ? row(p.name, p.user_id) : ""}</div>
         <button class="btn" id="tsGo">${saved && saved.score ? `🐾 繼續上一局（${saved.score} 分）` : "🧱 開始玩！"}</button>
+        <button class="btn sub" id="tsRank" style="width:100%;margin-top:8px"><span class="tsRkIc">${Pix.icon("crown")}</span>全站排行榜</button>
         <div class="k" style="text-align:center">每消一行得 1 個貓幣，會送進養貓房間 🪙・沒玩完離開會幫你存著</div></div>`;
       el.querySelector("#tsGo").addEventListener("click", go);
+      el.querySelector("#tsRank").addEventListener("click", () => { SFX.tap(); rank(); });
+    }
+    // 全站排行榜（update_116：blast_rank，跟喵喵別亂碰同一個樣子）
+    async function rank(){
+      el.innerHTML = `<div class="box nbLob"><h3 class="nbH">全站排行榜・喵喵方塊</h3><div class="k" style="text-align:center">比誰一局拿最高分</div><div id="tsRL"><div class="k" style="text-align:center;padding:20px">讀取中…</div></div><button class="btn" id="tsBack">回去</button></div>`;
+      el.querySelector("#tsBack").addEventListener("click", () => { SFX.tap(); lobby(); });
+      let r; try{ r = await ctx.rpc("blast_rank"); }catch(e){ const L = el.querySelector("#tsRL"); if(L) L.innerHTML = `<div class="k" style="text-align:center;padding:20px">${/blast_rank|function|not.allowed|404/i.test(String(e.message || e)) ? "排行榜還在準備中，等站長更新資料庫" : "讀不到排行榜，等一下再試"}</div>`; return; }
+      const L = el.querySelector("#tsRL"); if(!L || !r) return;
+      const top = r.top || [], mine = r.mine;
+      const row = (x, my) => `<div class="nbRk${my ? " me" : ""}${x.rk <= 3 ? " t" + x.rk : ""}"><b>${x.rk <= 3 ? `<i>${Pix.icon("crown")}</i>` : ""}${x.rk}</b><span class="c">${Pix.sprite(x.cat || ctx.me.cat || "orange", x.rk === 1 ? "love" : "happy")}</span><span class="n">${my ? esc(ctx.me.name) + "（你）" : esc(x.name)}</span><em>${x.best} 分</em></div>`;
+      L.innerHTML = top.length ? `<div class="nbRks">${top.map(x => row(x, x.me)).join("")}${mine && !top.some(x => x.me) ? `<div class="nbGap">⋯</div>${row(mine, true)}` : ""}</div><div class="k" style="text-align:center">共 ${r.total || top.length} 人上榜</div>`
+        : `<div class="k" style="text-align:center;padding:20px">還沒有人上榜，第一名就是你的！</div>`;
     }
     async function go(){
       if(document.querySelector(".bbGame")) return;
