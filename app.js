@@ -2175,11 +2175,11 @@ const App = (function(){
     gift: ["..OO..OO..",".OYYOOYYO.","OOOOYYOOOO","OCCCYYCCCO","OCCCYYCCCO","OYYYYYYYYO","OCCCYYCCCO","OCCCYYCCCO","ODDDYYDDDO","OOOOOOOOOO"],
     heart:[".OO...OO..","OCCO.OCCO.","OCHCOCCCO.","OCCCCCCCO.",".OCCCCCO..","..OCCCO...","...OCO....","....O.....","..........",".........."],
     snow: ["....W.....",".W..W..W..","..W.W.W...","...WWW....","WWWWBWWWW.","...WWW....","..W.W.W...",".W..W..W..","....W.....",".........."],
-    paw:  [".OO..OO...","OCCOOCCO..","OCCOOCCO..",".OO..OO...","..OOOO....",".OCCCCO...","OCCHCCCO..","OCCCCCCO..",".OOOOOO...",".........."],
+    paw:  ["....OO....","...OYYO...","..OOOOOO..",".OHPCCPCO.","OCPCCCCPDO","OCCCPPCCDO","OCCPPPPCDO",".OCPPPPDO.","..OODDOO..","....OO...."],   // 12/15 改成奶油色小球＋粉紅貓掌印
   };
-  const ORN_T = [["red","紅色球","#e2574c","#b8323f"],["blue","藍色球","#6fa8e8","#3f78b8"],["gold","金色球","#ffd36b","#d9a441"],["pink","粉紅球","#f6a5b8","#d9708c"],["star","星星"],["bell","鈴鐺"],["cane","拐杖糖"],["gift","小禮物","#9fd4a0","#5fa86a"],["heart","愛心","#f28ba3","#c9607c"],["snow","雪花"],["paw","貓掌","#ffd6c2","#e8a88a"]];
+  const ORN_T = [["red","紅色球","#e2574c","#b8323f"],["blue","藍色球","#6fa8e8","#3f78b8"],["gold","金色球","#ffd36b","#d9a441"],["pink","粉紅球","#f6a5b8","#d9708c"],["star","星星"],["bell","鈴鐺"],["cane","拐杖糖"],["gift","小禮物","#9fd4a0","#5fa86a"],["heart","愛心","#f28ba3","#c9607c"],["snow","雪花"],["paw","貓掌","#fff4e6","#e8c9a8"]];
   function ornSvg(t){ const d = ORN_T.find(x => x[0] === t) || ORN_T[0], key = ORN[t] ? t : "red";
-    return pxArt(ORN[key], { O:"#5a3b2e", Y:"#ffd36b", H:"#ffffff", C:d[2] || "#e2574c", D:d[3] || "#b8323f", R:"#e2574c", W: t === "snow" ? "#9fd0f5" : "#ffffff", B:"#4f8fd0" }); }
+    return pxArt(ORN[key], { O:"#5a3b2e", Y:"#ffd36b", H:"#ffffff", C:d[2] || "#e2574c", D:d[3] || "#b8323f", R:"#e2574c", W: t === "snow" ? "#9fd0f5" : "#ffffff", B:"#4f8fd0", P:"#f28ba3" }); }
   // 樹上可以掛的位置（固定，每個小窩都一樣）
   const XTIERS = [[22, 72, 30], [44, 108, 46], [72, 142, 60], [100, 172, 74]];   // [頂, 底, 底的半寬]
   const inTree = (x, y) => XTIERS.some(([t, b, w]) => y >= t + 6 && y <= b - 3 && Math.abs(x - 80) <= (y - t) / (b - t) * w - 5);
@@ -4297,11 +4297,11 @@ const App = (function(){
   // ---------- home quick tiles (狀態 / 打卡 / 心情 / 養貓) ----------
   function homeTiles(){
     const p = partner();
-    if(isSolo()){ const P = window.PetLogic, pet = P && stateCache.pet ? P.norm(stateCache.pet.state) : null, cats = (pet && pet.cats) || [];
+    // 單人小窩、或另一半還沒加入：只放記事、養貓（這兩個一個人也能用；以前還沒人加入時整排都不見，閨蜜模式等人時找不到記事本）
+    if(isSolo() || !p){ const P = window.PetLogic, pet = P && stateCache.pet ? P.norm(stateCache.pet.state) : null, cats = (pet && pet.cats) || [];
       const T = [["notes", notesIc(), "記事", notesSub(), notesDue()],
         ["pet", `<span class="tI cat">${cats.length ? sprite(cats[0].color, P.mood(cats[0]).face) : sprite("white","curl",{soft:true})}</span>`, "養貓", !cats.length ? "去領養" : "看看牠", false]];
       return T.map(([k,ic,name,sub,dot])=>`<button class="hTile ${dot?"alert":""}" data-tile="${k}">${ic}<b>${name}</b><i>${esc(sub)}</i></button>`).join(""); }
-    if(!p) return "";
     const ps = statusOf(p.user_id), pm = moodOf(p.user_id), mk = (moodSt && moodSt.makeup) || {};
     const slot = greetSlot(), dst = stateCache.daily && stateCache.daily.state, dk = dayKeyOf(), dx = (dst && dst.days && dst.days[dk] && slot && dst.days[dk][slot]) || {};
     const n = streak(dst, slot || "m"), needGreet = !!slot && !dx[me.uid];
