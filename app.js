@@ -2229,10 +2229,55 @@ const App = (function(){
       document.body.appendChild(sn); }
     if(!want && sn) sn.remove();
   }
+  // ---- 小窩的聖誕音樂（12/15～12/26，只在首頁放；聖誕節過了自動不放）----
+  // 曲子是〈Jingle Bells〉（1857 年，已經是公共財），自己編成音樂盒＋鈴鐺，用 WebAudio 合成。設定「其他」和首頁聖誕卡下面可以關（mw_xmBgm="0"）。網站音效關掉時也不放。
+  const XBGM = (() => {
+    const N = m => 440 * 2 ** ((m - 69) / 12);
+    // [音, 拍數]；0＝休息
+    const A1 = [[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],[77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5]];
+    const MEL = A1.concat([[76,1],[74,1],[74,1],[76,1],[74,2],[79,2]], A1, [[79,1],[79,1],[77,1],[74,1],[72,4]]);
+    const BAS = [48,48,48,48,41,48,43,43, 48,48,48,48,41,48,43,48];   // 每小節一個
+    const BPM = 132, SPB = 60 / BPM;
+    let on = false, bus = null, timer = 0, t0 = 0, mi = 0, mt = 0, bar = 0, loopAt = 0, unlockBound = false;
+    const want = () => { try{ return xmasOn() && store.get("mw_xmBgm") !== "0" && SFX.on && route === "home" && !document.hidden && !CALL && !GC; }catch(e){ return false; } };   // 通話中不放
+    function note(c, f, at, d, v){ const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain();
+      o.type = "sine"; o2.type = "triangle"; o.frequency.value = f; o2.frequency.value = f * 2;
+      const g2 = c.createGain(); g2.gain.value = .25; o2.connect(g2); g2.connect(g); o.connect(g);
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .01); g.gain.exponentialRampToValueAtTime(.0008, at + Math.max(.35, d * 1.4));
+      g.connect(bus); o.start(at); o2.start(at); o.stop(at + d * 1.4 + .1); o2.stop(at + d * 1.4 + .1); }
+    function bell(c, at, v){ const len = .08, b = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0);
+      for(let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = "highpass"; f.frequency.value = 7000; g.gain.value = v;
+      s.connect(f); f.connect(g); g.connect(bus); s.start(at); }
+    function tick(){ const c = SFX.audioCtx(); if(!c || !bus){ stop(); return; } const ahead = c.currentTime + .35;
+      // 旋律
+      while(t0 + mt * SPB < ahead){ const [m, d] = MEL[mi]; if(m) note(c, N(m), t0 + mt * SPB, d * SPB, .16); mt += d; mi++;
+        if(mi >= MEL.length){ mi = 0; } }
+      // 低音＋鈴鐺（一小節 4 拍）
+      while(t0 + bar * 4 * SPB < ahead){ const at = t0 + bar * 4 * SPB, r = BAS[bar % BAS.length];
+        note(c, N(r), at, 1.6 * SPB, .13); note(c, N(r + 7), at + 2 * SPB, 1.4 * SPB, .09);
+        for(let k = 0; k < 4; k++) bell(c, at + (k + .5) * SPB, k % 2 ? .05 : .035);
+        bar++; } }
+    function start(){ if(on) return; const c = SFX.audioCtx(); if(!c || c.state !== "running") return;
+      bus = c.createGain(); bus.gain.setValueAtTime(0, c.currentTime); bus.gain.linearRampToValueAtTime(.55, c.currentTime + 1.2); bus.connect(c.destination);
+      on = true; t0 = c.currentTime + .1; mi = 0; mt = 0; bar = 0; tick(); timer = setInterval(tick, 120); }
+    function stop(){ on = false; clearInterval(timer); timer = 0; const b = bus; bus = null;
+      if(b){ try{ const c = b.context; b.gain.cancelScheduledValues(c.currentTime); b.gain.setValueAtTime(b.gain.value, c.currentTime); b.gain.linearRampToValueAtTime(0, c.currentTime + .5); }catch(e){} setTimeout(() => { try{ b.disconnect(); }catch(e){} }, 700); } }
+    function sync(){ if(want()){ start();
+        if(!on && !unlockBound){ unlockBound = true; document.addEventListener("pointerdown", () => { unlockBound = false; setTimeout(sync, 60); }, { once: true, capture: true }); } }
+      else stop(); }
+    document.addEventListener("visibilitychange", sync);
+    return { sync, stop, get on(){ return on; } };
+  })();
+  const xmBgmOn = () => store.get("mw_xmBgm") !== "0";
+  function xmBgmToggle(){ store.set("mw_xmBgm", xmBgmOn() ? "0" : "1"); if(xmBgmOn() && !SFX.on) toast("網站音效關著，要先在設定打開音效才聽得到"); XBGM.sync();
+    document.querySelectorAll("[data-xmbgm]").forEach(b => b.innerHTML = xmBgmLabel()); }
+  const xmBgmLabel = () => `${icon("note")} 聖誕音樂 ${xmBgmOn() ? "開" : "關"}`;
   // ---- 首頁卡片 ----
   function xmCardHtml(){ if(!xmasView()) return "";
-    return `<button class="box xmCard" id="xmCard"><span class="xmCt">${xTreeSvg(stateCache.xmastree && stateCache.xmastree.state)}</span><span class="xmCx"><b>我們的聖誕樹</b><i id="xmCi">${xmasEve() ? "聖誕快樂！樹亮起來了" : "一起幫樹掛上裝飾吧"}</i></span><span class="xmCg">▶</span></button>`; }
-  async function xmCardBind(){ const c = $("xmCard"); if(!c) return; c.addEventListener("click", () => { SFX.tap(); go("xmas"); });
+    return `<button class="box xmCard" id="xmCard"><span class="xmCt">${xTreeSvg(stateCache.xmastree && stateCache.xmastree.state)}</span><span class="xmCx"><b>我們的聖誕樹</b><i id="xmCi">${xmasEve() ? "聖誕快樂！樹亮起來了" : "一起幫樹掛上裝飾吧"}</i></span><span class="xmCg">▶</span></button>${xmasOn() ? `<div class="xmBgmRow"><button class="xmBgmB" data-xmbgm>${xmBgmLabel()}</button></div>` : ""}`; }
+  async function xmCardBind(){ document.querySelectorAll(".xmBgmRow [data-xmbgm]").forEach(b => b.addEventListener("click", () => { SFX.tap(); xmBgmToggle(); }));
+    const c = $("xmCard"); if(!c) return; c.addEventListener("click", () => { SFX.tap(); go("xmas"); });
     try{ const r = await getState("xmastree"), st = r && r.state, n = xmO(st).length, left = XM.perDay - xmToday(st), i = $("xmCi"), t = c.querySelector(".xmCt");
       if(t) t.innerHTML = xTreeSvg(st);
       if(i) i.textContent = xmasEve() ? `聖誕快樂！樹上有 ${n} 個裝飾` : !xmasOn() ? `活動結束了，樹上有 ${n} 個裝飾` : left > 0 ? `已經掛了 ${n} 個・今天還可以掛 ${left} 個` : `已經掛了 ${n} 個・明天再來掛`; }catch(e){} }
@@ -5636,7 +5681,7 @@ const App = (function(){
       ${moveBox()}
       ${lockBox()}
       ${privacyBox()}
-      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
+      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
         <div class="fbRow"><button class="btn sub" id="bFeedback">📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}</button><div class="k">遇到 bug、有建議，或想請站長幫忙，都可以寫給站長。</div></div>
         <div class="delNest">${isFam() && members.length > 2 ? `<button class="btn sub" id="bDelNest">離開這個家</button><div class="k">只有你會離開，家裡其他人的聊天和紀錄都會留著。家裡人數多的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，${isFam() ? "家裡的人" : "兩個人"}都會看不到，刪了就救不回來。</div>`}</div>
         </div>`;
@@ -5675,6 +5720,7 @@ const App = (function(){
     const pdg=$("pdg"); if(pdg){ pdg.addEventListener("click", ()=>showPushDiag(pdg)); showPushDiag(pdg); }
     const bpo=$("bPushOff"); if(bpo) bpo.addEventListener("click", async ()=>{ if(!confirm(isSolo() ? "確定要關掉通知嗎？關掉後記事提醒時間到了手機不會跳通知。" : "確定要關掉通知嗎？關掉後 ta 傳訊息時手機不會跳通知。")) return; bpo.disabled = true; SFX.tap(); await disablePush(); render(); });
     const bthx=$("bThx"); if(bthx) bthx.addEventListener("click", ()=>{ SFX.tap(); go("thanks"); });
+    const bxb=$("bXmBgm"); if(bxb) bxb.addEventListener("click", ()=>{ SFX.tap(); xmBgmToggle(); });
     const bsn=$("bSnow"); if(bsn) bsn.addEventListener("click", e=>{ const on = store.get("mw_snow")==="0"; store.set("mw_snow", on?"1":"0"); e.target.textContent = on?"下雪 開":"下雪 關"; SFX.tap(); xmasApply(); });
     const bxp=$("bXmPrev"); if(bxp) bxp.addEventListener("click", ()=>{ store.set("mw_xmasPrev", store.get("mw_xmasPrev")==="1"?"0":"1"); SFX.tap(); xmasApply(); render(); });
     const bqp=$("bQsPrev"); if(bqp) bqp.addEventListener("click", ()=>{ store.set("mw_qsPrev", store.get("mw_qsPrev")==="1"?"0":"1"); SFX.tap(); render(); toast(store.get("mw_qsPrev")==="1" ? "首頁會出現任務卡（只有站長看得到）" : "任務卡預覽關了"); });
@@ -6051,7 +6097,7 @@ const App = (function(){
     if(route !== "watch") setTimeout(() => famBanPaint(famBanLast), 0);
     setTimeout(lobbyPaint, 0);
     document.body.classList.toggle("admsolo", isAdmin && isSolo());
-    document.body.classList.toggle("compact", route!=="home"); document.body.classList.toggle("onHome", route==="home");
+    document.body.classList.toggle("compact", route!=="home"); document.body.classList.toggle("onHome", route==="home"); setTimeout(() => XBGM.sync(), 0);
     document.body.classList.toggle("ingame", route==="game");
     document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.go===route || (route==="game"&&b.dataset.go===(isAdmin?"games":"home"))));
     const v=$("view");

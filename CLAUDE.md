@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **小窩聖誕音樂（12/15，沒有 SQL）**：app.js `XBGM`（在「首頁卡片」那段前面）：〈Jingle Bells〉（1857，公共財）音樂盒＋低音＋雪橇鈴，WebAudio 合成（用 `SFX.audioCtx()`，網站音效關掉就不放），132 BPM 約 29 秒一輪。`want()`＝`xmasOn()`（12/15～12/26，過了自動不放）＋`mw_xmBgm`≠"0"＋route home＋畫面在前景＋沒有 `CALL`／`GC` 通話。render 換頁時 `XBGM.sync()`；還沒點過畫面時等第一次 pointerdown 再開。開關：首頁聖誕卡下面 `.xmBgmRow [data-xmbgm]`、設定「其他」`#bXmBgm`（`xmBgmToggle`／`xmBgmLabel`）。
 - **聖誕樹頂端星星放大（12/15，沒有 SQL）**：`xTreeSvg` 星星改成 13×13 像素圖、`scale(1.5)`，後面加光暈 `.xmGlow`（radialGradient `xmGlow`，lit 時 r 30、平常 20，CSS `xmGlowP` 呼吸）。
 - **聖誕樹防亂改存檔（12/15，沒有 SQL）**：`ornSvg` 只認 `ORN_T` 的名字（以前存檔塞 "constructor" 之類會讓樹和首頁聖誕卡片整個畫不出來）；`xmO` 只留位置在 0～XSLOTS 的；`showOrn` 名字／話／日期先整理再 esc；離開聖誕樹頁一定拿掉 onState（`scene` 比對）；留言超過 20 字會提示。XSS fuzz（名字、話、日期、種類塞 `"><img onerror>`）沒有執行。
 - **閨蜜還沒加入看不到記事本＋聖誕樹貓掌重畫（12/15，沒有 SQL）**：`homeTiles()` 以前另一半還沒加入（`!p`）時整排小格子都不見（希回報閨蜜模式找不到記事本），現在跟單人一樣先放「記事」「養貓」。聖誕樹裝飾 `ORN.paw` 改成奶油色小球＋粉紅貓掌印（顏色鍵 `P`），已掛的也會跟著換。
