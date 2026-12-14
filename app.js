@@ -2241,8 +2241,8 @@ const App = (function(){
     const want = () => { try{ return xmasOn() && store.get("mw_xmBgm") !== "0" && SFX.on && route === "home" && !document.hidden && !CALL && !GC; }catch(e){ return false; } };   // 通話中不放
     function dec(g, at, v, end){ g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .003); g.gain.exponentialRampToValueAtTime(.0005, end); }
     function osc(c, t, f, at, end, d){ const o = c.createOscillator(); o.type = t; o.frequency.value = f; o.connect(d); o.start(at); o.stop(end + .05); }
-    function glock(c, f, at, d, v){ const g = c.createGain(), h = c.createGain(); h.gain.value = .18; h.connect(g); g.connect(bus); const e = at + 1.1 + d * .3;
-      dec(g, at, v, e); osc(c, "sine", f, at, e, g); osc(c, "sine", f * 4, at, at + .4, h); }
+    function glock(c, f, at, d, v){ const g = c.createGain(), h = c.createGain(); h.connect(g); g.connect(bus); const e = at + 1.1 + d * .3;
+      dec(g, at, v, e); dec(h, at, .18, at + .35); osc(c, "sine", f, at, e, g); osc(c, "sine", f * 4, at, at + .4, h); }   // 高音那層先淡出再停，不然會「啪」
     function bass(c, f, at, d, v){ const g = c.createGain(), h = c.createGain(); h.gain.value = .4; h.connect(g); g.connect(bus); const e = at + d * .9;
       g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .008); g.gain.exponentialRampToValueAtTime(v * .35, e - .02); g.gain.linearRampToValueAtTime(0, e);
       osc(c, "triangle", f, at, e, g); osc(c, "sine", f * 2, at, e, h); }
@@ -2260,7 +2260,8 @@ const App = (function(){
         kick(c, T(0), .4); tamb(c, T(1), .045); tamb(c, T(2), .045);
         if(k >= 8){ sleigh(c, T(.5), .035); sleigh(c, T(1.5), .035); sleigh(c, T(2.5), .035); }
         bar++; } }
-    function start(){ if(on) return; const c = SFX.audioCtx(); if(!c || c.state !== "running") return;
+    function start(){ if(on) return; const c = SFX.audioCtx(); if(!c) return;
+      if(c.state !== "running"){ try{ const r = c.resume && c.resume(); if(r && r.then) r.then(() => setTimeout(sync, 30)).catch(() => {}); }catch(e){} return; }   // 還沒解鎖：等它 resume 好再開
       const cp = c.createDynamicsCompressor(); cp.connect(c.destination); bus = c.createGain(); bus.gain.setValueAtTime(0, c.currentTime); bus.gain.linearRampToValueAtTime(.5, c.currentTime + 1.2); bus.connect(cp);
       on = true; t0 = c.currentTime + .1; mi = 0; mt = 0; bar = 0; tick(); timer = setInterval(tick, 120); }
     function stop(){ on = false; clearInterval(timer); timer = 0; const b = bus; bus = null;
