@@ -116,7 +116,7 @@ App.registerGame({
           <button id="ptPlay"><span>🧶</span>逗貓棒<i id="ptPlayI"></i></button>
         </div>
         <div id="ptMore"></div>
-        <div class="petHow">點貓咪可以切換要照顧哪一隻。小魚乾兩隻共用：${solo ? "釣魚大賽每 5 條 +1" : "默契大考驗答對 +1・你畫我猜答對 +1・釣魚每 5 條 +1・兩個人都說早安/晚安 +2"}</div>
+        <div class="petHow">點貓咪可以切換要照顧哪一隻。小魚乾兩隻共用：${solo ? "釣魚大賽每 5 條 +1" : "默契大考驗答對 +1・你畫我猜答對 +1・釣魚每 5 條 +1・兩個人都說早安/晚安 +2"}・也可以用貓幣換（每人每天 3 條）</div>
         <ul class="petLog" id="ptLog"></ul></div>`;
       $("#ptFeed").addEventListener("click", feed);
       $("#ptPet").addEventListener("click", ()=>care("pet"));
@@ -602,14 +602,15 @@ App.registerGame({
       $("#ptPetI").textContent = (s.petDay||{})[k]===dk ? "今天 ⭐ 拿過了" : "今天 +1 ⭐";
       $("#ptPlayI").textContent = (s.playDay||{})[k]===dk ? "今天 ⭐ 拿過了" : "今天 +1 ⭐";
       const nNew = newCount();
-      $("#ptMore").innerHTML = `<div class="ptMoreRow">${cats().length>1 ? `<button class="btn mint" id="ptTogether">🐾 一起玩</button>` : ""}<button class="btn" id="ptGameB">🎮 賺貓幣</button><button class="btn sub" id="ptDecoB">🛋️ 佈置${nNew?`<em class="pdNew">${nNew}</em>`:""}</button></div><div class="ptCoins">${D.coin} 貓幣 <b>${coins()}</b>・玩「接小魚乾」賺，兩個人共用，可以買家具和飾品</div>`;
+      $("#ptMore").innerHTML = `<div class="ptMoreRow">${cats().length>1 ? `<button class="btn mint" id="ptTogether">🐾 一起玩</button>` : ""}<button class="btn" id="ptGameB">🎮 賺貓幣</button><button class="btn sub" id="ptDecoB">🛋️ 佈置${nNew?`<em class="pdNew">${nNew}</em>`:""}</button></div><div class="ptCoins">${D.coin} 貓幣 <b>${coins()}</b>・玩「接小魚乾」賺，兩個人共用，可以買家具和飾品</div>${fxHtml()}`;
+      fxBind();
       $("#ptGameB").addEventListener("click", ()=>{ SFX.tap(); playCatch(); });
       drawRooms(); drawStrip();
       $("#ptDecoB").addEventListener("click", ()=>openDeco());
       drawDeco(); if(editing) markSel(); checkUnlocks();
       if($("#ptTogether")) $("#ptTogether").addEventListener("click", ()=>interact());
       $("#ptLog").innerHTML = (s.log||[]).slice(-6).reverse().map(l=>{ const cn = esc((cats()[l.c||0]||{}).name||"");
-        return `<li><b>${esc(l.by===me()?"你":ctx.nameOf(l.by))}</b> ${l.a==="catch"?`玩接小魚乾賺了 ${l.n} 個貓幣 🪙`:l.a==="run"?`玩喵喵大逃亡賺了 ${l.n} 個貓幣 🪙`:l.a==="boat"?`划龍舟賺了 ${l.n} 個貓幣 🪙`:l.a==="td"?`守護罐罐賺了 ${l.n} 個貓幣 🪙`:l.a==="tetris"?`玩喵喵方塊賺了 ${l.n} 個貓幣 🪙`:l.a==="cattris"?`玩落方塊賺了 ${l.n} 個貓幣 🪙`:l.a==="catstack"?`玩疊貓貓賺了 ${l.n} 個貓幣 🪙`:l.a==="pool"?`撞球贏了 ${l.n} 個貓幣 🪙`:l.a==="buy"?`買了「${esc(l.t||"")}」🛍️`:l.a==="grow"?`看到 ${cn} 長大成「${esc(l.t||"")}」🎉`:(LOGT[l.a]||"")+" "+cn+(LOGE[l.a]||"")}<i>${ago(l.at)}</i></li>`; }).join("");
+        return `<li><b>${esc(l.by===me()?"你":ctx.nameOf(l.by))}</b> ${l.a==="catch"?`玩接小魚乾賺了 ${l.n} 個貓幣 🪙`:l.a==="run"?`玩喵喵大逃亡賺了 ${l.n} 個貓幣 🪙`:l.a==="boat"?`划龍舟賺了 ${l.n} 個貓幣 🪙`:l.a==="td"?`守護罐罐賺了 ${l.n} 個貓幣 🪙`:l.a==="tetris"?`玩喵喵方塊賺了 ${l.n} 個貓幣 🪙`:l.a==="cattris"?`玩落方塊賺了 ${l.n} 個貓幣 🪙`:l.a==="catstack"?`玩疊貓貓賺了 ${l.n} 個貓幣 🪙`:l.a==="pool"?`撞球贏了 ${l.n} 個貓幣 🪙`:l.a==="fx"?`用 ${FX_PRICE} 個貓幣換了 1 條小魚乾`:l.a==="buy"?`買了「${esc(l.t||"")}」🛍️`:l.a==="grow"?`看到 ${cn} 長大成「${esc(l.t||"")}」🎉`:(LOGT[l.a]||"")+" "+cn+(LOGE[l.a]||"")}<i>${ago(l.at)}</i></li>`; }).join("");
       if(cats().length>1 && !editing) startIdle(); else stopIdle();
     }
 
@@ -719,10 +720,32 @@ App.registerGame({
       if(after.i > before.i){ const c = cats()[i]; setTimeout(()=>{ SFX.level(); ctx.burst(); ctx.toast(`${sprite(c.color,"love")} ${esc(c.name)} 長大成「${after.name}」了！`, 4000); }, 900);
         ctx.notifyPartner(`我們的貓「${c.name}」長大成「${after.name}」了！🎉`); }
     }
+    // ---------- 用貓幣換小魚乾（12/15）：只能餵貓（加在 gift），不算親密小魚乾；每人每天最多 FX_MAX 條 ----------
+    const FX_PRICE = 300, FX_MAX = 3; let fxPend = false, fxT = 0;
+    const fxLeft = st => { const x = st && st.fx && st.fx[me()]; return FX_MAX - (x && x.d === P.dayKey() ? (+x.n || 0) : 0); };
+    function fxHtml(){ const left = Math.max(0, fxLeft(s)), poor = coins() < FX_PRICE;
+      return `<button class="ptFx ${fxPend?"pend":""} ${left<1||poor?"off":""}" id="ptFx"><span class="ptFxI">${icon("fish")}</span><span class="ptFxT"><b>${fxPend ? "再點一下換！" : "用貓幣換小魚乾"}</b><i>${D.coin}${FX_PRICE} 換 1 條・${left<1 ? "今天換完了，明天再來" : `今天還能換 ${left} 條`}</i></span></button>`; }
+    function fxBind(){ const b = $("#ptFx"); if(b) b.addEventListener("click", fxBuy); }
+    function fxRedraw(){ const b = $("#ptFx"); if(b){ b.outerHTML = fxHtml(); fxBind(); } }
+    async function fxBuy(){
+      if(busy || !s) return;
+      if(fxLeft(s) < 1){ SFX.tap(); ctx.toast(`今天已經換了 ${FX_MAX} 條，明天再來換～`); return; }
+      if(coins() < FX_PRICE){ SFX.tap(); ctx.toast(`${D.coin} 還差 ${FX_PRICE - coins()} 個貓幣～去玩接小魚乾賺吧！`); return; }
+      if(!fxPend){ fxPend = true; SFX.tap(); fxRedraw(); clearTimeout(fxT); fxT = setTimeout(() => { fxPend = false; fxRedraw(); }, 4000); return; }
+      fxPend = false; clearTimeout(fxT); busy = true; let why = "";
+      const ns = await ctx.update("pet", st => { st = P.norm(st ? clone(st) : null); if(!st){ why = "none"; return undefined; }
+        if(((st.coins)||0) < FX_PRICE){ why = "poor"; return undefined; } if(fxLeft(st) < 1){ why = "max"; return undefined; }
+        const x = st.fx && st.fx[me()], n = x && x.d === P.dayKey() ? (+x.n || 0) : 0;
+        st.coins = (st.coins||0) - FX_PRICE; st.gift = (st.gift||0) + 1; st.fx = Object.assign({}, st.fx, { [me()]: { d:P.dayKey(), n:n+1 } });
+        st.log = (st.log||[]).concat([{ by:me(), a:"fx", at:Date.now() }]).slice(-24); return st; });
+      busy = false;
+      if(!ns){ ctx.toast(why === "poor" ? "貓幣不夠了～" : why === "max" ? "今天已經換完了，明天再來～" : "沒有換成功，請再按一次"); render(); return; }
+      s = P.norm(clone(ns)); lastLog = logKey(s); SFX.select(); ctx.toast(`${icon("fish")} 換到 1 條小魚乾！可以拿去餵貓了`); render();
+    }
     async function feed(){
       if(busy || !s) return; const i = sel, c = cats()[i];
       const f = P.fullness(c), food = P.food(s, earned());
-      if(food < 1){ ctx.toast(`${sprite(c.color,"cry")} ${solo ? "沒有小魚乾了！去玩釣魚大賽就能賺" : "沒有小魚乾了！玩默契大考驗、你畫我猜、釣魚，或兩個人一起說早安晚安就能賺"}`, 4500); return; }
+      if(food < 1){ ctx.toast(`${sprite(c.color,"cry")} ${solo ? "沒有小魚乾了！去玩釣魚大賽就能賺" : "沒有小魚乾了！玩默契大考驗、你畫我猜、釣魚，或兩個人一起說早安晚安就能賺"}${coins() >= FX_PRICE && fxLeft(s) > 0 ? "，也可以用貓幣換" : ""}`, 4500); return; }
       if(f >= 95){ ctx.toast(`${sprite(c.color,"happy")} ${esc(c.name)} 吃不下了，晚點再餵～`); return; }
       busy = true; const before = P.stage(c);
       const ns = await ctx.update("pet", st=>{ st = P.norm(st ? clone(st) : null); if(!st || !st.cats[i]) return undefined; const now = Date.now(); if(P.food(st, earned()) < 1) return undefined;

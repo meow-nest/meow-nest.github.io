@@ -1113,6 +1113,13 @@ body[data-kbsize="l"] .ime .k{height:59px}body[data-kbsize="l"] .ime .kv{font-si
 .pdCoin svg{width:100%;height:100%;display:block}
 .ptCoins{font-size:12px;color:var(--muted);margin-top:6px;text-align:center}
 .ptCoins b{color:var(--ink);font-weight:400;font-size:14px}
+.ptFx{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:8px 12px;border:3px solid #5a3d2b;border-radius:0;background:#fff6d6;color:#5a3d2b;font:inherit;text-align:left;cursor:pointer;box-shadow:4px 4px 0 rgba(90,61,43,.25)}
+.ptFx:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(90,61,43,.25)}
+.ptFxI{width:32px;height:32px;flex:none;display:grid;place-items:center;background:#ffe39a;border:2px solid #5a3d2b}.ptFxI svg{width:22px;height:22px}
+.ptFxT{display:flex;flex-direction:column;min-width:0}.ptFxT b{font-weight:400;font-size:15px;color:#5a3d2b}.ptFxT i{font-style:normal;font-size:12px;color:#8a6a50}
+.ptFx.pend{background:#ffd36b;animation:ptFxP .5s ease-in-out infinite alternate}
+@keyframes ptFxP{to{transform:scale(1.02)}}
+.ptFx.off{opacity:.6}
 .ptMoreRow .btn{padding-left:4px;padding-right:4px;font-size:15px;white-space:nowrap}
 .pdBal{margin-left:auto;margin-right:10px;font-size:16px;display:flex;align-items:center;gap:2px}
 .pdBal b{font-weight:400}

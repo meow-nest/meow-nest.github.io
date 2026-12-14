@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **用貓幣換小魚乾（12/15，沒有 SQL）**：使用者回報小魚乾太少貓會餓。games/pet.js「用貓幣換小魚乾」那段：`FX_PRICE` 300 貓幣換 1 條、每人每天 `FX_MAX` 3 條（存在 pet 存檔 `fx[uid]={d:dayKey,n}`），扣 `coins`、加 `gift`（養貓用的小魚乾＝earned＋gift－spent），**不算親密小魚乾**（等級、排行不變）。按鈕 `#ptFx`（`fxHtml`／`fxBind`／`fxBuy`，按兩次才換，4 秒沒按第二下就取消），紀錄 `a:"fx"`。伺服器 anticheat 只擋貓幣變負、家具沒付錢，扣貓幣本來就允許，所以不用後端。樣式 `.ptFx*`（顏色寫死，星空夜貓也看得清楚）。
 - **小窩聖誕音樂（12/15，沒有 SQL）**：app.js `XBGM`（在「首頁卡片」那段前面）：〈We Wish You a Merry Christmas〉（傳統民謠，公共財）鐵琴華爾滋＋低音＋鈴鼓＋大鼓（第二輪加雪橇鈴），3/4 拍 186 BPM，WebAudio 合成（用 `SFX.audioCtx()`＋DynamicsCompressor，網站音效關掉就不放）。12/15 站長從試聽頁（Claude artifact，5 款編曲）選的，去掉撥弦。鐵琴高音那層要跟著淡出（突然停會「啪」）；`start()` 遇到 AudioContext 還沒 running 會 resume 後再 sync。只在小窩首頁放（一般人 route home；站長 `isAdmin` 是 route games，因為站長的 home 是後台），其他頁、遊戲裡一律停（0.5 秒淡出），不會蓋過遊戲音效。`want()`＝`xmasOn()`（12/15～12/26，過了自動不放）＋`mw_xmBgm`≠"0"＋`route === (isAdmin ? "games" : "home")`＋畫面在前景＋沒有 `CALL`／`GC` 通話。render 換頁時 `XBGM.sync()`；還沒點過畫面時等第一次 pointerdown 再開。開關：首頁聖誕卡下面 `.xmBgmRow [data-xmbgm]`、設定「其他」`#bXmBgm`（`xmBgmToggle`／`xmBgmLabel`）。
 - **聖誕樹頂端星星放大（12/15，沒有 SQL）**：`xTreeSvg` 星星改成 13×13 像素圖、`scale(1.5)`，後面加光暈 `.xmGlow`（radialGradient `xmGlow`，lit 時 r 30、平常 20，CSS `xmGlowP` 呼吸）。
 - **聖誕樹防亂改存檔（12/15，沒有 SQL）**：`ornSvg` 只認 `ORN_T` 的名字（以前存檔塞 "constructor" 之類會讓樹和首頁聖誕卡片整個畫不出來）；`xmO` 只留位置在 0～XSLOTS 的；`showOrn` 名字／話／日期先整理再 esc；離開聖誕樹頁一定拿掉 onState（`scene` 比對）；留言超過 20 字會提示。XSS fuzz（名字、話、日期、種類塞 `"><img onerror>`）沒有執行。
