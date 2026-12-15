@@ -394,12 +394,15 @@ App.registerGame({
       f.type = type; f.Q.value = q || 1; f.frequency.setValueAtTime(f0, t); if(f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
       env(gg, t, peak, a || .002, dur); s.connect(f); f.connect(gg); gg.connect(ac._m); s.start(t, Math.random() * .8); s.stop(t + dur + .05); };
     // 喀嚓：很多個很短的雜訊「點」，th 越大頻率越低越厚
-    function crackle(v, th, n){ if(!ok()) return; let t = ac.currentTime + .005; n = n || Math.round(3 + v * 9);
+    // 連續的喀嚓最少隔 0.16 秒（不然揉碎屑時會變成「達達達達」）；大的碎裂（v>.8）不擋
+    let lastCrk = 0;
+    function crackle(v, th, n, force){ if(!ok()) return; const now = performance.now(); if(!force && now - lastCrk < 220) return; lastCrk = now;
+      let t = ac.currentTime + .005; n = n || Math.round(3 + v * 9);
       for(let i = 0; i < n; i++){ const f = (2400 + Math.random() * 4200) * (1 - th * .6);
         nz(t, "bandpass", f, f * (.7 + Math.random() * .4), 1.2 + Math.random() * 3, .004 + Math.random() * .012 + th * .01, (.22 + Math.random() * .4) * Math.min(1.2, v + .3));
         t += .003 + Math.random() * (.022 + th * .015); }
       if(th > .5 && v > .4) osc("sine", ac.currentTime, 230 - th * 90, 120, .05, .12 * v); }
-    function crunch(v, th){ if(!ok()) return; crackle(Math.min(1.3, v + .5), th, Math.round(12 + v * 14));
+    function crunch(v, th){ if(!ok()) return; crackle(Math.min(1.3, v + .5), th, Math.round(12 + v * 14), true);
       const t = ac.currentTime; nz(t, "lowpass", 900 - th * 400, 160, 1, .1 + th * .08, .35 * v); osc("triangle", t, 170 - th * 60, 70, .09, .18 * v);
       if(th < .2) for(let i = 0; i < 4; i++) osc("sine", t + .01 + i * .02, 3200 + Math.random() * 2400, 0, .05, .05); }
     let lastTick = 0;
@@ -712,7 +715,7 @@ App.registerGame({
       for(let i = 0; i < n; i++){ const r = Math.random(); it.bits.push({ x: x + (Math.random() - .5) * 2.6, y: y + (Math.random() - .5) * 2.6, rgb: r < .3 ? c.rgbD : r < .4 ? dk(c.rgb, -.0) : c.rgb }); } }
     // 碎片被壓到：裂成兩片；很小的就整個變渣渣
     function crushFlake(fl, t){ const it = item, i0 = it.fl.indexOf(fl); if(i0 < 0) return;
-      if(fl.cells.length <= 3){ it.fl.splice(i0, 1); fl.cells.forEach(c => toBits(fl.x + c.dx, fl.y + c.dy, c)); crackle(.3, it.t.th, 4); tick(); return; }
+      if(fl.cells.length <= 3){ it.fl.splice(i0, 1); fl.cells.forEach(c => toBits(fl.x + c.dx, fl.y + c.dy, c)); crackle(.3, it.t.th, 4); return; }
       const a = Math.random() * 3.14, nx = Math.cos(a), ny = Math.sin(a), A = [], B = [];
       fl.cells.forEach(c => (c.dx * nx + c.dy * ny > (Math.random() - .5) * .8 ? A : B).push(c));
       it.fl.splice(i0, 1);
@@ -794,7 +797,7 @@ App.registerGame({
           if(it.t.fe === "burst" && it.broken) squeeze(it, t, dt);
           // 在碎片上揉：一直掉屑、細細的喀嚓聲
           if(it.fl.length && Math.random() < dt * (3 + mv * 8) * t.pr){ let best = null, bd = 1e9; it.fl.forEach(fl => { const d = (fl.x - t.fx) ** 2 + (fl.y - t.fy) ** 2; if(d < bd){ bd = d; best = fl; } });
-            if(best && bd < 120){ const l2 = Math.sqrt(bd) || 1; shed(best, 1, (best.x - t.fx) / l2, (best.y - t.fy) / l2); tick(); if(Math.random() < .5) crackle(.25, it.t.th, 3); } }
+            if(best && bd < 120){ const l2 = Math.sqrt(bd) || 1; shed(best, 1, (best.x - t.fx) / l2, (best.y - t.fy) / l2); if(Math.random() < .25) crackle(.25, it.t.th, 3); } }
           active = true; });
         if(qCrk > 0){ crackle(Math.min(1.2, qCrk), qTh); vib(6); shakeV += (Math.random() - .5) * 4; qCrk = 0; }
         shakeV += -shake * 900 * dt - shakeV * 20 * dt; shake += shakeV * dt;
@@ -809,7 +812,7 @@ App.registerGame({
         if(p.z <= 0 && p.vz < 0){ p.b++; p.z = 0;
           if(p.k === "dr"){ addPud(p.x, p.y, p.col, 1 + (item && item.f.k === "liquid" ? 1.5 : .6)); plop(.6); parts.splice(i, 1); continue; }
           if(p.k === "gl"){ addPud(p.x, p.y, p.col, 0, 1); parts.splice(i, 1); continue; }
-          if(p.b === 1) land();
+          // 碎屑落地不出聲（站長：捏的時候「達達達」很影響體驗）
           p.vz *= -.3; p.vx *= .55; p.vy *= .55;
           if(Math.abs(p.vz) < 2.5 || p.b > 3){ bakePart(p); parts.splice(i, 1); } } }
       // 擦桌子
