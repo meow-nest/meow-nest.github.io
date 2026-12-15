@@ -4412,6 +4412,8 @@ const App = (function(){
   const prevDay = k => { const [y,m,d] = k.split("-").map(Number); const x = new Date(y, m-1, d-1, 12); return x.getFullYear()+"-"+(x.getMonth()+1)+"-"+x.getDate(); };
   function greetSlot(){ const h = new Date().getHours(); return h>=4 && h<16 ? "m" : "n"; }   // 早安 4:00～15:59、晚安 16:00～隔天 3:59（11/27 起沒有空檔）
   const SLOT = { m:["☀️","早安"], n:["🌙","晚安"] };
+  // 打卡時間說明（12/15 使用者問幾點算早安／晚安）：現在這段會亮起來
+  const dyWhen = slot => `<div class="dyWhen">${[["m","早上 4:00～下午 3:59"],["n","下午 4:00～凌晨 3:59"]].map(([k,t]) => `<span class="${slot===k?"on":""}"><b>${SLOT[k][0]} ${SLOT[k][1]}${slot===k?"<em>現在</em>":""}</b><i>${t}</i></span>`).join("")}</div>`;
   // 家人模式：全家一起打卡（那天已經在小窩的家人都說了才算一天）；情侶／閨蜜／兄弟照舊是兩個人
   const kNum = k => k.split("-").reduce((t,v)=>t*100+ +v, 0);
   function famGreeters(k){ const all = [{ user_id: me.uid, name: me.name, cat: me.cat }].concat(others());
@@ -4439,7 +4441,7 @@ const App = (function(){
     else { const x = (st && st.days && st.days[k] && st.days[k][slot]) || {};
       btn = x[me.uid] ? `<button class="btn sub" disabled>${SLOT[slot][0]} 你今天說過${SLOT[slot][1]}了${x[p.user_id]?" 💗":"，等 ta"}</button>`
                       : `<button class="btn" id="dyBtn">${SLOT[slot][0]} 跟 ${esc(p.name)} 說${SLOT[slot][1]}</button>`; }
-    return `<div class="box daily" id="dailyBox"><div class="careHd">📅 早安晚安打卡<span>兩個人都說了才算一天 · 每次 +2 🐟</span></div>${row("m")}${row("n")}${btn}</div>`;
+    return `<div class="box daily" id="dailyBox"><div class="careHd">📅 早安晚安打卡<span>兩個人都說了才算一天 · 每次 +2 🐟</span></div>${row("m")}${row("n")}${dyWhen(slot)}${btn}</div>`;
   }
   function famDailyCard(st, k, slot){
     const ps = famGreeters(k), x = (st && st.days && st.days[k] && st.days[k][slot]) || {}, said = ps.filter(m => x[m.user_id]).length;
@@ -4449,7 +4451,7 @@ const App = (function(){
       return `<span class="dyF ${ok?"ok":""}">${sprite(m.cat || "orange", ok ? (slot==="n" ? "sleep" : "happy") : "normal")}<b>${esc(mine ? "我" : m.name)}</b><i>${ok ? "✔" : "…"}</i></span>`; }).join("")}</div>`;
     const btn = x[me.uid] ? `<button class="btn sub" disabled>${SLOT[slot][0]} 你今天說過${SLOT[slot][1]}了${said >= ps.length ? " 💗" : `，還差 ${ps.length - said} 人`}</button>`
                           : `<button class="btn" id="dyBtn">${SLOT[slot][0]} 跟全家說${SLOT[slot][1]}</button>`;
-    return `<div class="box daily" id="dailyBox"><div class="careHd">📅 全家早安晚安打卡<span>全家都說了才算一天 · 現在 ${said} / ${ps.length} 人</span></div>${row("m")}${row("n")}${cats}${btn}</div>`;
+    return `<div class="box daily" id="dailyBox"><div class="careHd">📅 全家早安晚安打卡<span>全家都說了才算一天 · 現在 ${said} / ${ps.length} 人</span></div>${row("m")}${row("n")}${cats}${dyWhen(slot)}${btn}</div>`;
   }
   function bindDaily(root){ const b = root.querySelector("#dyBtn"); if(b) b.addEventListener("click", sayGreet); }
   async function sayGreet(){

@@ -632,6 +632,12 @@ body.rnLock{overflow:hidden}
 .dyTx i{font-style:normal;font-size:12px;color:var(--muted)}
 .dyRow.broke b{color:var(--pinkT)}
 .daily .btn{width:100%;margin-top:8px}
+.dyWhen{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.dyWhen span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border:2px dashed var(--line);border-radius:8px;text-align:center}
+.dyWhen b{font-weight:400;font-size:13px;color:var(--ink)}
+.dyWhen b em{font-style:normal;font-size:11px;margin-left:5px;padding:0 5px;border-radius:6px;background:var(--pink,#f08aa0);color:#fff}
+.dyWhen i{font-style:normal;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.dyWhen span.on{border-style:solid;border-color:var(--pink,#f08aa0)}
 .msg.sys.greet .bub{background:#fff7d6;border-color:#f0c84a}
 /* pet strip on home */
 .petStrip{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
