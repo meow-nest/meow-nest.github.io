@@ -6080,3 +6080,12 @@ body.iosWeb{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 /* 喵喵鍵盤打開時，下面一定要留鍵盤的高度（12/15 xuan 回報你畫我猜看不到打的字）：
    雙人遊戲的 body.ingame 和 iPhone 的 body.iosWeb 會蓋掉 body.dockKb，畫面捲不上去、框框被鍵盤蓋住 */
 body.dockKb.ingame:not(.solo):not(.admsolo),body.dockKb.ingame,body.dockKb.iosWeb{padding-bottom:calc(var(--dockH,300px) + 8px)}
+
+/* 女僕貓禮物（update_121，12/15）：站長送 3 人以上家人小窩 */
+.mdgModal .cmBox{text-align:center}
+.mdgT{display:flex;align-items:center;justify-content:center;gap:6px;font-size:20px;margin:2px 0 8px;color:#5a3b2e}
+.mdgT svg{width:26px;height:26px}
+.mdgRow{display:flex;justify-content:center;gap:2px;background:#fff3c4;border:3px solid #e9b949;border-radius:12px;padding:8px 4px;margin-bottom:10px}
+.mdgC svg{width:54px;height:54px;display:block}
+.mdgM{font-size:14px;line-height:1.7;color:#5a3b2e;background:#fffaf2;border-radius:10px;padding:8px 10px;margin-bottom:10px}
+.mdgM b{color:#c2571f;font-weight:normal}

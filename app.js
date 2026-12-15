@@ -265,7 +265,7 @@ const App = (function(){
     lvHearts: () => { const s = stateCache.moqi && stateCache.moqi.state; return s ? (s.hearts || 0) : 0; }, getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, updErr: () => updErr, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("home") };
   ctx.rawGetState = getState; ctx.rawOnState = onState;
   // 只補還沒問過的（設定頁問過就不再問伺服器）
-  ctx.myCats = async () => { try{ await Promise.all([SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad(), QS.ok ? 0 : qsLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
+  ctx.myCats = async () => { try{ await Promise.all([MDG.ld ? 0 : mdgLoad(), SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad(), QS.ok ? 0 : qsLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
   // 用自己的名字在聊天室說一句話（例如轉盤結果「傳給 ta」）；成功回傳 true
   ctx.say = async text => { try{ const row = await B.send(String(text).slice(0, 500), "text", me.name, me.cat); addMessage(row); return true; }catch(e){ return false; } };
   ctx.allMembers = () => members.map(m => ({ uid: m.user_id, name: m.name, cat: m.cat }));   // 全部成員（家人模式也是全家，記帳分帳用）
@@ -3897,7 +3897,7 @@ const App = (function(){
     (PC.cats ? [1,2,3,4,5,6,7,8,9] : (BD.cols || [])).forEach(i => out.push("bd" + i));
     pcOwned().forEach(c => out.push(c));
     if(QS.got) Pix.QN_IDS.forEach(c => out.push(c));
-    if(isAdmin) Pix.MD_IDS.forEach(c => out.push(c));   // 女僕貓：站長小窩限定
+    if(isAdmin || MDG.ok) Pix.MD_IDS.forEach(c => out.push(c));   // 女僕貓：站長小窩＋站長送的家人小窩（update_121）
     if(me.cat) out.push(me.cat);
     return [...new Set(out)];
   }
@@ -4003,6 +4003,21 @@ const App = (function(){
       onReveal: c => store.set("mw_pcSeen", String(c)),
       onClose: () => { if(route === "settings") render(); },
     });
+  }
+  // 女僕貓禮物（update_121）：站長送給 3 人以上家人小窩的女僕貓；maid_me 沒有（後端還沒跑）就當沒有
+  const MDG = { ok:false, gift:false, ld:false };
+  async function mdgLoad(){ try{ const r = await B.rpc("maid_me"); MDG.ok = !!(r && r.ok); MDG.gift = !!(r && r.gift); }catch(e){ MDG.ok = false; MDG.gift = false; } MDG.ld = true; return MDG; }
+  async function maybeMaidGift(){
+    await mdgLoad(); if(!MDG.gift || isAdmin || store.get("mw_mdGift") === "1") return;
+    for(let i = 0; i < 600; i++){ if(route === "home" && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
+    if(route !== "home") return;
+    store.set("mw_mdGift", "1");
+    const cats = Pix.MD_IDS.map(c => `<span class="mdgC">${sprite(c, "happy")}</span>`).join("");
+    const o = modal(`<div class="mdgT">${icon("gift")}站長送給全家的禮物</div><div class="mdgRow">${cats}</div>
+      <div class="mdgM">之前 3 個人以上的家人小窩不能玩默契大考驗，小魚乾少拿了很多，對不起！<br>站長親手設計的<b>女僕貓</b>送給你們全家，5 種花色都能換～</div>
+      <button class="btn" id="mdgWear" style="width:100%">馬上換上</button><button class="btn sub" id="mdgOk" style="width:100%;margin-top:8px">謝謝站長！</button>`, "careModal mdgModal");
+    o.querySelector("#mdgOk").addEventListener("click", () => o.remove());
+    o.querySelector("#mdgWear").addEventListener("click", async () => { o.remove(); const c = { orange:"md1", white:"md2", calico:"md3", gray:"md4", black:"md5" }[me.cat] || "md1"; if(await wearCat(c)) toast(`${sprite(c,"happy")} 換上「${esc(CNAME[c]||"")}」了！`); });
   }
   async function maybePcGift(){
     await pcLoad(); if(!pcNeed()) return;
@@ -5715,7 +5730,7 @@ const App = (function(){
         + (PC.ok && !PC.all && !PC.col ? `<button class="svPk lock" data-pcg="1">${sprite("pc1","normal")}<i>禮物盒</i></button>` : "")
         + (QS.got ? Pix.QN_IDS.map((c, i) => `<button class="${pick===c?"on":""} svPk qnPk" data-c="${c}">${sprite(c,"normal")}<i>${Pix.QN_COL[i][0]}</i></button>`).join("")
           : Pix.isQn(pick) ? `<button class="on svPk qnPk" data-c="${pick}">${sprite(pick,"normal")}<i>女王</i></button>` : QS.on ? `<button class="svPk lock qnPk" data-qs="1">${sprite("qn1","normal")}<i>任務限定</i></button>` : "")
-        + (isAdmin || Pix.isMd(me.cat) ? [...new Set((isAdmin ? Pix.MD_IDS : []).concat(Pix.isMd(me.cat) ? [me.cat] : []))].map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>女僕</i></button>`).join("") : "");
+        + (isAdmin || MDG.ok || Pix.isMd(me.cat) ? [...new Set((isAdmin || MDG.ok ? Pix.MD_IDS : []).concat(Pix.isMd(me.cat) ? [me.cat] : []))].map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>女僕</i></button>`).join("") : "");
       pk.querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>{pick=b.dataset.c;drawPk();}));
       const lk=pk.querySelector("[data-sv]"); if(lk) lk.addEventListener("click", ()=>{ SFX.tap(); svDeclined = true; svForm(false); });
       const pg=pk.querySelector("[data-pcg]"); if(pg) pg.addEventListener("click", ()=>{ SFX.tap(); pcGiftOpen(true); });
@@ -5724,6 +5739,7 @@ const App = (function(){
     bdSetBox(); bdLoad().then(()=>{ if($("pk")) drawPk(); bdSetBox(); });
     giftLoad().then(()=>{ if($("pk")) drawPk(); });
     pcLoad().then(()=>{ if($("pk")) drawPk(); });
+    mdgLoad().then(()=>{ if($("pk")) drawPk(); });
     qsLoad().then(()=>{ if($("pk")) drawPk(); });
     drawPk(); svLoad().then(()=>{ if($("pk")) drawPk(); const sb=$("svSet"); if(sb) sb.classList.toggle("hidden", !(SV.on && !SV.done)); });
     $("bSave").addEventListener("click", async()=>{ const n=$("nm").value.trim().slice(0,10); if(!n) return; const oc = me.cat; me.name=n; me.cat=pick; store.set("mw_name",n); store.set("mw_cat",pick); let ok = true; try{ await B.updateMe({name:n,cat:pick}); }catch(e){ ok = false; } if(!ok){ me.cat = oc; store.set("mw_cat", oc); } B.track({name:n,cat:me.cat}); lastHdr=""; renderHeader(); toast(ok ? `${sprite(pick,"wave")} 已儲存！` : "沒有存成功，請再按一次儲存"); });
@@ -6287,6 +6303,7 @@ const App = (function(){
     setTimeout(()=>lvCheckin().catch(()=>{}), 1500);
     bdLoad().then(()=>setTimeout(()=>maybeBday().catch(()=>{}), 2500)).catch(()=>{});
     setTimeout(()=>maybePcGift().catch(()=>{}), 3200);
+    setTimeout(()=>maybeMaidGift().catch(()=>{}), 4200);
     setTimeout(()=>qsBoot().catch(()=>{}), 2600);
     setTimeout(()=>maybeOffGift().catch(()=>{}), 4200);
     setTimeout(checkFb, 2400);

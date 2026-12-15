@@ -137,6 +137,7 @@ async function op(page, name, a){
           return st(); }
         if(a.fn==='quest_claim'){ const c = +g.p_color; if(!(c>=1 && c<=6)) return {error:'bad_color'}; if(q.got) return {ok:true, color:q.got, again:true}; if(!st().done) return {error:'not_done'}; q.got = c; return {ok:true, color:c}; }
       }
+      if(a.fn==='maid_me') return {ok: !!page.__maid || !!page.__owner, gift: !!page.__maid};
       if(a.fn==='poorcat_me') return DB.pc || {col:null, all: !!page.__pcAll, cats: !!page.__pcAll};
       if(a.fn==='poorcat_open'){ if(page.__pcAll) return {ok:true, all:true}; DB.pc = DB.pc || {col: page.__pcCol || 8, all:false}; return {ok:true, col:DB.pc.col, new:true}; }
       if(a.fn && a.fn.startsWith('survey_')){ const fs=require('fs'), cp=require('child_process'); if(!/^survey_[a-z]+$/.test(a.fn)) return null;
