@@ -38,6 +38,8 @@ const App = (function(){
   function modeArt(m){ const d = MODES[m]; if(d.solo) return `<span class="mpArt solo"><span class="mpA">${sprite(me.cat||d.a[0], d.a[1])}</span><span class="mpMid">${icon(d.mid)}</span></span>`; return `<span class="mpArt${d.fam ? " fam" : ""}"><span class="mpA">${sprite(d.a[0], d.a[1])}</span><span class="mpMid">${icon(d.mid)}</span><span class="mpB">${sprite(d.b[0], d.b[1])}</span></span>`; }
   const nameOf = uid => uid===me.uid ? (me.name||"我") : ((members.find(m=>m.user_id===uid)||{}).name || pw());
   const catOf = uid => uid===me.uid ? (me.cat||"orange") : ((members.find(m=>m.user_id===uid)||{}).cat || "white");
+  // 聊天室頭像用「現在」的貓（12/15 站長：換貓後舊訊息也跟著換）；已經不在小窩的人才用訊息當時存的貓
+  const msgCat = m => (m.sender===me.uid ? me.cat : (members.find(x=>x.user_id===m.sender)||{}).cat) || m.cat || "white";
   const players = () => { if(isFam()){ const p = partner(); return (p ? [me.uid, p.user_id] : [me.uid]).sort(); } return members.map(m=>m.user_id).sort(); };
   // 家人模式：雙人遊戲的存檔分開存（每一對家人各自一份），才不會兩組人同時玩同一個遊戲互相打架
   // 單人模式：玩完單人遊戲（遊戲存成績的時候）就算玩了一局，可以升等級（伺服器每天最多算 3 次）
@@ -1028,19 +1030,19 @@ const App = (function(){
     if(m.kind==="call" && /全家/.test(m.body||"")) return `<div class="msg sys callMsg"><span class="bub">${esc(m.body)}</span><button class="cbk" data-gcjoin="${m.body.includes("視訊")?1:0}">${/開了/.test(m.body) ? "加入" : "再開一通"}</button></div>`;
     if(m.kind==="call") return `<div class="msg sys callMsg"><span class="bub">${esc(m.body)}</span><button class="cbk" data-callback="${m.body.includes("視訊")?1:0}">${m.sender===me.uid ? "再打一次" : "回撥"}</button></div>`;
     if(m.kind==="album") return `<div class="msg sys albumMsg"><button class="bub" data-goalbum>${esc(m.body)}<br><small>點我去整理相簿 ▶</small></button></div>`;
-    if(m.kind==="photo_gone") return `<div class="msg ${mine?"me":""}">${mine?"":`<span class="av">${sprite(m.cat||catOf(m.sender),"normal")}</span>`}<div class="bub gone">📷 照片已刪除</div><span class="tm">${hhmm(m.created_at)}</span></div>`;
+    if(m.kind==="photo_gone") return `<div class="msg ${mine?"me":""}">${mine?"":`<span class="av">${sprite(msgCat(m),"normal")}</span>`}<div class="bub gone">📷 照片已刪除</div><span class="tm">${hhmm(m.created_at)}</span></div>`;
     if(m.kind==="pin") return `<div class="msg sys pinMsg"><div class="bub">${esc(m.body)}</div></div>`;
     if(m.kind==="greet") return `<div class="msg sys greet"><div class="bub">${esc(m.body)}</div></div>`;
     if(m.kind==="status") return `<div class="msg sys status"><div class="bub">${esc(m.body)}</div></div>`;
     if(m.kind==="truce") return `<div class="msg sys truce"><div class="bub">${esc(m.body)}</div></div>`;
     if(m.kind==="letter"){ const opened = mine || openedLetters.has(m.id);
-      return `<div class="msg ${mine?"me":""}">${mine?"":`<span class="av">${sprite(m.cat||catOf(m.sender),"normal")}</span>`}<button class="letterBub ${opened?"":"new"}" data-letter="${m.id}"><span class="lb1">💌</span><span><b>${mine?"你寫的信":"一封信"}</b><i>${opened?"點開再看一次":"點我拆信"}</i></span></button><span class="tm">${hhmm(m.created_at)}</span></div>`; }
+      return `<div class="msg ${mine?"me":""}">${mine?"":`<span class="av">${sprite(msgCat(m),"normal")}</span>`}<button class="letterBub ${opened?"":"new"}" data-letter="${m.id}"><span class="lb1">💌</span><span><b>${mine?"你寫的信":"一封信"}</b><i>${opened?"點開再看一次":"點我拆信"}</i></span></button><span class="tm">${hhmm(m.created_at)}</span></div>`; }
     if(m.kind==="makeup"){ const mk = (moodSt&&moodSt.makeup)||{}; const pending = !mine && mk.req && mk.req[m.sender] && Date.now()-mk.req[m.sender] < 864e5;
-      return `<div class="msg ${mine?"me":""}">${mine?"":`<span class="av">${sprite(m.cat||catOf(m.sender),"cry")}</span>`}<div class="bub makeupBub">${mine?"你說：想跟 ta 和好 🤝":`${esc(m.name||"")} 想跟你和好 🥺`}${pending?`<button class="btn" data-makeup>🤝 好，我們和好</button>`:""}${!mk.req||!mk.req[m.sender]?`<i class="mkDone">${m.created_at && mk.last && mk.last.at > new Date(m.created_at).getTime() ? "已和好 💗" : "（已取消）"}</i>`:""}</div><span class="tm">${hhmm(m.created_at)}</span></div>`; }
-    const av = `<span class="av">${sprite(m.cat||catOf(m.sender), m.kind==="poke"?"wave":"normal")}</span>`;
+      return `<div class="msg ${mine?"me":""}">${mine?"":`<span class="av">${sprite(msgCat(m),"cry")}</span>`}<div class="bub makeupBub">${mine?"你說：想跟 ta 和好 🤝":`${esc(m.name||"")} 想跟你和好 🥺`}${pending?`<button class="btn" data-makeup>🤝 好，我們和好</button>`:""}${!mk.req||!mk.req[m.sender]?`<i class="mkDone">${m.created_at && mk.last && mk.last.at > new Date(m.created_at).getTime() ? "已和好 💗" : "（已取消）"}</i>`:""}</div><span class="tm">${hhmm(m.created_at)}</span></div>`; }
+    const av = `<span class="av">${sprite(msgCat(m), m.kind==="poke"?"wave":"normal")}</span>`;
     let bub;
     const rq = replyOf(m), quote = rq ? `<button class="rq" data-jump="${esc(String(rq.r))}"><b>${esc(rq.n||"")}</b><span>${esc(rq.t||"")}</span></button>` : "";
-    if(m.kind==="sticker") bub = quote ? `<div class="bub rqBub">${quote}<span class="stk">${stickerHtml(m.body, m.cat||catOf(m.sender))}</span></div>` : `<span class="stk">${stickerHtml(m.body, m.cat||catOf(m.sender))}</span>`;
+    if(m.kind==="sticker") bub = quote ? `<div class="bub rqBub">${quote}<span class="stk">${stickerHtml(m.body, msgCat(m))}</span></div>` : `<span class="stk">${stickerHtml(m.body, msgCat(m))}</span>`;
     else if(m.kind==="voice") bub = voiceHtml(m, mine);
     else if(m.kind==="image") bub = `<span class="pic"><img data-media="${esc(m.media||"")}" ${imgCache[m.media]?`src="${esc(imgCache[m.media])}"`:""} alt="照片"></span>`;
     else if(m.kind==="poke") bub = `<div class="bub">戳了${mine?"對方":"你"}一下 🐾</div>`;
@@ -1365,12 +1367,12 @@ const App = (function(){
     if(chatVisible()){ if(!appendMsg(m)) drawList(false); markSeen(); if(isLove(m)) queueLove(m.sender); }
     else renderBadge();
     if(m.sender!==me.uid){
-      if(m.kind==="poke"){ SFX.meow(1.12); haptic(); floatSvg(sprite(m.cat||"white","wave")); }
+      if(m.kind==="poke"){ SFX.meow(1.12); haptic(); floatSvg(sprite(msgCat(m),"wave")); }
       else if(m.kind==="sticker"){ SFX.heart(); }
       else SFX.msg();
       if(!chatVisible() && m.kind!=="game" && m.kind!=="ping"){
         const txt = m.kind==="poke"?"戳了你一下 🐾":m.kind==="sticker"?"傳了一張貼圖":m.kind==="image"?"傳了一張照片 📷":m.kind==="voice"?"傳了一段語音 🎤":m.kind==="pin"?m.body:m.kind==="letter"?"寫了一封信給你 💌":m.body;
-        toast(`${sprite(m.cat||"white","happy")}<span><b style="font-weight:400">${esc(m.name||pw())}</b>：${esc(txt.slice(0,40))}</span>`);
+        toast(`${sprite(msgCat(m),"happy")}<span><b style="font-weight:400">${esc(m.name||pw())}</b>：${esc(txt.slice(0,40))}</span>`);
       }
     }
   }
@@ -3149,8 +3151,7 @@ const App = (function(){
       ${preview || me.cat==="star" ? "" : `<button class="btn" id="svUse" style="width:100%">現在就換成博士貓</button>`}
       <button class="btn sub" id="svOk" style="width:100%;margin-top:8px">${preview ? "關閉（預覽不會送出）" : "好的"}</button>`, "svModal");
     o.querySelector("#svOk").addEventListener("click", ()=>o.remove());
-    const u = o.querySelector("#svUse"); if(u) u.addEventListener("click", async ()=>{ u.disabled = true; me.cat = "star"; store.set("mw_cat","star");
-      try{ await B.updateMe({ cat:"star" }); }catch(e){} B.track({ name:me.name, cat:"star" }); lastHdr = ""; renderHeader(); o.remove(); toast(`${sprite("star","wave")} 換好了，博士貓來囉！`); if(view==="settings") render(); });
+    const u = o.querySelector("#svUse"); if(u) u.addEventListener("click", async ()=>{ u.disabled = true; if(!(await wearCat("star"))){ u.disabled = false; return; } o.remove(); toast(`${sprite("star","wave")} 換好了，博士貓來囉！`); if(view==="settings") render(); });
   }
   // 站長後台：自己發緊急公告（最上面的跑馬燈）、開關省電模式（update_92）
   /* 卡片公告（12/10）：後台發的公告寫成「【標題】〔時間〕說明」就是卡片樣式（不用改資料庫；舊版手機看到的跑馬燈也讀得懂） */
@@ -3475,8 +3476,7 @@ const App = (function(){
       ${preview || me.cat === id ? "" : `<button class="btn" id="bdUse" style="width:100%">現在就換成牠</button>`}
       <button class="btn sub" id="bdOk" style="width:100%;margin-top:8px">好的</button>`, "svModal bdModal");
     o.querySelector("#bdOk").addEventListener("click", ()=>{ o.remove(); if(view === "settings" || view === "chat") render(); });
-    const u = o.querySelector("#bdUse"); if(u) u.addEventListener("click", async ()=>{ u.disabled = true; me.cat = id; store.set("mw_cat", id);
-      try{ await B.updateMe({ cat:id }); }catch(e){} B.track({ name:me.name, cat:id }); lastHdr = ""; renderHeader(); o.remove(); toast(`${sprite(id,"wave")} 換好了，壽星貓來囉！`); if(view === "settings" || view === "chat") render(); });
+    const u = o.querySelector("#bdUse"); if(u) u.addEventListener("click", async ()=>{ u.disabled = true; if(!(await wearCat(id))){ u.disabled = false; return; } o.remove(); toast(`${sprite(id,"wave")} 換好了，壽星貓來囉！`); if(view === "settings" || view === "chat") render(); });
   }
   async function maybeBday(){
     if(BD.shown) return;
@@ -3981,7 +3981,7 @@ const App = (function(){
         <button class="btn qsGo" id="qsWear">馬上換上</button><button class="btn sub" id="qsLater">之後再說（設定 → 我的貓）</button></div>`;
     document.body.appendChild(ov); SFX.level && setTimeout(() => SFX.level(), 1300);
     const close = () => { ov.classList.add("out"); setTimeout(() => ov.remove(), 260); if(route === "settings") render(); };
-    ov.querySelector("#qsWear").addEventListener("click", async () => { SFX.select && SFX.select(); await wearCat(id); toast(`${sprite(id, "happy")} 換上「${esc(CNAME[id] || "")}」了！`); close(); });
+    ov.querySelector("#qsWear").addEventListener("click", async () => { SFX.select && SFX.select(); if(!(await wearCat(id))) return; toast(`${sprite(id, "happy")} 換上「${esc(CNAME[id] || "")}」了！`); close(); });
     ov.querySelector("#qsLater").addEventListener("click", () => { SFX.tap(); close(); });
   }
   let pcShown = false;
@@ -3995,7 +3995,7 @@ const App = (function(){
       title: "站長給你的小禮物",
       sfx: { tap: () => SFX.tap(), boom: () => SFX.boom && SFX.boom(), level: () => SFX.level && SFX.level(), meow: () => SFX.meow && SFX.meow() },
       open: async () => { const r = await B.rpc("poorcat_open"); if(r && r.all){ PC.all = true; return 1; } const c = r && +r.col; if(c){ PC.col = c; } return c; },
-      wear: async id => { await wearCat(id); toast(`${sprite(id,"happy")} 換上「${esc(CNAME[id]||"")}」了！`); if(route === "settings") render(); },
+      wear: async id => { if(!(await wearCat(id))) return; toast(`${sprite(id,"happy")} 換上「${esc(CNAME[id]||"")}」了！`); if(route === "settings") render(); },
       onLater: () => {},
       onReveal: c => store.set("mw_pcSeen", String(c)),
       onClose: () => { if(route === "settings") render(); },
@@ -4021,10 +4021,21 @@ const App = (function(){
       <button class="btn" id="ogWear" style="width:100%">馬上換上斷線喵</button><button class="btn sub" id="ogLater" style="width:100%;margin-top:8px">之後再說（設定 → 我的貓）</button></div>`, "offGiftM");
     const T = o.querySelector("#ogT"), C = o.querySelector(".ogCat"), steps = [[900, "連線中…", "normal"], [1900, "連線失敗 ✕", "surprised"], [2900, "再試一次…", "normal"], [3900, "還是連不上…", "cry"], [5000, "算了，先睡一下 💤", "sleep"], [6400, "斷線喵 來了！", "happy"]];
     steps.forEach(([t, txt, f]) => setTimeout(() => { if(!o.isConnected) return; T.textContent = txt; C.innerHTML = sprite("off", f); C.classList.remove("hop"); void C.offsetWidth; C.classList.add("hop"); if(f === "happy"){ SFX.level && SFX.level(); o.querySelector(".offGift").classList.add("done"); } else SFX.tap(); }, t));
-    o.querySelector("#ogWear").addEventListener("click", async () => { SFX.select(); o.remove(); await wearCat("off"); toast(`${sprite("off", "happy")} 換上斷線喵了！`); });
+    o.querySelector("#ogWear").addEventListener("click", async () => { SFX.select(); o.remove(); if(!(await wearCat("off"))) return; toast(`${sprite("off", "happy")} 換上斷線喵了！`); });
     o.querySelector("#ogLater").addEventListener("click", () => { SFX.tap(); o.remove(); });
   }
-  async function wearCat(c){ me.cat = c; store.set("mw_cat", c); try{ await B.updateMe({ cat: c }); }catch(e){} B.track({ name: me.name, cat: c }); lastHdr = ""; renderHeader(); }
+  // 換貓：伺服器沒存到（網路斷、沒有資格）就改回原本的貓，不然自己手機一種顏色、別人看到另一種（12/15 月的女王喵）
+  async function wearCat(c){ const old = me.cat; me.cat = c; store.set("mw_cat", c);
+    let ok = true; try{ await B.updateMe({ cat: c }); }catch(e){ ok = false; }
+    if(!ok){ me.cat = old; store.set("mw_cat", old); toast("換貓沒有成功，請再試一次"); }
+    B.track({ name: me.name, cat: me.cat }); lastHdr = ""; renderHeader(); return ok; }
+  // 開 App 時：手機記的貓跟伺服器不一樣（以前換貓沒存到）→ 先把手機的送上去，伺服器不收就改回伺服器的
+  async function catSync(sv){
+    if(!sv || !me.cat || me.cat === sv) return;
+    try{ await B.updateMe({ cat: me.cat }); }
+    catch(e){ const m = String(e && (e.message || e) || ""); if(/fetch|network|timeout|Failed/i.test(m)) return;   // 網路問題：下次再試
+      me.cat = sv; store.set("mw_cat", sv); }
+    B.track({ name: me.name, cat: me.cat }); lastHdr = ""; renderHeader(); }
   function giftHtml(n){
     if(!n.gift) return "";
     const live = Date.now() < (GIFT_END[n.gift]||0) || GIFT.has.has(n.gift);
@@ -4036,7 +4047,7 @@ const App = (function(){
     o.querySelectorAll(".nwGift").forEach(async box=>{
       const k = box.dataset.gk, ok = await giftClaim(k), sm = box.querySelector(".nwGs"), w = o.querySelector(`[data-wear="${k}"]`);
       if(sm) sm.textContent = ok ? (me.cat===k ? "已經換上囉～晚安喵" : "已經放進「設定 → 我的貓」，隨時可以換上") : ok === false ? "這份禮物領取時間已經結束了" : "網路不太穩，下次打開小窩會自動補送給你～";
-      if(w && ok && me.cat!==k){ w.classList.remove("hidden"); w.addEventListener("click", async ()=>{ SFX.select(); w.disabled = true; await wearCat(k); w.textContent = "換好了！"; if(sm) sm.textContent = "已經換上囉～晚安喵"; toast(`${sprite(k,"wave")} 換上${CNAME[k]}了！`); }); }
+      if(w && ok && me.cat!==k){ w.classList.remove("hidden"); w.addEventListener("click", async ()=>{ SFX.select(); w.disabled = true; if(!(await wearCat(k))){ w.disabled = false; return; } w.textContent = "換好了！"; if(sm) sm.textContent = "已經換上囉～晚安喵"; toast(`${sprite(k,"wave")} 換上${CNAME[k]}了！`); }); }
     });
   }
   function showNews(all){
@@ -4745,7 +4756,7 @@ const App = (function(){
   async function togglePin(m, on){
     SFX.select();
     const ok = await update("pins", st=>{ st = st || { list:[] }; st.list = (st.list||[]).filter(p=>p.id!==m.id);
-      if(on){ st.list.push({ id:m.id, kind:m.kind, text:msgPreview(m), name:m.name||nameOf(m.sender), cat:m.cat||catOf(m.sender), by:me.uid, at:Date.now() }); st.list = st.list.slice(-10); }
+      if(on){ st.list.push({ id:m.id, kind:m.kind, text:msgPreview(m), name:m.name||nameOf(m.sender), cat:msgCat(m), by:me.uid, at:Date.now() }); st.list = st.list.slice(-10); }
       return st; });
     if(!ok) return;
     if(on){ toast(`${sprite(me.cat||"orange","happy")} 置頂好了`); try{ const row = await B.send(`📌 ${me.name} 置頂了：${msgPreview(m).slice(0,40)}`, "pin", me.name, me.cat); addMessage(row); }catch(e){} }
@@ -5324,7 +5335,7 @@ const App = (function(){
       return esc(pre) + `<mark>${esc(hit)}</mark>` + esc(post); };
     const show = () => { const w = q.value.trim(); const list = last.filter(m => filter==="all" || (filter==="me" ? m.sender===me.uid : m.sender!==me.uid));
       if(!w){ res.innerHTML = `<div class="srchTip">輸入想找的字，例如「生日」「餐廳」「愛你」</div>`; return; }
-      res.innerHTML = list.length ? `<div class="srchN">找到 ${list.length} 則${last.length >= 120 ? "（只顯示最新的 120 則）" : ""}</div>` + list.map(m=>`<button class="srchIt" data-id="${m.id}"><span class="av">${sprite(m.cat||catOf(m.sender)||"orange","normal")}</span><span class="tx"><b>${esc(m.sender===me.uid ? "你" : (m.name||nameOf(m.sender)))}</b><i>${esc(dayStr(m.created_at))} ${hhmm(m.created_at)}</i><span>${hl(m.body, w)}</span></span></button>`).join("") : `<div class="srchTip">找不到「${esc(w)}」 (・_・;)</div>`;
+      res.innerHTML = list.length ? `<div class="srchN">找到 ${list.length} 則${last.length >= 120 ? "（只顯示最新的 120 則）" : ""}</div>` + list.map(m=>`<button class="srchIt" data-id="${m.id}"><span class="av">${sprite(msgCat(m)||"orange","normal")}</span><span class="tx"><b>${esc(m.sender===me.uid ? "你" : (m.name||nameOf(m.sender)))}</b><i>${esc(dayStr(m.created_at))} ${hhmm(m.created_at)}</i><span>${hl(m.body, w)}</span></span></button>`).join("") : `<div class="srchTip">找不到「${esc(w)}」 (・_・;)</div>`;
       res.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click", ()=>{ close(); jumpTo(+b.dataset.id); })); };
     const run = async () => { const w = q.value.trim(), my = ++seq; if(!w){ last = []; show(); return; }
       res.innerHTML = `<div class="srchTip">搜尋中…</div>`;
@@ -5711,7 +5722,7 @@ const App = (function(){
     pcLoad().then(()=>{ if($("pk")) drawPk(); });
     qsLoad().then(()=>{ if($("pk")) drawPk(); });
     drawPk(); svLoad().then(()=>{ if($("pk")) drawPk(); const sb=$("svSet"); if(sb) sb.classList.toggle("hidden", !(SV.on && !SV.done)); });
-    $("bSave").addEventListener("click", async()=>{ const n=$("nm").value.trim().slice(0,10); if(!n) return; me.name=n; me.cat=pick; store.set("mw_name",n); store.set("mw_cat",pick); try{ await B.updateMe({name:n,cat:pick}); }catch(e){} B.track({name:n,cat:pick}); lastHdr=""; renderHeader(); toast(`${sprite(pick,"wave")} 已儲存！`); });
+    $("bSave").addEventListener("click", async()=>{ const n=$("nm").value.trim().slice(0,10); if(!n) return; const oc = me.cat; me.name=n; me.cat=pick; store.set("mw_name",n); store.set("mw_cat",pick); let ok = true; try{ await B.updateMe({name:n,cat:pick}); }catch(e){ ok = false; } if(!ok){ me.cat = oc; store.set("mw_cat", oc); } B.track({name:n,cat:me.cat}); lastHdr=""; renderHeader(); toast(ok ? `${sprite(pick,"wave")} 已儲存！` : "沒有存成功，請再按一次儲存"); });
     const svo=$("svOpen"); if(svo) svo.addEventListener("click", ()=>{ SFX.select(); svDeclined = true; svForm(false); });
     const b2=$("bPush2"); if(b2) b2.addEventListener("click", ()=>enablePush().then(()=>render()));
     const bst=$("bSelfTest"); if(bst) bst.addEventListener("click", async ()=>{
@@ -6353,7 +6364,7 @@ const App = (function(){
       const lk = new URLSearchParams(location.search).get("link");   // 掃 QR code 進來：連結裝置
       if(lk){ try{ const u = new URL(location.href); u.searchParams.delete("link"); history.replaceState(null, "", u.pathname + u.search + u.hash); }catch(e){} }
       const mem = await B.membership();
-      if(mem && (!code || code.toUpperCase()===mem.code)){ me.name = me.name||mem.name; me.cat = me.cat||mem.cat; await enterNest(false); }
+      if(mem && (!code || code.toUpperCase()===mem.code)){ me.name = me.name||mem.name; me.cat = me.cat||mem.cat; const svCat = mem.cat; await enterNest(false); catSync(svCat); }
       else if(mem && code){ await switchAsk(mem, code); }   // 已經在小窩裡，又點了別人的邀請連結：先說清楚會離開現在的小窩
       else onboarding(code||"");
       if(lk) setTimeout(() => linkJoin(lk), 400);
