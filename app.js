@@ -46,8 +46,9 @@ const App = (function(){
   const SOLO_LV = new Set(["catlife","catstack","runaway","runner","blast","fishing","memory","bingo"]);
   let soloLvAt = 0;
   const soloPlayed = g => { if(!isSolo() || !SOLO_LV.has(g) || Date.now() - soloLvAt < 60000) return; soloLvAt = Date.now(); setTimeout(() => ctx.lvPlay(g), 800); };
-  const PAIR_GAMES = new Set(["banqi","battleship","bingo","boat","chess","defense","draw","fight","gomoku","guess","kitchen","meld","memoryduo","quickdraw","pool"]);
-  const gk = g => { if(!isFam() || !PAIR_GAMES.has(g)) return g; const p = partner(); if(!p) return g; return g + ":" + [me.uid, p.user_id].map(u => String(u).slice(0, 8)).sort().join("-"); };
+  const PAIR_GAMES = new Set(["banqi","battleship","bingo","boat","chess","defense","draw","fight","gomoku","guess","kitchen","meld","memoryduo","moqi","quickdraw","pool"]);
+  // 默契大考驗：家人 3 人以上才兩兩配對（存檔 moqi:uid-uid，小魚乾由伺服器加到全家的 moqi，update_119）；兩個人的家照舊用 moqi
+  const gk = g => { if(!isFam() || !PAIR_GAMES.has(g) || (g === "moqi" && others().length < 2)) return g; const p = partner(); if(!p) return g; return g + ":" + [me.uid, p.user_id].map(u => String(u).slice(0, 8)).sort().join("-"); };
   const clone = o => o==null ? o : JSON.parse(JSON.stringify(o));
   function toast(html, ms=2600){ const t=$("toast"); t.innerHTML=html; t.classList.remove("hidden"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add("hidden"),ms); }
   const hhmm = d => { const x=new Date(d); return String(x.getHours()).padStart(2,"0")+":"+String(x.getMinutes()).padStart(2,"0"); };
@@ -261,7 +262,7 @@ const App = (function(){
   async function notifyPartner(text){ const p=partner(); if(!p || isOnline(p.user_id)) return; try{ const row=await B.send(text,"game",me.name,me.cat); addMessage(row); }catch(e){} }
 
   const ctx = { get me(){return me}, partner, isOnline, nameOf, catOf, players, sprite, icon, SFX, burst, toast, floatSvg, esc,
-    getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, updErr: () => updErr, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("home") };
+    lvHearts: () => { const s = stateCache.moqi && stateCache.moqi.state; return s ? (s.hearts || 0) : 0; }, getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, updErr: () => updErr, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("home") };
   ctx.rawGetState = getState; ctx.rawOnState = onState;
   // 只補還沒問過的（設定頁問過就不再問伺服器）
   ctx.myCats = async () => { try{ await Promise.all([SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad(), QS.ok ? 0 : qsLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
@@ -716,7 +717,7 @@ const App = (function(){
     famBind(o); o.querySelectorAll("[data-bud]").forEach(b => b.addEventListener("click", () => o.remove()));
     o.querySelector("#fpOk").addEventListener("click", () => o.remove());
   }
-  const famHides = g => isFam() && others().length > 1 && (g.id === "moqi");   // 默契大考驗要兩個人一起答，家人版第二階段再做
+  const famHides = g => false;   // 12/15 起家人 3 人以上的默契大考驗改成兩兩配對（update_119）
   // 首頁像翻書：第 1 頁是小窩（稱號、簽到、小按鈕…到「跟其他小窩的朋友一起玩」），第 2 頁起是遊戲，一頁 4 個
   // 左右滑或按下面的 ◀ ▶ 換頁；記住看到第幾頁，從遊戲回來會停在同一頁
   const G_PER = 6;
@@ -3419,12 +3420,13 @@ const App = (function(){
     let r;
     try{ r = await B.rpc(wk ? "lv_rank_week" : "lv_rank"); }catch(e){ if(my !== seq) return; o.querySelector("#lrL").innerHTML = `<div class="k" style="text-align:center;padding:20px">${/lv_rank|function|schema/.test(String(e && e.message || e)) ? (wk ? "本週排行還沒開放喔（更新 61）" : "排行榜還沒開放喔（更新 47）") : "網路好像不太穩，等等再試～"}</div>`; return; }
     if(!o.isConnected || my !== seq) return;
+    if(!wk && r && r.season) o.querySelector("#lrWk").textContent = `家人總排行第二季：從 ${+r.season.slice(5,7)}/${+r.season.slice(8)} 開始累積的小魚乾（等級稱號不變）`;
     const mine = members.map(m=>m.name), myCats = members.map(m=>m.cat);
     const row = (x, me) => { const L = lvInfo(x.h), w = x.who || [];
       const sep = isFam() ? "・" : " ♥ ", cl = me ? myCats : w.map(m=>m.cat);
       const names = me ? mine.map(esc).join(sep) : w.map(m=>esc(m.name)).join(sep);
       const cats = cl.slice(0, 2).map(c=>`<span>${sprite(c||"orange",isFam() ? "happy" : "love",{plain:true})}</span>`).join("") + (cl.length > 2 ? `<em class="lrMore">+${cl.length - 2}</em>` : "");
-      const th = wk ? (x.tot || 0) : x.h;
+      const th = (wk || (r && r.season)) ? (x.tot || 0) : x.h;   // 家人總排行換季（update_120）：排名用 h，稱號照舊用全部的小魚乾 tot
       return `<div class="lrRow ${me?"me":""} ${x.rk<=3?"top"+x.rk:""}"><b class="lrRk">${x.rk<=3 ? icon("crown") : ""}<i>${x.rk}</i></b><span class="lrCats">${cats}</span><span class="lrWho"><b>${names}</b><span class="lrT">${(() => { const dv = me ? roomWing === "devil" : x.wing === "devil"; return ttlHtml(th, dv ? "devil" : "angel", true, dv ? { dc: me ? roomDc : validDc(x.dc) } : (me ? roomWc : validWc(x.wc))); })()}</span></span><span class="lrH">${icon("fish")}${wk ? "+" : ""}${x.h}</span></div>`; };
     const top = (r && r.top) || [], me = r && r.mine;
     o.querySelector("#lrL").innerHTML = (top.length ? top.map(x=>row(x, x.me)).join("") : `<div class="k" style="text-align:center;padding:20px">還沒有人上榜，快去玩默契大考驗！</div>`)

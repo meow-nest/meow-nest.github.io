@@ -61,7 +61,7 @@
 
 ### 加新的 SQL
 
-1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **118**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
+1. 新檔案 `supabase/update_NN_名稱.sql`，NN 接著目前最大的號碼（目前到 **120**）。開頭用中文註解說這次做什麼。要能重複執行（`if not exists`、`create or replace`）。
 2. 加進 all.sql：`printf '\n' >> supabase/all.sql && cat supabase/update_NN_名稱.sql >> supabase/all.sql`
 3. 先在本機 Postgres 測過，再推上去給站長連結。
 
@@ -109,7 +109,8 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
-- **女僕貓 md1～md5（12/15 發布，update_118 後端跑好了，沒有更新通知）**：站長小窩限定的女僕貓（站長自己設計、Gemini 參考圖 1:1 轉像素）。圖在 `maidcat.js`（產生出來的，不要手改），pixel.js `isMd`／`mdSprite`（表情 f、趴著 L.curl／L.loaf），app.js `ownedCats`、設定我的貓「女僕」、`xmSprite` 不戴聖誕帽。完整說明 `docs/maid_cat.md`。最新的 SQL 是 update_118。
+- **家人版默契大考驗＋家人總排行第二季（update_119、120，12/15 後端跑好、前端發布；更新通知 `fammoqi`）**：家人 3 人以上時默契大考驗不再藏（`famHides` 改成 false），`moqi` 加進 `PAIR_GAMES`，`gk` 只在 `others().length >= 2` 時配對 → 存檔 `moqi:uid前8碼-uid前8碼`（2 人的家照舊用 `moqi`）。伺服器 `moqi_pair_guard`：只有那一組兩個人能動、只能改自己的答案、配對存檔 hearts 一律 0；換下一題時上一題兩人一樣 → `moqi_family_award` 幫全家 `moqi` 的 hearts +1（跟原本共用 hd 每天 20 上限）。前端 `ctx.lvHearts()` 讀全家的小魚乾（moqi.js 的 `H()`）。update_120：`lv_season`（12/14 起，`lv_week_track` 一起加），`lv_rank` 家人模式用賽季排名（h＝賽季、tot＝全部給稱號用、回傳 `season`），排行榜總排行顯示「第二季」。為什麼：3 人以上的家以前一天最多 8 條（2 人的家 25 條）。
+- **女僕貓 md1～md5（12/15 發布，update_118 後端跑好了，沒有更新通知）**：站長小窩限定的女僕貓（站長自己設計、Gemini 參考圖 1:1 轉像素）。圖在 `maidcat.js`（產生出來的，不要手改），pixel.js `isMd`／`mdSprite`（表情 f、趴著 L.curl／L.loaf），app.js `ownedCats`、設定我的貓「女僕」、`xmSprite` 不戴聖誕帽。完整說明 `docs/maid_cat.md`。最新的 SQL 是 update_120。
 - **飾品試衣鏡＋雙人遊戲喵喵鍵盤蓋住輸入框（12/15，沒有 SQL）**：xuan 回報。①games/pet.js `openDeco` 飾品分頁 `mirHtml()`（`.pdMir`，sticky 在最上面）：選中的貓＋目前飾品，`trial`＝試戴的飾品（點還沒買／成就鎖住的飾品先戴上，`[data-untry]` 脫掉，買了、換分頁就清掉）；`wearHtml(i)` 拆出 `wearOf(w)`。②style.css 最後：`body.ingame:not(.solo):not(.admsolo)`（88px）和 `body.iosWeb` 的 padding-bottom 會蓋掉 `body.dockKb`，畫面捲不上去 → 你畫我猜的猜字框被鍵盤蓋住；補 `body.dockKb.ingame…`／`body.dockKb.iosWeb` 用 `--dockH`。**以後加 body 的 padding-bottom 規則要注意別蓋掉 dockKb**。
 - **換貓沒存到＋聊天頭像用現在的貓（12/15，沒有 SQL）**：月回報上面那排是白色女王喵、聊天是紫色。原因：`me.cat` 開 App 時先讀 localStorage `mw_cat`，以前 `wearCat` 存伺服器失敗也不說（`catch(e){}`）→ 自己手機一種顏色、家人（讀 members）看到另一種，訊息帶的 `m.cat` 又是手機的。現在 `wearCat` 失敗會改回原本的貓＋toast，回傳 true/false（呼叫的地方都要看；博士貓 `#svUse`、壽星貓 `#bdUse` 也改走 wearCat，設定「儲存」也會檢查）；`catSync(伺服器的貓)` 在 start 進小窩後：手機跟伺服器不同就把手機的送上去，伺服器不收（不是網路問題）就改回伺服器的。聊天頭像 `msgCat(m)`＝那個人現在的貓（members），已經不在小窩的人才用訊息存的 `m.cat`。
 - **打卡時間說明（12/15，沒有 SQL）**：月回報不知道幾點算早安／晚安。app.js `dyWhen(slot)`（在 `SLOT` 下面）：打卡卡片 `dailyCard`／`famDailyCard` 按鈕上方兩格 `.dyWhen`（早安 4:00～15:59、晚安 16:00～3:59，跟 `greetSlot()` 一樣），現在這段 `.on`＋「現在」標籤。改打卡時間的話兩邊要一起改。

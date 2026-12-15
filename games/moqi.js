@@ -776,6 +776,8 @@ App.registerGame({
   desc: "一起答題，收集小魚乾",
   icon: () => Pix.sprite("orange","love"),
   mount(el, ctx){
+    // 全家的小魚乾：家人配對時存在全家的 moqi（ctx.lvHearts），不在配對存檔裡
+    const H = st => ctx.lvHearts ? ctx.lvHearts() : ((st && st.hearts) || 0);
     const { sprite, icon, esc, SFX } = ctx;
     let s = null, lastRound = null, revealed = -1, lastLv = null, notified = -1, custom = [], editing = false;
     el.innerHTML = `<div class="box card" id="mq"></div>`;
@@ -800,7 +802,7 @@ App.registerGame({
       const qtext = Qn.type==="t" ? Qn.text.replace("{T}", tName) : Qn.text;
       const byTag = Qn.by ? `<div class="muted" style="font-size:12px;margin-top:6px">✏️ ${esc(ctx.nameOf(Qn.by))} 出的題</div>` : "";
       const sub = Qn.type==="t" ? (Qn.target===me ? "照實回答你自己的答案" : `猜猜看 ${tName} 會選哪個？`) : "選你心中的答案，看看是不是想到一起！";
-      let html = `${ctx.lvRank ? `<div class="mqLv"><span>${ctx.ttlHtml ? ctx.ttlHtml(s.hearts||0, true) : esc(ctx.lvInfo(s.hearts||0).name)}</span><small class="mqDay">今天 ${(()=>{ const td = new Date(Date.now()+8*3600e3).toISOString().slice(0,10); return s.hd && s.hd.d===td ? s.hd.n||0 : 0; })()}/20</small><span class="mqBtns">${ctx.lvBook ? `<button class="mqRk mqBk">${Pix.icon("star")}稱號</button>` : ""}<button class="mqRk">${Pix.icon("crown")}排行榜</button></span></div>` : ""}${tag}${byTag}<div style="font-size:20px;margin:12px 0 4px;line-height:1.5">${esc(qtext)}</div><div class="muted" style="font-size:13px;margin-bottom:14px">${esc(sub)}</div>
+      let html = `${ctx.lvRank ? `<div class="mqLv"><span>${ctx.ttlHtml ? ctx.ttlHtml(H(s), true) : esc(ctx.lvInfo(H(s)).name)}</span><small class="mqDay">今天 ${(()=>{ const td = new Date(Date.now()+8*3600e3).toISOString().slice(0,10); return s.hd && s.hd.d===td ? s.hd.n||0 : 0; })()}/20</small><span class="mqBtns">${ctx.lvBook ? `<button class="mqRk mqBk">${Pix.icon("star")}稱號</button>` : ""}<button class="mqRk">${Pix.icon("crown")}排行榜</button></span></div>` : ""}${tag}${byTag}<div style="font-size:20px;margin:12px 0 4px;line-height:1.5">${esc(qtext)}</div><div class="muted" style="font-size:13px;margin-bottom:14px">${esc(sub)}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">` +
         Qn.opts.map((o,i)=>{
           const bg = done && i===mi && i===ti ? "var(--mintL)" : i===mi ? "var(--pinkL)" : "var(--card)";
@@ -897,7 +899,7 @@ App.registerGame({
     function onNew(st){
       if(!st) return;
       if(lastRound!==null && st.round!==lastRound) SFX.next();
-      const lv = ctx.lvInfo(st.hearts||0).name; if(lastLv!==null && lv!==lastLv){ setTimeout(()=>{ SFX.level(); ctx.toast(`${sprite(ctx.me.cat,"love")} 升級了！${esc(lv)}`, 4000); }, 700); }
+      const lv = ctx.lvInfo(H(st)).name; if(lastLv!==null && lv!==lastLv){ setTimeout(()=>{ SFX.level(); ctx.toast(`${sprite(ctx.me.cat,"love")} 升級了！${esc(lv)}`, 4000); }, 700); }
       lastLv = lv; lastRound = st.round; s = st; draw();
     }
     this._unsub = ctx.onState("moqi", onNew);
@@ -907,7 +909,7 @@ App.registerGame({
       try{ const c = await ctx.getState("moqi_custom"); custom = (c && c.state && c.state.list) || []; }catch(e){}
       let cur = await ctx.getState("moqi");
       if(!cur && ctx.partner()){ const seed = Math.floor(Math.random()*1e9); await ctx.update("moqi", st=> st ? undefined : INIT(seed)); cur = await ctx.getState("moqi"); }
-      if(cur){ lastRound = cur.state.round; lastLv = ctx.lvInfo(cur.state.hearts||0).name; s = JSON.parse(JSON.stringify(cur.state)); }
+      if(cur){ lastRound = cur.state.round; lastLv = ctx.lvInfo(H(cur.state)).name; s = JSON.parse(JSON.stringify(cur.state)); }
       draw();
     })();
   },
