@@ -123,7 +123,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 - **站長小窩貓爪未讀不算回報提醒（12/13，沒有 SQL）**：`notify_owner` 會幫站長小窩每個人各插一則「📮 ○○ 傳了回報／回覆了」memo（推播用），以前 `unread()` 也算進去（其他管理員一則算 2～3 次）。現在 `fbMemo(m)` 的提醒在 `isAdmin` 時不算未讀（後台有自己的數字），isOwner 確認後 `renderBadge()`。
 - **喵喵大逃亡卡卡（12/13，沒有 SQL）**：小愛（iPhone 8）回報「只有大逃亡卡」、其他遊戲正常。量到：每格約 2,267 次 fillRect（地面一行一行畫、接縫每行都畫）＋124 次 drawImage，慢手機上會掉格（模擬 CPU 慢 8 倍時約 37fps）。這次只改：loop 不再每格問 `cv.clientWidth`（會強迫排版，約 7%），大小改變仍由 resize 處理。**還沒做**：地面改成預先畫好、每格只貼上，要比較前後畫面再發。
 - **換翅膀沒存到會說（12/13，沒有 SQL）**：熏熏回報小天使隔天變回小惡魔。以前 `update("room")` 失敗（回傳 null）畫面照樣說「換成…翅膀了」、本機先顯示新翅膀，重開才發現沒存到。現在 `#wPick` 檢查回傳值，失敗就把 roomWing／按鈕改回去＋「翅膀沒有換成功，請再按一次」。另一個可能是同小窩別人選了小惡魔（翅膀是全小窩共用），已請站長問。**以後用 `update()` 都要看回傳值**（12/12 起失敗回 null 不丟錯誤）。
-- **脆皮捏捏碎屑落地聲（12/13，沒有 SQL）**：crispy.js `land()` 取代 `tick()`：更輕、約一半不出聲、間隔 ≥140ms（寶寶回報「噠噠答答」）。
+- **脆皮捏捏碎屑落地聲（12/13、12/16，沒有 SQL）**：12/16 站長說捏的時候「達達達」很影響體驗 → 碎屑落地完全不出聲（`land()`、`tick()` 留著但沒用到）、揉碎片不再 tick、`crackle` 至少隔 220ms（`crunch` 整片破掉用 force 不擋）。
 - **釣魚總共釣到幾條（12/13，沒有 SQL；更新通知 `fishtotal`）**：fishing.js `tot(uid)`＝dex[uid] 每種魚條數加總，顯示在 `.fsBoard` 和圖鑑標題 `.fsTot`。
 - **喵喵方塊全站排行榜（update_116，12/14 前端發布；更新通知 `rank1214`）**：`blast_guard`（只能改自己的 best、plays+1 時才能變高、≤99999）、`blast_rank()`（前 30＋自己，別人名字第一個字＋＊）。前端 `games/blocks.js`（大廳 `#tsRank`、`rank()` 用 `.nbRk` 樣式）；CSS `#tsRank`／`.tsRkIc` 已經在 style.css。harness `page.__blRank`／`page.__noBlastRank`。
 - **後台回報「複製回報」（12/13，沒有 SQL）**：`fbOpen` 的 `.fbsTop` 右邊 `[data-cpall]`（`.fbsCopy`），把暱稱（邀請碼）＋第一則＋後來的對話（站長：／暱稱：）用 `copyText` 複製，站長貼給 Claude 不用截圖。只有後台有。
