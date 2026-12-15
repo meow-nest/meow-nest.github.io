@@ -279,8 +279,8 @@ App.registerGame({
       const x = D.BY[fresh[0]];
       ctx.toast(`<span class="pdTi">${D.art(x.id)}</span> 解鎖了新的${x.k==="a"?"飾品":"家具"}「${esc(x.n)}」${fresh.length>1?` 等 ${fresh.length} 個`:""}！快去佈置 🛋️`, 3500); SFX.level();
     }
-    function wearHtml(i){
-      const w = deco().wear[i] || {};
+    function wearHtml(i){ return wearOf(deco().wear[i] || {}); }
+    function wearOf(w){
       return ["face","neck","hat"].map(sl=>{ const id = w[sl], x = D.BY[id]; if(!x) return "";
         const st = [`width:${D.cols(id)*4}%`];
         if(sl==="hat"){ if(x.side) st.push("left:70%","bottom:68%"); else st.push(`bottom:${x.hb||75}%`); }
@@ -470,7 +470,7 @@ App.registerGame({
     function openDeco(){
       if(document.querySelector(".pdModal")) return;   // 已經開著了
       if(editing) endEdit();
-      let tab = shopTab, who = sel, filter = shopFilter, pending = null;
+      let tab = shopTab, who = sel, filter = shopFilter, pending = null, trial = null;   // trial＝試衣鏡上正在試戴的飾品
       const m = metrics(), sn = new Set(seen()||[]), hadSeen = !!seen();
       const u = new Set(unlocked(m)); setSeen([...u]); toasted = new Set(u);
       const ov = document.createElement("div"); ov.className = "pdModal";
@@ -500,6 +500,16 @@ App.registerGame({
           ${pic}${x.tag ? `<em class="pdTag ${x.tag}">${x.tag==="i" ? "可互動" : "會動"}</em>` : ""}<b>${esc(x.n)}</b><small>${sub}</small>${x.d ? `<small class="pdD">${esc(x.d)}</small>` : ""}
           ${!ok && isAch(x) ? `<span class="pdBar"><i style="width:${Math.round(pc*100)}%"></i></span>` : ""}</button>`;
       }
+      // 試衣鏡（12/15 xuan：買飾品前想先看戴起來的樣子）：飾品分頁最上面，點還沒買／還沒解鎖的飾品也會先戴給你看
+      function mirHtml(){
+        const c = cats()[who]; if(!c) return "";
+        const w = Object.assign({}, deco().wear[who] || {}), t = trial && D.BY[trial];
+        if(t && t.slot) w[t.slot] = t.id;
+        const owned = t && owns(t, m);
+        const lab = !t ? "點下面的飾品，就會先戴在牠身上給你看" : owned ? `正在看「${esc(t.n)}」` : isAch(t) ? `試戴「${esc(t.n)}」・完成成就才能拿到` : `試戴「${esc(t.n)}」・${D.coin}${t.price}，再點一下就買`;
+        return `<div class="pdMir"><div class="pdMirC">${sprite(c.color, "happy")}<div class="pcWear">${wearOf(w)}</div></div>
+          <div class="pdMirT"><b>試衣鏡・${esc(c.name)}</b><span>${lab}</span>${t && !owned ? `<button class="pdUntry" data-untry>脫掉</button>` : ""}</div></div>`;
+      }
       function draw(){
         const d = deco(), all = D.ITEMS.filter(inTab);
         const list = all.filter(x => filter==="own" ? owns(x,m) : filter==="buy" ? (!owns(x,m) && x.price) : filter==="ach" ? isAch(x) : true);
@@ -511,6 +521,7 @@ App.registerGame({
           <button class="btn pdGame" data-game>🎮 玩「接小魚乾」賺貓幣</button><p class="pdCap">每人每天最多可以賺 1,500 個貓幣，半夜 12 點重新計算</p>
           <div class="pdTabs">${TABS.map(([k,n])=>`<button data-tab="${k}" class="${tab===k?"on":""}">${n}</button>`).join("")}</div>
           ${tab==="a" ? `<div class="pdWho">${cats().map((c,i)=>`<button data-who="${i}" class="${i===who?"on":""}">${sprite(c.color,"normal")}${esc(c.name)}</button>`).join("")}</div>` : ""}
+          ${tab==="a" ? mirHtml() : ""}
           ${tab==="f" ? `<button class="btn mint pdMove" data-move>✋ 到房間裡自己擺位置</button>` : ""}
           <div class="pdFil">${[["all","全部"],["own","已擁有"],["buy","商店"],["ach","成就"]].map(([k,n])=>`<button data-fil="${k}" class="${filter===k?"on":""}">${n}</button>`).join("")}</div>
           <div class="pdSub">擁有 ${nOwn}/${all.length}・${tab==="f"?"點一下放進房間、再點一下收起來":tab==="a"?"點一下戴上、再點一下拿掉（頭上、脖子、臉上各一件）":"點一下換上"}・🔒 是成就，${solo ? "" : "兩個人一起"}達成就解鎖；標價的用貓幣買</div>
@@ -528,11 +539,13 @@ App.registerGame({
         grid.querySelectorAll("[data-it]").forEach(b => { const x = D.BY[b.dataset.it]; if(!x) return; const h = card(x, d);
           if(cardHtml[x.id] !== h){ cardHtml[x.id] = h; const t = document.createElement("template"); t.innerHTML = h.trim(); b.replaceWith(t.content.firstChild); } });
         const bal = ov.querySelector(".pdBal b"); if(bal) bal.textContent = coins();
+        const mr = ov.querySelector(".pdMir"); if(mr){ const t = document.createElement("template"); t.innerHTML = mirHtml().trim(); mr.replaceWith(t.content.firstChild); }
       }
       draw();
       ov.addEventListener("click", async e=>{
         if(e.target===ov || e.target.closest("[data-x]")){ SFX.tap(); close(); return; }
-        const t = e.target.closest("[data-tab]"); if(t){ tab = t.dataset.tab; pending = null; SFX.tap(); draw(); ov.querySelector(".pdBox").scrollTop = 0; return; }
+        if(e.target.closest("[data-untry]")){ trial = null; pending = null; SFX.tap(); patch(); return; }
+        const t = e.target.closest("[data-tab]"); if(t){ tab = t.dataset.tab; pending = null; trial = null; SFX.tap(); draw(); ov.querySelector(".pdBox").scrollTop = 0; return; }
         const f = e.target.closest("[data-fil]"); if(f){ filter = f.dataset.fil; pending = null; SFX.tap(); draw(); return; }
         if(e.target.closest("[data-move]")){ SFX.tap(); close(); startEdit(); return; }
         if(e.target.closest("[data-game]")){ SFX.tap(); close(); playCatch(); return; }
@@ -540,10 +553,11 @@ App.registerGame({
         const it = e.target.closest("[data-it]"); if(!it) return;
         const x = D.BY[it.dataset.it];
         if(!owns(x, m)){
-          if(isAch(x)){ SFX.tap(); ctx.toast(`🔒 ${esc(x.n)}：${esc(x.need)}`); return; }
-          if(coins() < x.price){ SFX.tap(); ctx.toast(`${D.coin} 還差 ${x.price - coins()} 個貓幣～去玩接小魚乾賺吧！`); return; }
-          if(pending !== x.id){ pending = x.id; SFX.tap(); patch(); return; }
-          pending = null;
+          const tryOn = x.k==="a" && x.slot;   // 飾品：先戴到試衣鏡上
+          if(isAch(x)){ SFX.tap(); if(tryOn && trial !== x.id){ trial = x.id; patch(); } ctx.toast(`🔒 ${esc(x.n)}：${esc(x.need)}`); return; }
+          if(coins() < x.price){ SFX.tap(); if(tryOn && trial !== x.id){ trial = x.id; patch(); } ctx.toast(`${D.coin} 還差 ${x.price - coins()} 個貓幣～去玩接小魚乾賺吧！`); return; }
+          if(pending !== x.id){ pending = x.id; if(tryOn) trial = x.id; SFX.tap(); patch(); return; }
+          pending = null; trial = null;
           const ns = await setDeco((dd, st)=>{ st.owned = st.owned || []; if(st.owned.includes(x.id) || (st.coins||0) < x.price) return false;
             st.coins -= x.price; st.owned.push(x.id); equip(dd, x);
             st.log = (st.log||[]).concat([{ by:me(), a:"buy", t:x.n, at:Date.now() }]).slice(-24); });
@@ -551,7 +565,7 @@ App.registerGame({
             ctx.notifyPartner(`${ctx.me.name} 用貓幣買了「${x.n}」給我們的貓 🛍️`); }
           draw(); return;
         }
-        SFX.select(); pending = null;
+        SFX.select(); pending = null; trial = null;
         await setDeco(dd=>{ equip(dd, x, true); });
         patch();
       });
