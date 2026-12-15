@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **網站聲明改成「費用與贊助」（12/16，沒有 SQL）**：about.html 以前寫「沒有贊助」「非營利」，12/8 開了自由贊助後不對了 → 改成「不以營利為目的」＋贊助完全自願、不會換到遊戲道具／貓幣／功能、感謝便利貼只是謝意；頁尾、README 一起改。
 - **站長送女僕貓給家人小窩（update_121，12/15 後端跑好、maid_me 加進 allowlist、前端發布；沒有更新通知，用禮物視窗）**：補償 3 人以上家人小窩以前沒有默契大考驗。`maid_nest`（拿到女僕貓的小窩，跑 SQL 當下家人模式 3 人以上，共 28 個，只送一次，`app_settings.maid_gift_1215` 記發過了）；`member_cat_guard` 的 md 檢查改成站長小窩或 maid_nest；`maid_me()` → `{ok, gift}`。前端 app.js `MDG`／`mdgLoad`／`maybeMaidGift`（首頁跳一次 `.mdgModal`「站長送給全家的禮物」，`mw_mdGift` 記看過，「馬上換上」照自己毛色換 md1～md5），`ownedCats`／設定我的貓 `isAdmin || MDG.ok` 顯示女僕貓。harness `page.__maid`。以後要再送別的小窩：`insert into maid_nest (couple_id, why) values (…, '原因')`（在新主機跑）。
 - **家人版默契大考驗＋家人總排行第二季（update_119、120，12/15 後端跑好、前端發布；更新通知 `fammoqi`）**：家人 3 人以上時默契大考驗不再藏（`famHides` 改成 false），`moqi` 加進 `PAIR_GAMES`，`gk` 只在 `others().length >= 2` 時配對 → 存檔 `moqi:uid前8碼-uid前8碼`（2 人的家照舊用 `moqi`）。伺服器 `moqi_pair_guard`：只有那一組兩個人能動、只能改自己的答案、配對存檔 hearts 一律 0；換下一題時上一題兩人一樣 → `moqi_family_award` 幫全家 `moqi` 的 hearts +1（跟原本共用 hd 每天 20 上限）。前端 `ctx.lvHearts()` 讀全家的小魚乾（moqi.js 的 `H()`）。update_120：`lv_season`（12/14 起，`lv_week_track` 一起加），`lv_rank` 家人模式用賽季排名（h＝賽季、tot＝全部給稱號用、回傳 `season`），排行榜總排行顯示「第二季」。為什麼：3 人以上的家以前一天最多 8 條（2 人的家 25 條）。
 - **女僕貓 md1～md5（12/15 發布，update_118 後端跑好了，沒有更新通知）**：站長小窩限定的女僕貓（站長自己設計、Gemini 參考圖 1:1 轉像素）。圖在 `maidcat.js`（產生出來的，不要手改），pixel.js `isMd`／`mdSprite`（表情 f、趴著 L.curl／L.loaf），app.js `ownedCats`、設定我的貓「女僕」、`xmSprite` 不戴聖誕帽。完整說明 `docs/maid_cat.md`。最新的 SQL 是 update_121。
