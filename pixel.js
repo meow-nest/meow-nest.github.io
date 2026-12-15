@@ -287,9 +287,18 @@ const PC_IDS = Array.from({length:12}, (_, i) => "pc" + (i + 1));   // 乞丐貓
 const PC_N = ["奶油","橘子","灰灰","雪白","可可","黑糖","虎斑","蜜桃","檸檬","薄荷","天空","薰衣草"];
 const isPc = c => /^pc([1-9]|1[0-2])$/.test(c || "");
 PC_IDS.forEach((id, i) => { CNAME[id] = "乞丐貓・" + PC_N[i]; });
-const SPECIAL = ["star","pj"].concat(BD_IDS, PC_IDS, QN_IDS);   // 特別的貓：要完成條件才能選（例如填問卷）
+// 女僕貓（12/15，站長小窩限定）：圖在 maidcat.js（window.MAID_DATA），所有表情、姿勢先用同一張
+const MD_IDS = ["md1","md2","md3","md4","md5"], MD_BASE = {md1:"orange",md2:"white",md3:"calico",md4:"gray",md5:"black"};
+const isMd = c => /^md[1-5]$/.test(c || "");
+MD_IDS.forEach(id => { CNAME[id] = "女僕貓・" + CNAME[MD_BASE[id]]; });
+// 表情：wave＝happy；趴著：curl＝閉眼睡、loaf＝睜眼趴著（d.L）；其他沒有的用平常的臉
+function mdSprite(c, kind){ const d = window.MAID_DATA && window.MAID_DATA[c]; if(!d) return sprite(MD_BASE[c] || "orange", kind);
+  if((kind === "curl" || kind === "loaf") && d.L) return pix(d.L[kind], d.L.p, {pad: 3});
+  const k = kind === "wave" ? "happy" : kind === "loaf" || kind === "curl" ? "sleep" : kind, f = (d.f && d.f[k]) || {};
+  return pix(d.r.map((r, y) => f[y] || r), d.p, {pad: 2}); }
+const SPECIAL = ["star","pj"].concat(BD_IDS, PC_IDS, QN_IDS, MD_IDS);   // 特別的貓：要完成條件才能選（例如填問卷）
 const PC_YS = [["#efe3d3","#d7c3a8"],["#ffc68c","#f0a060"],["#c9ccd8","#a3a7b9"],["#ffffff","#e4e0ea"],["#a8775e","#8a5e48"],["#4a4452","#37323e"],["#e8c9a0","#b98d5c"],["#ffd6c8","#f4aa96"],["#fff0b0","#efd36c"],["#cdeedd","#9fd5bc"],["#d2e6fb","#9fc4ec"],["#e2d8f6","#bcaee6"]];
-const palOf = c => c==="off" ? Object.assign({}, PAL.white, OFF_PAL) : isQn(c) ? qnPal(c) : isPc(c) ? Object.assign({}, PAL.orange, {O:'#4a3428', Y: PC_YS[+c.slice(2)-1][0], S: PC_YS[+c.slice(2)-1][1], D: PC_YS[+c.slice(2)-1][1], M:'#4a3428'}) : isBd(c) ? bdPal(c) : c==="white" ? Object.assign({},PAL.white,{S:'#a9a4b6',D:'#a9a4b6'}) : PAL[c];
+const palOf = c => isMd(c) ? palOf(MD_BASE[c]) : c==="off" ? Object.assign({}, PAL.white, OFF_PAL) : isQn(c) ? qnPal(c) : isPc(c) ? Object.assign({}, PAL.orange, {O:'#4a3428', Y: PC_YS[+c.slice(2)-1][0], S: PC_YS[+c.slice(2)-1][1], D: PC_YS[+c.slice(2)-1][1], M:'#4a3428'}) : isBd(c) ? bdPal(c) : c==="white" ? Object.assign({},PAL.white,{S:'#a9a4b6',D:'#a9a4b6'}) : PAL[c];
 function baseSit(c, face){
   let r = setEyes(c==="black"||c==="calico" ? plain(sit) : sit, face);
   if(c==="white"||c==="calico") r = calicoize(r);
@@ -325,6 +334,7 @@ function sprite(c, kind, opts){
   const key = c+kind+(opts&&opts.soft?'s':'')+(opts&&opts.plain?'p':'')+(xm?'x':'');
   if(cache[key]) return cache[key];
   if(isBd(c)) return cache[key] = bdSprite(c, kind, opts && opts.plain, xm);
+  if(isMd(c)) return cache[key] = mdSprite(c, kind);
   if(isPc(c)) return window.PoorCat ? PoorCat.sprite(c, kind, opts, opts && opts.look) : sprite("orange", kind, opts);
   if(isQn(c)){ let qp = qnPal(c); if(opts && opts.soft) qp = Object.assign({}, qp, {O: qp.D});
     const qr = kind === "wave" ? wave(baseSit("white", "happy")) : kind === "loaf" ? LOAF : kind === "curl" ? CURL : setEyes(sit, ["normal","happy","sleep","love","angry","cry","surprised"].includes(kind) ? kind : "normal");
@@ -413,7 +423,7 @@ ICON.cup = ["O.....O","OWWWWWO","OKKKKKO","OKWKKKO",".OKKKO.","..OKO..","...O...
 ICON.horn = ["........OO","......OOKO","....OOYYKO","OOOOYYYYKO","OKKYYYYYKO","OOOOYYYYKO","....OOYYKO","......OOKO","........OO"];
 ICON.snow = ["....O....",".O..O..O.","..O.O.O..","...OOO...","OOOOOOOOO","...OOO...","..O.O.O..",".O..O..O.","....O...."];   // 雪花（任務卡）
 ICON.yarn = ["..OOOOO..",".OKKWKKO.","OKWKKWKKO","OKKWKKWKO","OWKKWKKKO","OKWKKWKWO",".OKKWKKO.","..OOOOOO.","......OOO"];   // 毛線球
-const Pix = { COLORS, CNAME, SPECIAL, sprite, icon, palOf, BD_IDS, BD_COL, isBd, PC_IDS, PC_N, isPc, QN_IDS, QN_COL, isQn };
+const Pix = { COLORS, CNAME, SPECIAL, sprite, icon, palOf, BD_IDS, BD_COL, isBd, PC_IDS, PC_N, isPc, QN_IDS, QN_COL, isQn, MD_IDS, isMd };
 // 扳手（六日修 bug 回報區）
 ICON.wrench = [
 "......OOO.",
