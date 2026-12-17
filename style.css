@@ -6089,3 +6089,6 @@ body.dockKb.ingame:not(.solo):not(.admsolo),body.dockKb.ingame,body.dockKb.iosWe
 .mdgC svg{width:54px;height:54px;display:block}
 .mdgM{font-size:14px;line-height:1.7;color:#5a3b2e;background:#fffaf2;border-radius:10px;padding:8px 10px;margin-bottom:10px}
 .mdgM b{color:#c2571f;font-weight:normal}
+/* 顯示的稱號（12/18）：稱號比翅膀顏色預覽寬，字放右邊不要擠到 */
+.tlPick .wcPrev{width:200px;padding:4px 0}
+.tlPick b{flex:1;text-align:right;font-size:13px;white-space:nowrap}
