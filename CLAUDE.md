@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **首頁和遊戲分開（12/18，沒有 SQL；更新通知 `navsplit`）**：月建議＋站長。下面按鈕一般人也有「遊戲」（拿掉 `body:not(.admin) #nav [data-go=games]` 的隱藏），index.html 第一顆改名「首頁」。`viewHome` 還是畫全部頁面，`hMode`＝home（只顯示第 1 頁、拿掉翻頁列、`#hGoG` 改 go("games")）／games（藏第 1 頁，只翻遊戲頁）／all（站長照舊）；route games 一般人也走 `viewHome(v, true)`。一般人按首頁／遊戲直接到那頁（不再用 `lastGame` 跳回遊戲）；遊戲返回、`ctx.back`、觀戰返回、感謝走廊（`thxFrom="games"`）都回 games。遊戲第 2 頁起 `.gHead` 右邊 `[data-gfirst]`「回到第一頁」。六種模式（含單人、站長）都測過。
 - **顯示的稱號（12/18，沒有 SQL；更新通知 `tlpick`）**：Trotter 建議。room 存檔多 `tl`（0＝跟著等級自動換；1～11、40＝顯示成那一級的樣子，`validTl`：12～39 當 11），小窩一起換。`ttlHtml(h, wing, sm, wc, sl)` 第 5 個參數＝要顯示的樣子，Lv 數字一律真正等級（站長選 A 方案）；`myTtl(h)` 給自己小窩用（首頁 `renderMeter`、`ttlZoom`、`ctx.ttlHtml`）。排行榜、圖鑑照真正等級。設定「稱號翅膀」下面 `#tlPick`（`tlPickHtml`／`tlBind`，`tlOpts` 只列解鎖過、跟目前樣子不同的），`update` 失敗會改回來。樣式 `.tlPick`。
 - **網站聲明改成「費用與贊助」（12/16，沒有 SQL）**：about.html 以前寫「沒有贊助」「非營利」，12/8 開了自由贊助後不對了 → 改成「不以營利為目的」＋贊助完全自願、不會換到遊戲道具／貓幣／功能、感謝便利貼只是謝意；頁尾、README 一起改。
 - **站長送女僕貓給家人小窩（update_121，12/15 後端跑好、maid_me 加進 allowlist、前端發布；沒有更新通知，用禮物視窗）**：補償 3 人以上家人小窩以前沒有默契大考驗。`maid_nest`（拿到女僕貓的小窩，跑 SQL 當下家人模式 3 人以上，共 28 個，只送一次，`app_settings.maid_gift_1215` 記發過了）；`member_cat_guard` 的 md 檢查改成站長小窩或 maid_nest；`maid_me()` → `{ok, gift}`。前端 app.js `MDG`／`mdgLoad`／`maybeMaidGift`（首頁跳一次 `.mdgModal`「站長送給全家的禮物」，`mw_mdGift` 記看過，「馬上換上」照自己毛色換 md1～md5），`ownedCats`／設定我的貓 `isAdmin || MDG.ok` 顯示女僕貓。harness `page.__maid`。以後要再送別的小窩：`insert into maid_nest (couple_id, why) values (…, '原因')`（在新主機跑）。
