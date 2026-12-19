@@ -48,7 +48,7 @@ App.registerGame({
   icon: () => BUBBLE("#ffe3ea"),
   mount(el, ctx){
     const { esc, SFX } = ctx;
-    let s = null, alive = true, draft = "", editing = false, stale = false;
+    let s = null, alive = true, draft = "", editing = false, stale = false, busy = false;
     const me = () => ctx.me.uid, pt = () => ctx.partner();
     const cur = () => s && s.cur;
     const roundN = g => g.rounds.length;
@@ -68,11 +68,17 @@ App.registerGame({
     const heartRow = (n, cls) => `<span class="mdHearts ${cls || ""}">${Array.from({ length: HEARTS }, (_, i) => I(i < n ? "heart" : "heart0", cls === "break" && i === n - 1 ? "brk" : "")).join("")}</span>`;
 
     // ---------- 送出 ----------
+    // 12/19 淵回報：送出被觸發兩次（送出鍵＋鍵盤的 Enter）時，第二次會在對方剛好也寫好、換到下一回合後，
+    // 把上一回合的詞自動寫進新回合 → 對方一送出就被扣愛心。現在：同時只送一次，而且只寫進按下去那時候的回合
     async function submit(word){
       word = word.trim().slice(0, MAXLEN); if(!word){ ctx.toast("先寫一個詞喔"); return; }
       const p = pt(); if(!p) return;
+      const g0 = cur(); if(!g0) return; const gid = g0.id, rn = roundN(g0);
+      if(busy) return; busy = true;
       let result = null;
+      try{
       await ctx.update("meld", st => { st = clean(st) || {}; const g = st.cur; if(!g || g.done || g.quit || g.lost) return undefined;
+        if(g.id !== gid || g.rounds.length !== rn){ result = "moved"; return undefined; }
         const r = last(g); if(r.w[p.user_id] != null && r.w[me()] != null) return undefined;
         r.w[me()] = word; result = "wait";
         if(r.w[p.user_id] != null){
@@ -82,6 +88,8 @@ App.registerGame({
             else { g.rounds.push({ w: {} }); result = "next"; } }
         }
         return st; });
+      } finally { busy = false; }
+      if(result === "moved"){ render(); return; }
       editing = false; draft = "";
       if(result === "wait"){ SFX.select(); ctx.notifyPartner(`${ctx.me.name} 想好一個詞了，換你囉！（想到一起）`); }
       else if(result === "match"){ ctx.notifyPartner(`你們想到一起了！快去「想到一起」看看`); }
