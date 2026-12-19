@@ -4908,7 +4908,15 @@ const App = (function(){
       nt.enabled = CALL.micOn; const snd = CALL.pc.getSenders().find(x=>x.track ? x.track.kind==="audio" : false) || CALL.pc.getSenders().find(x=>!x.track);
       if(snd) await snd.replaceTrack(nt); if(t){ try{ t.stop(); }catch(e){} CALL.local.removeTrack(t); } CALL.local.addTrack(nt); toast("麥克風重新接上了"); }catch(e){}
   }
-  document.addEventListener("visibilitychange", ()=>{ if(!CALL || document.visibilityState !== "visible") return; if(CALL.phase === "live" || CALL.phase === "connecting"){ wakeOn(); micFix(); } });
+  // 12/19 紙鳶回報：iPhone 通話中滑回主畫面會沒聲音（iPhone 不讓網頁在背景用麥克風、放聲音，這個擋不掉）
+  // 回到小窩時，對方的聲音／畫面如果被系統暫停了，自動再播放
+  function callMediaResume(){ document.querySelectorAll("#callOv audio, #callOv video, #gcOv audio, #gcOv video").forEach(m => { if(m.srcObject && m.paused){ try{ m.play().catch(() => {}); }catch(e){} } }); }
+  // iPhone：通話中離開過小窩，回來時說明一次（每通電話一次）
+  let callAwayAt = 0, callAwayTold = null;
+  document.addEventListener("visibilitychange", () => { const c = CALL || GC; if(!c) return; if(document.visibilityState === "hidden"){ callAwayAt = Date.now(); return; }
+    const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if(iOS && callAwayAt && Date.now() - callAwayAt > 1500 && callAwayTold !== c){ callAwayTold = c; toast("iPhone 離開小窩時麥克風會暫停，通話時請留在小窩畫面"); } callAwayAt = 0; });
+  document.addEventListener("visibilitychange", ()=>{ if(!CALL || document.visibilityState !== "visible") return; if(CALL.phase === "live" || CALL.phase === "connecting"){ wakeOn(); micFix(); callMediaResume(); } });
   function endCall(msg, why){
     if(!CALL) return; const c = CALL; CALL = null; wakeOff(); { const d = document.getElementById("callDim"); if(d) d.remove(); }
     stopRingFor(c); [c.ringBc, c.timer].forEach(t=>clearInterval(t)); [c.timeout, c.lostT, c.connT].forEach(t=>clearTimeout(t));
@@ -5245,7 +5253,7 @@ const App = (function(){
   });
   setInterval(() => { if(GCLIVE && Date.now() - GCLIVE.at > 15000){ GCLIVE = null; gcBanner(false); } }, 5000);
   window.addEventListener("pagehide", () => { if(GC) gcSend("leave"); });
-  document.addEventListener("visibilitychange", () => { if(GC && document.visibilityState === "visible"){ wakeOn(); gcMicFix(); } });
+  document.addEventListener("visibilitychange", () => { if(GC && document.visibilityState === "visible"){ wakeOn(); gcMicFix(); callMediaResume(); } });
   async function gcMicFix(){
     if(!GC || !GC.local) return; const t = GC.local.getAudioTracks()[0]; if(t && t.readyState === "live" && !t.muted) return;
     try{ const ns = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); const nt = ns.getAudioTracks()[0]; if(!GC){ nt.stop(); return; }
