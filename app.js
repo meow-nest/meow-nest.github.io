@@ -1111,7 +1111,7 @@ const App = (function(){
     function keepCaret(){ if(document.activeElement!==txt){ try{ txt.focus({ preventScroll:true }); }catch(e){} } if(txt._caretUpdate) txt._caretUpdate(); }
     txt.addEventListener("pointerdown", ()=>{ txt._touched = true; });
     setupCaret(txt);
-    const toSys_ = () => { sysKb=true; store.set("mw_sysKb", "1"); showKb(false); txt.removeAttribute("inputmode"); txt.placeholder="手機鍵盤模式"; txt.focus(); $("bKb").classList.remove("hidden"); };
+    const toSys_ = () => { sysKb=true; store.set("mw_sysKb", "1"); showKb(false); txt.placeholder="手機鍵盤模式"; sysFocus(txt); $("bKb").classList.remove("hidden"); toast("換成手機鍵盤了，鍵盤沒跳出來就點一下輸入框"); };
     const toMeow = () => { sysKb=false; store.set("mw_sysKb", "0"); txt.setAttribute("inputmode","none"); txt.placeholder="點這裡打字…"; txt.blur(); $("bKb").classList.add("hidden"); showKb(true); };
     txt.insertAdjacentHTML("beforebegin", `<button id="bKb" class="hidden" title="喵喵鍵盤">${icon("keys")}</button>`);
     $("bKb").addEventListener("click", toMeow);
@@ -4613,6 +4613,9 @@ const App = (function(){
   // The same meow keyboard as the chat, docked at the bottom of the screen, for any caretField:
   // types at the cursor, 常用語, 顏文字, 📱 手機鍵盤 (remembered for every box), 收起.
   let dock = null;
+  // 12/19 yh 回報 iPhone 換手機鍵盤要按好幾次：框框本來就在 focus（inputmode none），直接 focus() 不會叫出鍵盤
+  // → 拿掉 inputmode 後先 blur 再 focus（同一次點擊裡做，iPhone 才肯打開鍵盤）
+  function sysFocus(el){ try{ el.removeAttribute("inputmode"); el.blur(); el.focus(); }catch(e){} }
   function dockKeyboard(fld, o){
     o = o || {};
     const wrap = fld.el.parentElement; if(wrap && getComputedStyle(wrap).position === "static") wrap.style.position = "relative";
@@ -4631,7 +4634,7 @@ const App = (function(){
       const kb = IME.mount(host, { dictUrl:"zhuyin.txt", prefs: kbPrefs, settings: kbQuickSettings, haptic: ()=>{ if(kbVib()) haptic(); }, textBefore: ()=>fld.before(), field: ()=>fld.el, mascot: sprite(me.cat||"orange","loaf"),
         anim: ()=>store.get("mw_anim")||"jelly", art: kbArt(), phrases: o.phrases || QK[MI().qk], kaomoji: window.KAOMOJI, enterLabel: o.enterLabel || "完成", startMode: o.startMode, startCaps: o.startCaps,
         commit: t => fld.insert(t), backspace: () => fld.del(), send: () => { if(o.onEnter) o.onEnter(); else close(); },
-        hide: () => close(), toSys: () => { store.set("mw_sysKb", "1"); close(); applyMode(); try{ fld.el.focus(); }catch(e){} toast("換成手機鍵盤了，想換回來按框框旁邊的 ⌨"); },
+        hide: () => close(), toSys: () => { store.set("mw_sysKb", "1"); close(); applyMode(); sysFocus(fld.el); toast("換成手機鍵盤了，想換回來按框框旁邊的 ⌨"); },
         fx: (k) => SFX.kb(k) });
       dock = { host, kb, fld, close };
       // 打字的框被關掉了（例如對話框關了），鍵盤也跟著收起來

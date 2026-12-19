@@ -522,6 +522,7 @@ const IME = (function(){
     candEl.addEventListener("pointerdown", e=>{ const b = e.target.closest("button[data-i],button[data-as]"); if(b) pop(b); });
     candEl.addEventListener("click", async e=>{
       const b = e.target.closest("button"); if(!b || !candEl.contains(b)) return;
+      if(b.classList.contains("syskb")){ opt.toSys(); return; }   // 12/19：換手機鍵盤不用等候選字更新（以前可能被吃掉，要按好幾次）
       if(candRaf) return;   // 候選字還沒更新好（剛按了注音），這一下先不算
       if(b.dataset.i != null){ const c = curCs[+b.dataset.i]; if(c) pick(c); return; }
       if(b.dataset.as != null){ const w = assoc && assoc[+b.dataset.as]; if(!w) return; opt.commit(w); opt.fx("pick", [...w].length); setAssoc(w); refresh(); return; }
