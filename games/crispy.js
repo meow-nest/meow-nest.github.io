@@ -785,7 +785,7 @@ App.registerGame({
       const it = item; let active = false;
       if(it){
         // 從上面掉到桌上（drop＝高度）
-        if(drop > 0 || dropV !== 0){ dropV -= 160 * dt; drop += dropV * dt; if(drop <= 0){ drop = 0; if(dropV < -12){ dropV = -dropV * .25; thud(); vib(15); } else dropV = 0; } active = true; }
+        if(drop > 0 || dropV !== 0){ dropV -= 160 * dt; drop += dropV * dt; if(drop <= 0){ drop = 0; if(dropV < -12){ dropV = -dropV * .25; vib(10); /* 12/19 芝七：落地不出「咚」聲（換下一顆時咚咚咚不舒服），thud() 留著沒用到 */ } else dropV = 0; } active = true; }
         const bf = it.broken / it.pl.length;
         if(it.soft && softStep(it, dt)) active = true;
         if(it.t.fe === "burst" && it.flow > 0){ it.flow -= dt; const x0 = Math.max(1, AX0 - 16), x1 = Math.min(FW - 2, AX0 + G * 2 + 16), y0 = Math.max(1, AY0 - 16), y1 = Math.min(FH - 2, AY0 + G * 2 + 16);
