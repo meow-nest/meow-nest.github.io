@@ -509,7 +509,7 @@ const App = (function(){
     if(uid === buddyId) return; buddyId = uid; try{ localStorage.setItem("mw_buddy", uid); }catch(e){}
     lastHdr = ""; wasOnline = null; renderHeader();
     if(route === "game"){ go("home"); }
-    else if(route === "home") render();
+    else if(onNest()) render();
     toast(`現在跟 ${esc(nameOf(uid))} 一起玩`);
   }
   function famHtml(){
@@ -761,9 +761,11 @@ const App = (function(){
   // 所以只有寬度變了（轉向）或高度差很多時才重算。
   let ffW = window.innerWidth, ffH = window.innerHeight;
   window.addEventListener("resize", ()=>{ const w = window.innerWidth, h = window.innerHeight;
-    if(w === ffW && Math.abs(h - ffH) < 160) return; ffW = w; ffH = h; if(route === "home") fitFirst(); });
+    if(w === ffW && Math.abs(h - ffH) < 160) return; ffW = w; ffH = h; if(onNest()) fitFirst(); });
   // 12/18 首頁和遊戲分開（站長）：一般人 route home 只有小窩那頁（沒有翻頁列），route games 只有遊戲頁；站長的遊戲頁照舊全部（hMode "all"）
   let hMode = "all";
+  // 12/19 站長選 A：站長下面多一顆「首頁」（route nest），跟大家的 home 一樣只放小窩；站長的「遊戲」也只放遊戲
+  const onNest = () => route === (isAdmin ? "nest" : "home");
   function homePagesBind(v){
     const box = $("hPages"); if(!box) return;
     const all = [...box.children];
@@ -845,7 +847,7 @@ const App = (function(){
     const gSeen = !!store.get("mw_gSeen"), gNew = gl.find(isNewG);
     html = html.replace('<div class="hTiles" id="hTiles">', () => `<button class="box hGoG${gSeen ? "" : " fresh"}" id="hGoG"><span class="hGoArt">${gl.slice(0, 3).map((g, i) => `<i style="--r:${[-8, 4, -3][i]}deg">${gArt(g)}</i>`).join("")}</span><span class="hGoT"><b>來玩遊戲！</b><small>共 ${gl.length} 個・往左滑也可以</small>${gNew ? `<em>NEW　${esc(gNew.name)}</em>` : ""}</span><span class="hGoA">▶</span></button><div class="hTiles" id="hTiles">`);
     html = html.replace('<button class="box hGoG', () => xmCardHtml() + '<div id="qsCardW"></div><button class="box hGoG');
-    hMode = isAdmin ? "all" : route === "games" ? "games" : "home";
+    hMode = route === "games" ? "games" : "home";
     v.innerHTML = homePagesHtml(html, gCards, gNote);
     xmCardBind(); qsCardRefresh(); bugCardBind(); iaHomeBind();
     renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
@@ -2264,7 +2266,7 @@ const App = (function(){
     const MEL = WW.concat(WW), BAS = [43,48,45,50,47,52,48,43, 43,48,45,50,47,52,48,43];   // 每小節的低音（第 7 小節後半換 D）
     const BPM = 186, SPB = 60 / BPM, M = 3;
     let on = false, bus = null, timer = 0, t0 = 0, mi = 0, mt = 0, bar = 0, unlockBound = false, NZ = null;
-    const want = () => { try{ return xmasOn() && store.get("mw_xmBgm") !== "0" && SFX.on && route === (isAdmin ? "games" : "home") && !document.hidden && !CALL && !GC; }catch(e){ return false; } };   // 通話中不放；站長的小窩首頁是「遊戲」頁（route games，home 是後台）
+    const want = () => { try{ return xmasOn() && store.get("mw_xmBgm") !== "0" && SFX.on && onNest() && !document.hidden && !CALL && !GC; }catch(e){ return false; } };   // 通話中不放；站長的小窩首頁是「遊戲」頁（route games，home 是後台）
     function dec(g, at, v, end){ g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .003); g.gain.exponentialRampToValueAtTime(.0005, end); }
     function osc(c, t, f, at, end, d){ const o = c.createOscillator(); o.type = t; o.frequency.value = f; o.connect(d); o.start(at); o.stop(end + .05); }
     function glock(c, f, at, d, v){ const g = c.createGain(), h = c.createGain(); h.connect(g); g.connect(bus); const e = at + 1.1 + d * .3;
@@ -2312,7 +2314,7 @@ const App = (function(){
       if(i) i.textContent = xmasEve() ? `聖誕快樂！樹上有 ${n} 個裝飾` : !xmasOn() ? `活動結束了，樹上有 ${n} 個裝飾` : left > 0 ? `已經掛了 ${n} 個・今天還可以掛 ${left} 個` : `已經掛了 ${n} 個・明天再來掛`; }catch(e){} }
   // ---- 聖誕樹頁面 ----
   function viewXmas(v){
-    if(!xmasView()){ go(isAdmin ? "games" : "home"); return; }   // 活動還沒開始（或已經結束很久）
+    if(!xmasView()){ go(isAdmin ? "nest" : "home"); return; }   // 活動還沒開始（或已經結束很久）
     const cats = (isSolo() ? [{ user_id: me.uid, cat: me.cat, name: me.name }] : members).slice(0, 6);
     v.innerHTML = `<div class="gtop"><button class="btn sub" id="bBack">◀ 回小窩</button><span class="gname">我們的聖誕樹</span></div>
       <div class="xmScene" id="xmScene"><div class="xmWin"><i></i></div><div class="xmFlakes">${Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 29 + 5) % 100}%;animation-delay:${-((i * 11) % 13)}s;animation-duration:${7 + i % 5}s"></i>`).join("")}</div>
@@ -2321,7 +2323,7 @@ const App = (function(){
         <div class="xmCats">${cats.map((m, i) => `<span class="xmCat ${i % 2 ? "bob2" : "bob"}">${xmSprite(m.cat || "white", "happy")}</span>`).join("")}</div>
         <div class="xmFloor"></div><div class="xmHint" id="xmHint" hidden>點樹上發亮的小十字，把裝飾掛上去</div></div>
       <div class="xmInfo" id="xmInfo"></div><div class="box xmPanel" id="xmPanel"></div>`;
-    $("bBack").addEventListener("click", () => go(isAdmin ? "games" : "home"));
+    $("bBack").addEventListener("click", () => go(isAdmin ? "nest" : "home"));
     let st = null, pick = store.get("mw_xmPick") || "red", placing = false, fresh = -1;
     const draw = () => { const tw = $("xmTreeW"); if(!tw) return; tw.innerHTML = xTreeSvg(st, { place: placing, fresh });
       $("xmScene").classList.toggle("placing", placing); $("xmHint").hidden = !placing;
@@ -4032,7 +4034,7 @@ const App = (function(){
   async function mdgLoad(){ try{ const r = await B.rpc("maid_me"); MDG.ok = !!(r && r.ok); MDG.gift = !!(r && r.gift); }catch(e){ MDG.ok = false; MDG.gift = false; } MDG.ld = true; return MDG; }
   async function maybeMaidGift(){
     await mdgLoad(); if(!MDG.gift || isAdmin || store.get("mw_mdGift") === "1") return;
-    for(let i = 0; i < 600; i++){ if(route === "home" && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
+    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
     if(route !== "home") return;
     store.set("mw_mdGift", "1");
     const cats = Pix.MD_IDS.map(c => `<span class="mdgC">${sprite(c, "happy")}</span>`).join("");
@@ -4045,13 +4047,13 @@ const App = (function(){
   async function maybePcGift(){
     await pcLoad(); if(!pcNeed()) return;
     // 等到在小窩首頁、沒有其他彈窗時才跳出來（玩遊戲、聊天到一半不會被打斷）
-    for(let i = 0; i < 600; i++){ if(route === "home" && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
-    if(route === "home") pcGiftOpen(false);
+    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
+    if(onNest()) pcGiftOpen(false);
   }
   // 斷線喵（off，11/30）：伺服器很卡的時候站長送大家的貓，每個人第一次看到跳一次小動畫（mw_offSeen）
   async function maybeOffGift(){
     if(store.get("mw_offSeen") === "1") return;
-    for(let i = 0; i < 600; i++){ if(route === "home" && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
+    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
     if(route !== "home" || store.get("mw_offSeen") === "1") return;
     offGiftOpen();
   }
@@ -4353,7 +4355,7 @@ const App = (function(){
     const p = partner();
     const k = JSON.stringify([statusOf(me.uid), p && statusOf(p.user_id)]);
     if(!force && k===statusKey) return; statusKey = k;
-    if(route==="home"){ const c=$("statBox"); if(c){ const tmp=document.createElement("div"); tmp.innerHTML=statusCard(); if(tmp.firstChild){ c.replaceWith(tmp.firstChild); bindStatus(document); } } } refreshTiles();
+    if(onNest()){ const c=$("statBox"); if(c){ const tmp=document.createElement("div"); tmp.innerHTML=statusCard(); if(tmp.firstChild){ c.replaceWith(tmp.firstChild); bindStatus(document); } } } refreshTiles();
     document.querySelectorAll(".chatTruce").forEach(e=>e.innerHTML = truceBar()+busyBar());
     lastHdr = ""; renderHeader();
   }
@@ -4536,7 +4538,7 @@ const App = (function(){
     if(mk && shownMakeup!==null && mk.n !== shownMakeup) playHug(mk.n);
     if(mk) shownMakeup = mk.n; else if(shownMakeup===null) shownMakeup = 0;
     lastHdr = ""; renderHeader();
-    if(route==="home"){ const c=$("care"); if(c){ const tmp=document.createElement("div"); tmp.innerHTML=careCard(); c.replaceWith(tmp.firstChild); bindCare(document); } refreshTiles(); const tb=$("truceHome"); if(tb) tb.innerHTML = truceBar(); }
+    if(onNest()){ const c=$("care"); if(c){ const tmp=document.createElement("div"); tmp.innerHTML=careCard(); c.replaceWith(tmp.firstChild); bindCare(document); } refreshTiles(); const tb=$("truceHome"); if(tb) tb.innerHTML = truceBar(); }
     document.querySelectorAll(".chatTruce").forEach(e=>e.innerHTML = truceBar()+busyBar());
     refreshStatus(true);
     if(chatVisible()) drawList(false);
@@ -6176,7 +6178,7 @@ const App = (function(){
     if(route !== "watch") setTimeout(() => famBanPaint(famBanLast), 0);
     setTimeout(lobbyPaint, 0);
     document.body.classList.toggle("admsolo", isAdmin && isSolo());
-    document.body.classList.toggle("compact", route!=="home"); document.body.classList.toggle("onHome", route==="home"); setTimeout(() => XBGM.sync(), 0);
+    document.body.classList.toggle("compact", !onNest()); document.body.classList.toggle("onHome", onNest()); setTimeout(() => XBGM.sync(), 0);
     document.body.classList.toggle("ingame", route==="game");
     document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.go===route || (route==="game"&&b.dataset.go==="games")));
     const v=$("view");
@@ -6202,6 +6204,7 @@ const App = (function(){
       finvWatch(); if(finvCan(g)){ $("gArea").insertAdjacentHTML("beforebegin", `<button class="finvBtn" id="bFinv">${icon("chat")}<span>在聊天室邀請家人一起玩</span></button>`); $("bFinv").addEventListener("click", () => finvSend(g)); }
       g.mount($("gArea"), fAll ? famAllCtx(g.id) : ctx); qsGameStart(g);
       const fab=document.createElement("button"); fab.id="fab"; fab.className="fab"; fab.innerHTML=`${icon("chat")}<b id="fabBadge" class="hidden">0</b>`; fab.addEventListener("click", openSheet); document.body.appendChild(fab); if(!curGame || curGame.id !== "notes") stkFab();
+    } else if(route==="nest"){ if(!isAdmin){ go("home"); return; } lastGame = null; viewHome(v, true);
     } else if(route==="games"){ lastGame = null; viewHome(v, true); if(isAdmin)
       if(isSolo()) v.insertAdjacentHTML("afterbegin", `<div class="box banner admGamesTip"><span class="bi">👑</span><div style="flex:1">站長測試區：你的小窩是單人模式，這裡只看得到單人也能玩的遊戲。<br>雙人遊戲要用另一支手機開一個雙人小窩、兩個人一起測。</div></div>`); }
     else { if(r==="home") lastGame = null; viewHome(v); }
@@ -6329,7 +6332,7 @@ const App = (function(){
     setTimeout(loadSite, 5000); setInterval(loadSite, 6*3600e3);
     if(B.touch){ B.touch(); setInterval(()=>B.touch(), 3*3600e3); }
     B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); xmasApply(); renderBadge(); if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
-      const hb = document.querySelector('#nav [data-go="home"]'); if(hb) hb.lastChild.textContent = "後台";
+      const hb = document.querySelector('#nav [data-go="home"]'); if(hb) hb.lastChild.textContent = "後台"; if($("niHome")) $("niHome").innerHTML = icon("wrench");
       if(route==="home") render(); }).catch(()=>{});
     try{ const rm = await getState("room"); roomMode = validMode(rm && rm.state && rm.state.mode); roomWing = rm && rm.state && rm.state.wing === "devil" ? "devil" : "angel"; roomWc = validWc(rm && rm.state && rm.state.wc); roomDc = validDc(rm && rm.state && rm.state.dc); roomTl = validTl(rm && rm.state && rm.state.tl); }catch(e){}
     if(justCreated && pendingMode!=="couple"){ roomMode = pendingMode; await update("room", st=>Object.assign(st||{}, { mode:pendingMode })); }
@@ -6393,11 +6396,11 @@ const App = (function(){
       if(store.get("mw_tapfx")!=="0") tapFx(e.clientX,e.clientY); haptic(); SFX.tap(); }, {passive:true});
     if(Lock.on()) showLock();
     $("midHeart").innerHTML = icon(MI().mid || "heart");
-    $("niHome").innerHTML = icon("home"); if($("niGames")) $("niGames").innerHTML = icon("paw"); $("niChat").innerHTML = icon("chat"); $("niSet").innerHTML = icon("gear"); if($("niAlb")) $("niAlb").innerHTML = icon("camera");
+    $("niHome").innerHTML = icon(isAdmin ? "wrench" : "home"); if($("niNest")) $("niNest").innerHTML = icon("home"); if($("niGames")) $("niGames").innerHTML = icon("paw"); $("niChat").innerHTML = icon("chat"); $("niSet").innerHTML = icon("gear"); if($("niAlb")) $("niAlb").innerHTML = icon("camera");
     $("decos").innerHTML = [["orange","loaf","left:-8px;top:140px"],["gray","curl","right:-6px;top:340px"],["calico","normal","left:-10px;bottom:150px"],["black","happy","right:-8px;bottom:90px"]].map(([c,k,p])=>`<div class="deco" style="${p}">${sprite(c,k,{soft:true})}</div>`).join("");
     // 12/18 月建議＋站長：下面分成「首頁」（小窩）和「遊戲」兩顆，一般人按了直接到那一頁（不再跳回剛剛玩的遊戲）；站長的後台照舊
     document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>{ const t=b.dataset.go;
-      if(!isAdmin && (t==="home" || t==="games")){ lastGame = null; go(t); try{ window.scrollTo(0, 0); }catch(e){} return; }
+      if(t==="nest" || (!isAdmin && (t==="home" || t==="games")) || (isAdmin && t==="games")){ lastGame = null; go(t); try{ window.scrollTo(0, 0); }catch(e){} return; }
       if(t==="home" && route!=="game" && lastGame) go(lastGame); else go(t); }));
     window.addEventListener("hashchange", ()=>{ if(B && B.coupleId) render(); });
     let sleepT = 0;

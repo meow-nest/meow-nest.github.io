@@ -6092,3 +6092,6 @@ body.dockKb.ingame:not(.solo):not(.admsolo),body.dockKb.ingame,body.dockKb.iosWe
 /* 顯示的稱號（12/18）：稱號比翅膀顏色預覽寬，字放右邊不要擠到 */
 .tlPick .wcPrev{width:200px;padding:4px 0}
 .tlPick b{flex:1;text-align:right;font-size:13px;white-space:nowrap}
+
+/* 12/19 站長的「首頁」（route nest）只有站長看得到 */
+body:not(.admin) #nav [data-go=nest]{display:none!important}

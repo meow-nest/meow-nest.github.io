@@ -109,6 +109,7 @@ git push origin main           # GitHub Pages 約 1 分鐘後更新
 
 ## 目前的狀態（2026/11/28）
 
+- **站長也有首頁（12/19，沒有 SQL）**：站長選 A。index.html 多 `data-go="nest"`「首頁」（`body:not(.admin)` 藏起來），站長下面＝後台（扳手 icon）｜首頁｜遊戲｜聊天｜設定。route `nest` → `viewHome(v, true)`；`hMode` 改成只看 route（games＝遊戲頁，其他＝小窩頁），站長的遊戲頁也不放小窩頁了。`onNest()`＝`route === (isAdmin ? "nest" : "home")`，原本判斷「在小窩首頁」的地方（fitFirst、禮物視窗、statBox／care 更新、compact／onHome、聖誕音樂 XBGM、聖誕樹返回）都改用它。
 - **想到一起自動送出、被扣愛心（12/19，沒有 SQL）**：淵回報。送出觸發兩次（送出鍵＋Enter）時，第一次讓回合前進，第二次把同一個詞寫進新回合。games/meld.js `submit`：`busy` 同時只送一次，記下按的當下 `gid`＋回合數，存檔時對不上就不寫（`result="moved"`）。兩支模擬手機重現過、修好。
 - **iPhone 通話滑到主畫面沒聲音（12/19，沒有 SQL）**：紙鳶回報。iPhone 不讓網頁在背景用麥克風／放聲音，擋不掉。回到畫面時 `callMediaResume()`（`#callOv`／`#gcOv` 的 audio、video 暫停了就 play）＋原本的 `micFix`／`gcMicFix`；iPhone 通話中離開超過 1.5 秒回來時 toast 提醒一次（`callAwayAt`／`callAwayTold`，每通一次）。
 - **iPhone 換手機鍵盤要按好幾次（12/19，沒有 SQL）**：yh 回報。輸入框本來就 focus（inputmode none），直接 `focus()` iPhone 不會叫出鍵盤 → app.js `sysFocus(el)`（拿掉 inputmode、blur 再 focus，同一次點擊裡做），聊天 `toSys_` 和 `dockKeyboard` 的 toSys 都用它；ime.js 候選列 click 先判斷 `.syskb` 再看 `candRaf`（以前會被吃掉）。沒有真的 iPhone 測，等 yh 回報。
