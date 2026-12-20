@@ -6263,3 +6263,14 @@ body.xmas .hStat.cmp>.box.fishCard::after{width:22px;height:16px;right:-7px;top:
 @keyframes mpHalo{50%{opacity:.6}}
 .mpAway.mpDead{top:auto;bottom:17%;background:#fffaf2f0;font-size:10px;padding:2px 8px}
 .mpVil span.dd svg{opacity:.55;filter:grayscale(.4)}
+
+/* 後台：寵物機統計（12/21） */
+.admMpH{font-size:12px;color:var(--sub);margin:10px 0 4px}
+.admMpK{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.admMpK span{display:flex;flex-direction:column;align-items:center;background:#fff8ef;border:2px solid var(--line);border-radius:10px;padding:4px 2px;color:#5a3d34}
+.admMpK img{width:40px;height:40px;image-rendering:pixelated}
+.admMpK small{font-size:10px}
+.admMpK b{font-size:15px;color:#d25b7a}
+
+/* 寵物機頁不放上面的小窩列（12/21 站長） */
+body.onPet #top,body.onPet #admFab{display:none}

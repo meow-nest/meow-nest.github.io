@@ -2828,6 +2828,7 @@ const App = (function(){
         : `<div class="k admNote" style="margin-top:8px">在線人數：資料庫還沒加上這個設定（更新 21）</div>`}
         <div class="k admNote" id="admKnock"></div>
         <div class="k admNote" id="admIdleN">${st.idle60 ? `有 ${st.idle60} 個小窩超過 60 天沒人用，滿 90 天會自動刪除` : "沒有小窩快滿 90 天沒人用"}</div></div></div>
+      <div class="box admBox admFold ${admOpen("mpet", false) ? "open" : ""}" data-fold="mpet"><h3 class="admFH">🥚 寵物機<small id="admMpN">讀取中…</small><i class="admArr">▾</i></h3><div class="admFB" id="admMp"><div class="k">讀取中…</div></div></div>
       <div class="box admBox admFold ${admOpen("users", false) ? "open" : ""}" data-fold="users" id="admUsers"><h3 class="admFH">👥 使用者<small>${st.people} 人</small><i class="admArr">▾</i></h3><div class="admFB">
         ${us ? `<input id="admQ" class="admQ" placeholder="搜尋暱稱或邀請碼" value="${esc(admQ)}" autocomplete="off">
         <div class="admTabs admSort"><button data-s="recent" class="${admSort==="recent"?"on":""}">最近上線</button><button data-s="idle" class="${admSort==="idle"?"on":""}">很久沒上線</button><button data-s="new" class="${admSort==="new"?"on":""}">最新加入</button></div>
@@ -2848,7 +2849,7 @@ const App = (function(){
       <div class="box admBox admFold ${admOpen("survey", true) ? "open" : ""}" data-fold="survey"><h3 class="admFH">📋 意見問卷<small id="admSvN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admSv"><div class="k">讀取中…</div></div></div>`;
     body.querySelectorAll(".admFH").forEach(h=>h.addEventListener("click", ()=>{ const box = h.closest(".admFold"), k = box.dataset.fold, open = !box.classList.contains("open");
       box.classList.toggle("open", open); admFoldSet(k, open); SFX.tap(); }));
-    admSurvey(); admReports(); admNestWatch(); admNotice(); admKnock();
+    admSurvey(); admReports(); admNestWatch(); admNotice(); admKnock(); admMpet();
     /* 接回帳號（update_113）：舊帳號 → 現在的帳號 */
     { const q = $("admMgQ"); if(q) q.addEventListener("click", async () => { const c = $("admMgC").value.trim(), box = $("admMgR"); if(!c){ toast("先填邀請碼"); return; }
         SFX.tap(); clearInterval(admTimer);
@@ -3257,6 +3258,25 @@ const App = (function(){
     let r; try{ r = await B.rpc("admin_full_knocks"); }catch(e){ el.textContent = ""; return; }
     if(!r || !r.week){ el.textContent = "還沒有人因為客滿開不了小窩"; return; }
     el.innerHTML = `<b style="color:var(--pinkT)">今天有 ${r.today||0} 位</b>想開小窩但客滿、跟站長抗議了（這 7 天 ${r.week} 位）`;
+  }
+  /* 寵物機統計（update_123：admin_mpet_stats，只有數量） */
+  async function admMpet(){
+    const box = $("admMp"), nn = $("admMpN"); if(!box) return;
+    let r; try{ r = await B.rpc("admin_mpet_stats"); }catch(e){ if(nn) nn.textContent = ""; box.innerHTML = `<div class="k">${/admin_mpet_stats|function|not found|allow/i.test(String(e.message||e)) ? "資料庫還沒加上這個功能（更新 123）" : "讀不到，等一下再試"}</div>`; return; }
+    if(!r || !$("admMp")) return;
+    const n = v => +v || 0, st = r.stage || {}, kd = r.kind || {};
+    if(nn) nn.textContent = `${n(r.pets)} 隻`;
+    const sv = (k, c) => { const f = { mochi:window.Mochi2 && (() => window.Mochi2(3, c, "happy", 3, {})), chibi:window.Chibi2 && (() => window.Chibi2(3, c, "happy", 2, {})), loaf:window.LoafO && (() => window.LoafO(3, c, "happy", {})), star:window.Star2 && (() => window.Star2(3, c, "happy", 2, { fs:"bean" })) }[k];
+      try{ return f ? `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(f())}" alt="">` : ""; }catch(e){ return ""; } };
+    const row = (lab, v, tot) => `<div class="admMode"><span>${lab}</span><div class="admMB"><i style="width:${Math.round(n(v) / Math.max(1, tot) * 100)}%"></i></div><b>${n(v)}</b></div>`;
+    const live = n(r.pets);
+    box.innerHTML = `<div class="admGrid">
+        <div class="admTile"><b>${live}</b><span>現在養著</span><i>${n(r.total)} 人玩過</i></div>
+        <div class="admTile"><b>${n(r.act1)}</b><span>今天有打開</span><i>這 7 天 ${n(r.act7)} 人</i></div>
+        <div class="admTile"><b>${n(r.dead_total)}</b><span>回喵星總共</span><i>${n(r.dead_now) ? `${n(r.dead_now)} 隻還沒說再見` : ""}</i></div></div>
+      <div class="admMpH">長到哪裡了</div>${row("蛋", st.egg, live)}${row("小小貓", st.s1, live)}${row("小貓", st.s2, live)}${row("大貓", st.s3, live)}
+      <div class="admMpH">品種</div><div class="admMpK">${[["mochi","糰子貓","orange"],["chibi","大眼Q貓","white"],["loaf","吐司貓","calico"],["star","星星貓","gray"]].map(([k, t, c]) => `<span>${sv(k, c)}<small>${t}</small><b>${n(kd[k])}</b></span>`).join("")}</div>
+      <div class="k admNote">現在生病 <b>${n(r.sick)}</b> 隻・離家出走 <b>${n(r.away)}</b> 隻${n(r.eggs) ? `・還有 <b>${n(r.eggs)}</b> 顆蛋等著孵` : ""}<br>生病、離家出走是主人最後一次打開時的樣子；只算數量，看不到是誰養的。</div>`;
   }
   async function admNestWatch(){
     const box = $("admDel"); if(!box) return;
@@ -6190,6 +6210,7 @@ const App = (function(){
     document.body.classList.toggle("admsolo", isAdmin && isSolo());
     document.body.classList.toggle("compact", !onNest()); document.body.classList.toggle("onHome", onNest()); setTimeout(() => XBGM.sync(), 0);
     document.body.classList.toggle("ingame", route==="game");
+    document.body.classList.toggle("onPet", route==="pet");   // 12/21 站長：寵物機頁不要上面的小窩（#top）
     document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.go===route || (route==="game"&&b.dataset.go==="games")));
     const v=$("view");
     if(route==="chat" && isSolo()){ route = "home"; viewHome(v); }
