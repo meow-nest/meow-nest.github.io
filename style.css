@@ -6274,3 +6274,6 @@ body.xmas .hStat.cmp>.box.fishCard::after{width:22px;height:16px;right:-7px;top:
 
 /* 寵物機頁不放上面的小窩列（12/21 站長） */
 body.onPet #top,body.onPet #admFab{display:none}
+/* 寵物機頁：寵物機放在畫面中間（12/21 站長） */
+.petPage{display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh / var(--z,1) - var(--petNavH,96px));padding-top:0;padding-bottom:0;box-sizing:border-box}
+.petPage .mpWrap{padding:10px 0 14px}
