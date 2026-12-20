@@ -116,6 +116,25 @@ async function op(page, name, a){
         const x = T.find(x=>x.id===g.p_id); if(!x) return {error:'not_found'}; Object.assign(x, {name:n, wish:w, reply:r}); if(g.p_color!==undefined) x.color=g.p_color; return {ok:true}; }
       if(a.fn==='admin_full_knocks') return {today:DB.knock||3, week:(DB.knock||3)+5, last:new Date().toISOString()};
       if(a.fn==='admin_notice_set'){ const n={is_on:!!a.args.p_on, txt:a.args.p_text||'', lite:!!a.args.p_lite}; DB.notice=n; return n; }
+      // 電子寵物配對（update_122）：DB.mpb＝配對廣場、DB.mpp＝邀請。page.__noMpet = true 測後端還沒跑
+      if(/^mpet_/.test(a.fn||'')){ if(page.__noMpet) throw new Error('function '+a.fn+' does not exist');
+        const B = DB.mpb = DB.mpb || [], P = DB.mpp = DB.mpp || [], u = page.__uid || 'x', g = a.args || {}, pet = x => ({name:x.name, color:x.color, gen:x.gen});
+        const mine = B.find(x=>x.uid===u);
+        if(a.fn==='mpet_post'){ const n=String(g.p_name||'').trim(); if(!n||[...n].length>8||/[<>&"]/.test(n)) return {error:'bad_name'}; if(!['orange','white','calico','black','gray'].includes(g.p_color)) return {error:'bad_color'};
+          if(mine) Object.assign(mine,{name:n,color:g.p_color,gen:g.p_gen||1,at:new Date().toISOString()}); else B.push({id:(DB.mpbId=(DB.mpbId||0)+1),uid:u,name:n,color:g.p_color,gen:g.p_gen||1,at:new Date().toISOString()}); return {ok:true}; }
+        if(a.fn==='mpet_unpost'){ const i=B.indexOf(mine); if(i>=0) B.splice(i,1); P.forEach(x=>{ if(x.a===u&&x.st==='wait') x.st='gone'; }); return {ok:true}; }
+        if(a.fn==='mpet_list') return B.filter(x=>x.uid!==u).slice().reverse().map(x=>({id:x.id,name:x.name,color:x.color,gen:x.gen,at:x.at}));
+        if(a.fn==='mpet_propose'){ if(!mine) return {error:'not_listed'}; const t=B.find(x=>x.id===g.p_id); if(!t) return {error:'not_found'}; if(t.uid===u) return {error:'self'};
+          if(P.some(x=>x.st==='wait'&&((x.a===u&&x.b===t.uid)||(x.a===t.uid&&x.b===u)))) return {error:'dup'}; P.push({id:(DB.mppId=(DB.mppId||0)+1),a:u,b:t.uid,a_pet:pet(mine),b_pet:pet(t),st:'wait',at:new Date().toISOString()}); return {ok:true}; }
+        if(a.fn==='mpet_inbox') return { mine: mine ? {id:mine.id,name:mine.name,color:mine.color,gen:mine.gen,at:mine.at} : null,
+          ins: P.filter(x=>x.b===u&&x.st==='wait').map(x=>({id:x.id,pet:x.a_pet,at:x.at})), outs: P.filter(x=>x.a===u&&(x.st==='wait'||x.st==='no')).map(x=>({id:x.id,pet:x.b_pet,st:x.st,at:x.at})),
+          eggs: P.filter(x=>x.st==='ok'&&((x.a===u&&!x.a_got)||(x.b===u&&!x.b_got))).map(x=>({id:x.id,egg:x.egg,partner:x.a===u?x.b_pet:x.a_pet,gen:Math.max(x.a_pet.gen,x.b_pet.gen)+1})) };
+        if(a.fn==='mpet_answer'){ const x=P.find(x=>x.id===g.p_id&&x.b===u); if(!x) return {error:'not_found'}; if(x.st!=='wait') return {error:'done'}; if(!g.p_ok){ x.st='no'; return {ok:true}; }
+          x.st='ok'; x.egg=Math.random()<.5?x.a_pet.color:x.b_pet.color; for(let i=B.length-1;i>=0;i--) if(B[i].uid===x.a||B[i].uid===x.b) B.splice(i,1); return {ok:true, egg:x.egg}; }
+        if(a.fn==='mpet_cancel'){ const x=P.find(x=>x.id===g.p_id&&x.a===u&&x.st==='wait'); if(x) x.st='gone'; return {ok:true}; }
+        if(a.fn==='mpet_claim'){ const x=P.find(x=>x.id===g.p_id&&x.st==='ok'&&(x.a===u||x.b===u)); if(!x) return {error:'not_found'}; const k=x.a===u?'a_got':'b_got'; if(x[k]) return {error:'done'}; x[k]=true;
+          return {ok:true, egg:x.egg, partner:x.a===u?x.b_pet:x.a_pet, gen:Math.max(x.a_pet.gen,x.b_pet.gen)+1}; }
+      }
       if(a.fn==='catlife_rank') return page.__clRank || { top: [], mine: null };
       if(a.fn==='bowl_rank'){ if(page.__noBowlRank) throw new Error('function bowl_rank does not exist'); return page.__bwRank || { top: [], total: 0, mine: null }; }   // 咪的小碗排行（update_117）
       if(a.fn==='blast_rank'){ if(page.__noBlastRank) throw new Error('function blast_rank does not exist'); return page.__blRank || { top: [], total: 0, mine: null }; }   // 喵喵方塊排行（update_116）   // 貓貓的一生排行（測試頁可以設定 page.__clRank）
