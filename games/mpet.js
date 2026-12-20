@@ -300,7 +300,7 @@ App.registerGame({
       if(st === 0){ cat.src = url(eggArt(p.c)); const w = cs * .8; cat.style.width = w + "px"; cat.style.height = "auto"; cat.style.left = (W() / 2 - w / 2) + "px"; cat.style.top = (g - w * .7) + "px";
         cat.style.transform = (tick % 30 < 4) ? `rotate(${tick % 2 ? -8 : 8}deg)` : "none"; wear.style.display = "none"; say.style.left = (W() / 2 + w * .3) + "px"; say.style.top = (g - w - 10) + "px"; return; }
       const sleeping = (isNight(now) || napping(p, now)) && mode !== "game";
-      let k = busy ? face : sleeping ? "sleep" : p.sick ? "sick" : p.bad ? "sulky" : p.hun <= 1 ? "hungry" : p.cln <= 1 ? "sweat" : p.sl ? "sleepy" : p.hap <= 1 ? "sad" : p.hap >= 4 ? "happy" : "normal";
+      let k = busy ? face : sleeping ? "sleep" : p.sick ? "sick" : p.bad ? "sulky" : p.hun <= 1 ? "hungry" : p.cln <= 1 ? "sweat" : p.sl >= 2 ? "tired" : p.sl ? "sleepy" : p.hap <= 1 ? "sad" : p.hap >= 4 ? "happy" : "normal";
       if(k === "normal" && tick % 47 < 2) k = "sleepy";   // 眨眼
       const wag = (!sleeping && !busy && tick % 90 < 12) ? [1,2,1,0,-1,0,1,2,1,0,-1,0][tick % 90] : 0;
       const look = (busy && mode !== "game") || sleeping || ["sleep","sleepy","happy","love","cry","dizzy"].includes(k) ? 0 : -1;   // 走路時臉看向走的方向（圖是朝左畫的，往右走會整張翻過來）
@@ -543,6 +543,7 @@ App.registerGame({
           if(!busy){ cx += dir * 2; if(cx < W() * .1 || cx > W() * .9 - CS()) dir *= -1; if(Math.random() < .02) dir *= -1; }
           if(tick % 600 === 0 && !p.bad && !needy(p) && Math.random() < .35){ p.bad = 1; p.badAt = now; emo("excl", 2200); SND.mischief(); save(); }
           if(p.bad && now - (p.badAt || now) > 30 * MIN) p.bad = 0;
+          if(p.sl >= 2 && !busy && tick % 220 === 110){ busy = 24; face = "surprised"; emo("moon", 1600); }   // 12/21 睡不飽：打哈欠
           if(tick % 80 === 0){ if(p.bad) emo("excl"); else if(p.sick) emo("sick"); else if(p.hun <= 1) emo("food"); else if(p.cln <= 1) emo("bath"); else if(p.sl) emo("moon"); if(tick % 240 === 0 && needy(p)) SND.need(); }
         }
       }

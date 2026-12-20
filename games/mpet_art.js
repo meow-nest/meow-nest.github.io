@@ -34,6 +34,7 @@ function eyes(g,f,x1,x2,y,C,big){
   else if(f==="star"){[x1,x2].forEach(x=>pat(g,x-3,y-3,["....K....","...KWK...","...KYK...","..KWYYK..","KKYYYYYKK","..KYYOK..","...KOK...","...KOK...","....K...."],{K:"#a86a00",Y:"#ffe14d",O:"#ffb400",W:"#ffffff"}));}
   else if(f==="dizzy"){[x1,x2].forEach(x=>{rect(g,x-1,y,3,1,E);set(g,x+1,y+1,E);set(g,x-1,y+1,E);rect(g,x-1,y+2,3,1,E);set(g,x,y+1,W);});}
   else if(f==="sleepy"){[x1,x2].forEach(x=>{rect(g,x-1,y+1,4,1,E);rect(g,x,y+2,2,1,E);});}
+  else if(f==="tired"){[x1,x2].forEach(x=>{rect(g,x-1,y+1,4,1,E);rect(g,x,y+2,2,1,E);rect(g,x-1,y+3,4,1,"#9a86b8");});}   // 12/21 睡不飽：半閉眼＋黑眼圈
   else if(f==="shy"){[x1,x2].forEach(x=>{set(g,x-1,y+1,E);set(g,x,y+2,E);set(g,x+1,y+2,E);set(g,x+2,y+1,E);});}
   else if(f==="smug"){[x1,x2].forEach(x=>{rect(g,x-1,y+1,4,1,E);rect(g,x,y+2,2,1,E);set(g,x-1,y,E);});}
   else if(f==="sulky"){[x1,x2].forEach((x,i)=>{rect(g,x,y+1,2,2,E);rect(g,x-1,y,4,1,E);});}
@@ -138,16 +139,16 @@ window.Mochi2 = mochi;
 // ===== 大眼Q貓 =====
 const EYE = {
   normal:[".KK.","KWKK","KKPK",".KK."], happy:["....",".KK.","K..K","...."], sleep:["....","....","KKKK","...."],
-  sleepy:["....","KKKK","KWPK",".KK."], surprised:[".KK.","KWWK","KWWK",".KK."], shy:["....","K..K",".KK.","...."],
+  sleepy:["....","KKKK","KWPK",".KK."], tired:["....","KKKK","KKPK","BBBB"], surprised:[".KK.","KWWK","KWWK",".KK."], shy:["....","K..K",".KK.","...."],
   smug:["....","KKKK",".KPK","...."], sulky:["....","KKKK","KKPK",".KK."], dizzy:["K..K",".KK.",".KK.","K..K"],
   sick:["....","GGGG",".GG.","...."], cry:["....","KKKK",".T..",".T.."],
   angryL:["K...",".K..",".KKK",".KPK"], angryR:["...K","..K.","KKK.","KPK."], sadL:["...K","..K.",".KK.",".KP."], sadR:["K...",".K..",".KK.",".PK."],
 };
 function faceC(g,f,ey,d,C,cx,hy,hrx,hr,mc){ mc=mc||16; const o16=mc-16;
-  const E=C.dark?"#fff3c4":KO, pal={K:E,W:"#ffffff",P:C.dark?"#ffe36b":"#8a6aa8",G:"#8f7fa8",T:"#7ab8e6"};
+  const E=C.dark?"#fff3c4":KO, pal={K:E,W:"#ffffff",P:C.dark?"#ffe36b":"#8a6aa8",G:"#8f7fa8",T:"#7ab8e6",B:"#9a86b8"};
   const L=mc-d-4, Rx=mc+d, y=ey-1;
   const two=(a,b)=>{ pat(g,L,y,a,pal); pat(g,Rx,y,b||a,pal); };
-  const eyeOf={ normal:"normal", hungry:"normal", sweat:"normal", happy:"happy", laugh:"happy", tongue:"happy", sleep:"sleep", sleepy:"sleepy", surprised:"surprised", shy:"shy", smug:"smug", sulky:"sulky", dizzy:"dizzy", sick:"sick", cry:"cry" };
+  const eyeOf={ normal:"normal", hungry:"normal", sweat:"normal", happy:"happy", laugh:"happy", tongue:"happy", sleep:"sleep", sleepy:"sleepy", tired:"tired", surprised:"surprised", shy:"shy", smug:"smug", sulky:"sulky", dizzy:"dizzy", sick:"sick", cry:"cry" };
   if(f==="love"){ [L,Rx].forEach(x=>pat(g,x-1,y,["KK.KK.","KRKRRK","KWRRRK",".KRRK.","..KK.."].map(r=>r),{K:"#a8183a",R:"#ff3d6a",W:"#fff"})); }
   else if(f==="star"){ [L,Rx].forEach(x=>pat(g,x-2,y-2,["....K....","...KWK...","...KYK...","..KWYYK..","KKYYYYYKK","..KYYOK..","...KOK...","...KOK...","....K...."].map(r=>r.slice(1,8)),{K:"#a86a00",Y:"#ffe14d",O:"#ffb400",W:"#fff"})); }
   else if(f==="wink"){ pat(g,L,y,EYE.normal,pal); pat(g,Rx,y,EYE.happy,pal); }
@@ -289,6 +290,7 @@ function beanFace(g,f,fx,ey,d,C,hx,hy,hr){
     case "smug": both((x,sd)=>{ rect(g,x-1,y,3,1,E); set(g,x+(sd>0?1:0),y+1,E); }); set(g,Lx-1,y-2,E); set(g,Lx,y-2,E); set(g,Rx,y-2,E); set(g,Rx+1,y-2,E); mo([[-1,1],[0,1],[1,0]]); blush(2,1); break;
     case "hungry": both(dot); mo([[0,0]]); mo([[1,1],[1,2]],"#9fd3ff"); break;
     case "sleepy": both(x=>{ line(x,0); set(g,x,y+1,E); }); mo([[0,0]]); break;
+    case "tired": both(x=>{ line(x,0); set(g,x,y+1,E); rect(g,x-1,y+2,3,1,"#9a86b8"); }); mo([[-1,1],[0,0],[1,1]]); break;   // 12/21 睡不飽
     case "sleep": both(x=>line(x,1)); mo([[0,0]]); break;
     case "surprised": both(x=>rect(g,x,y-1,1,3,E)); mo([[0,0],[0,1]]); break;
     case "sweat": both(dot); mo([[-1,0],[0,0],[1,0]]); { const sx=Math.round(hx+hr*.8), sy=Math.round(hy-hr*.5); set(g,sx,sy,"#7ab8e6"); rect(g,sx-1,sy+1,2,2,"#7ab8e6"); } break;
