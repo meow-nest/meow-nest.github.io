@@ -814,16 +814,25 @@ const App = (function(){
       if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - st < 800){ show(hPage + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); } }, { passive:true });
     show(hPage, 0);
   }
+  // 首頁「活動」那格：左右滑，下面圓點（空的那頁自動藏起來）
+  window.MpetNavRefresh = () => navPetPaint();
+  function navPetPaint(){ const e = $("niPet"); if(e && window.MpetNavArt){ try{ const a = MpetNavArt(); e.innerHTML = a.img; e.style.background = a.sky; e.parentNode.style.background = a.rim; }catch(x){} } }
+  function hActBind(){ const a = $("hAct"); if(!a) return;
+    const paint = () => { const ss = [...a.children].filter(x => x.offsetWidth && x.innerHTML.trim()), d = $("hActDots"); if(!d) return;
+      const i = Math.round(a.scrollLeft / Math.max(1, a.clientWidth));
+      d.innerHTML = ss.length > 1 ? ss.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("") : ""; const n = $("hActN"); if(n) n.textContent = ss.length > 1 ? `${i + 1}／${ss.length} ▸` : ""; };
+    a.addEventListener("scroll", () => { clearTimeout(a._t); a._t = setTimeout(paint, 60); }, { passive:true });
+    paint(); setTimeout(paint, 900); setTimeout(paint, 2500); }
   function viewHome(v, force){
     if(isAdmin && !force) return viewAdmin(v);
     const p = partner();
-    let html = `<div class="title">喵喵<b>小窩</b>${isBestie()||isSolo()||isFam()?`<span class="modeTag">${modeArt(roomMode)}${MI().name}</span>`:""}</div><div class="ttlRow" id="ttlRow"></div>${isFam() ? `<div id="famLive"></div><div class="box famBox" id="famBox">${famHtml()}</div>` : ""}<div id="truceHome">${truceBar()}</div><div class="hStat${p ? "" : " one"}">${p ? `<div class="box ckCard" id="ckCard">${ckHtml()}</div>` : ""}<button class="box fishCard" id="meter"></button></div><div class="hTiles" id="hTiles">${homeTiles()}</div>`;
+    let html = `<div class="title">喵喵<b>小窩</b>${isBestie()||isSolo()||isFam()?`<span class="modeTag">${modeArt(roomMode)}${MI().name}</span>`:""}</div><div class="ttlRow" id="ttlRow"></div>${isFam() ? `<div id="famLive"></div><div class="box famBox" id="famBox">${famHtml()}</div>` : ""}<div id="truceHome">${truceBar()}</div><div class="hStat cmp${p ? "" : " one"}">${p ? `<div class="box ckCard" id="ckCard">${ckHtml()}</div>` : ""}<button class="box fishCard" id="meter"></button></div><div class="hTiles" id="hTiles">${homeTiles()}</div>`;
     if(!p && !isSolo()) html += `<div class="box banner warn waitBan"><span class="bi">⚠️</span><div style="flex:1">${pw()}還沒加入！把邀請碼 <b style="font-weight:400;color:var(--pinkT);letter-spacing:2px">${esc(B.code||"")}</b> 傳給 ta<div class="waitWarn">⏰ <b>14 天</b>都沒人加入、你也沒打開的話，<b>小窩會自動刪除</b>，裡面的紀錄也會不見！</div></div><button class="btn" id="bInv">傳邀請</button></div>`;
     const alb = stateCache.album && stateCache.album.state, apct = alb ? (alb.bytes||0)/albumLimit : 0;
     if(apct >= .7 && !NO_MEDIA) html = html.replace('<div id="truceHome">', `<div class="box banner ${apct>=.85?"warn":""}" id="albBan"><span class="bi">${icon("camera")}</span><div style="flex:1">相簿已經用了 ${Math.round(apct*100)}%${apct>=.85?"，該刪一些照片了 🥺":"，可以開始整理照片囉"}</div><button class="btn" id="bAlbum">去整理</button></div><div id="truceHome">`);
     if(false) html += `<div class="box banner ${apct>=.85?"warn":""}"><span class="bi">${icon("camera")}</span><div style="flex:1">相簿已經用了 ${Math.round(apct*100)}%${apct>=.85?"，該刪一些照片了 🥺":"，可以開始整理照片囉"}</div><button class="btn" id="bAlbum">去整理</button></div>`;
     if(!standalone && !store.get("mw_instHide")) html += `<div class="box banner instBan"><span class="bi">📲</span><div style="flex:1">下載到手機，用起來像 App，也收得到通知</div><button class="btn" id="bInstH">下載</button><button class="instX" id="bInstX" aria-label="關閉">✕</button></div>`;
-    if(pushState()!=="on" && store.get("mw_pushOff")!=="1") html += `<div class="box banner"><span class="bi">${icon("bell")}</span><div style="flex:1">${isSolo() ? "開啟通知，記事本的提醒時間到了手機會跳出來" : "開啟通知，ta 傳訊息時手機會跳出來"}</div><button class="btn mint" id="bPush">開啟</button></div>`;
+    if(pushState()!=="on" && store.get("mw_pushOff")!=="1") html += `<div class="box banner slim"><span class="bi">${icon("bell")}</span><div style="flex:1">${isSolo() ? "開通知，提醒時間到會跳出來" : "開通知，ta 傳訊息會跳出來"}</div><button class="btn mint" id="bPush">開啟</button></div>`;
     // 雙人小窩還在等 ta 加入：一個人能玩的排前面，要兩個人的加上「等 ta 加入」
     const waitingTa = !p && !isSolo(), ALONE = ["pool","stars","notes","pet"];
     const canAlone = g => g.solo || ALONE.includes(g.id);
@@ -841,16 +850,16 @@ const App = (function(){
     const nPin = gl.filter(g => pins.includes(g.id)).length;
     gCards.splice(nPin, 0, thxCard());
     const gNote = `<p class="gNote">本站遊戲純屬娛樂，不是賭博。貓幣、股市資金等都是虛擬的，不能儲值、不能換成現金或獎品。</p>`;
-    html = html.replace('<div id="truceHome">', () => iaHomeHtml() + bugCardHtml() + '<div id="truceHome">');
+    html = html.replace('<div id="truceHome">', () => iaHomeHtml() + '<div id="truceHome">');
     if(fbUnread > 0) html = html.replace('<div id="truceHome">', `<div class="box banner fbBan" id="fbBan"><span class="bi">📮</span><div style="flex:1">站長回覆你的回報了！</div><button class="btn" id="bFbH">看看</button></div><div id="truceHome">`);
     // 第 1 頁最下面：大大的「去玩遊戲」卡片（新來的人才找得到遊戲在第 2 頁），3 個遊戲的小圖＋有幾個遊戲；還沒翻過遊戲頁的人箭頭會跳
     const gArt = g => window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon();
     const gSeen = !!store.get("mw_gSeen"), gNew = gl.find(isNewG);
-    html = html.replace('<div class="hTiles" id="hTiles">', () => `<button class="box hGoG${gSeen ? "" : " fresh"}" id="hGoG"><span class="hGoArt">${gl.slice(0, 3).map((g, i) => `<i style="--r:${[-8, 4, -3][i]}deg">${gArt(g)}</i>`).join("")}</span><span class="hGoT"><b>來玩遊戲！</b><small>共 ${gl.length} 個・往左滑也可以</small>${gNew ? `<em>NEW　${esc(gNew.name)}</em>` : ""}</span><span class="hGoA">▶</span></button><div class="hTiles" id="hTiles">`);
-    html = html.replace('<button class="box hGoG', () => xmCardHtml() + '<div id="qsCardW"></div><button class="box hGoG');
+    // 12/20 首頁整理（A 版）：「來玩遊戲」卡拿掉（下面有遊戲按鈕）；聖誕樹、冬日任務、六日修 bug 放進同一格「活動」左右滑
+    html = html.replace('<div class="hTiles" id="hTiles">', () => `<div class="hSec">活動<span id="hActN"></span></div><div class="hAct" id="hAct" data-noswipe><div class="hActS">${xmCardHtml()}</div><div class="hActS" id="qsCardW"></div><div class="hActS">${bugCardHtml()}</div></div><div class="hActDots" id="hActDots"></div><div class="hSec">小工具</div><div class="hTiles" id="hTiles">`);
     hMode = route === "games" ? "games" : "home";
     v.innerHTML = homePagesHtml(html, gCards, gNote);
-    xmCardBind(); qsCardRefresh(); bugCardBind(); iaHomeBind();
+    xmCardBind(); qsCardRefresh(); bugCardBind(); iaHomeBind(); hActBind();
     renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
     const bfh=$("bFbH"); if(bfh) bfh.addEventListener("click", ()=>askFeedback());
     v.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ if(pinEdit){ SFX.tap(); gPinToggle(b.dataset.g); render(); return; } go("game-"+b.dataset.g); }));
@@ -6205,11 +6214,14 @@ const App = (function(){
       finvWatch(); if(finvCan(g)){ $("gArea").insertAdjacentHTML("beforebegin", `<button class="finvBtn" id="bFinv">${icon("chat")}<span>在聊天室邀請家人一起玩</span></button>`); $("bFinv").addEventListener("click", () => finvSend(g)); }
       g.mount($("gArea"), fAll ? famAllCtx(g.id) : ctx); qsGameStart(g);
       const fab=document.createElement("button"); fab.id="fab"; fab.className="fab"; fab.innerHTML=`${icon("chat")}<b id="fabBadge" class="hidden">0</b>`; fab.addEventListener("click", openSheet); document.body.appendChild(fab); if(!curGame || curGame.id !== "notes") stkFab();
+    } else if(route==="pet"){ // 12/20 電子寵物：下面選單中間的「寵物機」，獨立一頁（不是遊戲列表裡的遊戲）
+      const g = games.find(x => x.id === "mpet"); if(!g){ go("home"); return; }
+      v.innerHTML = `<div id="gArea" class="petPage"></div>`; curGame = g; g.mount($("gArea"), ctx);
     } else if(route==="nest"){ if(!isAdmin){ go("home"); return; } lastGame = null; viewHome(v, true);
     } else if(route==="games"){ lastGame = null; viewHome(v, true); if(isAdmin)
       if(isSolo()) v.insertAdjacentHTML("afterbegin", `<div class="box banner admGamesTip"><span class="bi">👑</span><div style="flex:1">站長測試區：你的小窩是單人模式，這裡只看得到單人也能玩的遊戲。<br>雙人遊戲要用另一支手機開一個雙人小窩、兩個人一起測。</div></div>`); }
     else { if(r==="home") lastGame = null; viewHome(v); }
-    renderHeader(); renderBadge();
+    renderHeader(); renderBadge(); navPetPaint(); { const af = $("admFab"); if(af) af.classList.toggle("on", route === "home"); }
     window.scrollTo(0,0);
   }
 
@@ -6332,7 +6344,7 @@ const App = (function(){
     try{ const q = await B.quotaMB(); if(q) albumLimit = q*1e6; }catch(e){}
     setTimeout(loadSite, 5000); setInterval(loadSite, 6*3600e3);
     if(B.touch){ B.touch(); setInterval(()=>B.touch(), 3*3600e3); }
-    B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); xmasApply(); renderBadge(); if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
+    B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); if(!$("admFab")){ const af = document.createElement("button"); af.id = "admFab"; af.innerHTML = icon("wrench") + "後台"; af.addEventListener("click", () => { SFX.tap(); lastGame = null; go("home"); }); document.body.appendChild(af); } xmasApply(); renderBadge(); if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
       const hb = document.querySelector('#nav [data-go="home"]'); if(hb) hb.lastChild.textContent = "後台"; if($("niHome")) $("niHome").innerHTML = icon("wrench");
       if(route==="home") render(); }).catch(()=>{});
     try{ const rm = await getState("room"); roomMode = validMode(rm && rm.state && rm.state.mode); roomWing = rm && rm.state && rm.state.wing === "devil" ? "devil" : "angel"; roomWc = validWc(rm && rm.state && rm.state.wc); roomDc = validDc(rm && rm.state && rm.state.dc); roomTl = validTl(rm && rm.state && rm.state.tl); }catch(e){}

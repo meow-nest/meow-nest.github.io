@@ -61,6 +61,7 @@ window.GameArt = {
   catlife: () => L(S("calico","happy"), "left:2%;bottom:0;width:26%") + L(S("orange","love"), "left:28%;bottom:0;width:40%") + L(S("gray","curl"), "right:0;bottom:0;width:34%") + L(Pix.icon("heart"), "left:44%;top:2%;width:14%"),
   wheel: () => (window.PickArt ? PickArt() : "") + L(S("orange","happy"), "right:-2%;bottom:0;width:42%"),
   bowl: () => window.BowlArt ? BowlArt() : "",
+  mpet: () => window.MpetArt ? MpetArt() : "",
   crispy: () => { const im = id => window.CrispyArt ? `<img src="${CrispyArt.img(id)}" alt="">` : "";
     const bk = P(["OOOOOOOOOOOOOOOOOOOO", "OpPpPpPpPpPpPpPpPpPO", ".OpwpwpwpwpwpwpwpwO.", ".OpPpPpPpPpPpPpPpPO.", ".OpwpwpwpwpwpwpwpwO.", "..OpPpPpPpPpPpPpPO..", "..OOOOOOOOOOOOOOOO.."], { p: "#e86f84", P: "#f49aaa", w: "#fff3f0" });
     return L(im("egg"), "left:30%;bottom:26%;width:34%") + L(im("melon"), "left:6%;bottom:16%;width:38%;transform:rotate(-10deg)") + L(im("star"), "left:50%;bottom:16%;width:38%;transform:rotate(9deg)") + L(bk, "left:4%;bottom:0;width:84%"); },
