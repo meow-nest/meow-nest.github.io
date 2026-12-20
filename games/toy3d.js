@@ -1,3 +1,4 @@
+/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 3D 布偶引擎（給 3D 夾娃娃機用）：WebGL 卡通描邊 + 分段光影，娃娃用球、圓錐、圓柱拼出來，花紋畫在身體上
 (function(){
   // ---------- 矩陣 ----------

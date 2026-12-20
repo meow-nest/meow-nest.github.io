@@ -1,3 +1,4 @@
+/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 大螢幕（電腦、平板）整個畫面放大：手機（寬度 < 700）完全不變。
 // 用 CSS zoom 放大整頁。瀏覽器在 zoom 之後，「量出來的」數字（滑鼠座標、元素位置、視窗大小、捲動）是放大後的畫面像素，
 // 但程式設定的樣式（left、width…）是放大前的 CSS 像素，兩個混在一起就會歪。

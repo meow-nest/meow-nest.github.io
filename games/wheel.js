@@ -1,3 +1,4 @@
+/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 幫我選：選擇困難的時候用（轉盤、抽籤筒、扭蛋機、翻牌，四種玩法用同一份選項）
 // 每個人自己的題目存在 game_state「wheel:自己 uid 前 8 碼」（同小窩的人介面上看不到別人的）。
 // 純粹幫忙做決定：不用任何貓幣／小魚乾、沒有獎勵，不是抽獎。

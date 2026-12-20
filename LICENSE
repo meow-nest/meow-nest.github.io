@@ -1,0 +1,90 @@
+喵喵小窩 Meow Nest
+Copyright (c) 2026 jeanlike-catanddog（喵喵小窩站長）. All rights reserved.
+保留所有權利。
+
+======================================================================
+中文（正式版本以中文為準，英文為翻譯）
+======================================================================
+
+本倉庫是「喵喵小窩」（https://meow-nest.github.io/）的原始碼與素材，
+著作權屬於站長 jeanlike-catanddog 所有。公開放在 GitHub 只是為了讓網站
+可以運作，「看得到」不代表「可以拿去用」。本倉庫「不是」開源軟體。
+
+一、受保護的內容（以下統稱「本作品」）
+  1. 全部程式碼（HTML、CSS、JavaScript、SQL 等）及其結構、流程與組織方式。
+  2. 全部美術：像素貓咪角色（包含但不限於吐司喵、博士貓、壽星貓、
+     睡衣小貓、乞丐貓、斷線喵、女僕貓、雪之女王喵、電子寵物的
+     糰子貓／大眼Q貓／吐司貓／星星貓）、圖示、遊戲畫面、
+     介面設計、卡片圖、動畫與音效設計。
+  3. 全部文字：遊戲題目與題庫、對話、說明、更新通知、故事、事件文字。
+  4. 遊戲的玩法設計、關卡、數值設定與整體網站的視覺風格。
+
+二、你可以做的
+  1. 透過瀏覽器正常使用本網站。
+  2. 在 GitHub 網站上閱讀本倉庫（GitHub 服務條款允許的範圍內）。
+  3. 依照著作權法的合理使用範圍，引用極少量內容作評論或報導，
+     並註明出處。
+
+三、未經站長書面同意，禁止
+  1. 複製、下載後重新上傳、轉貼、散布本作品的全部或一部分。
+  2. 架設、部署、執行本作品或其修改版本（包含私人使用的「自己架一個」）。
+  3. 修改、改寫、翻譯本作品，或以本作品為基礎製作衍生作品。
+     這也包括：把本作品的程式碼、畫面或內容交給 AI 工具，
+     要求它「重新生成」「仿照」「改寫」出相似的網站、遊戲或角色。
+  4. 使用本作品的角色、美術、文字、題庫或玩法設計於其他作品、
+     商品、網站、App 或社群帳號。
+  5. 任何商業用途。
+  6. 將本作品用於訓練、微調或評測人工智慧／機器學習模型。
+  7. 移除或變更本作品中的著作權標示。
+
+四、第三方資源
+  本倉庫使用的字型、詞庫等第三方資源，依其原本的授權條款使用，
+  不受本授權拘束，詳見 NOTICE.md 及各 *-LICENSE.txt 檔案。
+
+五、違反時
+  站長保留依《著作權法》及相關法律追究的權利，包括但不限於
+  向 GitHub 或其他平台提出 DMCA 移除通知、要求下架與損害賠償。
+
+六、取得授權
+  想使用本作品的任何部分，請先透過網站〈網站聲明〉頁面的聯絡方式
+  （https://meow-nest.github.io/about.html#contact）取得書面同意。
+
+======================================================================
+English (translation; the Chinese version above prevails)
+======================================================================
+
+This repository contains the source code and assets of "Meow Nest"
+(https://meow-nest.github.io/). It is NOT open-source software.
+Being publicly viewable on GitHub does NOT grant any license.
+
+1. Protected material ("the Work"): all code (HTML, CSS, JavaScript, SQL)
+   and its structure; all artwork including the pixel cat characters,
+   icons, game screens, UI design, animations and sound design; all text
+   including quiz/question banks, dialogue, stories and descriptions;
+   and all game design, levels and parameters.
+
+2. You MAY: use the website through a browser; view this repository on
+   GitHub as permitted by the GitHub Terms of Service; quote very small
+   portions for commentary under fair use, with attribution.
+
+3. Without prior written permission you may NOT:
+   (a) copy, re-upload, redistribute or mirror the Work, in whole or in part;
+   (b) host, deploy or run the Work or any modified version of it;
+   (c) modify, translate or create derivative works, including by feeding
+       the Work to an AI tool to "regenerate", imitate or rewrite a similar
+       site, game or characters;
+   (d) use the characters, artwork, text, question banks or game design
+       in any other work, product, website, app or account;
+   (e) use the Work for any commercial purpose;
+   (f) use the Work to train, fine-tune or evaluate AI / machine-learning
+       models;
+   (g) remove or alter any copyright notice.
+
+4. Third-party fonts and dictionaries are used under their own licenses;
+   see NOTICE.md and the *-LICENSE.txt files.
+
+5. Infringement will be pursued, including DMCA takedown notices to
+   GitHub and other platforms.
+
+6. For permission, contact the owner via
+   https://meow-nest.github.io/about.html#contact

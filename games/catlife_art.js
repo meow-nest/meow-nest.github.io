@@ -1,3 +1,4 @@
+/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 貓貓的一生：像素場景（每年畫面的背景、結局相簿的照片）
 // ClArt.scene(地方, 季節, 時間) → SVG 字串（80×40 格，crispEdges）
 //   地方：home 家、stray 巷子、shop 雜貨店、farm 農場、star 星空（隱藏結局）

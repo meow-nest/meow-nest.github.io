@@ -1,3 +1,4 @@
+/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 喵喵小窩・小小的 QR code 產生器（只支援位元組模式、版本 1～10、錯誤修正 M）
 // 用法：QR.svg("https://…", {px: 4, fg: "#3a2a22", bg: "#fff"}) → SVG 字串；QR.matrix(文字) → 0/1 二維陣列
 (function(){

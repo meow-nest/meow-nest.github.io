@@ -1,3 +1,4 @@
+/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：跳跳貓每日挑戰（橫向跑酷；每天兩個人的關卡一模一樣，比誰跑得遠）
 (function(){
 let W = 360; const H = 200, GROUND = 34, GRAV = 1700, JUMP = 560, JUMP2 = 470;

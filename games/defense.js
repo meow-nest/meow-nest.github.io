@@ -1,3 +1,4 @@
+/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：守護罐罐大作戰（兩個人一起擺貓咪守衛，擋住來偷罐罐的老鼠）
 // 主守衛 = players()[0]：負責算老鼠、子彈和金幣；另一個人蓋塔、升級都傳過去。左半邊歸 players()[0]，右半邊歸另一個人，金幣共用。
 (function(){

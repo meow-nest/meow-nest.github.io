@@ -1,3 +1,4 @@
+/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 記帳＋存錢（放在記事本裡的分頁：記事｜記帳｜存錢，由 games/notes.js 叫出來）
 // 只是記錄，不會動到真的錢。全部存在 game_state：
 //   "money"          主檔：{ v, ms:[有記帳的月份], bud 每月預算, stl:[[id,時間,付的人,收的人,金額]] 結清紀錄（最多 80 筆）, sb:{人:金額} 丟掉的舊結清併成的總數,

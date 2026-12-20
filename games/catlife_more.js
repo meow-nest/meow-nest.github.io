@@ -1,3 +1,4 @@
+/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 貓貓的一生：更多事件（要在 games/catlife.js 前面載入）
 // 格式跟 catlife.js 的 EV 一樣：[階段, 條件, 標題, 內容, 選項...]
 //   階段 k 小貓(0 歲)、y 年輕(1～6)、a 成年(7～11)、s 老貓(12+)、* 1 歲以上都可以

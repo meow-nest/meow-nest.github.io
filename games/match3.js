@@ -1,3 +1,4 @@
+/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：喵喵消消樂
 // 交換相鄰的兩格，三個一樣的連成一線就消掉。連鎖越多分數越高，一次消 4 個以上多 2 秒。60 秒比分數。
 (function(){
