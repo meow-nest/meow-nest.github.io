@@ -6055,7 +6055,7 @@ body.dockKb .fbsRe .fbTpl,body.dockKb .fbsDel{display:none}
 .famCat.sel b{color:var(--ink)}
 /* iPhone Safari（沒加到主畫面）：網址列縮起來後，點螢幕最下面一條會先叫出網址列、按鈕按不到，
    網址列縮放時固定的選單也會跟著晃 → 選單抬高一點、自己一層畫（12/13 檸檬回報） */
-body.iosWeb #nav{padding-bottom:calc(20px + env(safe-area-inset-bottom));-webkit-transform:translateZ(0);transform:translateZ(0)}
+body.iosWeb #nav{padding-bottom:calc(20px + env(safe-area-inset-bottom))}   /* 12/21 拿掉 translateZ(0)：選單有凸出去的寵物機蛋後，iPhone Safari 整個畫面會一直閃 */
 body.iosWeb{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 /* 回報對話：複製整則回報（12/13） */
 .fbsTop .fbsWho{flex:1}
@@ -6229,7 +6229,7 @@ body.admin #admFab{display:flex}
 #admFab.on{background:#ffe1e7}
 /* 首頁「活動」：左右滑 */
 .hSec{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin:14px 4px 6px}
-.hAct{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.hAct{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;scrollbar-width:none;overscroll-behavior-x:contain}
 .hAct::-webkit-scrollbar{display:none}
 .hActS{flex:0 0 100%;scroll-snap-align:center;min-width:0}
 .hActS:empty{display:none}
