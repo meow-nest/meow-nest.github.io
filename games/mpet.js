@@ -145,8 +145,8 @@ function sim(P, now){
     if(P.dead || P.away || stageOf(P, t) === 0) continue;
     if(isNight(t)){ P.wn = 1; if(!P.lo){ P.lon += 10; P.tir = Math.min(600, (P.tir || 0) + 10); if(P.lon >= 60){ P.lon = 0; P.hap = Math.max(0, P.hap - 1); } } continue; }   // 12/21 沒關燈睡不好（tir＝晚上少睡的分鐘）
     if(P.wn){ P.wn = 0; const tr = P.tir || 0; P.sl = tr >= 120 ? 2 : tr >= 40 ? 1 : 0; P.tir = 0; P.napUntil = 0; }   // 早上：照昨晚睡得好不好決定今天睏不睏
-    if(P.napUntil && t >= P.napUntil){ P.napUntil = 0; P.sl = Math.max(0, (P.sl || 0) - 1); }   // 午覺睡飽一點
-    if(P.lo){ P.lo = 0; P.lon = 0; }   // 早上自動開燈
+    if(P.napUntil && t >= P.napUntil){ P.napUntil = 0; P.sl = Math.max(0, (P.sl || 0) - 1); P.lo = 0; }   // 午覺睡飽一點（睡完自己開燈）
+    if(P.lo && !napping(P, t)){ P.lo = 0; P.lon = 0; }   // 早上自動開燈（白天關燈＝睡午覺，睡完才開）
     if((P.ch += 10) >= 90){ P.ch = 0; P.hun = Math.max(0, P.hun - 1); }
     if((P.cp += 10) >= (P.sl >= 2 ? 60 : P.sl ? 90 : 120)){ P.cp = 0; P.hap = Math.max(0, P.hap - 1); }   // 睏的時候心情掉比較快
     if((P.cc += 10) >= 240){ P.cc = 0; P.cln = Math.max(0, P.cln - 1); }
@@ -157,7 +157,7 @@ function sim(P, now){
     if(P.ns >= 720){ P.dead = 1; P.deadAt = t; P.sick = 0; P.bad = 0; P.lo = 0; P.place = "room"; break; }   // 12/20 站長：生病 12 小時沒打針會死掉（回喵星）
     if(P.nhp >= 720){ P.away = 1; P.awayAt = t; P.bad = 0; P.place = "room"; }
   }
-  if(P.napUntil && now >= P.napUntil){ P.napUntil = 0; P.sl = Math.max(0, (P.sl || 0) - 1); ch = true; }   // 午覺睡完（不用等下一個 10 分鐘）
+  if(P.napUntil && now >= P.napUntil){ P.napUntil = 0; P.sl = Math.max(0, (P.sl || 0) - 1); P.lo = 0; ch = true; }   // 午覺睡完（不用等下一個 10 分鐘）
   return ch;
 }
 const needy = P => !!P && !P.away && !P.dead && (P.hun <= 1 || P.hap <= 1 || P.cln <= 1 || P.poop >= 2 || P.sick || P.bad);
@@ -343,7 +343,7 @@ App.registerGame({
       if(p.away && id !== "play" && id !== "stat"){ SND.no(); return; }
       if(st === 0 && !["stat","play"].includes(id)){ SND.no(); return; }
       const sleeping = isNight(now);
-      if(!sleeping && napping(p, now) && id !== "stat"){ emo("moon"); gtShow("牠在睡午覺，等牠睡醒", 1600); return; }
+      if(!sleeping && napping(p, now) && id !== "stat" && id !== "light"){ emo("moon"); gtShow("牠在睡午覺，等牠睡醒", 1600); return; }
       if(sleeping && !["light","stat","toilet"].includes(id) && !(id === "med" && p.sick)){ emo("moon"); return; }
       if(id === "food") panelOpen("要吃什麼？", FOODS.map(f => ({ ...f, ic:f })), f => { closePanel();
         if(f.id === "meal" && p.hun >= 4){ busy = 20; face = "sulky"; emo("no"); shake(); SND.no(); return; }
@@ -351,6 +351,10 @@ App.registerGame({
         S.coins -= f.cost; const it = item(f, cx + CS() * .85, G() + 6, 4); busy = 40; face = "tongue"; emo("heart"); SND.eat(f.cost > 0);
         p.hun = Math.min(4, p.hun + f.hun); p.hap = Math.min(4, p.hap + f.hap); p.w = Math.min(99, p.w + f.w); p.ch = 0; if(f.hap) p.cp = 0;
         setTimeout(() => it.remove(), 1600); hud(); save(); });
+      if(id === "light" && !isNight(now) && !(p.sick || p.dead || p.away || stageOf(p, now) === 0)){   // 12/21 白天關燈＝睡午覺，睡到一半開燈＝叫醒
+        if(!p.lo || !napping(p, now)){ p.lo = 1; p.lon = 0; p.napUntil = now + HR; p.place = "room"; busy = 0; emo("moon"); SND.light(false); gtShow(p.sl ? "關燈睡午覺\n1 小時後會比較有精神" : "關燈睡午覺\n睡 1 小時再開燈", 2000); }
+        else { p.lo = 0; p.napUntil = 0; SND.light(true); busy = 30; face = "sleepy"; emo("moon"); gtShow("午覺被叫醒了\n還沒睡飽喔", 1800); }
+        hud(); save(); return; }
       if(id === "light"){ p.lo = p.lo ? 0 : 1; p.lon = 0; SND.light(!p.lo); if(!p.lo && sleeping){ p.tir = Math.min(600, (p.tir || 0) + 30); busy = 30; face = "angry"; emo("angry"); shake(); } save(); }   // 12/21 半夜開燈會吵醒牠（少睡 30 分鐘）
       if(id === "med"){ if(!p.sick){ emo("no"); shake(); SND.no(); return; } p.sick = 0; p.ns = 0; p.nh = 0; p.np = 0; p.nc = 0; busy = 50; face = "cry"; emo("sweat"); SND.med(); setTimeout(() => { face = "happy"; busy = 15; }, 2600); hud(); save(); }
       if(id === "toilet"){ if(!p.poop){ emo("no"); shake(); SND.no(); return; } busy = 40; face = "surprised";
@@ -385,7 +389,7 @@ App.registerGame({
       else if(st > 0){
         const sk = (f) => p.sick ? () => { closePanel(); busy = 30; face = "sick"; emo("sick"); shake(); SND.no(); gtShow("生病了，先看醫生吧", 1800); } : f;   // 生病時不能玩、不能出門、不能去配對
         const sz = (f) => p.sick ? sk(f) : p.sl >= 2 ? () => { closePanel(); busy = 30; face = "sleepy"; emo("moon"); SND.no(); gtShow("好睏…玩不動\n讓牠睡個午覺吧", 1800); } : f;   // 12/21 很睏的時候不想玩
-        if(p.sl && !isNight(now)) L.push({ n:"睡午覺", d:"1 小時", ic:EMO.moon, f: () => { closePanel(); p.napUntil = now + HR; p.place = "room"; busy = 0; emo("moon"); SND.light(false); gtShow("牠去睡午覺了\n1 小時後會比較有精神", 2000); hud(); save(); } });
+        if(!isNight(now)) L.push({ n:"睡午覺", d: p.sl ? "1 小時・會比較有精神" : "1 小時（還不睏）", ic:EMO.moon, f: () => { closePanel(); p.napUntil = now + HR; p.lo = 1; p.place = "room"; busy = 0; emo("moon"); SND.light(false); gtShow("牠去睡午覺了\n1 小時後會比較有精神", 2000); hud(); save(); } });
         L.push({ n:"猜猜往哪邊看", d: p.sick ? "生病了" : p.sl >= 2 ? "很睏" : "A左 C右", ic:MI.play, f: sz(guessGame) });
         L.push({ n:"逗貓棒", d: p.sick ? "生病了" : p.sl >= 2 ? "很睏" : "按 B", ic:FOODS[1], f: sz(wandGame) });
         L.push({ n: p.place === "park" ? "回家" : "出門散步", d: p.place === "park" ? "" : p.sick ? "生病了" : p.sl >= 2 ? "很睏" : "", ic:TREE, f: p.place === "park" ? walk : sz(walk) });
@@ -488,7 +492,7 @@ App.registerGame({
       const PG = [
         { t:"歡迎來到 MEOW PET", h:`<div class="mpMHero">${cat("orange","happy","star")}</div><p>這是一台可以帶著走的寵物機！<br>從一顆蛋開始，<b>照真的時間</b>把小貓養大。</p><div class="mpMSteps"><span>${eggArt("orange")}<small>蛋</small></span><em>→</em><span>${cat("orange","normal","mochi",1)}<small>小小貓<br>5 分鐘</small></span><em>→</em><span>${cat("orange","happy","mochi",2)}<small>小貓<br>1 天</small></span><em>→</em><span>${cat("orange","love","mochi",3)}<small>大貓<br>3 天</small></span></div><p class="s">蛋裡會孵出 4 種品種之一：</p><div class="mpMKinds">${KIND_IDS.map((k, i) => `<span>${cat(["orange","white","calico","gray"][i], "happy", k)}<small>${KINDS[k][0]}</small></span>`).join("")}</div>` },
         { t:"三顆按鈕", h:`${btn("A","換下一個圖示")}${btn("B","確定（沒選圖示時看時間）")}${btn("C","取消、返回")}<p class="s">螢幕上的圖示不能用點的，<br>跟真的寵物機一樣只用按鈕喔！</p>` },
-        { t:"上面的圖示", h:`<div class="mpMI2">${ic("food")}<span><b>吃東西</b>肚子餓了就餵牠</span></div><div class="mpMI2">${ic("light")}<span><b>開燈／關燈</b>晚上睡覺要關燈，早上會自己開</span></div><div class="mpMI2">${ic("play")}<span><b>玩耍</b>小遊戲、散步、換裝、商店</span></div><div class="mpMI2">${ic("med")}<span><b>打針</b>生病的時候用，生病時不能玩遊戲</span></div>` },
+        { t:"上面的圖示", h:`<div class="mpMI2">${ic("food")}<span><b>吃東西</b>肚子餓了就餵牠</span></div><div class="mpMI2">${ic("light")}<span><b>開燈／關燈</b>晚上睡覺要關燈，早上會自己開；白天關燈＝睡午覺</span></div><div class="mpMI2">${ic("play")}<span><b>玩耍</b>小遊戲、散步、換裝、商店</span></div><div class="mpMI2">${ic("med")}<span><b>打針</b>生病的時候用，生病時不能玩遊戲</span></div>` },
         { t:"下面的圖示", h:`<div class="mpMI2">${ic("toilet")}<span><b>清便便</b>便便要沖掉</span></div><div class="mpMI2">${ic("bath")}<span><b>洗澡</b>身上冒臭臭線就幫牠洗</span></div><div class="mpMI2">${ic("stat")}<span><b>狀態</b>按 A 一頁一頁看</span></div><div class="mpMI2">${ic("disc")}<span><b>管教</b>牠亂叫的時候才罵，沒亂叫就罵牠會傷心</span></div>` },
         { t:"小貓在想什麼？", h:`<p>小貓不會說話，頭上會冒出小泡泡：</p><div class="mpMEmo">${[["heart","開心"],["note","好玩"],["star","好棒"],["moon","在睡覺"],["food","肚子餓"],["bath","想洗澡"],["sick","不舒服"],["excl","亂叫"],["angry","生氣"],["no","不要"]].map(([k, t]) => `<span>${bm(EMO[k].r, EMO[k].p)}<small>${t}</small></span>`).join("")}</div>` },
         { t:"要好好照顧喔", h:`<div class="mpMWarn">${cat("orange","cry","chibi")}<p>這些情況放太久，<br>小貓會<b>生病</b>：<br>・肚子空空 6 小時<br>・便便 3 坨放 2 小時<br>・髒髒 6 小時</p></div><p class="s">生病 <b>12 小時</b>沒打針，牠會<b>回喵星</b>（死掉），<br>住進「貓咪村・喵星」，再拿新的蛋重新開始。</p><p class="s">心情 0 格超過 <b>12 小時</b>，牠會<b>離家出走</b>。<br>到「玩耍」→「去找小貓」找回來，<br>離開越久越好找。</p>` },
