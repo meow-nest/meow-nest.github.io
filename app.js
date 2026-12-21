@@ -60,9 +60,16 @@ const App = (function(){
     let ctx=null, master=null, on = store.get("mw_sfx")!=="0";
     function ensure(){ if(!on) return null; try{ if(!ctx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; ctx=new AC(); master=ctx.createGain(); master.gain.value=.22; master.connect(ctx.destination);} if(ctx.state==="closed"){ ctx=null; master=null; return ensure(); } if(ctx.state!=="running") ctx.resume().catch(()=>{}); }catch(e){return null} return ctx; }
     /* 手機有時會把聲音暫停（切 App、LINE 通知響、來電…），打字到一半就沒聲音：回到畫面或一按螢幕就叫醒 */
-    const wake=()=>{ try{ if(ctx && ctx.state!=="running" && ctx.state!=="closed") ctx.resume().catch(()=>{}); }catch(e){} };
+    /* 12/21 奶茶回報脆皮捏捏玩到一半沒聲音：iPhone 只有「放開手指／點一下」才算可以叫醒聲音（按下去不算），
+       捏捏是按住拖的，所以加上 pointerup／touchend／click；叫了兩次以上還是醒不來（iPhone 有時聲音卡死）就整個重開一個 */
+    let wakeFail=0, wakeChk=null;
+    const wake=(e)=>{ try{ if(!ctx || ctx.state==="closed" || ctx.state==="running"){ wakeFail=0; return; }
+      ctx.resume().catch(()=>{});
+      if(e && e.type!=="pointerdown" && !document.hidden){ clearTimeout(wakeChk); const c0=ctx; wakeChk=setTimeout(()=>{ if(ctx!==c0 || c0.state==="running"){ wakeFail=0; return; }
+        if(++wakeFail>=2){ wakeFail=0; try{ c0.close(); }catch(_){} ctx=null; master=null; ensure(); } }, 600); } }catch(_){} };
+    window.__sfxDbg=()=>({state:ctx&&ctx.state, fail:wakeFail});
     document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) wake(); });
-    document.addEventListener("pointerdown", wake, {capture:true, passive:true});
+    ["pointerdown","pointerup","touchend","click","keydown"].forEach(ev=>document.addEventListener(ev, wake, {capture:true, passive:true}));
     function tone(f,dur,o={}){ const c=ensure(); if(!c) return; const t=c.currentTime+(o.delay||0); const osc=c.createOscillator(), g=c.createGain(); osc.type=o.type||"square"; osc.frequency.setValueAtTime(f,t); if(o.to) osc.frequency.exponentialRampToValueAtTime(o.to,t+dur); const v=o.vol??.5; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(v,t+.008); g.gain.exponentialRampToValueAtTime(.0001,t+dur); let n=osc; if(o.lp){const lp=c.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=o.lp; osc.connect(lp); n=lp;} n.connect(g); g.connect(master); osc.start(t); osc.stop(t+dur+.02); }
     function meow(p=1,delay=0){ const c=ensure(); if(!c) return; const t=c.currentTime+delay, d=.42; const osc=c.createOscillator(), g=c.createGain(), bp=c.createBiquadFilter(), vib=c.createOscillator(), vg=c.createGain(); osc.type="sawtooth"; bp.type="bandpass"; bp.Q.value=2.2; osc.frequency.setValueAtTime(520*p,t); osc.frequency.linearRampToValueAtTime(820*p,t+.12); osc.frequency.linearRampToValueAtTime(600*p,t+d); bp.frequency.setValueAtTime(900,t); bp.frequency.linearRampToValueAtTime(2200,t+.12); bp.frequency.linearRampToValueAtTime(1000,t+d); vib.frequency.value=7; vg.gain.value=14*p; vib.connect(vg); vg.connect(osc.frequency); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.55,t+.05); g.gain.setValueAtTime(.5,t+.25); g.gain.exponentialRampToValueAtTime(.0001,t+d); osc.connect(bp); bp.connect(g); g.connect(master); osc.start(t); vib.start(t); osc.stop(t+d+.05); vib.stop(t+d+.05); }
     // ---------- 鍵盤按鍵聲音：每種風格先「錄」成幾段聲音（OfflineAudioContext），打字時直接播，手機比較不會卡 ----------
@@ -2291,7 +2298,8 @@ const App = (function(){
       s.connect(b); b.connect(g); g.connect(bus); dec(g, at, v, at + dur); s.start(at, Math.random() * .5); s.stop(at + dur + .05); }
     const tamb = (c, at, v) => { nz(c, at, .14, "highpass", 5500, v); nz(c, at + .01, .1, "bandpass", 7500, v * .7, 6); };
     const sleigh = (c, at, v) => { nz(c, at, .09, "highpass", 7000, v); nz(c, at + .02, .07, "bandpass", 9000, v * .6, 4); };
-    function tick(){ const c = SFX.audioCtx(); if(!c || !bus){ stop(); return; } const ahead = c.currentTime + .4;
+    function tick(){ const c = SFX.audioCtx(); if(!c || !bus){ stop(); return; } if(bus.context !== c){ stop(); setTimeout(sync, 60); return; }   // 聲音被重開過：用新的重新開始
+      const ahead = c.currentTime + .4;
       while(t0 + mt * SPB < ahead){ const [m, d] = MEL[mi]; glock(c, N(m), t0 + mt * SPB, d * SPB, .17); mt += d; mi = (mi + 1) % MEL.length; }
       while(t0 + bar * M * SPB < ahead){ const at = t0 + bar * M * SPB, k = bar % BAS.length, T = b => at + b * SPB;
         bass(c, N(BAS[k]), T(0), (k % 8 === 6 ? 1.5 : 3) * SPB, .26); if(k % 8 === 6) bass(c, N(50), T(1.5), 1.5 * SPB, .22);
@@ -2321,7 +2329,7 @@ const App = (function(){
     const c = $("xmCard"); if(!c) return; c.addEventListener("click", () => { SFX.tap(); go("xmas"); });
     try{ const r = await getState("xmastree"), st = r && r.state, n = xmO(st).length, left = XM.perDay - xmToday(st), i = $("xmCi"), t = c.querySelector(".xmCt");
       if(t) t.innerHTML = xTreeSvg(st);
-      if(i) i.textContent = xmasEve() ? `聖誕快樂！樹上有 ${n} 個裝飾` : !xmasOn() ? `活動結束了，樹上有 ${n} 個裝飾` : left > 0 ? `已經掛了 ${n} 個・今天還可以掛 ${left} 個` : `已經掛了 ${n} 個・明天再來掛`; }catch(e){} }
+      if(i){ const tx = xmasEve() ? `聖誕快樂！樹上有 ${n} 個裝飾` : !xmasOn() ? `活動結束了，樹上有 ${n} 個裝飾` : left > 0 ? `已經掛了 ${n} 個・今天還可以掛 ${left} 個` : `已經掛了 ${n} 個・明天再來掛`; i.innerHTML = tx.split(/(?<=・)/).map(p => `<span style="white-space:nowrap">${esc(p)}</span>`).join(""); } }catch(e){} }   // 12/21 窄手機最後一個字不要自己掉到下一行
   // ---- 聖誕樹頁面 ----
   function viewXmas(v){
     if(!xmasView()){ go(isAdmin ? "nest" : "home"); return; }   // 活動還沒開始（或已經結束很久）

@@ -6277,3 +6277,19 @@ body.onPet #top,body.onPet #admFab{display:none}
 /* 寵物機頁：寵物機放在畫面中間（12/21 站長） */
 .petPage{display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh / var(--z,1) - var(--petNavH,96px));padding-top:0;padding-bottom:0;box-sizing:border-box}
 .petPage .mpWrap{padding:10px 0 14px}
+/* 12/21 窄手機（360 寬左右）主頁版面：簽到卡、小魚乾卡不要凸出去；下面選單的字不要擠成兩行 */
+.hStat.cmp{grid-template-columns:minmax(0,1fr)}.hStat.cmp>.box{min-width:0}
+@media (max-width:380px){
+  .hStat.cmp .box.fishCard{gap:5px;padding:6px 8px}
+  .hStat.cmp .fishCard .fcH svg{width:18px}.hStat.cmp .fishCard .fcH b{font-size:17px}
+  .hStat.cmp .fishCard .fcT{font-size:10px}.hStat.cmp .fishCard .segs i{width:5px;height:5px}
+  .hStat.cmp .fishCard .fcN{font-size:9px}.hStat.cmp .fishCard .fcR{font-size:10px;padding:2px 4px}
+  .hStat.cmp .box.ckCard{column-gap:6px;padding:12px 8px 8px}
+  .hStat.cmp .ckC{width:32px}.hStat.cmp .ckH{width:10px}
+  .hStat.cmp .ckLab{gap:5px;font-size:9.5px}.hStat.cmp .ckS{font-size:9.5px}
+  .hStat.cmp .ckPaws{gap:3px}.hStat.cmp .ckPaws span{width:20px;height:20px}
+  #nav{gap:6px;padding-left:6px;padding-right:6px}
+  #nav button{padding:5px 2px;gap:2px;font-size:12.5px;white-space:nowrap}
+  #nav .ni svg{width:18px;height:18px}
+  #nav .navEgg{flex-basis:60px}
+}
