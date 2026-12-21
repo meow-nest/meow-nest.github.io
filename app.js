@@ -2840,18 +2840,21 @@ const App = (function(){
   }
   const ADM_DM = [["people", "每天上線的人", "人"], ["peak", "最多同時在線", "人"], ["msgs", "每天的訊息", "則"], ["nests", "每天新開的小窩", "個"]];
   let admDailyData = null, admDailyAt = 0, admDailyErr = "", admDm = "people", admDailyN = 14;
+  // 12/21 上線人數（更新 124 那天才開始記）、最多同時在線（只留 14 天）：前面還沒記錄的日子不算 0
+  const admDS0 = (rows, key) => { if(key !== "people" && key !== "peak") return 0; const i = rows.findIndex(r => +r[key] > 0); return i < 0 ? rows.length : i; };
   function admLine(rows, key, unit){
-    const W = 320, H = 150, L = 34, Rr = 8, T = 14, Bm = 26, n = rows.length;
+    const W = 320, H = 150, L = 34, Rr = 8, T = 14, Bm = 26, n = rows.length, s0 = admDS0(rows, key);
     const vals = rows.map(r => +r[key] || 0), mx0 = Math.max(...vals, 1);
     const step = Math.pow(10, Math.floor(Math.log10(mx0))), nice = [1, 2, 2.5, 5, 10].map(m => m * step).find(v => v * 4 >= mx0) || mx0, mx = nice * 4 >= mx0 ? Math.max(nice * 4, 4) : mx0;
     const X = i => L + (n > 1 ? i * (W - L - Rr) / (n - 1) : 0), Y = v => T + (H - T - Bm) * (1 - v / mx);
     const grid = [0, 1, 2, 3, 4].map(g => { const v = mx * g / 4, y = Y(v); return `<line x1="${L}" x2="${W - Rr}" y1="${y}" y2="${y}" stroke="var(--shadow)" stroke-width="${g ? 1 : 2}" ${g ? 'stroke-dasharray="3 3"' : ""}/><text x="${L - 4}" y="${y + 3.5}" text-anchor="end" class="adAx">${v >= 10000 ? (v / 10000).toFixed(v % 10000 ? 1 : 0) + "萬" : Math.round(v)}</text>`; }).join("");
     const every = n > 20 ? 5 : n > 10 ? 3 : 1;
     const xl = rows.map((r, i) => (i % every === (n - 1) % every) ? `<text x="${X(i)}" y="${H - 8}" text-anchor="${i === n - 1 ? "end" : i === 0 ? "start" : "middle"}" class="adAx">${esc(String(r.d).replace(/^0/, ""))}</text>` : "").join("");
-    const pts = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
-    const area = `M${X(0)},${Y(0)} L${pts.split(" ").join(" L")} L${X(n - 1)},${Y(0)} Z`;
-    const dots = vals.map((v, i) => `<rect x="${X(i) - 3}" y="${Y(v) - 3}" width="6" height="6" fill="${i === n - 1 ? "var(--pinkT)" : "var(--card)"}" stroke="var(--line)" stroke-width="1.6"/>`).join("");
-    return `<svg class="admLine" viewBox="0 0 ${W} ${H}" style="image-rendering:auto">${grid}<path d="${area}" fill="var(--pinkL)" opacity=".85"/><polyline points="${pts}" fill="none" stroke="var(--pinkT)" stroke-width="2.4" stroke-linejoin="round"/>${dots}${xl}<line class="adCur" x1="0" x2="0" y1="${T}" y2="${H - Bm}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 2" visibility="hidden"/></svg>`;
+    const pts = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).slice(s0).join(" ");
+    const area = s0 < n ? `M${X(s0)},${Y(0)} L${pts.split(" ").join(" L")} L${X(n - 1)},${Y(0)} Z` : "";
+    const dots = vals.map((v, i) => i < s0 ? `<rect x="${X(i) - 2}" y="${Y(0) - 2}" width="4" height="4" fill="var(--card)" stroke="#b8a9a0" stroke-width="1.2"/>` : `<rect x="${X(i) - 3}" y="${Y(v) - 3}" width="6" height="6" fill="${i === n - 1 ? "var(--pinkT)" : "var(--card)"}" stroke="var(--line)" stroke-width="1.6"/>`).join("");
+    const gap = s0 > 0 ? `<rect x="${L}" y="${T}" width="${Math.max(0, X(Math.min(s0, n - 1)) - L - (s0 < n ? 4 : 0))}" height="${H - T - Bm}" fill="#b8a9a0" opacity=".12"/><line x1="${L}" x2="${X(Math.min(s0, n) - 1)}" y1="${Y(0)}" y2="${Y(0)}" stroke="#b8a9a0" stroke-width="2.4" stroke-dasharray="5 4"/>${s0 >= 2 ? `<text x="${(L + X(Math.min(s0, n) - 1)) / 2}" y="${(T + Y(0)) / 2 + 4}" text-anchor="middle" class="adAx" style="fill:#9c8b82">還沒開始記錄</text>` : ""}` : "";
+    return `<svg class="admLine" viewBox="0 0 ${W} ${H}" style="image-rendering:auto">${grid}${gap}${area ? `<path d="${area}" fill="var(--pinkL)" opacity=".85"/>` : ""}${s0 < n ? `<polyline points="${pts}" fill="none" stroke="var(--pinkT)" stroke-width="2.4" stroke-linejoin="round"/>` : ""}${dots}${xl}<line class="adCur" x1="0" x2="0" y1="${T}" y2="${H - Bm}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 2" visibility="hidden"/></svg>`;
   }
   async function admDaily(force){
     const box = $("admDaily"); if(!box) return;
@@ -2863,14 +2866,15 @@ const App = (function(){
     if(admDailyErr || !Array.isArray(admDailyData)){
       box.innerHTML = `<div class="admEmpty">${icon("hourglass")}<div>${admDailyErr === "need" ? "後端跑好「更新 124」以後，這裡會出現每天的折線圖" : "讀不到，等一下再按更新"}</div></div>`; return; }
     const rows = admDailyData, M = ADM_DM.find(m => m[0] === admDm) || ADM_DM[0];
-    const last = rows[rows.length - 1] || {}, prev = rows[rows.length - 2] || {};
-    const v = +last[M[0]] || 0, pv = +prev[M[0]] || 0, df = v - pv;
-    const sum = rows.reduce((s, r) => s + (+r[M[0]] || 0), 0), avg = Math.round(sum / Math.max(1, rows.length));
-    const empty = M[0] === "people" && rows.every(r => !+r.people);
+    const s0 = admDS0(rows, M[0]), n0 = rows.length;
+    const last = rows[n0 - 1] || {}, prev = rows[n0 - 2] || {};
+    const v = +last[M[0]] || 0, pv = +prev[M[0]] || 0, df = n0 - 2 >= s0 ? v - pv : 0, noPrev = n0 - 2 < s0;
+    const got = rows.slice(s0), sum = got.reduce((s, r) => s + (+r[M[0]] || 0), 0), avg = Math.round(sum / Math.max(1, got.length));
+    const empty = s0 > 0;
     box.innerHTML = `<div class="admDTabs">${ADM_DM.map(m => `<button data-dm="${m[0]}" class="${m[0] === M[0] ? "on" : ""}">${m[1].replace("每天", "").replace("的", "")}</button>`).join("")}</div>
-      <div class="admDNow"><span>今天 <b>${v.toLocaleString()}</b> ${M[2]}</span><i class="${df > 0 ? "up" : df < 0 ? "dn" : ""}">${df > 0 ? "▲" : df < 0 ? "▼" : "－"} ${Math.abs(df).toLocaleString()}<small>比昨天</small></i><span class="k">平均 ${avg.toLocaleString()}</span></div>
+      <div class="admDNow"><span>今天 <b>${v.toLocaleString()}</b> ${M[2]}</span>${noPrev ? `<i>－<small>昨天沒有紀錄</small></i>` : `<i class="${df > 0 ? "up" : df < 0 ? "dn" : ""}">${df > 0 ? "▲" : df < 0 ? "▼" : "－"} ${Math.abs(df).toLocaleString()}<small>比昨天</small></i>`}<span class="k">${s0 > 0 && got.length ? `有紀錄的 ${got.length} 天平均` : "平均"} ${avg.toLocaleString()}</span></div>
       <div class="admLineW">${admLine(rows, M[0], M[2])}<div class="admTip" hidden></div></div>
-      ${empty ? `<div class="k admNote">「上線的人」從跑更新 124 那天開始記，之前的日子是 0。</div>` : ""}
+      ${empty ? `<div class="k admNote">灰色虛線＝那幾天還沒有記錄（不是 0 人）。${M[0] === "people" ? `「上線的人」${s0 < n0 ? `從 ${esc(String(rows[s0].d).replace(/^0/, ""))} 開始記錄` : "從今天開始記錄"}，之後每天會多一點。` : "「最多同時在線」只保留最近 14 天。"}</div>` : ""}
       <div class="admDRange">${[7, 14, 30].map(d => `<button data-dn="${d}" class="${admDailyN === d ? "on" : ""}">${d} 天</button>`).join("")}</div>`;
     box.querySelectorAll("[data-dm]").forEach(b => b.addEventListener("click", () => { admDm = b.dataset.dm; SFX.tap(); admDaily(); }));
     box.querySelectorAll("[data-dn]").forEach(b => b.addEventListener("click", () => { const d = +b.dataset.dn; if(d === admDailyN) return; admDailyN = d; SFX.tap(); box.querySelector(".admLineW").style.opacity = ".4"; admDaily(true); }));
@@ -2878,7 +2882,7 @@ const App = (function(){
     const pick = e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320, n = rows.length;
       const i = Math.max(0, Math.min(n - 1, Math.round((x - 34) / ((320 - 42) / Math.max(1, n - 1))))), cx = 34 + i * (320 - 42) / Math.max(1, n - 1);
       cur.setAttribute("x1", cx); cur.setAttribute("x2", cx); cur.setAttribute("visibility", "visible");
-      tip.hidden = false; tip.innerHTML = `${esc(rows[i].d)}<b>${(+rows[i][M[0]] || 0).toLocaleString()}</b>${M[2]}`; tip.style.left = Math.max(8, Math.min(92, cx / 320 * 100)) + "%"; };
+      tip.hidden = false; tip.innerHTML = i < s0 ? `${esc(rows[i].d)}<b>沒有紀錄</b>` : `${esc(rows[i].d)}<b>${(+rows[i][M[0]] || 0).toLocaleString()}</b>${M[2]}`; tip.style.left = Math.max(8, Math.min(92, cx / 320 * 100)) + "%"; };
     svg.addEventListener("pointerdown", pick); svg.addEventListener("pointermove", e => { if(e.buttons || e.pointerType === "mouse") pick(e); });
     svg.addEventListener("pointerleave", () => { tip.hidden = true; cur.setAttribute("visibility", "hidden"); });
   }
