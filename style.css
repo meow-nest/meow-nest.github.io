@@ -6293,3 +6293,10 @@ body.onPet #top,body.onPet #admFab{display:none}
   #nav .ni svg{width:18px;height:18px}
   #nav .navEgg{flex-basis:60px}
 }
+/* 12/21 小魚乾那一條：有些寬度（381～392）或小魚乾數字很大時排行榜按鈕被擠出去 → 其他東西固定，只有「親密小魚乾」可以縮，放不下就整個藏（app.js meterFit 加 .tight） */
+.hStat.cmp .box.fishCard>*{flex-shrink:0}
+.hStat.cmp .fishCard .fcT{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:clip}
+.hStat.cmp .fishCard.tight .fcT{display:none}
+.hStat.cmp .fishCard .segs{flex-wrap:nowrap;justify-content:center}
+.hStat.cmp .fishCard .segs i{flex-shrink:0}
+@media (min-width:381px) and (max-width:400px){.hStat.cmp .box.fishCard{gap:6px}.hStat.cmp .fishCard .segs{gap:1px}.hStat.cmp .fishCard .segs i{width:5px;height:5px}.hStat.cmp .fishCard .fcT{font-size:10.5px}}

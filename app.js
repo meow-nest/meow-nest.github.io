@@ -499,8 +499,11 @@ const App = (function(){
       if(!tr.dataset.b){ tr.dataset.b = "1"; tr.addEventListener("click", ()=>{ SFX.tap(); ttlZoom(); }); } }
     const el=$("meter"); if(!el) return;
     el.innerHTML = `<div class="fcH">${icon("fish")}<b>${h}</b></div><div class="fcT">${isSolo() ? "小魚乾" : "親密小魚乾"}</div><span class="segs">${[...Array(8)].map((_,i)=>`<i class="${i<Math.round(frac*8)?'f':''}"></i>`).join("")}</span><div class="fcN">再 <b>${L.next-h}</b> 條升 Lv${L.n+1}</div><div class="fcR">${icon("crown")}排行榜</div>`;
-    if(!el.dataset.rk){ el.dataset.rk = "1"; el.addEventListener("click", ()=>{ SFX.tap(); lvRank(); }); }
+    if(!el.dataset.rk){ el.dataset.rk = "1"; el.addEventListener("click", ()=>{ SFX.tap(); lvRank(); }); window.addEventListener("resize", ()=>meterFit(el)); }
+    meterFit(el);
   }
+  // 小魚乾那一條：「親密小魚乾」放不下整個字就整個藏起來（不要被切一半）
+  function meterFit(el){ requestAnimationFrame(()=>{ if(!el.isConnected) return; el.classList.remove("tight"); const t = el.querySelector(".fcT"); if(t && t.scrollWidth > t.clientWidth + 1) el.classList.add("tight"); }); }
   function ttlZoom(){
     const s = stateCache.moqi && stateCache.moqi.state; const h = s ? (s.hearts||0) : 0; const L = lvInfo(h);
     const o = modal(`<div class="tzStage"><span class="tzBadge">${myTtl(h)}</span></div>
