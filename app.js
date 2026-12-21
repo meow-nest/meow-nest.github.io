@@ -347,12 +347,13 @@ const App = (function(){
     famTopRender();
     { const mh = $("midHeart"), mi = MI().mid || "heart"; if(mh && mh.dataset.m !== mi){ mh.dataset.m = mi; mh.innerHTML = icon(mi); } }
     const p = partner(); const here = p && isOnline(p.user_id);
-    const k = (xmOn()?"x":"")+(me.cat||"orange")+(p?p.cat:"-")+here+JSON.stringify(moodSt&&moodSt.moods||{})+JSON.stringify(moodSt&&moodSt.status||{});
-    if(k!==lastHdr){ lastHdr=k;
-      const fMe = moodFace(me.uid,"normal"), fTh = p ? moodFace(p.user_id, here?"normal":"curl") : "normal";
+    // 12/21 一直閃：以前任何一邊變了（對方上線／離線）兩隻貓都整個重畫；現在每隻貓只有自己的樣子變了才重畫
+    const fMe = moodFace(me.uid,"normal"), fTh = p ? moodFace(p.user_id, here?"normal":"curl") : "normal", xo = xmOn()?"x":"";
+    const kMe = xo+(me.cat||"orange")+fMe, kTh = p ? xo+p.cat+fTh+(isFam() && others().length > 1) : "-";
+    if(kMe+"|"+kTh!==lastHdr){ const [oMe,oTh] = lastHdr.split("|"); lastHdr=kMe+"|"+kTh;
       const put = (el, c, f, o) => { if(window.PoorCat && Pix.isPc(c)) PoorCat.live(el, c, Object.assign({ quiet: true, noTap: o, face: f }, xmLive(c))); else { el._pc = null; el.innerHTML = xmSprite(c, f); } };
-      put($("catMe"), me.cat||"orange", fMe);
-      if(p) put($("catThem"), p.cat, fTh, isFam() && others().length > 1); else { $("catThem")._pc = null; $("catThem").innerHTML = sprite("white","normal",{soft:true}); }
+      if(kMe !== oMe) put($("catMe"), me.cat||"orange", fMe);
+      if(kTh !== oTh){ if(p) put($("catThem"), p.cat, fTh, isFam() && others().length > 1); else { $("catThem")._pc = null; $("catThem").innerHTML = sprite("white","normal",{soft:true}); } }
     }
     $("nmMe").textContent = me.name||"我";
     $("nmThem").textContent = p ? p.name : "???";
@@ -2738,7 +2739,7 @@ const App = (function(){
   let isAdmin = false, admRole = "boss", admTab = "new", admTimer = 0;
   const isBoss = () => admRole === "boss";
   const agoTxt = t => { const d = (Date.now() - new Date(t).getTime())/1000; return d < 60 ? "剛剛" : d < 3600 ? `${Math.floor(d/60)} 分鐘前` : d < 86400 ? `${Math.floor(d/3600)} 小時前` : d < 86400*30 ? `${Math.floor(d/86400)} 天前` : new Date(t).toLocaleDateString("zh-TW"); };
-  let admUsersData = null, admQ = "", admSort = "recent", admShow = 20, admMode = "all";
+  let admUsersData = null, admQ = "", admSort = "recent", admShow = 20, admMode = "all", admUOpen = "";
   const seenTxt = t => { const d = (Date.now() - new Date(t).getTime())/1000; return d < 3600 ? "1 小時內" : d < 86400 ? `${Math.floor(d/3600)} 小時前` : `${Math.floor(d/86400)} 天前`; };
   const idleDays = t => Math.floor((Date.now() - new Date(t).getTime())/86400000);
   function drawUsers(){
@@ -2756,15 +2757,20 @@ const App = (function(){
     else list = list.slice().sort((a,b)=>ts(b)-ts(a));
     const shown = list.slice(0, admShow);
     el.innerHTML = modeBar + `<div class="k admNote" style="margin:4px 0 6px">${q ? `找到 ${list.length} 個小窩` : `${admMode==="all" ? "共" : MODES[admMode].name.replace("模式","") + "小窩"} ${list.length} 個・${list.reduce((s,n)=>s+(n.members||[]).length,0)} 個人`}</div>`
-      + (shown.length ? shown.map(n=>{ const ms = n.members||[], md = MODES[n.mode] || MODES.couple, idle = idleDays(n.last_at||n.created_at);
-        return `<div class="admN ${n.owner?"own":""}" data-id="${esc(n.id)}">
+      + (shown.length ? `<table class="admUT"><tr><th>邀請碼</th><th>模式</th><th>成員</th><th>最後上線</th></tr>` + shown.map(n=>{ const ms = n.members||[], md = MODES[n.mode] || MODES.couple, idle = idleDays(n.last_at||n.created_at), open = admUOpen === n.id;
+        const last = ms.reduce((t, m) => Math.max(t, m.seen ? new Date(m.seen).getTime() : 0), 0), ld = last ? idleDays(last) : 999;
+        return `<tr class="auR ${open ? "on" : ""} ${n.owner?"own":""}" data-uo="${esc(n.id)}"><td><b>${esc(n.code||"")}</b></td><td><i class="admSw" style="background:${n.owner ? "#f6c45f" : ADM_MC[validMode(n.mode)] || "#ccc"}"></i>${n.owner ? "站長" : esc(md.name.replace("模式",""))}</td><td class="auM">${ms.length ? ms.map(m => esc(m.name || "？")).join("、") : "－"}</td><td class="${ld>=60?"old":ld>=14?"mid":""}">${last ? seenTxt(last) : "－"}</td></tr>
+        <tr class="auD" ${open ? "" : "hidden"}><td colspan="4"><div class="admN ${n.owner?"own":""}" data-id="${esc(n.id)}">
           <div class="admNH"><span class="admMT">${n.owner ? "👑 站長" : esc(md.name)}</span><b class="cpy" data-c="${esc(n.code||"")}">${esc(n.code||"")}</b><i>開了 ${Math.max(0, idleDays(n.created_at))} 天・${n.msgs||0} 則訊息</i></div>
           ${ms.map(m=>{ const d = idleDays(m.seen); return `<div class="admU" data-uid="${esc(m.uid)}"><span class="admUC">${sprite(m.cat||"orange","normal")}</span><div class="admUN"><b>${esc(m.name||"（沒有暱稱）")}</b><i class="${d>=60?"old":d>=14?"mid":""}">上線：${seenTxt(m.seen)}</i></div>${isBoss() && !n.owner && ms.length>1 ? `<button class="admUX" data-a="rm">移出</button>` : ""}</div>`; }).join("")}
           ${!n.owner && n.mode!=="solo" && ms.length<2 ? `<div class="k admNote">等另一個人加入中・等了 ${Math.max(0, idleDays(n.created_at))} 天（滿 14 天又沒動靜會自動刪除）</div>` : ""}
-          ${!n.owner ? `<div class="admFbA"><span class="k admIdle">${idle>=60 ? `⚠ ${idle} 天沒人用，滿 90 天自動刪除` : ""}</span>${isBoss() ? `<button data-a="delnest">🗑 刪除小窩</button>` : ""}</div>` : ""}</div>`; }).join("")
+          ${!n.owner ? `<div class="admFbA"><span class="k admIdle">${idle>=60 ? `⚠ ${idle} 天沒人用，滿 90 天自動刪除` : ""}</span>${isBoss() ? `<button data-a="delnest">🗑 刪除小窩</button>` : ""}</div>` : ""}</div></td></tr>`; }).join("") + `</table><div class="k admNote">點一列看詳細、複製邀請碼、移出或刪除</div>`
         : `<div class="k" style="text-align:center;padding:10px">${q ? "找不到符合的使用者" : admMode!=="all" ? "這種小窩還沒有人開" : "還沒有人開小窩"}</div>`)
       + (list.length > admShow ? `<button class="btn sub" id="admMore" style="width:100%;margin-top:6px">顯示更多（還有 ${list.length-admShow} 個）</button>` : "");
     const more = $("admMore"); if(more) more.addEventListener("click", ()=>{ admShow += 20; drawUsers(); });
+    el.querySelectorAll(".auR").forEach(r => r.addEventListener("click", () => { SFX.tap(); const id = r.dataset.uo, d = r.nextElementSibling; const op = d.hidden;
+      el.querySelectorAll(".auR.on").forEach(x => { x.classList.remove("on"); x.nextElementSibling.hidden = true; });
+      if(op){ r.classList.add("on"); d.hidden = false; admUOpen = id; } else admUOpen = ""; }));
     el.querySelectorAll(".admModes [data-md]").forEach(b=>b.addEventListener("click", ()=>{ if(admMode===b.dataset.md) return; admMode = b.dataset.md; admShow = 20; SFX.tap(); drawUsers(); }));
     el.querySelectorAll(".admN").forEach(card=>{ const n = admUsersData.find(x=>x.id===card.dataset.id); if(!n) return;
       const names = (n.members||[]).map(m=>`「${esc(m.name||"沒有暱稱")}」`).join("和") || "這個";
@@ -2788,6 +2794,128 @@ const App = (function(){
   // 後台：點邀請碼就複製
   async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ try{ const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("data-nokb", ""); ta.readOnly = true; ta.style.cssText = "position:fixed;left:-9999px"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; }catch(e2){ return false; } } }
   document.addEventListener("click", async e => { const c = e.target.closest && e.target.closest(".cpy[data-c]"); if(!c || !c.dataset.c) return; e.stopPropagation(); const ok = await copyText(c.dataset.c); SFX.tap(); toast(ok ? `已複製 ${esc(c.dataset.c)}` : `邀請碼：${esc(c.dataset.c)}`, ok ? 1800 : 6000); c.classList.add("copied"); setTimeout(() => c.classList.remove("copied"), 900); });
+  /* ---- 後台首頁：總覽圖表＋功能格子（12/21）----
+     admPg＝現在看哪一頁（home＝總覽和格子；其他＝只顯示 data-pg 一樣的區塊），記在 sessionStorage mw_admPg */
+  const ADM_PAGES = [
+    { k:"fb", t:"回報信箱", ic:"mail" },
+    { k:"notice", t:"緊急公告", ic:"bell" },
+    { k:"users", t:"使用者", ic:"home" },
+    { k:"nests", t:"小窩和用量", ic:"board" },
+    { k:"mpet", t:"寵物機", ic:"heart" },
+    { k:"help", t:"幫人處理", ic:"wrench", sub:"生日・限定小貓・接回帳號" },
+    { k:"prep", t:"配對檢舉", ic:"excl" },
+    { k:"survey", t:"意見問卷", ic:"memo" },
+    { k:"test", t:"測試模式", ic:"gear" },
+  ];
+  let admPg = (()=>{ try{ return sessionStorage.getItem("mw_admPg") || "home"; }catch(e){ return "home"; } })();
+  if(!ADM_PAGES.some(p => p.k === admPg)) admPg = "home";
+  function admGo(k){ admPg = ADM_PAGES.some(p => p.k === k) ? k : "home"; try{ sessionStorage.setItem("mw_admPg", admPg); }catch(e){}
+    const body = $("admBody"); if(body) admPgApply(body); window.scrollTo(0, 0); SFX.tap(); }
+  function admPgApply(body){
+    const adm = body.closest(".adm"); if(adm) adm.dataset.pg = admPg;
+    body.querySelectorAll(":scope > [data-pg]").forEach(el => { const pg = el.dataset.pg; el.hidden = admPg === "home" ? pg !== "home" : !(pg === admPg || pg === "sub"); });
+    const sub = body.querySelector(".admSub b"), P = ADM_PAGES.find(p => p.k === admPg);
+    if(sub && P) sub.innerHTML = `${icon(P.ic)}${P.t}`;
+  }
+  const ADM_MC = { couple:"#f08aa0", bestie:"#f6c45f", bro:"#7cb7e0", family:"#7cc7a5", solo:"#b49ad8" };
+  // 甜甜圈圖：parts＝[[名字, 數量, 顏色]]
+  function admDonut(parts, mid, midSub){
+    const tot = parts.reduce((s, p) => s + (+p[1] || 0), 0), R = 38, C = 2 * Math.PI * R; let off = 0;
+    const segs = tot ? parts.filter(p => +p[1] > 0).map(p => { const len = p[1] / tot * C, gap = parts.filter(q => +q[1] > 0).length > 1 ? 1.5 : 0;
+      const el = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${p[2]}" stroke-width="16" stroke-dasharray="${Math.max(0, len - gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`; off += len; return el; }).join("")
+      : `<circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--shadow)" stroke-width="16"/>`;
+    return `<svg class="admDonut" viewBox="0 0 100 100" style="image-rendering:auto"><circle cx="50" cy="50" r="${R + 9}" fill="none" stroke="var(--line)" stroke-width="2"/><circle cx="50" cy="50" r="${R - 9}" fill="none" stroke="var(--line)" stroke-width="2"/>${segs}<text x="50" y="51" text-anchor="middle" class="adT1">${mid}</text><text x="50" y="64" text-anchor="middle" class="adT2">${midSub}</text></svg>`;
+  }
+  // 半圓儀表
+  function admGauge(pct, big, label, sub){
+    pct = Math.max(0, Math.min(1, +pct || 0));
+    const col = pct >= .85 ? "var(--pinkT)" : pct >= .7 ? "var(--sun)" : "var(--mint)";
+        const LEN = Math.PI * 38;
+    return `<div class="admGauge"><svg viewBox="0 0 100 58" style="image-rendering:auto"><path d="M12 50 A38 38 0 0 1 88 50" fill="none" stroke="var(--shadow)" stroke-width="11"/>${pct > 0 ? `<path d="M12 50 A38 38 0 0 1 88 50" fill="none" stroke="${col}" stroke-width="11" stroke-dasharray="${(pct * LEN).toFixed(2)} ${LEN.toFixed(2)}"/>` : ""}<path d="M6 50 A44 44 0 0 1 94 50 M18 50 A32 32 0 0 1 82 50" fill="none" stroke="var(--line)" stroke-width="1.6"/><text x="50" y="49" text-anchor="middle" class="adT1">${big}</text></svg><b>${label}</b><i>${sub}</i></div>`;
+  }
+  // 直條圖：rows＝[[名字, 數量, 顏色?]]
+  function admCols(rows){
+    const mx = Math.max(1, ...rows.map(r => +r[1] || 0));
+    return `<div class="admCols">${rows.map(r => `<div class="acC"><b>${+r[1] || 0}</b><div class="acBar"><i style="height:${Math.round((+r[1] || 0) / mx * 100)}%;${r[2] ? `background:${r[2]}` : ""}"></i></div><span>${r[0]}</span></div>`).join("")}</div>`;
+  }
+  const ADM_DM = [["people", "每天上線的人", "人"], ["peak", "最多同時在線", "人"], ["msgs", "每天的訊息", "則"], ["nests", "每天新開的小窩", "個"]];
+  let admDailyData = null, admDailyAt = 0, admDailyErr = "", admDm = "people", admDailyN = 14;
+  function admLine(rows, key, unit){
+    const W = 320, H = 150, L = 34, Rr = 8, T = 14, Bm = 26, n = rows.length;
+    const vals = rows.map(r => +r[key] || 0), mx0 = Math.max(...vals, 1);
+    const step = Math.pow(10, Math.floor(Math.log10(mx0))), nice = [1, 2, 2.5, 5, 10].map(m => m * step).find(v => v * 4 >= mx0) || mx0, mx = nice * 4 >= mx0 ? Math.max(nice * 4, 4) : mx0;
+    const X = i => L + (n > 1 ? i * (W - L - Rr) / (n - 1) : 0), Y = v => T + (H - T - Bm) * (1 - v / mx);
+    const grid = [0, 1, 2, 3, 4].map(g => { const v = mx * g / 4, y = Y(v); return `<line x1="${L}" x2="${W - Rr}" y1="${y}" y2="${y}" stroke="var(--shadow)" stroke-width="${g ? 1 : 2}" ${g ? 'stroke-dasharray="3 3"' : ""}/><text x="${L - 4}" y="${y + 3.5}" text-anchor="end" class="adAx">${v >= 10000 ? (v / 10000).toFixed(v % 10000 ? 1 : 0) + "萬" : Math.round(v)}</text>`; }).join("");
+    const every = n > 20 ? 5 : n > 10 ? 3 : 1;
+    const xl = rows.map((r, i) => (i % every === (n - 1) % every) ? `<text x="${X(i)}" y="${H - 8}" text-anchor="${i === n - 1 ? "end" : i === 0 ? "start" : "middle"}" class="adAx">${esc(String(r.d).replace(/^0/, ""))}</text>` : "").join("");
+    const pts = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+    const area = `M${X(0)},${Y(0)} L${pts.split(" ").join(" L")} L${X(n - 1)},${Y(0)} Z`;
+    const dots = vals.map((v, i) => `<rect x="${X(i) - 3}" y="${Y(v) - 3}" width="6" height="6" fill="${i === n - 1 ? "var(--pinkT)" : "var(--card)"}" stroke="var(--line)" stroke-width="1.6"/>`).join("");
+    return `<svg class="admLine" viewBox="0 0 ${W} ${H}" style="image-rendering:auto">${grid}<path d="${area}" fill="var(--pinkL)" opacity=".85"/><polyline points="${pts}" fill="none" stroke="var(--pinkT)" stroke-width="2.4" stroke-linejoin="round"/>${dots}${xl}<line class="adCur" x1="0" x2="0" y1="${T}" y2="${H - Bm}" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 2" visibility="hidden"/></svg>`;
+  }
+  async function admDaily(force){
+    const box = $("admDaily"); if(!box) return;
+    if(force || !admDailyData || Date.now() - admDailyAt > 300000){
+      try{ admDailyData = await B.rpc("admin_daily_stats", { p_days: admDailyN }); admDailyAt = Date.now(); admDailyErr = ""; }
+      catch(e){ admDailyErr = /admin_daily_stats|function|not found|allow|404|PGRST/i.test(String(e.message || e)) ? "need" : "net"; }
+    }
+    if(!$("admDaily")) return;
+    if(admDailyErr || !Array.isArray(admDailyData)){
+      box.innerHTML = `<div class="admEmpty">${icon("hourglass")}<div>${admDailyErr === "need" ? "後端跑好「更新 124」以後，這裡會出現每天的折線圖" : "讀不到，等一下再按更新"}</div></div>`; return; }
+    const rows = admDailyData, M = ADM_DM.find(m => m[0] === admDm) || ADM_DM[0];
+    const last = rows[rows.length - 1] || {}, prev = rows[rows.length - 2] || {};
+    const v = +last[M[0]] || 0, pv = +prev[M[0]] || 0, df = v - pv;
+    const sum = rows.reduce((s, r) => s + (+r[M[0]] || 0), 0), avg = Math.round(sum / Math.max(1, rows.length));
+    const empty = M[0] === "people" && rows.every(r => !+r.people);
+    box.innerHTML = `<div class="admDTabs">${ADM_DM.map(m => `<button data-dm="${m[0]}" class="${m[0] === M[0] ? "on" : ""}">${m[1].replace("每天", "").replace("的", "")}</button>`).join("")}</div>
+      <div class="admDNow"><span>今天 <b>${v.toLocaleString()}</b> ${M[2]}</span><i class="${df > 0 ? "up" : df < 0 ? "dn" : ""}">${df > 0 ? "▲" : df < 0 ? "▼" : "－"} ${Math.abs(df).toLocaleString()}<small>比昨天</small></i><span class="k">平均 ${avg.toLocaleString()}</span></div>
+      <div class="admLineW">${admLine(rows, M[0], M[2])}<div class="admTip" hidden></div></div>
+      ${empty ? `<div class="k admNote">「上線的人」從跑更新 124 那天開始記，之前的日子是 0。</div>` : ""}
+      <div class="admDRange">${[7, 14, 30].map(d => `<button data-dn="${d}" class="${admDailyN === d ? "on" : ""}">${d} 天</button>`).join("")}</div>`;
+    box.querySelectorAll("[data-dm]").forEach(b => b.addEventListener("click", () => { admDm = b.dataset.dm; SFX.tap(); admDaily(); }));
+    box.querySelectorAll("[data-dn]").forEach(b => b.addEventListener("click", () => { const d = +b.dataset.dn; if(d === admDailyN) return; admDailyN = d; SFX.tap(); box.querySelector(".admLineW").style.opacity = ".4"; admDaily(true); }));
+    const w = box.querySelector(".admLineW"), svg = w.querySelector("svg"), tip = w.querySelector(".admTip"), cur = svg.querySelector(".adCur");
+    const pick = e => { const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320, n = rows.length;
+      const i = Math.max(0, Math.min(n - 1, Math.round((x - 34) / ((320 - 42) / Math.max(1, n - 1))))), cx = 34 + i * (320 - 42) / Math.max(1, n - 1);
+      cur.setAttribute("x1", cx); cur.setAttribute("x2", cx); cur.setAttribute("visibility", "visible");
+      tip.hidden = false; tip.innerHTML = `${esc(rows[i].d)}<b>${(+rows[i][M[0]] || 0).toLocaleString()}</b>${M[2]}`; tip.style.left = Math.max(8, Math.min(92, cx / 320 * 100)) + "%"; };
+    svg.addEventListener("pointerdown", pick); svg.addEventListener("pointermove", e => { if(e.buttons || e.pointerType === "mouse") pick(e); });
+    svg.addEventListener("pointerleave", () => { tip.hidden = true; cur.setAttribute("visibility", "hidden"); });
+  }
+  // 功能格子的小字：從各區塊標題的小字抄過來（那些是之後才讀到的）
+  function admMirror(body){
+    const map = { notice:"#admNotice .admFH small", mpet:"#admMpN", prep:"#admPrN", survey:"#admSvN", nests:"#admDelN" };
+    Object.entries(map).forEach(([k, sel]) => { const src = body.querySelector(sel), dst = body.querySelector(`[data-go-adm="${k}"] .amS`); if(!src || !dst) return;
+      const cp = () => { const t = src.textContent.trim(); if(t && !/讀取中/.test(t)) dst.textContent = k === "nests" ? (dst.dataset.base || "") + "・" + t : t; };
+      cp(); new MutationObserver(cp).observe(src, { childList:true, characterData:true, subtree:true }); });
+  }
+  function admHomeHtml(st, on, fbAll, nUse, max, cPct, dbMB, dbCap, dbPct){
+    const M = st.modes || {}, need = fbAll.filter(fbNeed).length, newN = fbAll.filter(f => !f.done && !f.wip).length;
+    const parts = ["couple", "bestie", "bro", "family", "solo"].map(k => [MODES[k].name.replace("模式", ""), M[k] || 0, ADM_MC[k]]);
+    const mtot = parts.reduce((s, p) => s + p[1], 0);
+    const lim = on && on.now != null ? (on.limit || 200) : 0;
+    const subOf = { fb: need ? `${need} 則等你回` : newN ? `${newN} 則未處理` : "都處理好了", users:`${st.people} 人`, nests:`${nUse} / ${max || "不限"}`, test: ctx.testAll() ? "開著" : "關著" };
+    return `<div class="admSub" data-pg="sub"><button class="btn sub" data-go-adm="home">◀ 後台首頁</button><b></b></div>
+    <div data-pg="home">
+      ${need ? `<button class="admAlert" data-go-adm="fb">${icon("mail")}<span>有 <b>${need}</b> 則回報在等你回覆</span><i>去看 ▶</i></button>` : ""}
+      <div class="admBig">
+        <div><b>${st.active1}</b><span>${st.people_based ? "今天上線" : "今天有動靜"}</span></div>
+        <div><b>${st.active7}</b><span>這 7 天上線</span></div>
+        <div><b>${on && on.now != null ? on.now : "－"}</b><span>現在在線</span></div></div>
+      <div class="box admCard"><h3>${icon("star")}每天的變化</h3><div id="admDaily"><div class="k">讀取中…</div></div></div>
+      <div class="box admCard"><h3>${icon("home")}小窩模式</h3><div class="admDW">${admDonut(parts, nUse, "個小窩")}
+        <table class="admTbl"><tr><th></th><th>模式</th><th>數量</th><th>比例</th></tr>${parts.map(p => `<tr><td><i class="admSw" style="background:${p[2]}"></i></td><td>${p[0]}</td><td>${p[1]}</td><td>${mtot ? Math.round(p[1] / mtot * 100) : 0}%</td></tr>`).join("")}</table></div>
+        ${st.waiting ? `<div class="k admNote">另外有 ${st.waiting} 個雙人小窩還在等另一個人</div>` : ""}</div>
+      <div class="box admCard"><h3>${icon("battery")}用量</h3><div class="admGs">
+        ${admGauge(cPct, Math.round(cPct * 100) + "%", "小窩上限", `${nUse} / ${max || "不限"}`)}
+        ${admGauge(dbPct, (dbPct < .01 ? "<1" : Math.round(dbPct * 100)) + "%", "資料庫", `${dbMB.toFixed(0)} MB / ${dbCap >= 1024 ? Math.round(dbCap / 1024) + " GB" : dbCap + " MB"}`)}
+        ${lim ? admGauge(on.now / lim, Math.round(on.now / lim * 100) + "%", "同時在線", `${on.now} / ${lim} 人`) : admGauge(0, "－", "同時在線", "還沒有資料")}</div>
+        ${lim ? `<div class="k admNote">今天最多同時 <b>${on.peak1}</b> 人・這 7 天最多 <b>${on.peak7}</b> 人</div>` : ""}</div>
+      <div class="admMenuH">管理功能</div>
+      <div class="admMenu">${ADM_PAGES.map(p => `<button class="amI ${p.k === "fb" && need ? "hot" : ""}" data-go-adm="${p.k}"><span class="amIc">${icon(p.ic)}</span><b>${p.t}</b><span class="amS" ${p.k === "nests" ? `data-base="${esc(subOf.nests)}"` : ""}>${esc(subOf[p.k] || p.sub || "")}</span>${p.k === "fb" && need ? `<em>${need}</em>` : ""}</button>`).join("")}</div>
+    </div>`;
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-go-adm]"); if(!b || !b.closest("#admBody")) return; admGo(b.dataset.goAdm); });
   async function viewAdmin(v){
     v.innerHTML = `<div class="adm"><div class="box admHead"><div><h2>👑 ${isBoss() ? "站長後台" : "管理員後台"}</h2><span class="k" id="admAt">讀取中…</span></div><button class="btn sub" id="admRf">🔄 更新</button></div><div id="admBody"><div class="box k" style="text-align:center">讀取中…</div></div></div>`;
     $("admRf").addEventListener("click", ()=>{ SFX.tap(); drawAdmin(); });
@@ -2820,18 +2948,18 @@ const App = (function(){
     const tile = (n, label, sub) => `<div class="admTile"><b>${n}</b><span>${label}</span>${sub ? `<i>${sub}</i>` : ""}</div>`;
     const bar = (pct) => `<div class="pbBar auBar"><i class="${pct>=.85?"low":pct>=.7?"mid":""}" style="width:${Math.round(pct*100)}%"></i></div>`;
     const modeRow = (k) => { const n = M[k]||0, tot = Math.max(1, st.total); return `<div class="admMode"><span>${MODES[k].name}</span><div class="admMB"><i style="width:${Math.round(n/tot*100)}%"></i></div><b>${n}</b></div>`; };
-    body.innerHTML = `<div class="admGrid">
+    body.innerHTML = admHomeHtml(st, on, fbAll, nUse, max, cPct, dbMB, dbCap, dbPct) + `<div class="admGrid" data-pg="nests">
         ${tile(nUse, st.active != null ? "有在用的小窩" : "小窩", max ? `上限 ${max}${st.active != null ? `・全部 ${st.total}` : ""}` : "")}${tile(st.people, "使用人數")}${tile(st.active1, st.people_based ? "今天上線的人" : "今天有動靜的小窩", st.people_based ? "台灣時間 0 點起" : "")}
         ${tile(st.active7, st.people_based ? "這 7 天上線的人" : "這 7 天有動靜的小窩")}${tile(st.new7, "這 7 天新開")}${tile(st.msgs7, "這 7 天訊息")}</div>
-      <div class="box admBox admFold ${admOpen("notice", false) ? "open" : ""}" data-fold="notice" id="admNotice"><h3 class="admFH">📢 緊急公告／省電模式<small>讀取中…</small><i class="admArr">▾</i></h3><div class="admFB"></div></div>
-      <div class="box admBox"><h3>📮 回報信箱 ${st.unread ? `<span class="admBadge">${st.unread}</span>` : ""}</h3>
+      <div class="box admBox admFold ${admOpen("notice", false) || admPg !== "home" ? "open" : ""}" data-pg="notice" data-fold="notice" id="admNotice"><h3 class="admFH">📢 緊急公告／省電模式<small>讀取中…</small><i class="admArr">▾</i></h3><div class="admFB"></div></div>
+      <div class="box admBox" data-pg="fb"><h3>📮 回報信箱 ${st.unread ? `<span class="admBadge">${st.unread}</span>` : ""}</h3>
         <div class="admTabs"><button data-t="new" class="${admTab==="new"?"on":""}">未處理${fbAll.filter(f=>!f.done&&!f.wip).length ? ` ${fbAll.filter(f=>!f.done&&!f.wip).length}` : ""}</button><button data-t="wip" class="${admTab==="wip"?"on":""}">處理中${fbAll.filter(f=>!f.done&&f.wip).length ? ` ${fbAll.filter(f=>!f.done&&f.wip).length}` : ""}</button><button data-t="bug" class="bugTab ${admTab==="bug"?"on":""}">六日回報${nBug ? ` ${nBug}` : ""}</button><button data-t="all" class="${admTab==="all"?"on":""}">全部</button></div>
         ${(()=>{ const n = fbAll.filter(fbNeed).length; return n ? `<div class="fbSum">${icon("mail")}有 <b>${n}</b> 則在等你回覆</div>` : ""; })()}
         <div class="admFb fbList">${(fb||[]).length ? fb.slice().sort((a,b)=> (fbNeed(b)-fbNeed(a)) || (new Date(b.last_at||b.created_at) - new Date(a.last_at||a.created_at))).reduce((g, f) => { const k = fbKey(f), x = g.find(y => y.k === k); x ? x.l.push(f) : g.push({ k, l:[f] }); return g; }, []).map(g => g.l.length > 1 ? fbGroupHtml(g) : fbRowHtml(g.l[0])).join("")
           : `<div class="k" style="text-align:center;padding:10px">${admTab==="new" ? "目前沒有未處理的回報 🐾" : admTab==="wip" ? "目前沒有處理中的回報" : admTab==="bug" ? "目前沒有還沒修的六日回報 🐾" : "還沒有人傳回報"}</div>`}</div></div>
-      <div class="box admBox admFold ${admOpen("modes", false) ? "open" : ""}" data-fold="modes"><h3 class="admFH">小窩模式<small>${st.waiting ? `${st.waiting} 個在等人` : ""}</small><i class="admArr">▾</i></h3><div class="admFB">${["couple","bestie","bro","family","solo"].map(modeRow).join("")}
+      <div class="box admBox admFold open" data-pg="nests" data-fold="modes"><h3 class="admFH">小窩模式<small>${st.waiting ? `${st.waiting} 個在等人` : ""}</small><i class="admArr">▾</i></h3><div class="admFB">${["couple","bestie","bro","family","solo"].map(modeRow).join("")}
         ${st.waiting ? `<div class="k admNote">有 ${st.waiting} 個雙人小窩還在等另一個人加入</div>` : ""}</div></div>
-      <div class="box admBox admFold ${admOpen("usage", true) ? "open" : ""}" data-fold="usage"><h3 class="admFH">用量<small>${Math.round(cPct*100)}%</small><i class="admArr">▾</i></h3><div class="admFB">
+      <div class="box admBox admFold open" data-pg="nests" data-fold="usage"><h3 class="admFH">用量<small>${Math.round(cPct*100)}%</small><i class="admArr">▾</i></h3><div class="admFB">
         <div class="auTop"><span>${st.active != null ? "有在用的小窩" : "小窩"} <b>${nUse}</b> / ${max||"不限"}</span><span>${Math.round(cPct*100)}%</span></div>${bar(cPct)}${st.active != null && st.waiting ? `<div class="k admNote">還在等另一半的 ${st.waiting} 個不算進上限</div>` : ""}
         <div class="auTop" style="margin-top:8px"><span>資料庫 <b>${dbMB.toFixed(1)} MB</b> / ${dbCap >= 1024 ? Math.round(dbCap/1024) + " GB" : dbCap + " MB"}</span><span>${dbPct < .01 ? "<1" : Math.round(dbPct*100)}%</span></div>${bar(dbPct)}
         ${on && on.now != null ? `<div class="auTop" style="margin-top:8px"><span>現在在線 <b>${on.now}</b> 人 / 同時上限 ${on.limit||200}</span><span>${Math.round(on.now/(on.limit||200)*100)}%</span></div>${bar(on.now/(on.limit||200))}
@@ -2839,28 +2967,30 @@ const App = (function(){
         : `<div class="k admNote" style="margin-top:8px">在線人數：資料庫還沒加上這個設定（更新 21）</div>`}
         <div class="k admNote" id="admKnock"></div>
         <div class="k admNote" id="admIdleN">${st.idle60 ? `有 ${st.idle60} 個小窩超過 60 天沒人用，滿 90 天會自動刪除` : "沒有小窩快滿 90 天沒人用"}</div></div></div>
-      <div class="box admBox admFold ${admOpen("mpet", false) ? "open" : ""}" data-fold="mpet"><h3 class="admFH">🥚 寵物機<small id="admMpN">讀取中…</small><i class="admArr">▾</i></h3><div class="admFB" id="admMp"><div class="k">讀取中…</div></div></div>
-      <div class="box admBox admFold ${admOpen("users", false) ? "open" : ""}" data-fold="users" id="admUsers"><h3 class="admFH">👥 使用者<small>${st.people} 人</small><i class="admArr">▾</i></h3><div class="admFB">
+      <div class="box admBox admFold open" data-pg="mpet" data-fold="mpet"><h3 class="admFH">🥚 寵物機<small id="admMpN">讀取中…</small><i class="admArr">▾</i></h3><div class="admFB" id="admMp"><div class="k">讀取中…</div></div></div>
+      <div class="box admBox admFold open" data-pg="users" data-fold="users" id="admUsers"><h3 class="admFH">👥 使用者<small>${st.people} 人</small><i class="admArr">▾</i></h3><div class="admFB">
         ${us ? `<input id="admQ" class="admQ" placeholder="搜尋暱稱或邀請碼" value="${esc(admQ)}" autocomplete="off">
         <div class="admTabs admSort"><button data-s="recent" class="${admSort==="recent"?"on":""}">最近上線</button><button data-s="idle" class="${admSort==="idle"?"on":""}">很久沒上線</button><button data-s="new" class="${admSort==="new"?"on":""}">最新加入</button></div>
         <div id="admUL"></div>` : `<div class="k" style="text-align:center;padding:8px">資料庫還沒加上使用者名單（更新 15）</div>`}</div></div>
-      <div class="box admBox admFold ${admOpen("test", false) ? "open" : ""}" data-fold="test"><h3 class="admFH">🧪 站長測試模式<small>${ctx.testAll() ? "開著" : "關著"}</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">打開後，你這支手機會看到全部解鎖：家具、飾品、臥室和院子、龍舟賽道都能直接用，不用花貓幣。<br>只影響你自己的畫面，伺服器上的資料不會改，關掉就恢復成一般使用者的樣子。</div><button class="btn ${ctx.testAll() ? "" : "sub"}" id="admTest" style="width:100%;margin-top:8px">${ctx.testAll() ? "✔ 測試模式開著（點一下關掉）" : "打開測試模式"}</button></div></div>
-      <div class="box admBox admFold ${admOpen("bday", false) ? "open" : ""}" data-fold="bday"><h3 class="admFH">🎂 壽星貓<small>重設生日・預覽</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人生日填錯：輸入 ta 的邀請碼和暱稱，選好正確的生日，按「改成這天」就幫 ta 改好（已經領到的壽星貓會留著）。</div>
+      <div class="box admBox admFold open" data-pg="test" data-fold="test"><h3 class="admFH">🧪 站長測試模式<small>${ctx.testAll() ? "開著" : "關著"}</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">打開後，你這支手機會看到全部解鎖：家具、飾品、臥室和院子、龍舟賽道都能直接用，不用花貓幣。<br>只影響你自己的畫面，伺服器上的資料不會改，關掉就恢復成一般使用者的樣子。</div><button class="btn ${ctx.testAll() ? "" : "sub"}" id="admTest" style="width:100%;margin-top:8px">${ctx.testAll() ? "✔ 測試模式開著（點一下關掉）" : "打開測試模式"}</button></div></div>
+      <div class="box admBox admFold ${admOpen("bday", false) ? "open" : ""}" data-pg="help" data-fold="bday"><h3 class="admFH">🎂 壽星貓<small>重設生日・預覽</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人生日填錯：輸入 ta 的邀請碼和暱稱，選好正確的生日，按「改成這天」就幫 ta 改好（已經領到的壽星貓會留著）。</div>
         <div class="bdAdm"><input id="admBdC" placeholder="邀請碼" maxlength="8" autocomplete="off"><input id="admBdN" placeholder="暱稱" maxlength="10" autocomplete="off"></div>
         <div class="bdAdm bdMD"><select id="admBdM">${Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1} 月</option>`).join("")}</select><select id="admBdD">${Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1} 日</option>`).join("")}</select></div>
         <button class="btn" id="admBdS" style="width:100%;margin-top:6px">改成這天</button>
         <button class="btn sub" id="admBdR" style="width:100%;margin-top:6px">清掉 ta 的生日（讓 ta 自己重填）</button>
         <div class="bdLH"><b>大家的生日</b><button class="btn sub" id="admBdL">看列表</button></div><div id="admBdList"></div><button class="btn sub" id="admBdP" style="width:100%;margin-top:6px">預覽生日領取畫面</button></div></div>
-      <div class="box admBox admFold ${admOpen("gift", false) ? "open" : ""}" data-fold="gift"><h3 class="admFH">🎁 限定小貓<small>查詢・補發睡衣小貓</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人說換手機後限定小貓不見了：輸入 ta 的邀請碼，看看小窩裡每個人什麼時候加入、有沒有領過。睡衣小貓只有 11/30 以前能領，「12/1 前就在」的人說法才合理。</div>
+      <div class="box admBox admFold ${admOpen("gift", false) ? "open" : ""}" data-pg="help" data-fold="gift"><h3 class="admFH">🎁 限定小貓<small>查詢・補發睡衣小貓</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人說換手機後限定小貓不見了：輸入 ta 的邀請碼，看看小窩裡每個人什麼時候加入、有沒有領過。睡衣小貓只有 11/30 以前能領，「12/1 前就在」的人說法才合理。</div>
         <div class="bdAdm"><input id="admGfC" placeholder="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="btn" id="admGfQ" style="flex:none;width:auto;padding:6px 16px">查詢</button></div><div id="admGfR"></div></div></div>
-      <div class="box admBox admFold ${admOpen("merge", false) ? "open" : ""}" data-fold="merge"><h3 class="admFH">🔗 接回帳號<small>被登出後換了暱稱</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人被登出、用<b>不同的暱稱</b>重新加入，舊的遊戲紀錄就接不回來（同一個暱稱會自動接）。輸入 ta 的邀請碼，先點「舊帳號」、再點「現在的帳號」，按接回就好。</div>
+      <div class="box admBox admFold ${admOpen("merge", false) ? "open" : ""}" data-pg="help" data-fold="merge"><h3 class="admFH">🔗 接回帳號<small>被登出後換了暱稱</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人被登出、用<b>不同的暱稱</b>重新加入，舊的遊戲紀錄就接不回來（同一個暱稱會自動接）。輸入 ta 的邀請碼，先點「舊帳號」、再點「現在的帳號」，按接回就好。</div>
         <div class="bdAdm"><input id="admMgC" placeholder="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="btn" id="admMgQ" style="flex:none;width:auto;padding:6px 16px">查詢</button></div><div id="admMgR"></div></div></div>
-      <div class="box admBox admFold ${admOpen("ndel", false) ? "open" : ""}" data-fold="ndel"><h3 class="admFH">🗑 小窩刪除<small id="admDelN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admDel"><div class="k">讀取中…</div></div></div>
-      <div class="box admBox admFold ${admOpen("prep", false) ? "open" : ""}" data-fold="prep"><h3 class="admFH">🚩 配對檢舉<small id="admPrN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admPr"><div class="k">讀取中…</div></div></div>
-      <div class="box admBox admFold ${admOpen("survey", true) ? "open" : ""}" data-fold="survey"><h3 class="admFH">📋 意見問卷<small id="admSvN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admSv"><div class="k">讀取中…</div></div></div>`;
-    body.querySelectorAll(".admFH").forEach(h=>h.addEventListener("click", ()=>{ const box = h.closest(".admFold"), k = box.dataset.fold, open = !box.classList.contains("open");
+      <div class="box admBox admFold open" data-pg="nests" data-fold="ndel"><h3 class="admFH">🗑 小窩刪除<small id="admDelN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admDel"><div class="k">讀取中…</div></div></div>
+      <div class="box admBox admFold open" data-pg="prep" data-fold="prep"><h3 class="admFH">🚩 配對檢舉<small id="admPrN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admPr"><div class="k">讀取中…</div></div></div>
+      <div class="box admBox admFold open" data-pg="survey" data-fold="survey"><h3 class="admFH">📋 意見問卷<small id="admSvN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admSv"><div class="k">讀取中…</div></div></div>`;
+    body.querySelectorAll(".admFH").forEach(h=>h.addEventListener("click", ()=>{ const box = h.closest(".admFold"), k = box.dataset.fold; if(box.dataset.pg !== "help") return; const open = !box.classList.contains("open");
+      if(open) body.querySelectorAll('.admFold[data-pg="help"].open').forEach(o => { if(o !== box){ o.classList.remove("open"); admFoldSet(o.dataset.fold, false); } });
       box.classList.toggle("open", open); admFoldSet(k, open); SFX.tap(); }));
-    admSurvey(); admReports(); admNestWatch(); admNotice(); admKnock(); admMpet();
+    admPgApply(body); admMirror(body);
+    admSurvey(); admReports(); admNestWatch(); admNotice(); admKnock(); admMpet(); admDaily();
     /* 接回帳號（update_113）：舊帳號 → 現在的帳號 */
     { const q = $("admMgQ"); if(q) q.addEventListener("click", async () => { const c = $("admMgC").value.trim(), box = $("admMgR"); if(!c){ toast("先填邀請碼"); return; }
         SFX.tap(); clearInterval(admTimer);
@@ -3285,9 +3415,11 @@ const App = (function(){
         <div class="admTile"><b>${live}</b><span>現在養著</span><i>${n(r.total)} 人玩過</i></div>
         <div class="admTile"><b>${n(r.act1)}</b><span>今天有打開</span><i>這 7 天 ${n(r.act7)} 人</i></div>
         <div class="admTile"><b>${n(r.dead_total)}</b><span>回喵星總共</span><i>${n(r.dead_now) ? `${n(r.dead_now)} 隻還沒說再見` : ""}</i></div></div>
-      <div class="admMpH">長到哪裡了</div>${row("蛋", st.egg, live)}${row("小小貓", st.s1, live)}${row("小貓", st.s2, live)}${row("大貓", st.s3, live)}
+      <div class="admMpH">長到哪裡了</div>${admCols([["蛋", st.egg, "#f6c45f"], ["小小貓", st.s1, "#f8b4c4"], ["小貓", st.s2, "#f08aa0"], ["大貓", st.s3, "#d35d7b"]])}
+      <div class="admMpH">健康狀況</div>${(()=>{ const sk = n(r.sick), aw = n(r.away), ok = Math.max(0, live - sk - aw), T = Math.max(1, live); const seg = (v, c, t) => v ? `<i style="flex:${v};background:${c}" title="${t}"></i>` : "";
+        return `<div class="admStack">${seg(ok, "var(--mint)", "健康")}${seg(sk, "var(--sun)", "生病")}${seg(aw, "var(--pinkT)", "離家出走")}</div><table class="admTbl admTblW"><tr><th></th><th>狀況</th><th>數量</th><th>比例</th></tr>${[["健康", ok, "var(--mint)"], ["生病", sk, "var(--sun)"], ["離家出走", aw, "var(--pinkT)"]].map(x => `<tr><td><i class="admSw" style="background:${x[2]}"></i></td><td>${x[0]}</td><td>${x[1]}</td><td>${Math.round(x[1] / T * 100)}%</td></tr>`).join("")}</table>`; })()}
       <div class="admMpH">品種</div><div class="admMpK">${[["mochi","糰子貓","orange"],["chibi","大眼Q貓","white"],["loaf","吐司貓","calico"],["star","星星貓","gray"]].map(([k, t, c]) => `<span>${sv(k, c)}<small>${t}</small><b>${n(kd[k])}</b></span>`).join("")}</div>
-      <div class="k admNote">現在生病 <b>${n(r.sick)}</b> 隻・離家出走 <b>${n(r.away)}</b> 隻${n(r.eggs) ? `・還有 <b>${n(r.eggs)}</b> 顆蛋等著孵` : ""}<br>生病、離家出走是主人最後一次打開時的樣子；只算數量，看不到是誰養的。</div>`;
+      <div class="k admNote">${n(r.eggs) ? `還有 <b>${n(r.eggs)}</b> 顆蛋等著孵。` : ""}生病、離家出走是主人最後一次打開時的樣子；只算數量，看不到是誰養的。</div>`;
   }
   async function admNestWatch(){
     const box = $("admDel"); if(!box) return;
@@ -6351,7 +6483,13 @@ const App = (function(){
         if(stateCache[game] && isFam()){ const i = String(game).indexOf(":"); if(i > 0 && game === gk(game.slice(0, i))) famAnnounce(game.slice(0, i)); }
         stateCache[game]={version,state}; emitState(game); } });
     // someone whose app is in the background counts as offline, so they still get notifications
-    B.on("presence", list=>{ online = new Set(list.filter(x=>!x.away).map(x=>x.uid)); renderHeader(); (ctx._presence||[]).forEach(h=>h()); });
+    // 12/21 一直閃：連線一下斷一下時，對方會「上線→離線→上線」一直跳（貓一直換姿勢）。上線馬上算，離線要 12 秒都沒回來才算
+    const offT = {};
+    const presApply = () => { renderHeader(); (ctx._presence||[]).forEach(h=>h()); };
+    B.on("presence", list=>{ const now = new Set(list.filter(x=>!x.away).map(x=>x.uid)); let ch = false;
+      now.forEach(u => { clearTimeout(offT[u]); delete offT[u]; if(!online.has(u)){ online.add(u); ch = true; } });
+      [...online].forEach(u => { if(now.has(u) || offT[u]) return; offT[u] = setTimeout(() => { delete offT[u]; online.delete(u); presApply(); }, 12000); });
+      if(ch) presApply(); });
     B.on("status", s=>{ connected = s==="SUBSCRIBED"; if(connected) lastUp = Date.now(); if(s==="SUBSCRIBED") resync(); });
     // 保險：連線斷掉太久就重新連；玩遊戲時每 10 秒偷偷確認有沒有新的一步（即時連線斷了也收得到 ta 的下一步）
     clearInterval(watchT); watchT = setInterval(async ()=>{
