@@ -33,9 +33,12 @@ const FILL = {
   mint:    { n: "薄荷糖漿", c: ["#c9f3e2", "#8fdcbf"], k: "drip" },
   sesame:  { n: "黑芝麻",   c: ["#4f474a", "#2e292b"], k: "ooze" },
   water:   { n: "水",       c: ["#c4e8ff", "#8fd0f5"], k: "liquid" },
+  redbean: { n: "紅豆沙",   c: ["#a8484a", "#7a2c2e"], k: "ooze" },   // 12/22 冬至
+  taro:    { n: "芋泥",     c: ["#dcc6ef", "#bb9ddb"], k: "ooze" },
 };
 // ---------- 走道 ----------
 const AISLE = [
+  { id: "ty",    n: "冬至湯圓舖", bg: "#fff1ec", bg2: "#fbdcd2", sign: "#d0566a" },   // 12/22 冬至
   { id: "bread", n: "麵包坊", bg: "#ffe9c2", bg2: "#f8d9a0", sign: "#d98b3a" },
   { id: "fruit", n: "水果攤", bg: "#dff3d2", bg2: "#c7e6b6", sign: "#5fa35a" },
   { id: "sweet", n: "甜點櫃", bg: "#ffe0ea", bg2: "#f9c9d8", sign: "#e0708f" },
@@ -67,6 +70,11 @@ const SOFT = {
 // ---------- 捏捏 ----------
 // hard 硬度（越大要壓越久）、pl 外殼塊數（越多越碎）、th 聲音厚度（0 清脆～1 低沉）
 const IT = [
+  // 12/22 冬至湯圓舖
+  { id: "tycat",   a: "ty", n: "湯圓小貓",   f: "sesame",  fe: "soft", sk: "mochi", hard: .5, pl: 14, th: .3, d: "糯米皮脆脆的，裡面黏黏拉好長" },
+  { id: "typeanut",a: "ty", n: "花生湯圓",   f: "peanut",  fe: "burst", pres: 1.5, hard: .5, pl: 12, th: .35, d: "沾滿花生粉，一壓花生醬爆出來" },
+  { id: "tyred",   a: "ty", n: "紅豆湯圓",   f: "redbean", fe: "burst", pres: 1.3, hard: .45, pl: 12, th: .3, d: "粉紅色的皮，裡面滿滿紅豆沙" },
+  { id: "tytaro",  a: "ty", n: "芋頭湯圓",   f: "taro",    fe: "soft", sk: "squishy", hard: .45, pl: 14, th: .3, d: "紫紫的皮，裡面蓬蓬軟軟的芋泥" },
   { id: "toast",   a: "bread", n: "厚片吐司", f: "matcha",  hard: 1.1, pl: 16, th: .6, d: "酥酥的吐司邊" },
   { id: "melon",   a: "bread", n: "菠蘿麵包", f: "custard", hard: .9,  pl: 20, th: .45, d: "糖霜格紋一壓就裂" },
   { id: "crois",   a: "bread", n: "可頌",     f: "choco",   hard: .7,  pl: 26, th: .3, d: "一層一層好多碎屑" },
@@ -287,6 +295,18 @@ const ART = {
     for(let k = 0; k < 6; k++){ const a = k * Math.PI / 3, dx = Math.cos(a), dy = Math.sin(a);
       p.on((x, y) => { const u = (x - 12) * dx + (y - 12) * dy, v = -(x - 12) * dy + (y - 12) * dx; return (u > -.3 && u < 8 && Math.abs(v) < .7) || (u > 4 && u < 6.6 && Math.abs(Math.abs(v) - (u - 4)) < .7); }, "#ffffff", 1); }
     p.dots([[12, 12]], "#cfe9ff"); },
+  // ---- 12/22 冬至湯圓舖 ----
+  tycat(p){ p.poly([[4.6, 11], [6.2, 3.6], [10.6, 8]], "#fdf8f2"); p.poly([[13.4, 8], [17.8, 3.6], [19.4, 11]], "#fdf8f2");
+    p.ell(12, 14, 9.4, 7.8, "#fdf8f2"); p.on((x, y) => y > 18.6, "#efe4d8", 1);
+    p.dots([[6, 6], [7, 7], [17, 6], [16, 7]], "#ffc6d0"); p.dots([[9, 13], [15, 13]], OL); p.dots([[11, 15], [13, 15], [12, 16]], "#c98a7a");
+    p.dots([[7, 15], [17, 15]], "#ffc6d0"); p.dots([[7, 10], [8, 9]], "#ffffff"); },
+  typeanut(p){ p.ell(12, 13, 9.2, 8.6, "#fbf4ea"); p.on((x, y) => y > 17.4, "#ecdfcd", 1); p.ell(12.5, 14, 3.4, 2.8, "#efdcc2", 1);
+    p.on((x, y) => ((x * 5 + y * 3) % 7) < 1 && y < 17, "#d39a5c", 1); p.on((x, y) => ((x * 3 + y * 7) % 11) < 1, "#e8bf86", 1);
+    p.dots([[7, 8], [8, 7]], "#ffffff"); },
+  tyred(p){ p.ell(12, 13, 9.2, 8.6, "#ffdbe3"); p.on((x, y) => y > 17.4, "#f5c2ce", 1); p.ell(12.5, 14, 3.6, 3, "#e8b4bd", 1); p.dots([[12, 14], [13, 13]], "#d89aa4");
+    p.dots([[7, 8], [8, 7], [7, 9], [9, 7]], "#ffffff"); p.dots([[6, 14], [18, 14]], "#ffb3c2"); },
+  tytaro(p){ p.ell(12, 13, 9.2, 8.6, "#e3d2f2"); p.on((x, y) => y > 17.4, "#d1bce6", 1); p.ell(12.5, 14, 3.6, 3, "#d4c0e8", 1);
+    p.on((x, y) => ((x * 7 + y * 13) % 17) < 1 && y < 17, "#c8b2e0", 1); p.dots([[7, 8], [8, 7], [7, 9], [9, 7]], "#ffffff"); },
   // ---- 12/10 爆漿 ----
   lava(p){ p.rect(2, 19, 21.9, 21.9, "#fffaf4"); p.on((x, y) => y > 21, "#e6dcd2", 1);
     p.ell(12, 14, 9.4, 7.6, "#5e3420"); p.on((x, y) => y < 11.5, "#7a4a2c", 1); p.on((x, y) => y > 18.5 && p.get(x, y) === "#5e3420", "#4a2818", 1);
