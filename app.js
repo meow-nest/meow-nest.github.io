@@ -4121,6 +4121,7 @@ const App = (function(){
     if(QS.got) Pix.QN_IDS.forEach(c => out.push(c));
     if(TY.all) Pix.TY_IDS.forEach(c => out.push(c)); else if(TY.c) out.push("ty" + TY.c);   // 冬至湯圓小貓（update_126）
     if(isAdmin || MDG.ok) Pix.MD_IDS.forEach(c => out.push(c));   // 女僕貓：站長小窩＋站長送的家人小窩（update_121）
+    if(MDG.vip) Pix.SPECIAL.forEach(c => out.push(c));   // VIP 小窩：全部限定貓（以後的新貓加進 Pix.SPECIAL 就會有）
     if(me.cat) out.push(me.cat);
     return [...new Set(out)];
   }
@@ -4364,8 +4365,8 @@ const App = (function(){
     });
   }
   // 女僕貓禮物（update_121）：站長送給 3 人以上家人小窩的女僕貓；maid_me 沒有（後端還沒跑）就當沒有
-  const MDG = { ok:false, gift:false, ld:false };
-  async function mdgLoad(){ try{ const r = await B.rpc("maid_me"); MDG.ok = !!(r && r.ok); MDG.gift = !!(r && r.gift); }catch(e){ MDG.ok = false; MDG.gift = false; } MDG.ld = true; return MDG; }
+  const MDG = { ok:false, gift:false, vip:false, ld:false };   // vip：VIP 小窩（update_127），全部限定貓都能選
+  async function mdgLoad(){ try{ const r = await B.rpc("maid_me"); MDG.ok = !!(r && r.ok); MDG.gift = !!(r && r.gift); MDG.vip = !!(r && r.vip); }catch(e){ MDG.ok = false; MDG.gift = false; MDG.vip = false; } MDG.ld = true; return MDG; }
   async function maybeMaidGift(){
     await mdgLoad(); if(!MDG.gift || isAdmin || store.get("mw_mdGift") === "1") return;
     for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
@@ -6105,6 +6106,8 @@ const App = (function(){
         + (TY.all ? Pix.TY_IDS : TY.c ? ["ty" + TY.c] : Pix.isTy(me.cat) ? [me.cat] : []).map(c => `<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>湯圓</i></button>`).join("")
           + (!TY.all && !TY.c && !Pix.isTy(me.cat) && TY.ok && TY.on ? `<button class="svPk lock" data-ty="1">${sprite("ty1","normal")}<i>冬至限定</i></button>` : "")
         + (isAdmin || MDG.ok || Pix.isMd(me.cat) ? [...new Set((isAdmin || MDG.ok ? Pix.MD_IDS : []).concat(Pix.isMd(me.cat) ? [me.cat] : []))].map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>女僕</i></button>`).join("") : "");
+      if(MDG.vip){ pk.querySelectorAll(".svPk.lock").forEach(b => b.remove()); const has = new Set([...pk.querySelectorAll("[data-c]")].map(b => b.dataset.c));   // VIP 小窩：上面沒列到的限定貓（以後的新貓）也放上來
+        pk.insertAdjacentHTML("beforeend", Pix.SPECIAL.filter(c => !has.has(c)).map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>VIP</i></button>`).join("")); }
       pk.querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>{pick=b.dataset.c;drawPk();}));
       const lk=pk.querySelector("[data-sv]"); if(lk) lk.addEventListener("click", ()=>{ SFX.tap(); svDeclined = true; svForm(false); });
       const pg=pk.querySelector("[data-pcg]"); if(pg) pg.addEventListener("click", ()=>{ SFX.tap(); pcGiftOpen(true); });
