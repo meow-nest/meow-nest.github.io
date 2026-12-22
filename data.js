@@ -111,6 +111,35 @@
       } catch (e) { return { error: "busy" }; }
     };
     B.signOutLocal = async () => { try { await sb.auth.signOut({ scope: "local" }); } catch (e) {} };
+    // 站長信箱附圖片／影片（12/22，後端 docs/feedback_files.md）：不是 RPC，要自己帶通行證
+    const fbApi = cfg.API_URL ? cfg.API_URL.replace(/\/+$/, "") : "";
+    const fbTok = async () => { try { const { data } = await sb.auth.getSession(); return (data && data.session && data.session.access_token) || ""; } catch (e) { return ""; } };
+    B.fbFileStatus = async () => {
+      if (!fbApi) return { on: false };
+      try { const t = await fbTok(); const r = await fetch(fbApi + "/feedback/v1/status", { headers: t ? { Authorization: "Bearer " + t } : {}, cache: "no-store" });
+        if (!r.ok) return { on: false }; const j = await r.json(); return j && typeof j === "object" ? j : { on: false }; } catch (e) { return { on: false }; }
+    };
+    // 回傳 { done: Promise<{ok,id,kind}|{error}>, abort() }；onProg(0~1)
+    B.fbFileUpload = (blob, onProg) => {
+      const x = new XMLHttpRequest(); let aborted = false;
+      const done = (async () => { const t = await fbTok(); if (aborted) return { error: "abort" };
+        return await new Promise(res => {
+          x.open("POST", fbApi + "/feedback/v1/file"); if (t) x.setRequestHeader("Authorization", "Bearer " + t);
+          x.setRequestHeader("Content-Type", blob.type || "application/octet-stream");
+          x.upload.onprogress = e => { if (e.lengthComputable && onProg) onProg(e.loaded / e.total); };
+          x.onload = () => { if (x.status === 401) return res({ error: "auth" }); if (x.status === 413) return res({ error: "too_big" }); if (x.status >= 500) return res({ error: "busy" });
+            try { res(JSON.parse(x.responseText)); } catch (e) { res({ error: "busy" }); } };
+          x.onerror = () => res({ error: "busy" }); x.onabort = () => res({ error: "abort" });
+          x.send(blob); }); })();
+      return { done, abort: () => { aborted = true; try { x.abort(); } catch (e) {} } };
+    };
+    B.fbFileUrls = async (ids) => {
+      if (!fbApi || !ids.length) return {};
+      try { const t = await fbTok(); const r = await fetch(fbApi + "/feedback/v1/urls", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, t ? { Authorization: "Bearer " + t } : {}), body: JSON.stringify({ ids: ids.slice(0, 200) }), cache: "no-store" });
+        if (!r.ok) return null; const j = await r.json(); const o = {}; Object.entries((j && j.urls) || {}).forEach(([k, v]) => { if (typeof v === "string" && v.startsWith("/")) o[k] = fbApi + v; }); return o; } catch (e) { return null; }
+    };
+    B.feedbackSendFiles = (id, body, files) => rpcOrThrow("feedback_send_files", { p_id: id == null ? null : id, p_body: body || "", p_files: files });
+    B.adminReplyFiles = (id, body, files) => rpcOrThrow("admin_reply_files", { p_id: id, p_body: body || "", p_files: files });
     B.isOwner = async () => { try { return !!(await rpcOrThrow("is_site_owner")); } catch (e) { return false; } };
     B.adminRole = async () => { try { return (await rpcOrThrow("my_admin_role")) || "boss"; } catch (e) { return "boss"; } };
     B.adminStats = () => rpcOrThrow("admin_stats");
@@ -412,6 +441,15 @@
     B.linkSession = async (t) => { LS.set("mock_uid", t.access_token); return true; };
     B.google = async (method, path, body) => call("google", { m: method, p: path || "", b: body || null, uid: B.uid });
     B.signOutLocal = async () => { try { localStorage.removeItem("mock_uid"); } catch (e) {} };
+    B.fbFileStatus = async () => call("fbFiles", { op: "status" });
+    B.fbFileUpload = (blob, onProg) => { let ab = false;
+      const done = (async () => { for (let i = 1; i <= 5; i++) { await new Promise(r => setTimeout(r, 120)); if (ab) return { error: "abort" }; onProg && onProg(i / 5); }
+        const data = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+        return call("fbFiles", { op: "up", data, type: blob.type, size: blob.size }); })();
+      return { done, abort: () => { ab = true; } }; };
+    B.fbFileUrls = async (ids) => call("fbFiles", { op: "urls", ids });
+    B.feedbackSendFiles = async (id, body, files) => { const r = await call("fbSendFiles", { id, body, files }); if (r && r.error) throw new Error(r.error); return r; };
+    B.adminReplyFiles = async (id, body, files) => { const r = await call("adminReplyFiles", { id, body, files }); if (r && r.error) throw new Error(r.error); return r; };
     B.isOwner = async () => !!window.__owner;
     B.adminRole = async () => window.__adminRole || "boss";
     B.adminStats = async () => call("adminStats");

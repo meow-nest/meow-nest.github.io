@@ -2666,8 +2666,95 @@ const App = (function(){
   const fbRxIc = k => k === "happy" ? sprite("orange", "happy") : k === "cry" ? sprite("white", "cry") : k === "paw" ? fbPawSvg : icon(k);
   const fbRxBadge = t => t.r && FB_RX.some(x => x[0] === t.r) ? `<span class="fbRx" title="${esc((FB_RX.find(x => x[0] === t.r) || [])[1] || "")}">${fbRxIc(t.r)}</span>` : "";
   const fbRxAdd = `<button class="fbRxAdd" aria-label="放表情">${sprite("gray", "happy")}</button>`;
+  // ---- 站長信箱附圖片／影片（12/22，後端 docs/feedback_files.md）----
+  // 選了先只在手機預覽，按送出才一個一個上傳；拿到 id 再用 RPC 送出（失敗時 id 留著，1 小時內重送不用重傳）
+  let FBF = null, FBF_AT = 0;   // 後端狀態 {on,left,max_images,max_videos,image_bytes,video_bytes}
+  const fbfStatus = async (force) => { if(!B || !B.fbFileStatus) return { on:false }; if(FBF && !force && Date.now() - FBF_AT < 60000) return FBF;
+    try{ FBF = await B.fbFileStatus() || { on:false }; }catch(e){ FBF = { on:false }; } FBF_AT = Date.now(); return FBF; };
+  const FBF_ERR = { off:"附加檔案還沒開放", no_member:"要先加入小窩才能附檔案", too_many:"今天傳太多個檔案了，明天再試", too_big:"檔案太大了", bad_type:"不支援這種格式（圖片請用 JPG／PNG，影片請用 MP4／MOV）", full:"站長信箱的空間滿了，先用文字回報喔", auth:"登入過期了，請重新整理再試", busy:"上傳失敗，請檢查網路再試一次", bad_files:"檔案過期了，請重新選一次", too_many_files:"檔案太多了，一次最多 3 張圖片和 1 段影片" };
+  const fbfErrTxt = m => { m = String(m || ""); const k = Object.keys(FBF_ERR).find(k => m.includes(k)); return k ? FBF_ERR[k] : null; };
+  const fbfMB = b => (b / 1048576).toFixed(b >= 10485760 ? 0 : 1) + " MB";
+  // 圖片縮到長邊 1600、JPEG 0.85（順便拿掉拍攝地點）；打不開（例如 HEIC）回 null
+  async function fbfShrink(file){
+    const url = URL.createObjectURL(file);
+    try{ const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const w = img.naturalWidth, h = img.naturalHeight; if(!w || !h) return null; const k = Math.min(1, 1600 / Math.max(w, h));
+      const c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      return await new Promise(r => c.toBlob(b => r(b), "image/jpeg", .85)); }
+    catch(e){ return null; } finally { URL.revokeObjectURL(url); }
+  }
+  const fbfDur = file => new Promise(r => { const v = document.createElement("video"), u = URL.createObjectURL(file); let t = setTimeout(() => fin(NaN), 6000);
+    const fin = d => { clearTimeout(t); URL.revokeObjectURL(u); r(d); }; v.preload = "metadata"; v.muted = true; v.onloadedmetadata = () => fin(v.duration); v.onerror = () => fin(NaN); v.src = u; });
+  let fbfGeoTold = false;
+  function fbAttach(){
+    const A = { items: [], host: null, up: null, st: null };
+    const nImg = () => A.items.filter(x => x.kind === "image").length, nVid = () => A.items.filter(x => x.kind === "video").length;
+    const left = () => A.st && A.st.left != null ? Math.max(0, A.st.left - A.items.filter(x => !x.id).length) : 99;
+    A.has = () => A.items.length > 0;
+    A.busy = () => !!A.up;
+    A.clear = () => { A.items.forEach(x => URL.revokeObjectURL(x.url)); A.items = []; A.paint(); };
+    A.paint = () => { const h = A.host; if(!h || !h.isConnected) return; const st = A.st;
+      if(!st || !st.on){ h.innerHTML = ""; return; }
+      const mi = st.max_images || 3, mv = st.max_videos || 1;
+      h.innerHTML = `<div class="fbAt">${A.items.length ? `<div class="fbAtL">${A.items.map((x, i) => `<div class="fbAtI${x.id ? " ok" : ""}">${x.kind === "image" ? `<img src="${x.url}" alt="">` : `<span class="fbAtV">${icon("vcam")}<small>${x.dur ? Math.round(x.dur) + " 秒" : "影片"}</small></span>`}${A.up ? "" : `<button class="fbAtX" data-rm="${i}" aria-label="拿掉">×</button>`}</div>`).join("")}</div>` : ""}
+        ${A.up ? `<div class="fbAtP"><div class="fbAtPb"><i style="width:${Math.round(A.up.p * 100)}%"></i></div><span>上傳中 ${A.up.n}/${A.up.of}</span><button data-abort>取消</button></div>`
+          : `<div class="fbAtB"><button type="button" data-pick="image"${nImg() >= mi || !left() ? " disabled" : ""}>${icon("camera")}圖片 ${nImg()}/${mi}</button><button type="button" data-pick="video"${nVid() >= mv || !left() ? " disabled" : ""}>${icon("vcam")}影片 ${nVid()}/${mv}</button><span class="fbAtLeft">${st.left != null ? (left() ? `今天還能附 ${left()} 個` : "今天的附檔用完了") : ""}</span></div>`}</div>`;
+      h.querySelectorAll("[data-rm]").forEach(b => b.onclick = e => { e.preventDefault(); const x = A.items.splice(+b.dataset.rm, 1)[0]; if(x) URL.revokeObjectURL(x.url); SFX.tap(); A.paint(); });
+      h.querySelectorAll("[data-pick]").forEach(b => b.onclick = e => { e.preventDefault(); SFX.tap(); A.pick(b.dataset.pick); });
+      const ab = h.querySelector("[data-abort]"); if(ab) ab.onclick = e => { e.preventDefault(); if(A.up){ A.up.cancel = true; A.up.abort && A.up.abort(); } };
+    };
+    A.mount = (host, st) => { A.host = host; if(st) A.st = st; A.paint(); };
+    A.pick = kind => { const inp = document.createElement("input"); inp.type = "file"; inp.accept = kind === "image" ? "image/*" : "video/*"; if(kind === "image") inp.multiple = true;
+      inp.setAttribute("data-nokb", ""); inp.style.display = "none"; document.body.appendChild(inp);
+      inp.onchange = async () => { const fs = [...(inp.files || [])]; inp.remove(); const st = A.st || {};
+        for(const f of fs){
+          if(kind === "image"){ if(nImg() >= (st.max_images || 3)){ toast(`圖片一次最多 ${st.max_images || 3} 張`); break; } if(!left()){ toast("今天的附檔用完了"); break; }
+            const b = await fbfShrink(f); if(!b){ toast("這張圖片打不開（可能是 HEIC 格式），截圖後再選一次看看", 4500); continue; }
+            if(st.image_bytes && b.size > st.image_bytes){ toast("這張圖片太大了"); continue; }
+            A.items.push({ kind:"image", blob:b, url:URL.createObjectURL(b) }); }
+          else { if(nVid() >= (st.max_videos || 1)){ toast("影片一次只能附 1 段"); break; } if(!left()){ toast("今天的附檔用完了"); break; }
+            if(st.video_bytes && f.size > st.video_bytes){ toast(`影片太大了（最多 ${fbfMB(st.video_bytes)}），剪短一點再試`, 4000); continue; }
+            const d = await fbfDur(f); if(d > 30.5){ toast(`影片最長 30 秒喔（這段 ${Math.round(d)} 秒），剪短一點再試`, 4500); continue; }
+            A.items.push({ kind:"video", blob:f, url:URL.createObjectURL(f), dur: isFinite(d) ? d : 0 });
+            if(!fbfGeoTold){ fbfGeoTold = true; toast("提醒：影片裡可能記著拍攝地點，介意的話先用剪輯 App 另存一份再傳", 5000); } }
+        }
+        A.paint(); };
+      inp.click(); };
+    // 依序上傳還沒傳過的，全部成功回傳 id 陣列；失敗或取消回 null（已經傳好的 id 留著，下次不用重傳）
+    A.upload = async () => { const todo = A.items.filter(x => !x.id); let n = A.items.length - todo.length;
+      A.up = { p:0, n:n + 1, of:A.items.length }; A.paint();
+      try{ for(const x of todo){ A.up.n = ++n; A.up.p = 0; A.paint();
+          const u = B.fbFileUpload(x.blob, p => { if(A.up){ A.up.p = p; const bar = A.host && A.host.querySelector(".fbAtPb i"); if(bar) bar.style.width = Math.round(p * 100) + "%"; } });
+          A.up.abort = u.abort; const r = await u.done;
+          if(A.up.cancel || (r && r.error === "abort")){ toast("取消上傳了"); return null; }
+          if(!r || r.error || !r.id){ toast(FBF_ERR[r && r.error] || FBF_ERR.busy, 4000); if(r && r.error === "off"){ A.st = { on:false }; FBF = null; } return null; }
+          x.id = r.id; if(A.st && A.st.left != null) A.st.left = Math.max(0, A.st.left - 1); }
+        return A.items.map(x => x.id); }
+      finally { A.up = null; A.paint(); } };
+    return A;
+  }
+  // 對話裡的檔案：先放格子，畫好後 fbFilesLoad 一次問網址（網址 1 小時有效，只放記憶體 50 分鐘）
+  const FBF_URL = {};
+  const fbAutoBody = t => t.files && t.files.length && /^（(圖片|影片|圖片和影片)）$/.test(String(t.body || "").trim());
+  const fbFilesHtml = t => t && Array.isArray(t.files) && t.files.length ? `<div class="fbFs">${t.files.slice(0, 6).map(x => `<span class="fbF ${x.kind === "video" ? "vid" : "img"}" data-fid="${esc(String(x.id || ""))}" data-k="${x.kind === "video" ? "video" : "image"}"><small>讀取中…</small></span>`).join("")}</div>` : "";
+  async function fbFilesLoad(root){
+    if(!root || !B || !B.fbFileUrls) return; const els = [...root.querySelectorAll(".fbF[data-fid]:not([data-ld])")]; if(!els.length) return;
+    els.forEach(e => e.dataset.ld = "1");
+    const now = Date.now(), need = [...new Set(els.map(e => e.dataset.fid).filter(id => id && !(FBF_URL[id] && now - FBF_URL[id].at < 3e6)))];
+    let got = {}; if(need.length){ got = await B.fbFileUrls(need).catch(() => null); }
+    if(got) need.forEach(id => { FBF_URL[id] = { u: got[id] || "", at: now }; });
+    els.forEach(e => { const id = e.dataset.fid, c = FBF_URL[id];
+      if(!c){ e.innerHTML = `<small>讀不到檔案</small>`; e.dataset.ld = ""; e.classList.add("bad"); return; }
+      if(!c.u){ e.innerHTML = `<small>檔案已過期</small>`; e.classList.add("bad"); return; }
+      if(e.dataset.k === "video"){ e.innerHTML = `<video controls playsinline preload="metadata" src="${esc(c.u)}"></video>`;
+        const v = e.querySelector("video"); v.onerror = () => { e.innerHTML = `<a class="fbFdl" href="${esc(c.u)}" download target="_blank" rel="noopener">${icon("vcam")}這支手機播不了，按這裡下載影片</a>`; }; }
+      else { e.innerHTML = `<img src="${esc(c.u)}" alt="圖片" loading="lazy">`; const im = e.querySelector("img");
+        im.onerror = () => { e.innerHTML = `<small>讀不到圖片</small>`; e.classList.add("bad"); };
+        e.onclick = ev => { ev.stopPropagation(); SFX.tap(); const lb = document.createElement("div"); lb.className = "fbLb"; lb.innerHTML = `<img src="${esc(c.u)}" alt=""><button aria-label="關閉">×</button>`; lb.onclick = () => lb.remove(); document.body.appendChild(lb); }; } });
+  }
   const fbUserBubbles = f => `<div class="fbUTh">${fbThread(f).map((t, i) => { const a = t.by === "a", can = a && f.thread && f.thread.length;
-    return `<div class="fbM ${a ? "u" : "a"}${t.r ? " hasRx" : ""}" data-i="${i}"${can ? ` data-rx="1"` : ""}>${a ? `<span class="fbMav fbBoss">${icon("crown")}</span>` : ""}<div class="fbMb">${a ? `<b class="fbMn">站長</b>` : ""}<div class="fbMt">${esc(bugStrip(t.body).trim())}</div><i>${agoTxt(t.at)}</i>${fbRxBadge(t)}</div>${can ? fbRxAdd : ""}</div>`; }).join("")}</div>`;
+    return `<div class="fbM ${a ? "u" : "a"}${t.r ? " hasRx" : ""}" data-i="${i}"${can ? ` data-rx="1"` : ""}>${a ? `<span class="fbMav fbBoss">${icon("crown")}</span>` : ""}<div class="fbMb">${a ? `<b class="fbMn">站長</b>` : ""}${fbAutoBody(t) ? "" : `<div class="fbMt">${esc(bugStrip(t.body).trim())}</div>`}${fbFilesHtml(t)}<i>${agoTxt(t.at)}</i>${fbRxBadge(t)}</div>${can ? fbRxAdd : ""}</div>`; }).join("")}</div>`;
   // 選表情的小泡泡（固定在那則訊息上面）
   function fbRxPick(bub, cur, onPick){
     document.querySelectorAll(".fbRxBar").forEach(x => x.remove());
@@ -2720,38 +2807,47 @@ const App = (function(){
       <p class="k" style="margin:0 0 8px;text-align:left">遇到的問題、想要的功能、想請站長幫忙的事，都可以寫在這裡。站長會看到你的暱稱和小窩邀請碼，方便幫你處理。</p>
       <textarea id="fbTxt" maxlength="500" rows="4" placeholder="例如：玩喵喵方塊的時候畫面卡住了…" class="fbTxt"></textarea>
       <div class="fbCnt"><span id="fbN">0</span> / 500</div>
+      <div id="fbAtNew"></div>
       <button class="btn" id="fbGo" style="width:100%">送出新回報</button><button class="btn sub" id="fbNo" style="width:100%;margin-top:8px">關閉</button>`, "fbModal");
-    const tooMany = m => m.includes("too_many") ? "一小時最多只能傳 10 則喔，晚點再試" : null;
+    const tooMany = m => m.includes("too_many_files") ? FBF_ERR.too_many_files : m.includes("too_many") ? "一小時最多只能傳 10 則喔，晚點再試" : null;
+    // 附圖片／影片：後端開了才顯示（每個回覆框各一組）
+    let fst = null; const atNew = fbAttach(), atRe = {};
+    fbfStatus(true).then(st => { fst = st; if(!o.isConnected) return; atNew.mount(o.querySelector("#fbAtNew"), st); Object.values(atRe).forEach(a => a.mount(a.host, st)); });
+    // 有檔案：先上傳再用 feedback_send_files；沒有：照舊
+    const sendWith = async (at, id, t) => { if(!at.has()) return id == null ? B.sendFeedback(t) : B.feedbackFollowup(id, t);
+      const ids = await at.upload(); if(!ids) return "cancel"; await B.feedbackSendFiles(id, t, ids); at.clear(); };
     const drawMine = () => B.myFeedback && B.myFeedback().then(list=>{ const el = o.querySelector("#fbMine"); if(!el) return;
       if(!list || !list.length){ el.innerHTML = ""; return; }
       el.innerHTML = `<h4 class="fbMH" style="margin-top:4px">💬 我和站長的對話</h4><p class="fbRxHint">長按站長的訊息（或按旁邊的小貓）可以放表情</p>` + list.map(f=>{ const th = fbThread(f), hasA = th.some(t=>t.by==="a"), last = th[th.length-1];
         return `<div class="fbMI ${f.user_seen===false?"new":""}" data-id="${f.id}"><div class="fbUH">${f.user_seen===false ? `<span class="fbNew">新回覆</span>` : ""}${f.done ? `<em class="fbS done">已處理</em>` : f.wip ? `<em class="fbS wip">處理中</em>` : ""}<i>${new Date(f.created_at).toLocaleDateString("zh-TW", { month:"numeric", day:"numeric" })} 的回報</i></div>${fbUserBubbles(f)}
           ${f.wip && !f.done ? `<div class="fbMW fbWipU">🔧 站長正在處理中，好了會再告訴你</div>` : last.by==="u" ? `<div class="fbMW">${hasA ? "站長看到會再回覆你 🐾" : "站長還沒回覆，看到會盡快處理 🐾"}</div>` : ""}
-          <div class="fbRe hidden"><textarea maxlength="500" rows="2" placeholder="${hasA ? "回覆站長…" : "想補充什麼？"}"></textarea><div class="admFbA"><button data-a="cancel">取消</button><button data-a="send" class="pri">送出</button></div></div>
+          <div class="fbRe hidden"><textarea maxlength="500" rows="2" placeholder="${hasA ? "回覆站長…" : "想補充什麼？"}"></textarea><div class="fbAtRe"></div><div class="admFbA"><button data-a="cancel">取消</button><button data-a="send" class="pri">送出</button></div></div>
           <div class="admFbA fbActs"><button data-a="reply">${hasA ? "💬 回覆站長" : "✏️ 補充"}</button></div></div>`; }).join("");
       el.querySelectorAll(".fbMI").forEach(it=>{ const id = +it.dataset.id, rb = it.querySelector(".fbRe"), acts = it.querySelector(".fbActs"), ta2 = rb.querySelector("textarea");
-        { const f = list.find(x => x.id === id); if(f && B.fbReact){ const redraw = () => { const old = it.querySelector(".fbUTh"); const tmp = document.createElement("div"); tmp.innerHTML = fbUserBubbles(f); const nu = tmp.firstElementChild; old.replaceWith(nu); fbRxBind(nu, f, B.fbReact, redraw); };
+        { const f = list.find(x => x.id === id); if(f && B.fbReact){ const redraw = () => { const old = it.querySelector(".fbUTh"); const tmp = document.createElement("div"); tmp.innerHTML = fbUserBubbles(f); const nu = tmp.firstElementChild; old.replaceWith(nu); fbRxBind(nu, f, B.fbReact, redraw); fbFilesLoad(nu); };
           fbRxBind(it.querySelector(".fbUTh"), f, B.fbReact, redraw); } }
+        const at = atRe[id] = atRe[id] || fbAttach(); at.mount(rb.querySelector(".fbAtRe"), fst);
         acts.querySelector('[data-a="reply"]').addEventListener("click", ()=>{ SFX.tap(); rb.classList.remove("hidden"); acts.classList.add("hidden"); ta2.focus(); });
         rb.querySelector('[data-a="cancel"]').addEventListener("click", ()=>{ rb.classList.add("hidden"); acts.classList.remove("hidden"); });
-        rb.querySelector('[data-a="send"]').addEventListener("click", async e=>{ const t = ta2.value.trim(); if(!t){ toast("先寫一點內容喔"); return; }
-          if(!B.feedbackFollowup){ toast("網站還沒設定好回覆功能"); return; }
+        rb.querySelector('[data-a="send"]').addEventListener("click", async e=>{ const t = ta2.value.trim(), at = atRe[id]; if(!t && !at.has()){ toast("先寫一點內容喔"); return; }
+          if(!B.feedbackFollowup){ toast("網站還沒設定好回覆功能"); return; } if(at.busy()) return;
           const b = e.currentTarget; b.disabled = true; b.textContent = "送出中…";
-          try{ await B.feedbackFollowup(id, t); SFX.select(); toast("送出了，站長看到會回覆你 🐾"); drawMine(); }
+          try{ const r = await sendWith(at, id, t); if(r === "cancel"){ b.disabled = false; b.textContent = "送出"; return; } SFX.select(); toast("送出了，站長看到會回覆你 🐾"); drawMine(); }
           catch(err){ console.error(err); b.disabled = false; b.textContent = "送出"; const m = String(err.message||err);
-            toast(tooMany(m) || (m.includes("too_long") ? "這則對話太長了，請寫一則新的回報" : /feedback_followup|function/i.test(m) ? "網站還沒設定好回覆功能（更新 14）" : "送出失敗，請檢查網路再試一次"), 4000); } });
+            toast(tooMany(m) || fbfErrTxt(m) || (m.includes("too_long") ? "這則對話太長了，請寫一則新的回報" : /feedback_followup|function/i.test(m) ? "網站還沒設定好回覆功能（更新 14）" : "送出失敗，請檢查網路再試一次"), 4000); } });
       });
+      fbFilesLoad(el);
       if(B.myFeedbackSeen && list.some(f=>f.user_seen===false)) B.myFeedbackSeen().then(()=>{ fbUnread = 0; fbBadges(); });
     }).catch(()=>{ const el = o.querySelector("#fbMine"); if(el) el.innerHTML = ""; });
     drawMine();
     const ta = o.querySelector("#fbTxt"); ta.addEventListener("input", ()=>{ o.querySelector("#fbN").textContent = ta.value.length; });
     o.querySelector("#fbNo").addEventListener("click", ()=>o.remove());
     o.querySelector("#fbGo").addEventListener("click", async ()=>{
-      const t = ta.value.trim(); if(!t){ toast("先寫一點內容喔"); return; }
+      const t = ta.value.trim(); if(!t && !atNew.has()){ toast("先寫一點內容喔"); return; } if(atNew.busy()) return;
       const b = o.querySelector("#fbGo"); b.disabled = true; b.textContent = "送出中…";
-      try{ await B.sendFeedback(t); SFX.select(); toast("送出了 🐾 謝謝你！站長看到會盡快處理"); ta.value = ""; o.querySelector("#fbN").textContent = "0"; b.disabled = false; b.textContent = "送出新回報"; drawMine(); }
+      try{ const r = await sendWith(atNew, null, t); if(r === "cancel"){ b.disabled = false; b.textContent = "送出新回報"; return; } SFX.select(); toast("送出了 🐾 謝謝你！站長看到會盡快處理"); ta.value = ""; o.querySelector("#fbN").textContent = "0"; b.disabled = false; b.textContent = "送出新回報"; drawMine(); }
       catch(e){ console.error(e); b.disabled = false; b.textContent = "送出新回報";
-        const m = String(e.message||e); toast(tooMany(m) || (/send_feedback|function/i.test(m) ? "網站還沒設定好回報功能" : "送出失敗，請檢查網路再試一次"), 4000); }
+        const m = String(e.message||e); toast(tooMany(m) || fbfErrTxt(m) || (/send_feedback|function/i.test(m) ? "網站還沒設定好回報功能" : "送出失敗，請檢查網路再試一次"), 4000); }
     });
   }
 
@@ -3343,7 +3439,8 @@ const App = (function(){
     let f = (list || []).find(x => x.id === id); if(!f) return; const orig = f;
     document.querySelectorAll(".fbSheet").forEach(x => x.remove());
     const o = document.createElement("div"); o.className = "fbSheet"; document.body.appendChild(o); document.body.classList.add("fbOpen");
-    let doneAfter = false, keepScroll = null;
+    let doneAfter = false, keepScroll = null; const at = fbAttach(); let fst = null;
+    fbfStatus().then(st => { fst = st; if(o.isConnected) at.mount(o.querySelector(".fbAtAdm"), st); });
     const close = (gone) => { o.remove(); document.body.classList.remove("fbOpen"); if(back && !gone){ if(f !== orig) Object.assign(orig, f); back(); } else drawAdmin(); };
     const paint = (keepTxt) => {
       const th = fbThread(f), pp = fbParts(f), cat = fbCatOf(f), txt = keepTxt != null ? keepTxt : "";
@@ -3352,12 +3449,13 @@ const App = (function(){
         ${f.alive === false ? `<div class="fbsWarn">這個小窩已經刪除了，對方收不到回覆</div>` : ""}
         <div class="fbsTh">${th.map((t, i) => { const a = t.by === "a", body = i === 0 ? pp.text : bugStrip(t.body).trim();
           const can = !a && f.thread && f.thread.length;
-          return `<div class="fbM ${a ? "a" : "u"}${t.r ? " hasRx" : ""}" data-i="${i}"${can ? ` data-rx="1"` : ""}>${a ? "" : `<span class="fbMav">${sprite(cat, "happy")}</span>`}<div class="fbMb">${i === 0 && pp.tag ? `<em class="fbS bug">${esc(pp.tag)}</em>` : ""}<div class="fbMt">${esc(body)}</div><i>${a ? "你・" : ""}${agoTxt(t.at)}</i>${fbRxBadge(t)}</div>${can ? fbRxAdd : ""}</div>`; }).join("")}</div>
+          return `<div class="fbM ${a ? "a" : "u"}${t.r ? " hasRx" : ""}" data-i="${i}"${can ? ` data-rx="1"` : ""}>${a ? "" : `<span class="fbMav">${sprite(cat, "happy")}</span>`}<div class="fbMb">${i === 0 && pp.tag ? `<em class="fbS bug">${esc(pp.tag)}</em>` : ""}${fbAutoBody(t) ? "" : `<div class="fbMt">${esc(body)}</div>`}${fbFilesHtml(t)}<i>${a ? "你・" : ""}${agoTxt(t.at)}</i>${fbRxBadge(t)}</div>${can ? fbRxAdd : ""}</div>`; }).join("")}</div>
         <div class="fbsRe"><div class="fbTpl">${FB_TPL.map((t, i) => `<button data-t="${i}">${esc(t.length > 14 ? t.slice(0, 13) + "…" : t)}</button>`).join("")}</div>
           <textarea maxlength="500" rows="3" placeholder="${f.alive === false ? "這個小窩已經刪除了" : "回覆給 " + esc(f.name || "對方") + "，對方的手機會收到通知"}"></textarea>
+          <div class="fbAtAdm"></div>
           <div class="fbsAct"><label class="fbChk"><input type="checkbox" ${doneAfter ? "checked" : ""}> 送出後標成已處理</label><button class="btn" data-send>送出回覆</button></div>
           ${isBoss() ? `<button class="fbsDel" data-del>🗑 刪除這則回報</button>` : ""}</div>`;
-      const ta = o.querySelector("textarea"); ta.value = txt;
+      const ta = o.querySelector("textarea"); ta.value = txt; at.mount(o.querySelector(".fbAtAdm"), fst);
       o.querySelector("[data-x]").onclick = () => { SFX.tap(); close(); };
       o.querySelector(".cpy").onclick = e => { e.stopPropagation(); try{ navigator.clipboard.writeText(f.code || ""); toast("邀請碼複製了"); }catch(_){} };
       // 整則回報（含後面的對話）複製成文字，貼給 Claude 或存起來，不用一直截圖（12/13）
@@ -3372,20 +3470,23 @@ const App = (function(){
           else { if(f.done) await B.adminFeedbackSet(f.id, false, false); await B.adminFeedbackWip(f.id, k === "wip"); }
           f.done = k === "done"; f.wip = k === "wip"; SFX.select(); toast(k === "done" ? "標成已處理了" : k === "wip" ? "標成處理中了，對方也看得到 🔧" : "改回新的了"); paint(ta.value); }
         catch(e){ toast("沒有成功，再試一次"); } });
-      o.querySelector("[data-send]").onclick = async e => { const t = ta.value.trim(); if(!t){ toast("先寫一點回覆喔"); return; }
+      o.querySelector("[data-send]").onclick = async e => { const t = ta.value.trim(); if(!t && !at.has()){ toast("先寫一點回覆喔"); return; } if(at.busy()) return;
         const b = e.currentTarget; b.disabled = true; b.textContent = "送出中…";
-        try{ await B.adminReply(f.id, t);
+        try{ let sent = [];
+          if(at.has()){ const ids = await at.upload(); if(!ids){ b.disabled = false; b.textContent = "送出回覆"; return; }
+            await B.adminReplyFiles(f.id, t, ids); sent = at.items.map(x => ({ id: x.id, kind: x.kind })); at.clear(); }
+          else await B.adminReply(f.id, t);
           // 伺服器的 admin_reply 會自動標成已處理；沒勾「送出後標成已處理」就改回「處理中」
           if(doneAfter) await B.adminFeedbackSet(f.id, true, false).catch(() => {});
           else { await B.adminFeedbackSet(f.id, false, false).catch(() => {}); await B.adminFeedbackWip(f.id, true).catch(() => {}); }
           SFX.select(); toast("回覆送出了 🐾");
           const all = await B.adminFeedback(true).catch(() => null); const nf = all && all.find(x => x.id === f.id);
-          if(nf) f = nf; else { f.thread = fbThread(f).concat([{ by: "a", body: t, at: new Date().toISOString() }]); f.done = doneAfter; f.wip = !doneAfter; }
+          if(nf) f = nf; else { f.thread = fbThread(f).concat([{ by: "a", body: t, at: new Date().toISOString(), files: sent.length ? sent : undefined }]); f.done = doneAfter; f.wip = !doneAfter; }
           paint(""); }
-        catch(err){ console.error(err); b.disabled = false; b.textContent = "送出回覆"; toast("沒有成功，再試一次", 4000); } };
+        catch(err){ console.error(err); b.disabled = false; b.textContent = "送出回覆"; toast(fbfErrTxt(err && err.message) || "沒有成功，再試一次", 4000); } };
       const del = o.querySelector("[data-del]"); if(del) del.onclick = async () => { if(del.dataset.arm !== "1"){ del.dataset.arm = "1"; del.textContent = "再按一次刪除"; setTimeout(() => { if(del.isConnected){ del.dataset.arm = ""; del.textContent = "🗑 刪除這則回報"; } }, 2500); return; }
         try{ await B.adminFeedbackSet(f.id, false, true); SFX.tap(); toast("刪除了"); if(back){ const i = list.indexOf(orig); if(i >= 0) list.splice(i, 1); close(); } else close(); }catch(e){ toast("沒有成功，再試一次"); } };
-      const thEl = o.querySelector(".fbsTh"); requestAnimationFrame(() => { thEl.scrollTop = keepScroll != null ? keepScroll : thEl.scrollHeight; keepScroll = null; });
+      const thEl = o.querySelector(".fbsTh"); fbFilesLoad(thEl); requestAnimationFrame(() => { thEl.scrollTop = keepScroll != null ? keepScroll : thEl.scrollHeight; keepScroll = null; });
       // 表情回應：回應最後一句（例如對方說謝謝）＝當作回覆了，自動標成已處理
       if(B.adminFbReact) fbRxBind(thEl, f, async (id, i, k) => { const r = await B.adminFbReact(id, i, k); if(k && i === f.thread.length - 1 && !f.done){ f.done = true; f.wip = false; toast("放好表情了，這則標成已處理 ✓"); const te = o.querySelector(".fbsTh"); keepScroll = te ? te.scrollTop : null; paint(o.querySelector("textarea") ? o.querySelector("textarea").value : ""); } return r; },
         () => { keepScroll = thEl.scrollTop; paint(ta.value); });
