@@ -65,7 +65,9 @@ const CONE = { r:["...K...","..KOK..","..KWK..",".KOOOK.",".KWWWK.","KOOOOOK","K
 const DROP = { r:[".B.","BWB",".B."], p:{B:"#8fd0f5", W:"#fff"} };
 const BUNT = (() => { const c = "PYB", a = [], b = []; for(let i = 0; i < 9; i++){ const k = c[i % 3]; a.push(k + k + k + "."); b.push("." + k + ".."); } return { r:[a.join(""), b.join("")], p:{P:"#f598b2", Y:"#ffd54a", B:"#8fc8f0"} }; })();
 const CNAME_PET = { orange:"橘色", white:"白色", calico:"三花", black:"黑色", gray:"灰色" };
-const MATCH_OPEN = false;   // 12/21 站長：配種先待開發；做好新品種、跑好 SQL 再改成 true（按 B 會打開 matchMenu）
+const MATCH_OPEN = true;   // 12/22 配對上線（42 個真實品種＋混血；整頁配對廣場 plazaPage）
+const DEXI = { r:["KKKKKKK","KYYYYYK","KYKKKYK","KYYYYYK","KYKKYYK","KYYYYYK","KKKKKKK"], p:{K:"#5a3b2e", Y:"#ffe86b"} };
+const HEARTI = { r:[".KK.KK.","KPPKPPK","KPPPPPK",".KPPPK.","..KPK..","...K..."], p:{K:"#5a3b2e", P:"#f08aa0"} };
 const ZZ = { r:["KKKK","..K.",".K..","KKKK"], p:{K:"#fff"} };
 const COIN = { r:["..K..",".KYK.","KYWYK",".KYK.","K.K.K"].map((r,i)=>i===4?"..K..":r), p:{K:"#7a4fb0",Y:"#ffd84a",W:"#fff"} };   // 星星幣（電子寵物專用，跟小窩的貓幣分開）
 const STINK = { r:[".G..G","G..G.",".G..G","G..G."], p:{G:"#8fbf5a"} };
@@ -104,9 +106,24 @@ const KINDS = {
   star:["星星貓", (st, c, f, t, lk) => window.Star2(st, c, f, 2, { fs:"bean", tail:t, look:lk })],
 };
 const KIND_IDS = Object.keys(KINDS);
+// 12/22 真實品種＋混血（畫法在 mpet_art.js 的 window.MB）：代號像 british~2、loaf+siamese@4b
+const isBase = k => !!KINDS[k];
+const kindParse = k => { try{ const S = window.MB.splitCol(k), q = window.MB.parseKind(S.k); return { S, q }; }catch(e){ return null; } };
+const kindOk = k => { if(typeof k !== "string" || !k || k.length > 40 || !/^[a-z0-9+~@]+$/.test(k)) return false; if(isBase(k)) return true;
+  const r = kindParse(k); if(!r || !window.MB) return false; const { S, q } = r; if(!q.coat || !window.MB.real.some(x => x.id === q.coat)) return false; if(!q.mix && S.k !== q.coat) return false;
+  return S.c < Math.max(1, window.MB.colors(q.coat).length); };
+const kindName = k => isBase(k) ? KINDS[k][0] : kindOk(k) ? window.MB.kindName(k) : KINDS.mochi[0];
+const kindBlood = k => !isBase(k) && kindOk(k) ? window.MB.kindBlood(window.MB.splitCol(k).k) : "";
+const isReal = k => !isBase(k) && kindOk(k);
+// 12/22 品種圖鑑：孵過的品種記在 S.dex（基礎 mochi、真實 british、混血 loaf+fold；不分顏色）
+const dexKey = k => { if(!kindOk(k)) return null; if(isBase(k)) return k; const r = kindParse(k); if(!r) return null; return r.q.mix ? r.q.shape + "+" + r.q.coat : r.q.coat; };
+const GEO_C = {};
+function geoK(kind, st){ if(isBase(kind) || !kindOk(kind)) return geo(isBase(kind) ? kind : "mochi", st);
+  const { q } = kindParse(kind); if(q.mix) return geo(q.shape, st);
+  const key = kind + ":" + Math.min(3, st); return GEO_C[key] || (GEO_C[key] = window.MB.realGeo(kind, st)); }
 // 回喵星的小天使：閉眼的貓＋白色小翅膀＋金色光環（一張 SVG）
 const WING = [".....KK.","...KKWWK",".KKWWWWK","KWWWWWWK",".KWWWWWK","..KKWWK.","....KK.."];
-function angelSvg(kind, color){ const gm = geo(kind, 3), pix = (rows, ox, oy, pal, flip) => rows.map((r, y) => [...r].map((ch, x) => pal[ch] ? `<rect x="${ox + (flip ? r.length - 1 - x : x)}" y="${oy + y}" width="1.02" height="1.02" fill="${pal[ch]}"/>` : "").join("")).join("");
+function angelSvg(kind, color){ const gm = geoK(kind, 3), pix = (rows, ox, oy, pal, flip) => rows.map((r, y) => [...r].map((ch, x) => pal[ch] ? `<rect x="${ox + (flip ? r.length - 1 - x : x)}" y="${oy + y}" width="1.02" height="1.02" fill="${pal[ch]}"/>` : "").join("")).join("");
   const pal = { K:"#5a3b2e", W:"#ffffff" }, hx = Math.round(gm.x) - 5, hy = Math.max(-5, Math.round(gm.top) - 5);
   const halo = pix(["..YYYYYY..",".Y......Y.","..YYYYYY.."], hx, hy, { Y:"#ffd54a" });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -6 42 42" shape-rendering="crispEdges">${pix(WING, -3, 13, pal)}${pix(WING, 27, 13, pal, 1)}<image href="${url(petSvg(kind, color, 3, "sleep", 0))}" x="0" y="0" width="32" height="32" opacity=".85"/>${halo}</svg>`; }
@@ -115,13 +132,16 @@ function capRows(w){ w = Math.max(9, w | 1); const r = [], c = (n, f) => { const
   r.push(c(3, k => "PPP")); r.push(c(3, k => "PPP"));
   for(const n of [w - 6, w - 4, w - 2, w, w]) r.push(c(n, k => [...Array(k)].map((_, i) => i % 3 === 1 ? "S" : "R").join("")));
   r.push(c(w + 2, k => "W".repeat(k))); r.push(c(w + 2, k => "W".repeat(k))); return r; }
-function oldSvg(kind, svg){ const gm = geo(kind, 3), CAP = capRows(Math.round(gm.w * .56)), cw = CAP[0].length, ox = Math.round(gm.x - cw / 2), oy = Math.round(gm.top) - CAP.length + 4, pal = { P:"#ffffff", R:"#8f74c2", S:"#a98fd8", W:"#efe6ff" };
+function oldSvg(kind, svg){ const gm = geoK(kind, 3), CAP = capRows(Math.round(gm.w * .56)), cw = CAP[0].length, ox = Math.round(gm.x - cw / 2), oy = Math.round(gm.top) - CAP.length + 4, pal = { P:"#ffffff", R:"#8f74c2", S:"#a98fd8", W:"#efe6ff" };
   const on = (y, x) => !!pal[(CAP[y] || "")[x]], px = (x, y, f) => `<rect x="${ox + x}" y="${oy + y}" width="1.02" height="1.02" fill="${f}"/>`;
   let edge = "", cap = "";
   CAP.forEach((r, y) => [...r].forEach((ch, x) => { if(!pal[ch]) return; cap += px(x, y, ch === "W" && y === CAP.length - 1 ? "#d9ccf2" : pal[ch]);
     [[y-1,x],[y+1,x],[y,x-1],[y,x+1]].forEach(([a, b]) => { if(!on(a, b)) edge += px(b, a, "#5a3b2e"); }); }));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"><image href="${url(svg)}" x="0" y="0" width="32" height="32"/>${edge}${cap}</svg>`; }
-const petSvg = (kind, color, st, face, tail, look) => { const s = (KINDS[kind] || KINDS.mochi)[1](Math.min(3, Math.max(1, st)), color, face || "normal", tail || 0, look || 0); return st >= 4 ? oldSvg(kind, s) : s; };
+const petSvg = (kind, color, st, face, tail, look) => { const s1 = Math.min(3, Math.max(1, st));
+  let s; if(isBase(kind) || !kindOk(kind)) s = (KINDS[kind] || KINDS.mochi)[1](s1, color, face || "normal", tail || 0, look || 0);
+  else { try{ s = window.MB.drawKind(kind, s1, face || "normal", { tail: tail || 0, look: look || 0 }); }catch(e){ s = KINDS.mochi[1](s1, color, face || "normal", tail || 0, look || 0); } }
+  return st >= 4 ? oldSvg(kind, s) : s; };
 
 // ---------- 規則 ----------
 const MIN = 60e3, HR = 36e5, DAY = 864e5, STEP = 10 * MIN;
@@ -141,20 +161,21 @@ const sleepTxt = p => p.sl >= 2 ? "很睏（睡不飽）" : p.sl ? "有點睏" :
 const isNight = t => { const h = twHour(t); return h >= 22 || h < 8; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function newPet(color, gen, par, kind){ const now = Date.now();
-  return { k: KINDS[kind] ? kind : KIND_IDS[Math.floor(Math.random() * KIND_IDS.length)], id: now.toString(36) + Math.random().toString(36).slice(2, 6), n:"", c: PET_COLORS.includes(color) ? color : PET_COLORS[Math.floor(Math.random() * 5)], g: gen || 1, par: par || null,
+  return { k: kindOk(kind) ? kind : KIND_IDS[Math.floor(Math.random() * KIND_IDS.length)], id: now.toString(36) + Math.random().toString(36).slice(2, 6), n:"", c: PET_COLORS.includes(color) ? color : PET_COLORS[Math.floor(Math.random() * 5)], g: gen || 1, par: par || null,
     born: now, lt: now, hun: 3, hap: 3, cln: 4, dis: 0, w: 5, sick: 0, poop: 0, bad: 0, away: 0, awayAt: 0, dead: 0, deadAt: 0, lo: 0, wear: "", place: "room",
     ch: 0, cp: 0, cc: 0, cpo: 0, lb: 0, dy: 0, dg: 0, db: 0, old: 0, nh: 0, np: 0, nc: 0, ns: 0, nhp: 0, lon: 0, fcd: 0, walkAt: 0, lastBreed: 0, badAt: 0 }; }
 function norm(S){
   if(!S || typeof S !== "object") S = {};
   S.man = S.man ? 1 : 0; S.mute = S.mute ? 1 : 0; S.v = 1; S.th = clamp(+S.th || 0, 0, THEMES.length - 1); if(!S.got100){ S.got100 = 1; S.coins = (+S.coins || 0) + 100; } S.coins = clamp(Math.floor(+S.coins || 0), 0, 99999);
   if(!S.items || typeof S.items !== "object") S.items = {};
-  if(!Array.isArray(S.album)) S.album = []; S.album = S.album.filter(a => a && typeof a === "object").slice(-20).map(a => ({ n: String(a.n || "").slice(0, 8), k: KINDS[a.k] ? a.k : "mochi", c: PET_COLORS.includes(a.c) ? a.c : "orange", g: clamp(+a.g || 1, 1, 999), why: String(a.why || "").slice(0, 20), dead: a.dead ? 1 : 0, old: a.old ? 1 : 0, d: clamp(Math.floor(+a.d || 0), 0, 99), at: +a.at || 0 }));
+  S.dex = Array.isArray(S.dex) ? [...new Set(S.dex.filter(x => typeof x === "string" && /^[a-z]{2,12}(\+[a-z]{2,12})?$/.test(x)))].slice(0, 400) : [];
+  if(!Array.isArray(S.album)) S.album = []; S.album = S.album.filter(a => a && typeof a === "object").slice(-20).map(a => ({ n: String(a.n || "").slice(0, 8), k: kindOk(a.k) ? a.k : "mochi", c: PET_COLORS.includes(a.c) ? a.c : "orange", g: clamp(+a.g || 1, 1, 999), why: String(a.why || "").slice(0, 20), dead: a.dead ? 1 : 0, old: a.old ? 1 : 0, d: clamp(Math.floor(+a.d || 0), 0, 99), at: +a.at || 0 }));
   if(S.egg && (typeof S.egg !== "object" || !PET_COLORS.includes(S.egg.c))) S.egg = null;
-  if(S.egg) S.egg = { k: KINDS[S.egg.k] ? S.egg.k : "mochi", c: S.egg.c, g: clamp(+S.egg.g || 2, 1, 999), par: Array.isArray(S.egg.par) ? S.egg.par.slice(0, 2).map(x => String(x || "").slice(0, 8)) : null };
+  if(S.egg) S.egg = { k: kindOk(S.egg.k) ? S.egg.k : "mochi", c: S.egg.c, g: clamp(+S.egg.g || 2, 1, 999), par: Array.isArray(S.egg.par) ? S.egg.par.slice(0, 2).map(x => String(x || "").slice(0, 8)) : null };
   const P = S.pet;
   if(P && typeof P === "object"){ const d = newPet(P.c, P.g, null);
     for(const k in d) if(typeof d[k] === "number") P[k] = isFinite(+P[k]) ? +P[k] : d[k];
-    P.k = KINDS[P.k] ? P.k : "mochi"; P.n = String(P.n || "").slice(0, 8); P.c = PET_COLORS.includes(P.c) ? P.c : "orange"; P.id = String(P.id || d.id).slice(0, 20);
+    P.k = kindOk(P.k) ? P.k : "mochi"; P.n = String(P.n || "").slice(0, 8); P.c = PET_COLORS.includes(P.c) ? P.c : "orange"; P.id = String(P.id || d.id).slice(0, 20);
     P.wear = CLOTHES.some(c => c.id === P.wear) ? P.wear : ""; P.place = P.place === "park" ? "park" : "room";
     P.par = Array.isArray(P.par) ? P.par.slice(0, 2).map(x => String(x || "").slice(0, 8)) : null;
     ["hun","hap","cln","dis"].forEach(k => P[k] = clamp(Math.round(P[k]), 0, 4)); P.poop = clamp(Math.round(P.poop), 0, 4);
@@ -195,7 +216,7 @@ const needy = P => !!P && !P.away && !P.dead && (P.hun <= 1 || P.hap <= 1 || P.c
 window.MpetNavArt = function(){ let S = null; try{ S = JSON.parse(localStorage.getItem("mw_mpet") || "null"); }catch(e){}
   const th = THEMES[(S && +S.th) || 0] || THEMES[0], P = S && S.pet, now = Date.now();
   let img;
-  if(P && P.c && !P.away && !P.dead){ const st = stageOf(P, now); img = st ? petSvg(KINDS[P.k] ? P.k : "mochi", P.c, st, asleep(P, now) ? "sleep" : "happy") : eggArt(P.c); }
+  if(P && P.c && !P.away && !P.dead){ const st = stageOf(P, now); img = st ? petSvg(kindOk(P.k) ? P.k : "mochi", P.c, st, asleep(P, now) ? "sleep" : "happy") : eggArt(P.c); }
   else img = eggArt(P && P.c || "orange");
   return { img: `<img src="${url(img)}" alt="">`, rim: th.v.rim, sky: `linear-gradient(170deg,${th.v.sky1},${th.v.sky2})` }; };
 // 大廳卡片圖
@@ -267,7 +288,9 @@ App.registerGame({
     const KEY = "mpet:" + String(ctx.me.uid || "me").slice(0, 8), LK = "mw_mpet";
     let S; try{ S = norm(JSON.parse(localStorage.getItem(LK) || "null")); }catch(e){ S = norm(null); }
     let alive = true, dirty = false, saveT = 0;
-    const save = (now) => { dirty = true; S.t = Date.now(); try{ localStorage.setItem(LK, JSON.stringify(S)); }catch(e){} if(now) flush(); clearTimeout(save.n); save.n = setTimeout(() => { try{ window.MpetNavRefresh && MpetNavRefresh(); }catch(e){} }, 300); };
+    const dexSync = () => { const add = k => { const d = dexKey(k); if(d && !S.dex.includes(d)) S.dex.push(d); };
+      const p = P(); if(p && p.born && stageOf(p, Date.now()) >= 1) add(p.k); (S.album || []).forEach(a => add(a.k)); };
+    const save = (now) => { dexSync(); dirty = true; S.t = Date.now(); try{ localStorage.setItem(LK, JSON.stringify(S)); }catch(e){} if(now) flush(); clearTimeout(save.n); save.n = setTimeout(() => { try{ window.MpetNavRefresh && MpetNavRefresh(); }catch(e){} }, 300); };
     const flush = () => { if(!dirty) return; dirty = false; const snap = JSON.parse(JSON.stringify(S)); Promise.resolve(ctx.update(KEY, () => snap)).then(r => { if(r === null) dirty = true; }).catch(() => { dirty = true; }); };
 
     el.innerHTML = `<div class="mpWrap">
@@ -280,7 +303,7 @@ App.registerGame({
         <div class="mpBtns"><button class="mpBtn" data-b="a" data-notap><span>A</span></button><button class="mpBtn" data-b="b" data-notap><span>B</span></button><button class="mpBtn" data-b="c" data-notap><span>C</span></button></div>
       </div>
       <div class="mpThemes" id="mpTh"></div>
-      <button class="mpManBtn" id="mpMan">${bm(BOOK.r, BOOK.p)}說明書</button>
+      <div class="mpManRow"><button class="mpManBtn" id="mpMan">${bm(BOOK.r, BOOK.p)}說明書</button><button class="mpManBtn" id="mpDex">${bm(DEXI.r, DEXI.p)}圖鑑</button>${MATCH_OPEN ? `<button class="mpManBtn mpPzBtn" id="mpPz">${bm(HEARTI.r, HEARTI.p)}配對廣場<em id="mpPzN" hidden></em></button>` : ""}</div>
       <div class="mpHelp"><b>A</b> 換圖示　<b>B</b> 確定（沒選圖示時看時間）　<b>C</b> 取消<br>小貓頭上冒泡泡＝牠需要你</div>
     </div>`;
     const egg = el.querySelector("#mpEgg"), scr = el.querySelector("#mpScr"), thEl = el.querySelector("#mpTh");
@@ -337,7 +360,7 @@ App.registerGame({
       const look = (busy && mode !== "game") || sleeping || ["sleep","sleepy","happy","love","cry","dizzy"].includes(k) ? 0 : -1;   // 走路時臉看向走的方向（圖是朝左畫的，往右走會整張翻過來）
       const key = p.k + p.c + st + k + wag + look; if(drawCat.key !== key){ drawCat.key = key; cat.src = url(petSvg(p.k, p.c, st, k, wag, look)); } cat.style.width = cat.style.height = cs + "px";
       const fl = dir > 0;   // 圖的尾巴在右邊：往右走時翻過來，尾巴才會在後面
-      const bob = (!sleeping && !busy && tick % 8 < 4) ? 0 : 2, top = g + H() * .1 - cs * .93 + bob, u = cs / 32, gm = geo(p.k, st);
+      const bob = (!sleeping && !busy && tick % 8 < 4) ? 0 : 2, top = g + H() * .1 - cs * .93 + bob, u = cs / 32, gm = geoK(p.k, st);
       cat.style.left = cx + "px"; cat.style.top = top + "px"; cat.style.transform = fl ? "scaleX(-1)" : "none";
       const hx = fl ? 32 - gm.x : gm.x; say.style.left = (cx + (hx + (fl ? -9 : 3)) * u) + "px"; say.style.top = (top + gm.top * u - 26) + "px";
       const c = CLOTHES.find(x => x.id === p.wear);
@@ -419,7 +442,7 @@ App.registerGame({
     function statPages(){ const p = P(), now = Date.now(); if(!p) return ["還沒有小貓"];
       const days = Math.floor((now - p.born) / DAY), st = stageOf(p, now);
       const pages = [
-        `<h4>${esc(p.n || "？？")}</h4><div class="mpRow"><b>年紀</b>${STAGES[st]}・${days} 天</div><div class="mpRow"><b>體重</b>${p.w} 克</div><div class="mpRow"><b>品種</b>${KINDS[p.k][0]}・第 ${p.g} 代</div>${p.dead || p.away || st < 3 ? "" : `<div class="mpRow"><b>照顧</b>${careTxt(p)}</div>`}<div class="mpRow"><b>身體</b>${p.dead ? "回喵星了" : p.away ? "離家出走中" : p.sick ? "生病了" : "健康"}</div>${p.dead || p.away ? "" : `<div class="mpRow"><b>睡眠</b>${napping(p, now) ? "睡午覺中" : sleepTxt(p)}</div>`}`,
+        `<h4>${esc(p.n || "？？")}</h4><div class="mpRow"><b>年紀</b>${STAGES[st]}・${days} 天</div><div class="mpRow"><b>體重</b>${p.w} 克</div><div class="mpRow"><b>品種</b>${esc(kindName(p.k))}・第 ${p.g} 代</div>${kindBlood(p.k) ? `<div class="mpRow"><b>血統</b>${esc(kindBlood(p.k))}</div>` : ""}${p.dead || p.away || st < 3 ? "" : `<div class="mpRow"><b>照顧</b>${careTxt(p)}</div>`}<div class="mpRow"><b>身體</b>${p.dead ? "回喵星了" : p.away ? "離家出走中" : p.sick ? "生病了" : "健康"}</div>${p.dead || p.away ? "" : `<div class="mpRow"><b>睡眠</b>${napping(p, now) ? "睡午覺中" : sleepTxt(p)}</div>`}`,
         `<h4>肚子</h4><div class="mpRow c">${hearts(p.hun)}</div>`, `<h4>心情</h4><div class="mpRow c">${hearts(p.hap)}</div>`, `<h4>乾淨</h4><div class="mpRow c">${hearts(p.cln)}</div>`,
         `<h4>管教</h4><div class="mpRow c"><span class="mpBar"><i style="width:${p.dis * 25}%"></i></span></div>`,
         `<h4>家族</h4><div class="mpRow"><b>爸媽</b>${p.par ? esc(p.par.join(" ＆ ")) : "（從蛋開始的）"}</div><div class="mpRow"><b>貓咪村</b>${S.album.length} 隻</div>${S.egg ? `<div class="mpRow"><b>新的蛋</b><span class="mpEggI">${eggArt(S.egg.c)}</span>到「玩耍」孵</div>` : ""}`,
@@ -539,8 +562,8 @@ App.registerGame({
     function plazaPress(k){ if(pz.lock) return; const p = P();
       if(k === "c") return plazaLeave();
       if(k === "a"){ const n = pz.npc[pzPick++ % pz.npc.length]; if(!n) return; n.hop = 8; n.f = ["happy","love","surprised"][Math.random() * 3 | 0]; npcHeart(n); SND.happy(); setTimeout(() => { n.f = "normal"; }, 1400);
-        gtShow(`${KINDS[n.k][0]}・${CNAME_PET[n.c] || ""}\n住在別的小窩`, 1600); return; }
-      if(k === "b"){ if(MATCH_OPEN){ if(stageOf(p, Date.now()) !== 3){ gtShow("長成大貓（還沒變老）\n才能配對", 1800); return; } plazaLeaveTo(matchMenu); return; }
+        gtShow(`${kindName(n.k)}${isBase(n.k) ? "・" + (CNAME_PET[n.c] || "") : ""}\n住在別的小窩`, 1600); return; }
+      if(k === "b"){ if(MATCH_OPEN){ if(stageOf(p, Date.now()) !== 3){ gtShow("長成大貓（還沒變老）\n才能配對", 1800); return; } plazaLeaveTo(plazaPage); return; }
         const n = pz.npc.reduce((a, b) => Math.abs(b.x - cx) < Math.abs(a.x - cx) ? b : a, pz.npc[0]); if(!n) return;
         busy = 30; face = "love"; emo("heart"); n.f = "love"; n.hop = 8; npcHeart(n); SND.match(); setTimeout(() => { n.f = "normal"; }, 1500);
         if(p.hap < 4 && Date.now() - (pz.hapAt || 0) > 10 * MIN){ pz.hapAt = Date.now(); p.hap = Math.min(4, p.hap + 1); p.cp = 0; save(); gtShow("交到新朋友！心情＋1", 1800); }
@@ -548,7 +571,7 @@ App.registerGame({
     function plazaLeaveTo(fn){ plazaClear(); pz.on = false; hudEl.style.display = ""; bg(); cx = W() / 2 - CS() / 2; mode = "home"; fn(); }
 
     // ---------- 配對廣場 ----------
-    const ERR = { not_member:"要先加入小窩", bad_name:"名字不能用", bad_color:"花色不對", not_found:"找不到（可能已經配對了）", self:"不能跟自己配對", dup:"已經送過邀請了", too_many:"今天送太多邀請了，明天再試", not_listed:"要先登記自己的貓", done:"已經處理過了" };
+    const ERR = { not_member:"要先加入小窩", bad_name:"名字不能用", bad_color:"花色不對", not_found:"找不到（可能已經配對了）", self:"不能跟自己配對", dup:"已經送過邀請了", too_many:"今天送太多邀請了，明天再試", not_listed:"要先登記自己的貓", done:"已經處理過了", bad_kind:"品種資料不對，請重新整理", no_more:"今天換不了了，明天再來" };
     const rpcErr = e => /mpet_|function/i.test(String(e && e.message || e)) ? "配對廣場還在準備中，等站長更新資料庫" : "連不上伺服器，等一下再試";
     async function call(fn, args){ try{ const r = await ctx.rpc(fn, args || {}); if(r && r.error){ ctx.toast(ERR[r.error] || "沒有成功"); return null; } return r || {}; }catch(e){ ctx.toast(rpcErr(e)); return null; } }
     // 回喵星：說再見 → 放進貓咪村（喵星），可以再拿一顆蛋
@@ -591,6 +614,85 @@ App.registerGame({
       S.egg = { k: r.kind, c: r.egg, g: r.gen || 2, par: [P().n || "小喵", (r.partner && r.partner.name) || "？"] }; P().lastBreed = Math.max(P().lastBreed, Date.now()); save(true);
       ctx.toast("領到蛋了！到「玩耍」→「孵新的蛋」"); SND.egg(); matchMenu(); }, matchMenu); }
 
+    // ---------- 整頁配對廣場（12/22 上線，設計照 docs/mpet_breeds/plaza_body.html）----------
+    const PZ = { tab:"plaza", ib:null, draw:null, left:3, sent:new Set(), o:null };
+    const pzImg = (k, f, c) => url(petSvg(kind0(k), c || "orange", 3, f || "normal"));
+    const kind0 = k => kindOk(k) ? k : "mochi";
+    const pzEsc = v => ctx.esc(String(v == null ? "" : v));
+    const pzCan = () => { const p = P(), now = Date.now(); if(!p || p.dead) return "還沒有貓"; if(p.away) return "牠離家出走了"; const st = stageOf(p, now);
+      if(st < 3) return "長成大貓（3 天）才能配對"; if(st === 4) return "老貓不能配對了"; if(now - p.lastBreed < BREED_GAP) return `剛生完蛋，${Math.ceil((BREED_GAP - (now - p.lastBreed)) / HR)} 小時後才能再配對`; return ""; };
+    const pzNew = (k, a, b) => { const co = x => { const r = kindParse(x); return r && r.q.coat; }; const c = co(k); return !!c && c !== co(a) && c !== co(b); };
+    async function pzBadge(){ const e = el.querySelector("#mpPzN"); if(!e) return; let ib = null; try{ ib = await ctx.rpc("mpet_inbox", {}); }catch(x){}
+      const n = ib && !ib.error ? (ib.ins || []).length + (ib.eggs || []).length : 0; e.hidden = !n; e.textContent = n > 9 ? "9+" : n; }
+    async function plazaPage(){
+      if(PZ.o) return; const o = document.createElement("div"); o.className = "mpz"; PZ.o = o; document.body.appendChild(o); document.body.classList.add("mpzOn");
+      o.innerHTML = `<div class="mpzSky"><div class="mpzHd"><button class="mpzBk" data-x>◀ 回寵物機</button><h2>配對廣場<small>找別的小窩的貓，一起生小貓</small></h2></div>
+        <div class="mpzSign"><i></i><span>今天的緣分在這裡</span><i></i></div><div class="mpzGround"></div></div>
+        <div class="mpzWrap"><div class="mpzMe" id="pzMe"></div><div class="mpzTabs"><button data-t="plaza">逛廣場</button><button data-t="inv">邀請<em id="pzInv"></em></button><button data-t="egg">蛋<em id="pzEgg"></em></button></div><div id="pzPane"><p class="mpzEmpty">讀取中…</p></div></div>
+        <div class="mpzMask" id="pzMask"><div class="mpzMd" id="pzMd"></div></div>`;
+      o.querySelector("[data-x]").onclick = plazaClose;
+      o.querySelectorAll(".mpzTabs button").forEach(b => b.onclick = () => { PZ.tab = b.dataset.t; pzPaint(); });
+      o.querySelector("#pzMask").onclick = e => { if(e.target.id === "pzMask") pzMd(false); };
+      await pzLoad(); }
+    function plazaClose(){ if(!PZ.o) return; PZ.o.remove(); PZ.o = null; document.body.classList.remove("mpzOn"); hud(); paint(); pzBadge(); }
+    async function pzLoad(drawNew){ const ib = await call("mpet_inbox"); if(!PZ.o) return; PZ.ib = ib || { ins:[], outs:[], eggs:[] };
+      if(!PZ.draw || drawNew != null){ const d = await call("mpet_draw", { p_new: !!drawNew }); if(!PZ.o) return; if(d){ PZ.draw = Array.isArray(d.cats) ? d.cats : []; PZ.left = +d.left || 0; } else if(!PZ.draw) PZ.draw = []; }
+      pzPaint(); }
+    function pzMd(on, html){ const m = PZ.o && PZ.o.querySelector("#pzMask"); if(!m) return; if(html != null) m.querySelector("#pzMd").innerHTML = html; m.classList.toggle("on", !!on); }
+    function pzPaint(){ const o = PZ.o; if(!o) return; const p = P(), ib = PZ.ib || {}, mine = ib.mine, why = pzCan();
+      o.querySelector("#pzMe").innerHTML = p && !p.dead ? `<img src="${pzImg(p.k, "happy", p.c)}" alt=""><div><b>${pzEsc(p.n || "小喵")}</b><span>${pzEsc(kindName(p.k))}・第 ${p.g} 代<br>${why ? pzEsc(why) : mine ? "在廣場上，別的小窩看得到" : "沒有登記，別人看不到"}</span></div>${why ? "" : `<div class="mpzTg"><button class="mpzSw ${mine ? "on" : ""}" id="pzSw" aria-label="登記到廣場"></button>${mine ? "登記中" : "沒登記"}</div>`}`
+        : `<div><b>還沒有貓</b><span>回寵物機孵一顆蛋吧</span></div>`;
+      const sw = o.querySelector("#pzSw"); if(sw) sw.onclick = pzToggle;
+      const ni = (ib.ins || []).length, ne = (ib.eggs || []).length, setN = (id, n) => { const e = o.querySelector(id); e.textContent = n || ""; e.style.display = n ? "" : "none"; };
+      setN("#pzInv", ni); setN("#pzEgg", ne);
+      o.querySelectorAll(".mpzTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === PZ.tab));
+      const pane = o.querySelector("#pzPane");
+      if(PZ.tab === "plaza"){ const L = PZ.draw || [], outN = new Set((ib.outs || []).filter(x => x.st === "wait").map(x => x.pet && x.pet.name));
+        pane.innerHTML = `<div class="mpzDrawH"><span>今天的緣分</span><button id="pzRe" ${PZ.left ? "" : "disabled"}>換一批<small>今天還能換 ${PZ.left} 次</small></button></div>
+          ${L.length ? `<div class="mpzCards">${L.map((c, i) => { const sent = PZ.sent.has(c.id) || outN.has(c.name); return `<div class="mpzCd" style="animation-delay:${i * .12}s"><span class="g">第 ${+c.gen || 1} 代</span><img src="${pzImg(c.kind, "normal", c.color)}" alt=""><b>${pzEsc(c.name)}</b><div class="k">${pzEsc(kindName(kind0(c.kind)))}</div><button data-i="${i}" class="${sent ? "sent" : ""}">${sent ? "等回覆" : "看看配對"}</button></div>`; }).join("")}</div>`
+            : `<p class="mpzEmpty">廣場上現在沒有別的貓<br>晚一點再來看看，或先把自己的貓登記上去</p>`}
+          <p class="mpzHint">每次隨機遇到 3 隻廣場上的貓，一天可以換 3 批。被邀請滿 3 次的貓今天不會再出現，讓每隻貓都有機會。</p>`;
+        const re = pane.querySelector("#pzRe"); if(re) re.onclick = async () => { if(!PZ.left) return; re.disabled = true; await pzLoad(true); };
+        pane.querySelectorAll(".mpzCd button").forEach(b => b.onclick = () => { const c = L[+b.dataset.i]; if(b.classList.contains("sent")){ ctx.toast("已經送出邀請，等牠回覆"); return; } pzPreview(c); });
+      } else if(PZ.tab === "inv"){
+        const ins = ib.ins || [], outs = ib.outs || [];
+        pane.innerHTML = `<h4 class="mpzH4">收到的邀請</h4><div class="mpzList">${ins.length ? ins.map((x, i) => `<div class="mpzIt"><img src="${pzImg(x.pet.kind, "love", x.pet.color)}" alt=""><div><b>${pzEsc(x.pet.name)} 想跟你的貓生小貓</b><span>${pzEsc(kindName(kind0(x.pet.kind)))}・第 ${+x.pet.gen || 1} 代</span></div><div class="act"><button data-pv="${i}">看看</button></div></div>`).join("") : `<div class="mpzEmpty">還沒有人邀請</div>`}</div>
+          <h4 class="mpzH4">我送出的</h4><div class="mpzList">${outs.length ? outs.map((x, i) => `<div class="mpzIt"><img src="${pzImg(x.pet.kind, x.st === "no" ? "cry" : "normal", x.pet.color)}" alt=""><div><b>${pzEsc(x.pet.name)}</b><span>${pzEsc(kindName(kind0(x.pet.kind)))}・${x.st === "no" ? "被拒絕了" : "等對方回覆"}</span></div>${x.st === "wait" ? `<div class="act"><button data-cc="${i}">收回</button></div>` : ""}</div>`).join("") : `<div class="mpzEmpty">還沒有送出邀請</div>`}</div>`;
+        pane.querySelectorAll("[data-pv]").forEach(b => b.onclick = () => pzPreview(ins[+b.dataset.pv].pet, ins[+b.dataset.pv]));
+        pane.querySelectorAll("[data-cc]").forEach(b => b.onclick = async () => { const x = outs[+b.dataset.cc]; b.disabled = true; if(await call("mpet_cancel", { p_id: x.id })){ ctx.toast("收回了"); } pzLoad(); });
+      } else {
+        const eggs = ib.eggs || [];
+        pane.innerHTML = `<div class="mpzList">${eggs.length ? eggs.map((x, i) => `<div class="mpzIt"><div class="mpzEggI">${eggArt(x.egg)}</div><div><b>跟 ${pzEsc(x.partner && x.partner.name)} 生的蛋</b><span>領了之後回寵物機孵化，孵出來才知道是什麼品種！</span></div><div class="act"><button class="y" data-eg="${i}">領蛋</button></div></div>`).join("") : `<div class="mpzEmpty">還沒有蛋<br>配對成功後，兩邊都會拿到一顆蛋</div>`}</div>`;
+        pane.querySelectorAll("[data-eg]").forEach(b => b.onclick = async () => { const x = eggs[+b.dataset.eg];
+          if(S.egg){ ctx.toast("已經有一顆蛋在等孵化了，先回寵物機把它孵掉"); return; } b.disabled = true;
+          const r = await call("mpet_claim", { p_id: x.id }); if(!r){ b.disabled = false; return; }
+          S.egg = { k: kindOk(r.kind) ? r.kind : "mochi", c: r.egg, g: r.gen || 2, par: [(P() && P().n) || "小喵", (r.partner && r.partner.name) || "？"] }; if(P()) P().lastBreed = Math.max(P().lastBreed || 0, Date.now()); save(true); SND.egg();
+          pzMd(true, `<h3>領到蛋了！</h3><div class="mpzBigEgg">${eggArt(r.egg)}</div><p class="mpzNote">回寵物機，到「玩耍」→「孵新的蛋」<br>孵出來才知道是什麼品種喔</p><div class="mpzRow"><button class="mpzBtn sub" id="pzStay">留在廣場</button><button class="mpzBtn" id="pzHome">回寵物機</button></div>`);
+          PZ.o.querySelector("#pzStay").onclick = () => { pzMd(false); pzLoad(); }; PZ.o.querySelector("#pzHome").onclick = () => { pzMd(false); plazaClose(); }; });
+      } }
+    async function pzToggle(){ const p = P(), ib = PZ.ib || {}; if(pzCan()) return;
+      if(ib.mine){ await unpost(); ctx.toast("取消登記了"); }
+      else if(await call("mpet_post", { p_name: p.n || "小喵", p_color: p.c, p_kind: p.k, p_gen: p.g })){ ctx.toast("登記到廣場了！別的小窩看得到牠"); SND.match(); }
+      pzLoad(); }
+    // 12/22 站長：不公開會生出什麼品種，讓大家自己試；只提示「有機會配出新品種」
+    const pzHasNew = (a, b) => { try{ return window.MB.eggOutcomes(a, b).some(x => pzNew(x.kind, a, b)); }catch(e){ return false; } };
+    function pzOutsHtml(a, ac, b, bc){ let L = []; try{ L = window.MB.eggOutcomes(a, b); }catch(e){}
+      return L.map(x => { const col = x.kind === a ? ac : x.kind === b ? bc : ac, bl = (() => { try{ return (window.MB.kindBlood(window.MB.splitCol(x.kind).k) || "").split("・")[1] || ""; }catch(e){ return ""; } })();
+        return `<div class="${pzNew(x.kind, a, b) ? "new" : ""}"><img src="${pzImg(x.kind, "happy", col)}" alt="">${pzEsc(kindName(kind0(x.kind)))}${bl ? `<small>${pzEsc(bl)}</small>` : ""}<i>${Math.round(x.p * 1000) / 10}%</i></div>`; }).join(""); }
+    function pzPreview(c, inv){ const p = P(), why = pzCan(); if(!p || p.dead){ ctx.toast("還沒有貓"); return; }
+      pzMd(true, `<h3>${inv ? `${pzEsc(c.name)} 想跟 ${pzEsc(p.n || "小喵")} 生小貓` : "看看配對"}</h3>
+        <div class="mpzPair"><div><img src="${pzImg(p.k, "love", p.c)}" alt=""><br>${pzEsc(p.n || "小喵")}<br><small>${pzEsc(kindName(p.k))}</small></div><span class="x">${bm(HEARTI.r, HEARTI.p)}</span><div><img src="${pzImg(c.kind, "love", c.color)}" alt=""><br>${pzEsc(c.name)}<br><small>${pzEsc(kindName(kind0(c.kind)))}</small></div></div>
+        <div class="mpzMyst">${eggArt(p.c)}<div><b>會生出什麼小貓呢？</b><span>孵出來才知道！${pzHasNew(p.k, kind0(c.kind)) ? `<br><em>這一對有機會配出新品種喔</em>` : ""}</span></div></div>
+        ${why ? `<p class="mpzWhy">${pzEsc(why)}</p>` : ""}
+        <div class="mpzRow"><button class="mpzBtn sub" id="pzNo">${inv ? "拒絕" : "再想想"}</button><button class="mpzBtn" id="pzGo" ${why ? "disabled" : ""}>${inv ? "答應" : "送出邀請"}</button></div>${inv ? `<p class="mpzNote">答應後兩邊各得到一顆蛋，3 天內不能再配對</p>` : ""}`);
+      PZ.o.querySelector("#pzNo").onclick = async () => { pzMd(false); if(inv){ if(await call("mpet_answer", { p_id: inv.id, p_ok: false })) ctx.toast("拒絕了"); pzLoad(); } };
+      PZ.o.querySelector("#pzGo").onclick = async e => { if(why) return; e.currentTarget.disabled = true;
+        if(inv){ const r = await call("mpet_answer", { p_id: inv.id, p_ok: true }); pzMd(false); if(!r){ pzLoad(); return; }
+          P().lastBreed = Date.now(); save(true); busy = 60; face = "love"; emo("heart", 2500); SND.match(); ctx.toast("配對成功！到「蛋」把蛋帶回家"); PZ.tab = "egg"; pzLoad(); return; }
+        if(!(PZ.ib && PZ.ib.mine)){ if(!(await call("mpet_post", { p_name: p.n || "小喵", p_color: p.c, p_kind: p.k, p_gen: p.g }))){ pzMd(false); return; } ctx.toast("也幫你把貓登記到廣場了"); }
+        const r = await call("mpet_propose", { p_id: c.id }); pzMd(false); if(!r){ pzLoad(); return; }
+        PZ.sent.add(c.id); SND.match(); ctx.toast(`送出邀請給「${c.name}」了，等牠回覆`); pzLoad(); }; }
+
     // ---------- 說明書 ----------
     function manual(){
       const ic = id => `<i class="mpMI">${bm(MI[id].r, MI[id].p)}</i>`, cat = (c, k, kind, st) => `<img src="${url(petSvg(kind || "mochi", c, st || 3, k))}" alt="">`;
@@ -605,7 +707,8 @@ App.registerGame({
         { t:"變老和壽命", h:`<div class="mpMWarn">${cat("orange","happy","mochi",4)}<p>小貓 <b>21 天</b>會變成<b>老貓</b>，<br>戴上毛線帽。<br>老貓不能配對了。</p></div><p class="s">大約 <b>30 天</b>，老貓會安詳地<b>回喵星</b>，<br>住進「貓咪村・喵星」。</p><p class="s">每天照顧得好（不餓、開心、乾淨），<br>最多可以<b>多活 5 天</b>；<br>常生病、常餓肚子會少活幾天。<br>「狀態」可以看「照顧」好不好。</p>` },
         { t:"晚上睡覺", h:`<div class="mpMWarn">${cat("orange","sleep","mochi")}<p><b>晚上 10 點到早上 8 點</b><br>小貓在睡覺，<br>不會餓也不會髒。</p></div><p class="s">記得幫牠<b>關燈</b>。沒關燈、半夜一直開燈吵醒牠，<br>牠會<b>睡不飽</b>：隔天心情掉得比較快，<br>很睏的時候不想玩遊戲、不想出門。</p><p class="s">白天很睏的話，到「玩耍」→「睡午覺」<br>睡 1 小時會比較有精神。</p><p class="s">晚上想玩的話，<b>開燈</b>（或按其他圖示兩次）就能叫醒牠，<br>可以餵東西、玩遊戲。玩完記得<b>關燈</b>讓牠回去睡，<br>叫醒越久，明天越睏喔。</p>` },
         { t:"星星幣", h:`<p>一開始有 <b>100</b> 星星幣。</p><div class="mpMI2">${ic("play")}<span><b>怎麼賺</b>玩小遊戲贏了 +10，帶牠去公園散步 +5（30 分鐘一次）</span></div><div class="mpMI2">${ic("food")}<span><b>怎麼用</b>飯飯、小魚乾免費；罐罐 5 星、小蛋糕 15 星；商店可以買衣服</span></div>` },
-        { t:"配對生小貓（開發中）", h:`<p class="s">之後可以跟別的小窩的大貓配對，生出全新品種的小貓！還在開發中，敬請期待。</p>` },
+        { t:"配對生小貓", h:`<p>大貓（3 天以上、還沒變老）可以到<b>配對廣場</b>，跟別的小窩的貓生小貓！</p><div class="mpMSteps"><span>${cat("calico","love","loaf")}<small>你的貓</small></span><em>＋</em><span>${cat("white","love","fold")}<small>別人的貓</small></span><em>→</em><span>${eggArt("calico")}<small>兩邊各<br>一顆蛋</small></span></div><p class="s">寵物機下面按「配對廣場」：登記你的貓 → 看「今天的緣分」挑一隻送邀請 → 對方答應後到「蛋」領回來孵。生完蛋要休息 3 天。</p>` },
+        { t:"新品種和混血", h:`<p>蛋裡一開始只會孵出 4 種基礎貓。還有<b>好多神秘的品種</b>，要靠配種才配得出來！</p><div class="mpMKinds">${["mochi","chibi","loaf","star"].map((k, i) => `<span>${cat(["orange","white","calico","gray"][i], "happy", k)}<small>${kindName(k)}</small></span>`).join("")}<span><b class="mpMQ">？</b><small>？？？</small></span></div><p class="s">哪兩隻貓配在一起會生出什麼，要自己試試看才知道！品種貓跟基礎貓配，還可能生出<b>混血貓</b>。按「看看配對」時，如果這一對有機會配出新品種，會偷偷提示你。</p>` },
       ];
       let i = 0; const o = document.createElement("div"); o.className = "mpMan"; document.body.appendChild(o);
       const draw = () => { o.innerHTML = `<div class="mpMBk"><div class="mpMHd"><b>MEOW PET 說明書</b><button data-x>✕</button></div><div class="mpMPg"><h3>${PG[i].t}</h3>${PG[i].h}</div><div class="mpMFt"><button data-p ${i ? "" : "disabled"}>上一頁</button><span>${PG.map((_, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("")}</span><button data-n>${i < PG.length - 1 ? "下一頁" : "開始玩！"}</button></div></div>`;
@@ -615,6 +718,22 @@ App.registerGame({
       let sx = null; o.addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive:true }); o.addEventListener("touchend", e => { if(sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if(dx < -50 && i < PG.length - 1){ i++; draw(); } else if(dx > 50 && i){ i--; draw(); } });
       draw(); manual.o = o; }
     el.querySelector("#mpMan").onclick = manual;
+    // ---------- 品種圖鑑（12/22）：孵過的才亮，沒孵過的是「？」 ----------
+    function dexOpen(){ dexSync(); const o = document.createElement("div"); o.className = "mpMan"; document.body.appendChild(o); manual.o = o;
+      const base = ["mochi","chibi","loaf","star"], real = (window.MB && window.MB.real || []).map(r => r.id), got = new Set(S.dex);
+      const mixes = S.dex.filter(d => d.includes("+")), have = base.concat(real).filter(k => got.has(k)).length, all = base.length + real.length;
+      const cell = (k, col) => got.has(k) ? `<span class="on"><img src="${url(petSvg(k, col || "orange", 3, "happy"))}" alt=""><small>${esc(kindName(k))}</small></span>` : `<span><b>？</b><small>？？？</small></span>`;
+      const mixImg = d => { const [sh, co] = d.split("+"), k = `${sh}+${co}@4b`; return kindOk(k) ? `<span class="on"><img src="${url(petSvg(k, "orange", 3, "happy"))}" alt=""><small>${esc(kindName(k))}</small></span>` : ""; };
+      o.innerHTML = `<div class="mpMBk mpDex"><div class="mpMHd"><b>品種圖鑑</b><button data-x>✕</button></div><div class="mpMPg">
+        <div class="mpDexN"><b>${have}</b> / ${all} 種<i style="width:${Math.round(have / all * 100)}%"></i></div>
+        <h4>基礎貓</h4><div class="mpDexG">${base.map((k, i) => cell(k, ["orange","white","calico","gray"][i])).join("")}</div>
+        <h4>神秘品種</h4><div class="mpDexG">${real.map(k => cell(k)).join("")}</div>
+        <h4>混血貓・${mixes.length} 種</h4>${mixes.length ? `<div class="mpDexG">${mixes.map(mixImg).join("")}</div>` : `<p class="s">品種貓跟基礎貓配，有機會生出混血貓</p>`}
+        <p class="s">孵出來的貓會自動記進圖鑑。哪兩隻配在一起會生出什麼，自己試試看吧！</p></div></div>`;
+      const close = () => { o.remove(); manual.o = null; };
+      o.querySelector("[data-x]").onclick = close; o.addEventListener("click", e => { if(e.target === o) close(); }); }
+    { const b = el.querySelector("#mpDex"); if(b) b.onclick = () => { SND.b(); dexOpen(); }; }
+    { const b = el.querySelector("#mpPz"); if(b){ b.onclick = () => { SND.b(); plazaPage(); }; pzBadge(); } }
 
     // ---------- 按鈕 ----------
     function press(k){
@@ -673,9 +792,9 @@ App.registerGame({
       if((R.t || 0) > (S.t || 0)){ S = R; try{ localStorage.setItem(LK, JSON.stringify(S)); }catch(e){} applyTheme(); cx = W() / 2 - CS() / 2; lastStage = P() ? stageOf(P(), Date.now()) : -1; bg(); hud(); paint(); } }).catch(() => {});
     requestAnimationFrame(() => { cx = W() / 2 - CS() / 2; bg(); hud(); paint(); drawCat(); });
     setTimeout(() => { if(alive && !S.man && !S.pet) manual(); }, 600);
-    if(window.__mock) window.__mpDbg = { snd: SND, S: () => S, ff: mins => { const p = P(); if(!p) return; p.born -= mins * MIN; p.lt -= mins * MIN; p.lastBreed -= mins * MIN; }, age: mins => { const p = P(); if(!p) return; p.born -= mins * MIN; p.lastBreed -= mins * MIN; }, set: o => Object.assign(P(), o), press, home: () => { panel.classList.remove("on"); mode = "home"; sel = -1; pList = null; paint(); }, opts: () => pList ? pList.map(o => o.n) : null, pick: t => { const i = pList ? pList.findIndex(o => o.n.includes(t)) : -1; if(i < 0) return false; opt = i; drawPanel(); pPick(pList[i]); return true; }, icon: id => { sel = ALLM.indexOf(id); enter(id); }, hud: () => { hud(); bg(); save(); } };
+    if(window.__mock) window.__mpDbg = { snd: SND, S: () => S, sv: petSvg, angel: angelSvg, kindName, kindOk, stat: i => statPage(i), statN: () => statPages().length, ff: mins => { const p = P(); if(!p) return; p.born -= mins * MIN; p.lt -= mins * MIN; p.lastBreed -= mins * MIN; }, age: mins => { const p = P(); if(!p) return; p.born -= mins * MIN; p.lastBreed -= mins * MIN; }, set: o => Object.assign(P(), o), press, home: () => { panel.classList.remove("on"); mode = "home"; sel = -1; pList = null; paint(); }, opts: () => pList ? pList.map(o => o.n) : null, pick: t => { const i = pList ? pList.findIndex(o => o.n.includes(t)) : -1; if(i < 0) return false; opt = i; drawPanel(); pPick(pList[i]); return true; }, icon: id => { sel = ALLM.indexOf(id); enter(id); }, hud: () => { hud(); bg(); save(); } };
 
-    this._stop = () => { alive = false; plazaClear(); if(manual.o) manual.o.remove(); clearInterval(loop); window.removeEventListener("resize", bg); flush(); };
+    this._stop = () => { alive = false; plazaClear(); if(manual.o) manual.o.remove(); if(PZ.o){ PZ.o.remove(); PZ.o = null; document.body.classList.remove("mpzOn"); } clearInterval(loop); window.removeEventListener("resize", bg); flush(); };
   },
   unmount(){ if(this._stop) this._stop(); },
 });
