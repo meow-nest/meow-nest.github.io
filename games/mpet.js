@@ -733,7 +733,12 @@ App.registerGame({
       const close = () => { o.remove(); manual.o = null; };
       o.querySelector("[data-x]").onclick = close; o.addEventListener("click", e => { if(e.target === o) close(); }); }
     { const b = el.querySelector("#mpDex"); if(b) b.onclick = () => { SND.b(); dexOpen(); }; }
-    { const b = el.querySelector("#mpPz"); if(b){ b.onclick = () => { SND.b(); plazaPage(); }; pzBadge(); } }
+    { const b = el.querySelector("#mpPz"); if(b){ b.onclick = () => { SND.b();
+        // 12/22 站長：按鈕也要先看小貓走進廣場的動畫（在寵物機裡），到了按 B 再進配對頁；貓不能出門（睡覺、生病、蛋…）才直接開配對頁
+        const p = P(), now = Date.now(), canWalk = p && !p.dead && !p.away && !p.sick && (p.sl || 0) < 2 && stageOf(p, now) >= 1 && !asleep(p, now) && mode !== "game" && mode !== "plaza" && !pz.on && !pz.lock;
+        if(!canWalk){ plazaPage(); return; }
+        try{ egg.scrollIntoView({ block:"center", behavior:"smooth" }); }catch(e){}
+        setTimeout(plazaGo, 250); }; pzBadge(); } }
 
     // ---------- 按鈕 ----------
     function press(k){
