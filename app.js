@@ -6744,7 +6744,12 @@ const App = (function(){
       if(inAppName && !inAppOk){ inAppOk = true; const w=v.querySelector(".inAppWarn"); if(w){ w.classList.add("shake"); w.scrollIntoView({block:"center",behavior:"smooth"}); } bc.textContent="還是要在這裡開？再按一次"; return; } bc.disabled=true; try{ save(n); await B.createCouple(n,pick); await enterNest(true); }catch(e){ bc.disabled=false; if(/site_full/.test(String(e.message||e))){ $("err").textContent = ""; siteFullShow(); } else $("err").textContent = "建立失敗："+(e.message||e); } });
     const biw=$("bInstW"); if(biw) biw.addEventListener("click", doInstall);
     const bli=$("bLinkIn"); if(bli) bli.addEventListener("click", ()=>linkJoin(""));
-    const bgi=$("bGIn"); if(bgi){ bgi.addEventListener("click", ()=>{ SFX.tap(); gLoginOpen(); }); gLoad().then(() => { if(gShow()) bgi.classList.remove("hidden"); }).catch(() => {}); }
+    const bgi=$("bGIn"); if(bgi){ bgi.addEventListener("click", ()=>{ SFX.tap(); gLoginOpen(); });
+      // 試用階段：網址有 ?google=1 就直接顯示（不用等伺服器回答）；主畫面 App 不能改網址 → 連點標題 5 下打開
+      if(gTry()) bgi.classList.remove("hidden");
+      gLoad().then(() => { if(gShow()) bgi.classList.remove("hidden"); }).catch(() => {});
+      const tt = v.querySelector(".title"); let tn = 0, tT = 0;
+      if(tt) tt.addEventListener("click", () => { clearTimeout(tT); tT = setTimeout(() => tn = 0, 1500); if(++tn >= 5){ tn = 0; try{ sessionStorage.setItem("mw_gTry", "1"); }catch(e){} bgi.classList.remove("hidden"); toast("已打開「用 Google 登入」"); } }); }
     const bh=$("bHave"); if(bh) bh.addEventListener("click", ()=>{ $("joinBox").classList.remove("hidden"); bh.classList.add("hidden"); $("cd").focus(); });
     const bj=$("bJoin"); if(bj) bj.addEventListener("click", async()=>{ const n=getName(); if(!n) return; const c=$("cd").value.trim().toUpperCase(); if(c.length!==6){ $("err").textContent="邀請碼是 6 碼喔"; return; } bj.disabled=true;
       try{ save(n); await B.joinCouple(c,n,pick); history.replaceState(null,"",location.pathname+"#home"); await enterNest(false); }
