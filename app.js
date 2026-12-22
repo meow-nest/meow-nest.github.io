@@ -829,10 +829,22 @@ const App = (function(){
   window.MpetNavRefresh = () => navPetPaint();
   function navPetPaint(){ const e = $("niPet"); if(e && window.MpetNavArt){ try{ const a = MpetNavArt(); e.innerHTML = a.img; e.style.background = a.sky; e.parentNode.style.background = a.rim; }catch(x){} } }
   function hActBind(){ const a = $("hAct"); if(!a) return;
-    const paint = () => { const ss = [...a.children].filter(x => x.offsetWidth && x.innerHTML.trim()), d = $("hActDots"); if(!d) return;
-      const i = Math.round(a.scrollLeft / Math.max(1, a.clientWidth));
-      d.innerHTML = ss.length > 1 ? ss.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("") : ""; const n = $("hActN"); if(n) n.textContent = ss.length > 1 ? `${i + 1}／${ss.length} ▸` : ""; };
+    const list = () => [...a.children].filter(x => x.offsetWidth && x.innerHTML.trim());
+    const cur = ss => { let b = 0, bd = 1e9; const L = a.getBoundingClientRect().left; ss.forEach((x, k) => { const dd = Math.abs(x.getBoundingClientRect().left - L); if(dd < bd){ bd = dd; b = k; } }); return b; };
+    const go = k => { const ss = list(); if(!ss.length) return; k = (k + ss.length) % ss.length; a.scrollTo({ left: a.scrollLeft + ss[k].getBoundingClientRect().left - a.getBoundingClientRect().left, behavior:"smooth" }); };
+    const paint = () => { const ss = list(), d = $("hActDots"); if(!d) return;
+      const i = cur(ss), arr = ss.length > 1 && matchMedia("(hover:hover) and (pointer:fine)").matches;
+      d.innerHTML = ss.length > 1 ? (arr ? `<button class="hActA" data-ha="-1" aria-label="上一個">◀</button>` : "") + ss.map((_, k) => `<i class="${k === i ? "on" : ""}" data-hk="${k}"></i>`).join("") + (arr ? `<button class="hActA" data-ha="1" aria-label="下一個">▶</button>` : "") : ""; const n = $("hActN"); if(n) n.textContent = ss.length > 1 ? `${i + 1}／${ss.length} ▸` : ""; };
     a.addEventListener("scroll", () => { clearTimeout(a._t); a._t = setTimeout(paint, 60); }, { passive:true });
+    const d = $("hActDots"); if(d) d.onclick = e => { const t = e.target.closest("[data-ha],[data-hk]"); if(!t) return; const ss = list(), i = cur(ss); go(t.dataset.ha ? i + +t.dataset.ha : +t.dataset.hk); };
+    const n = $("hActN"); if(n){ n.style.cursor = "pointer"; n.onclick = () => go(cur(list()) + 1); }
+    // 電腦用滑鼠拖著換
+    let dr = null; a.addEventListener("pointerdown", e => { if(e.pointerType !== "mouse" || e.button) return; dr = { x:e.clientX, s:a.scrollLeft, mv:false, i:cur(list()) }; });
+    a.addEventListener("pointermove", e => { if(!dr) return; const dx = e.clientX - dr.x; if(!dr.mv && Math.abs(dx) > 6){ dr.mv = true; a.style.scrollSnapType = "none"; try{ a.setPointerCapture(e.pointerId); }catch(x){} } if(dr.mv){ a.scrollLeft = dr.s - dx; e.preventDefault(); } });
+    a.addEventListener("pointercancel", () => { if(dr){ dr = null; a.style.scrollSnapType = ""; } });
+    a.addEventListener("pointerup", e => { if(!dr) return; const o = dr; dr = null; if(!o.mv) return; a.style.scrollSnapType = ""; const dx = e.clientX - o.x; go(Math.abs(dx) > 40 ? o.i + (dx < 0 ? 1 : -1) : o.i);
+      const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; a.addEventListener("click", stop, { capture:true, once:true }); setTimeout(() => a.removeEventListener("click", stop, true), 50); });
+    a.addEventListener("dragstart", e => e.preventDefault());
     paint(); setTimeout(paint, 900); setTimeout(paint, 2500); }
   function viewHome(v, force){
     if(isAdmin && !force) return viewAdmin(v);
@@ -867,10 +879,10 @@ const App = (function(){
     const gArt = g => window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon();
     const gSeen = !!store.get("mw_gSeen"), gNew = gl.find(isNewG);
     // 12/20 首頁整理（A 版）：「來玩遊戲」卡拿掉（下面有遊戲按鈕）；聖誕樹、冬日任務、六日修 bug 放進同一格「活動」左右滑
-    html = html.replace('<div class="hTiles" id="hTiles">', () => `<div class="hSec">活動<span id="hActN"></span></div><div class="hAct" id="hAct" data-noswipe><div class="hActS">${xmCardHtml()}</div><div class="hActS" id="qsCardW"></div><div class="hActS">${bugCardHtml()}</div></div><div class="hActDots" id="hActDots"></div><div class="hSec">小工具</div><div class="hTiles" id="hTiles">`);
+    html = html.replace('<div class="hTiles" id="hTiles">', () => `<div class="hSec">活動<span id="hActN"></span></div><div class="hAct" id="hAct" data-noswipe><div class="hActS" id="tyCardW"></div><div class="hActS">${xmCardHtml()}</div><div class="hActS" id="qsCardW"></div><div class="hActS">${bugCardHtml()}</div></div><div class="hActDots" id="hActDots"></div><div class="hSec">小工具</div><div class="hTiles" id="hTiles">`);
     hMode = route === "games" ? "games" : "home";
     v.innerHTML = homePagesHtml(html, gCards, gNote);
-    xmCardBind(); qsCardRefresh(); bugCardBind(); iaHomeBind(); hActBind();
+    xmCardBind(); qsCardRefresh(); tyCardRefresh(); bugCardBind(); iaHomeBind(); hActBind();
     renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
     const bfh=$("bFbH"); if(bfh) bfh.addEventListener("click", ()=>askFeedback());
     v.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ if(pinEdit){ SFX.tap(); gPinToggle(b.dataset.g); render(); return; } go("game-"+b.dataset.g); }));
@@ -2212,7 +2224,7 @@ const App = (function(){
     return svg.replace("<svg ", '<svg style="overflow:visible" ').replace(/<\/svg>\s*$/, g + "</svg>");
   }
   // 小窩最上面、家人那排、聖誕樹旁邊的貓用這個：聖誕節期間戴聖誕帽
-  function xmSprite(c, kind, opts){ if(!xmOn() || (Pix.isQn && Pix.isQn(c)) || (Pix.isMd && Pix.isMd(c))) return sprite(c, kind, opts);   // 雪之女王喵已經戴皇冠了，不戴聖誕帽
+  function xmSprite(c, kind, opts){ if(!xmOn() || (Pix.isQn && Pix.isQn(c)) || (Pix.isMd && Pix.isMd(c)) || (Pix.isTy && Pix.isTy(c))) return sprite(c, kind, opts);   // 雪之女王喵已經戴皇冠了，不戴聖誕帽
     return xmHatIn(sprite(c, kind, Object.assign({}, opts, { xm: 1 })), c, kind); }
   if(window.__mock) window.__xmSprite = (c, k, o) => xmSprite(c, k, o);
   const xmLive = c => xmOn() ? { xm: true, wrap: (svg, f) => xmHatIn(svg, c, f) } : {};
@@ -2985,6 +2997,10 @@ const App = (function(){
         <div class="bdLH"><b>大家的生日</b><button class="btn sub" id="admBdL">看列表</button></div><div id="admBdList"></div><button class="btn sub" id="admBdP" style="width:100%;margin-top:6px">預覽生日領取畫面</button></div></div>
       <div class="box admBox admFold ${admOpen("gift", false) ? "open" : ""}" data-pg="help" data-fold="gift"><h3 class="admFH">🎁 限定小貓<small>查詢・補發睡衣小貓</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人說換手機後限定小貓不見了：輸入 ta 的邀請碼，看看小窩裡每個人什麼時候加入、有沒有領過。睡衣小貓只有 11/30 以前能領，「12/1 前就在」的人說法才合理。</div>
         <div class="bdAdm"><input id="admGfC" placeholder="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="btn" id="admGfQ" style="flex:none;width:auto;padding:6px 16px">查詢</button></div><div id="admGfR"></div></div></div>
+      <div class="box admBox admFold ${admOpen("tyg", false) ? "open" : ""}" data-pg="help" data-fold="tyg"><h3 class="admFH">🥟 湯圓小貓<small>補發冬至湯圓小貓</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">冬至活動（12/22～12/24）錯過、或說選了卻不見的人：填邀請碼和 ta 的暱稱、選一隻，按補發。已經有湯圓小貓的人不會被換掉。</div>
+        <div class="bdAdm"><input id="admTyC" placeholder="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters"><input id="admTyN" placeholder="暱稱" maxlength="10" autocomplete="off"></div>
+        <div class="tyAdmC" id="admTyP">${Pix.TY_IDS.map((id, i) => `<button data-tyc="${i + 1}">${sprite(id, "normal")}<i>${Pix.TY_COL[i][0]}</i></button>`).join("")}</div>
+        <button class="btn" id="admTyGo" style="margin-top:6px">補發</button><div id="admTyR" class="k"></div></div></div>
       <div class="box admBox admFold ${admOpen("merge", false) ? "open" : ""}" data-pg="help" data-fold="merge"><h3 class="admFH">🔗 接回帳號<small>被登出後換了暱稱</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人被登出、用<b>不同的暱稱</b>重新加入，舊的遊戲紀錄就接不回來（同一個暱稱會自動接）。輸入 ta 的邀請碼，先點「舊帳號」、再點「現在的帳號」，按接回就好。</div>
         <div class="bdAdm"><input id="admMgC" placeholder="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="btn" id="admMgQ" style="flex:none;width:auto;padding:6px 16px">查詢</button></div><div id="admMgR"></div></div></div>
       <div class="box admBox admFold open" data-pg="nests" data-fold="ndel"><h3 class="admFH">🗑 小窩刪除<small id="admDelN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admDel"><div class="k">讀取中…</div></div></div>
@@ -3036,6 +3052,10 @@ const App = (function(){
           paint(); };
         draw(); }); }
     /* 限定小貓查詢／補發（update_99） */
+    { let tc = 0; const pp = $("admTyP"); if(pp){ pp.querySelectorAll("[data-tyc]").forEach(b => b.addEventListener("click", () => { tc = +b.dataset.tyc; pp.querySelectorAll("[data-tyc]").forEach(x => x.classList.toggle("on", x === b)); }));
+      $("admTyGo").addEventListener("click", async () => { const code = $("admTyC").value.trim(), nm = $("admTyN").value.trim(), out = $("admTyR"); if(!code || !nm){ toast("先填邀請碼和暱稱"); return; } if(!tc){ toast("選一隻湯圓小貓"); return; }
+        let r = null; try{ r = await B.rpc("admin_ty_give", { p_code: code, p_name: nm, p_c: tc }); }catch(e){ out.textContent = /does not exist|PGRST202|Could not find/.test(String(e && e.message)) ? "後端還沒跑更新 126" : "沒有成功：" + String(e && e.message || e).slice(0, 60); return; }
+        out.textContent = r && r.ok ? `補發好了：${r.name || nm} 拿到 ${Pix.TY_COL[tc - 1][0]}（ta 重新打開 App 就會看到）` : r && r.reason === "has" ? `ta 已經有湯圓小貓了（${Pix.TY_COL[(+r.c || 1) - 1][0]}）` : r && r.reason === "not_found" ? "找不到這個人：邀請碼或暱稱不對" : "沒有成功"; }); } }
     { const q = $("admGfQ"); if(q) q.addEventListener("click", async () => { const c = $("admGfC").value.trim(), box = $("admGfR"); if(!c){ toast("先填邀請碼"); return; }
         SFX.tap(); box.innerHTML = `<div class="k">查詢中…</div>`;
         const day = t => t ? new Date(t).toLocaleDateString("zh-TW", { month:"numeric", day:"numeric" }) : "";
@@ -4099,9 +4119,146 @@ const App = (function(){
     (PC.cats ? [1,2,3,4,5,6,7,8,9] : (BD.cols || [])).forEach(i => out.push("bd" + i));
     pcOwned().forEach(c => out.push(c));
     if(QS.got) Pix.QN_IDS.forEach(c => out.push(c));
+    if(TY.all) Pix.TY_IDS.forEach(c => out.push(c)); else if(TY.c) out.push("ty" + TY.c);   // 冬至湯圓小貓（update_126）
     if(isAdmin || MDG.ok) Pix.MD_IDS.forEach(c => out.push(c));   // 女僕貓：站長小窩＋站長送的家人小窩（update_121）
     if(me.cat) out.push(me.cat);
     return [...new Set(out)];
+  }
+  // ---------- 冬至包湯圓（12/22～12/24，站長設計：docs/tangyuan_cat）：包一顆湯圓 → 放進碗 → 10 隻湯圓小貓選一隻（永久） ----------
+  // 後端 update_126（ty_me／ty_pick／admin_ty_give）還沒跑時 TY.ok = false，畫面上什麼都不顯示
+  const TY = { ok:false, on:false, c:0, dough:"", fill:"", all:false };
+  const TY_DOUGH = [["white","白",0],["pink","粉紅",1],["matcha","抹茶",5],["taro","芋頭",6],["brown","黑糖",7],["pumpkin","南瓜",8]];
+  const TY_FILL = [["","不包餡",""],["sesame","芝麻","#2e2629"],["peanut","花生","#c98a4b"],["redbean","紅豆","#8e3b3f"],["osmanthus","桂花","#f5b83c"]];
+  const tyPrev = () => (isAdmin || !!window.__mock) && store.get("mw_tyPrev") === "1";
+  async function tyLoad(){ try{ const r = await B.rpc("ty_me"); if(r && typeof r === "object" && "c" in r){ TY.ok = true; TY.on = !!r.on; TY.c = (+r.c >= 1 && +r.c <= 10) ? +r.c : 0; TY.dough = String(r.dough || ""); TY.fill = String(r.fill || ""); TY.all = !!r.all; } }catch(e){ TY.ok = false; } return TY; }
+  const tyCol = d => { const x = TY_DOUGH.find(t => t[0] === d) || TY_DOUGH[0], p = Pix.TY_COL[x[2]][1]; return { A:p.A, Z:p.Z, O:p.O }; };
+  // 一顆湯圓（像素 SVG）：dough 粉的顏色、fill 內餡（有餡的前面開一個小缺口）
+  function tyBallSvg(dough, fill, cls){ const c = tyCol(dough), f = (TY_FILL.find(t => t[0] === fill) || TY_FILL[0])[2] || c.A;
+    const R = ["..OOOO..",".OAHAAO.","OAHAAAAO","OAAAFFAO","OAAAFFZO",".OAZZZO."], P = { O:c.O, A:c.A, H:"#ffffff", Z:c.Z, F:f };
+    let s = ""; R.forEach((r, y) => [...r].forEach((ch, x) => { if(P[ch]) s += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${P[ch]}"/>`; }));
+    return `<svg class="${cls || ""}" viewBox="0 0 8 6" shape-rendering="crispEdges">${s}</svg>`; }
+  function tyCardRefresh(){ const w = $("tyCardW"); if(!w) return;
+    if(!TY.ok || !(TY.on || tyPrev())){ w.innerHTML = ""; return; }
+    const got = TY.c && !tyPrev();
+    w.innerHTML = `<button class="box tyCard" id="tyCard"><span class="tyCc">${got ? sprite("ty" + TY.c, "happy") : `<span class="tyCb">${tyBallSvg("white", "sesame")}${tyBallSvg("pink", "")}${tyBallSvg("matcha", "")}</span>`}</span>
+      <span class="tyCx"><b>冬至包湯圓</b><i>${got ? `你的湯圓小貓：${esc(Pix.TY_COL[TY.c - 1][0])}` : "包一顆湯圓，帶一隻湯圓小貓回家"}</i><small>${got ? "點一下再看一次" : "12/22～12/24 限定・貓會一直留著"}</small></span></button>`;
+    $("tyCard").addEventListener("click", () => { SFX.tap(); tyOpen(); }); }
+  async function tyBoot(){ await tyLoad(); tyCardRefresh(); }
+  async function tyOpen(){
+    if(document.querySelector(".tyModal")) return;
+    const o = modal(`<div class="tyBox"><div class="tyLoad">${tyBallSvg("white", "")}<span>讀取中…</span></div></div>`, "tyModal");
+    await tyLoad(); if(!o.isConnected) return;
+    if(!TY.ok){ o.remove(); toast("湯圓活動準備中，等一下再來看看～"); return; }
+    tyCardRefresh();
+    const box = o.querySelector(".tyBox"), st = { dough: TY.dough || "white", fill: TY.fill || "", pick: 0, ask: 0 };
+    let raf = 0; const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    new MutationObserver((_, ob) => { if(!o.isConnected){ stop(); ob.disconnect(); } }).observe(document.body, { childList:true });
+    const head = t => `<div class="tyHd"><b>${t}</b><button class="tyX" data-x aria-label="關閉">×</button></div>`;
+    const bindX = () => box.querySelectorAll("[data-x]").forEach(b => b.addEventListener("click", () => { stop(); o.remove(); }));
+    // 已經選過：看自己的湯圓小貓
+    function mine(){ stop(); const c = TY.c, id = "ty" + c, worn = me.cat === id;
+      box.innerHTML = head("你的湯圓小貓") + `<div class="tyMine"><div class="tyBig">${sprite(id, "wave")}</div><div class="tyNm">${esc(Pix.TY_COL[c - 1][0])}</div>
+        ${TY.dough ? `<div class="tyMy">你包的湯圓 ${tyBallSvg(TY.dough, TY.fill, "tyMyB")}<small>${esc((TY_DOUGH.find(t => t[0] === TY.dough) || TY_DOUGH[0])[1])}・${esc((TY_FILL.find(t => t[0] === TY.fill) || TY_FILL[0])[1])}</small></div>` : ""}
+        <div class="k">湯圓小貓會一直留著，隨時可以在「設定 → 我的貓」換上。</div>
+        <button class="btn tyGo" id="tyWear" ${worn ? "disabled" : ""}>${worn ? "已經換上了" : "換上牠"}</button>${tyPrev() ? `<button class="btn sub" id="tyAgain">（站長預覽）再包一次</button>` : ""}</div>`;
+      bindX(); const w = $("tyWear"); if(w && !worn) w.addEventListener("click", async () => { w.disabled = true; if(await wearCat(id)){ SFX.select && SFX.select(); toast("換上湯圓小貓了！"); mine(); } else w.disabled = false; });
+      const ag = $("tyAgain"); if(ag) ag.addEventListener("click", () => { SFX.tap(); step1(); }); }
+    // 1. 選粉和內餡
+    function step1(){ stop();
+      if(!TY.on && !tyPrev()){ box.innerHTML = head("冬至包湯圓") + `<div class="tyEnd">湯圓活動已經結束了，明年冬至見！</div>`; bindX(); return; }
+      const draw = () => {
+        box.innerHTML = head("冬至包湯圓") + `<div class="tyStep">1／3</div><div class="tyPv">${tyBallSvg(st.dough, st.fill, "tyPvB")}</div>
+          <div class="tyLbl">選一種粉</div><div class="tyOpts">${TY_DOUGH.map(d => `<button class="${st.dough === d[0] ? "on" : ""}" data-d="${d[0]}">${tyBallSvg(d[0], "")}<i>${d[1]}</i></button>`).join("")}</div>
+          <div class="tyLbl">包什麼餡</div><div class="tyOpts">${TY_FILL.map(f => `<button class="${st.fill === f[0] ? "on" : ""}" data-f="${f[0]}"><span class="tyDot" style="background:${f[2] || "transparent"}">${f[2] ? "" : "—"}</span><i>${f[1]}</i></button>`).join("")}</div>
+          <div class="k">粉和餡只是好玩，不會影響拿到哪隻貓喔</div><button class="btn tyGo" id="tyNext">開始搓湯圓</button>`;
+        bindX();
+        box.querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => { st.dough = b.dataset.d; SFX.tap(); draw(); }));
+        box.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { st.fill = b.dataset.f; SFX.tap(); draw(); }));
+        $("tyNext").addEventListener("click", () => { SFX.tap(); step2(); }); };
+      draw(); }
+    // 2. 手指畫圈搓圓（不是難的小遊戲：畫大約 4 圈就好）
+    function step2(){ stop();
+      box.innerHTML = head("冬至包湯圓") + `<div class="tyStep">2／3</div><div class="tyRubW" data-notap><canvas id="tyRub" width="64" height="64"></canvas><div class="tyHand" id="tyHand"></div></div>
+        <div class="tyTip" id="tyTip">手指在湯圓上畫圈圈，把它搓圓！</div><div class="tyBar"><i id="tyBarI"></i></div><button class="btn tyGo hidden" id="tyNext2">放進碗裡</button>`;
+      bindX();
+      const cv = $("tyRub"), g = cv.getContext("2d"), col = tyCol(st.dough), fc = (TY_FILL.find(t => t[0] === st.fill) || TY_FILL[0])[2];
+      const ph1 = Math.random() * 6, ph2 = Math.random() * 6; let prog = 0, tot = 0, la = null, spin = 0, done = false, lastSnd = 0;
+      const img = g.createImageData(64, 64), hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+      const CA = hex(col.A), CZ = hex(col.Z), CO = hex(col.O), CH = [255, 255, 255], CF = fc ? hex(fc) : CA, PL = hex("#fbe3d6"), PLE = hex("#e9c3b2");
+      const inside = (x, y) => { const dx = x - 32, dy = (y - 33) / (1 - (1 - prog) * .22), r = Math.hypot(dx, dy), t = Math.atan2(dy, dx) + spin;
+        const R = 17 * (1 + (1 - prog) * .26 * (Math.sin(3 * t + ph1) * .6 + Math.sin(5 * t + ph2) * .4)); return r < R; };
+      const paint = () => { const d = img.data;
+        for(let y = 0; y < 64; y++) for(let x = 0; x < 64; x++){ const i = (y * 64 + x) * 4; let c = null;
+          const pr = Math.hypot(x - 32, (y - 40) * 1.9); if(pr < 30) c = pr > 28 ? PLE : PL;   // 盤子
+          if(inside(x, y)){ const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1); const nx = (x - 32) / 17, ny = (y - 33) / 17;
+            c = edge ? CO : (nx + ny > .55 ? CZ : CA);
+            if(!edge && prog > .45){ const hr = 1.2 + (prog - .45) * 5; if(Math.hypot(x - 25, y - 26) < hr) c = CH; }
+            if(!edge && prog < .4 && fc){ const fr = 7 * (1 - prog / .4); if(Math.hypot(x - 32, y - 33) < fr) c = CF; } }
+          if(c){ d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; } else d[i + 3] = 0; }
+        g.putImageData(img, 0, 0); const bi = $("tyBarI"); if(bi) bi.style.width = Math.round(prog * 100) + "%"; };
+      paint();
+      const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 64, (e.clientY - r.top) / r.height * 64]; };
+      cv.addEventListener("pointerdown", e => { cv.setPointerCapture && cv.setPointerCapture(e.pointerId); const [x, y] = pos(e); la = Math.atan2(y - 33, x - 32); const h = $("tyHand"); if(h) h.remove(); });
+      cv.addEventListener("pointermove", e => { if(la === null || done) return; const [x, y] = pos(e); if(Math.hypot(x - 32, y - 33) < 4) return;
+        const a = Math.atan2(y - 33, x - 32); let dd = a - la; if(dd > Math.PI) dd -= 2 * Math.PI; if(dd < -Math.PI) dd += 2 * Math.PI; la = a;
+        if(Math.abs(dd) > 1.2) return; tot += Math.abs(dd); spin += dd * .5; prog = Math.min(1, tot / (2 * Math.PI * 4));
+        const now = performance.now(); if(now - lastSnd > 160){ lastSnd = now; SFX.tone && SFX.tone(300 + prog * 400, .04, "sine", .03); }
+        if(!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); });
+        if(prog >= 1 && !done){ done = true; paint(); SFX.select && SFX.select(); navigator.vibrate && navigator.vibrate(30);
+          const t = $("tyTip"); if(t) t.textContent = "搓得圓滾滾的！"; $("tyNext2").classList.remove("hidden"); } });
+      const up = () => { la = null; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+      $("tyNext2").addEventListener("click", () => { SFX.tap(); step3(); }); }
+    // 3. 放進碗裡（滾進甜湯、冒熱氣）
+    function step3(){ stop();
+      box.innerHTML = head("冬至包湯圓") + `<div class="tyStep">3／3</div><div class="tyBowlW"><canvas id="tyBowl" width="64" height="52"></canvas></div><div class="tyTip" id="tyTip3">湯圓滾進甜湯裡了…</div><button class="btn tyGo hidden" id="tyNext3">選一隻湯圓小貓</button>`;
+      bindX();
+      const cv = $("tyBowl"), g = cv.getContext("2d"), col = tyCol(st.dough), t0 = performance.now(); let splashed = false;
+      const ball = (x, y) => { const R = ["..OOOO..",".OAHAAO.","OAHAAAAO","OAAAAAAO","OAAAAAZO",".OAZZZO."], P = { O:col.O, A:col.A, H:"#fff", Z:col.Z };
+        R.forEach((r, j) => [...r].forEach((ch, i) => { if(P[ch]){ g.fillStyle = P[ch]; g.fillRect(Math.round(x) + i, Math.round(y) + j, 1, 1); } })); };
+      const frame = now => { const t = (now - t0) / 1000; g.clearRect(0, 0, 64, 52);
+        // 熱氣
+        if(t > 1.1) for(let k = 0; k < 3; k++){ const sx = 22 + k * 10, ph = (t * 1.2 + k * .33) % 1; g.fillStyle = `rgba(255,255,255,${.75 * (1 - ph)})`;
+          for(let s = 0; s < 6; s++){ const yy = 22 - ph * 16 - s * 2; if(yy > 0) g.fillRect(Math.round(sx + Math.sin(yy * .5 + k) * 1.5), Math.round(yy), 1, 1); } }
+        // 碗
+        g.fillStyle = "#f6e6cf"; g.fillRect(8, 28, 48, 3); g.fillStyle = "#e7a7a0"; g.fillRect(10, 29, 44, 2);
+        for(let y = 31; y < 48; y++){ const w = Math.round(24 * Math.sqrt(Math.max(0, 1 - ((y - 31) / 18) ** 2))); g.fillStyle = y > 44 ? "#c97b6e" : "#e9978a"; g.fillRect(32 - w, y, w * 2, 1); }
+        g.fillStyle = "#fff4ea"; for(let x = 14; x < 50; x += 6) g.fillRect(x, 36, 2, 1);
+        g.fillStyle = "#c97b6e"; g.fillRect(24, 48, 16, 2);
+        g.fillStyle = "#5a3b2e"; g.fillRect(8, 27, 48, 1); g.fillRect(7, 28, 1, 3); g.fillRect(56, 28, 1, 3);
+        // 湯圓：從上面掉下來、彈一下、浮在湯上
+        let by; if(t < .7) by = -6 + (t / .7) ** 2 * 28; else if(t < 1.1){ const u = (t - .7) / .4; by = 22 - Math.sin(u * Math.PI) * 4; } else by = 22 + Math.sin(t * 2.4) * .6;
+        if(t >= .7 && !splashed){ splashed = true; SFX.tone && SFX.tone(220, .08, "sine", .05); }
+        if(t > .7 && t < 1.3){ g.fillStyle = "#fff"; const u = (t - .7) / .6; [[-1, -1], [1, -1], [-1.5, -.6], [1.5, -.6]].forEach(([vx, vy]) => g.fillRect(Math.round(32 + vx * u * 12), Math.round(28 + vy * u * 8 + u * u * 6), 1, 1)); }
+        g.fillStyle = "#f8d7a8"; g.fillRect(10, 28, 44, 1);   // 湯面（蓋在湯圓下半）
+        ball(28, by);
+        if(by > 21){ g.fillStyle = "#f3cf9a"; g.fillRect(27, 28, 10, 1); }
+        if(t > 1.5){ const b = $("tyNext3"); if(b && b.classList.contains("hidden")){ b.classList.remove("hidden"); const tp = $("tyTip3"); if(tp) tp.textContent = "熱騰騰的湯圓煮好了～"; } }
+        if(o.isConnected && $("tyBowl")) raf = requestAnimationFrame(frame); };
+      raf = requestAnimationFrame(frame);
+      $("tyNext3").addEventListener("click", () => { SFX.tap(); step4(); }); }
+    // 4. 10 隻湯圓小貓選一隻（按兩次才算）
+    function step4(){ stop();
+      const draw = () => { const p = st.pick;
+        box.innerHTML = head("選一隻湯圓小貓") + `<div class="tySel">${p ? `<div class="tyBig">${sprite("ty" + p, "wave")}</div><div class="tyNm">${esc(Pix.TY_COL[p - 1][0])}</div>` : `<div class="tySelE">點一隻看看牠～</div>`}</div>
+          <div class="tyCats">${Pix.TY_IDS.map((id, i) => `<button class="${p === i + 1 ? "on" : ""}" data-c="${i + 1}">${sprite(id, "normal")}<i>${esc(Pix.TY_COL[i][0])}</i></button>`).join("")}</div>
+          <div class="k">只能選一隻，選了就不能換喔</div><button class="btn tyGo" id="tyOk" ${p ? "" : "disabled"}>${st.ask && Date.now() - st.ask < 4000 ? "再按一次確定" : "就是牠！"}</button>`;
+        bindX();
+        box.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { st.pick = +b.dataset.c; st.ask = 0; SFX.tap(); draw(); }));
+        $("tyOk").addEventListener("click", async () => { if(!st.pick) return;
+          if(!st.ask || Date.now() - st.ask > 4000){ st.ask = Date.now(); SFX.tap(); draw(); return; }
+          const btn = $("tyOk"); btn.disabled = true; btn.textContent = "送出中…";
+          let r = null; try{ r = await B.rpc("ty_pick", { p_c: st.pick, p_dough: st.dough, p_fill: st.fill }); }catch(e){ r = { error: "net" }; }
+          if(r && r.ok){ TY.c = +r.c || st.pick; TY.dough = st.dough; TY.fill = st.fill; tyCardRefresh(); reveal(); return; }
+          if(r && r.error === "has"){ TY.c = +r.c || TY.c; tyCardRefresh(); toast("你已經選過湯圓小貓了"); mine(); return; }
+          if(r && r.error === "closed"){ toast("湯圓活動已經結束了"); TY.on = false; tyCardRefresh(); o.remove(); return; }
+          st.ask = 0; toast(r && r.error === "net" ? "網路不太穩，請再按一次" : "沒有成功，請再試一次"); draw(); }); };
+      draw(); }
+    function reveal(){ const id = "ty" + TY.c;
+      box.innerHTML = head("湯圓小貓來了！") + `<div class="tyMine tyRev"><div class="tyBig">${sprite(id, "love")}</div><div class="tyNm">${esc(Pix.TY_COL[TY.c - 1][0])}</div>
+        <div class="k">冬至快樂！湯圓小貓會一直留著，隨時可以在「設定 → 我的貓」換上。</div><button class="btn tyGo" id="tyWear2">馬上換上</button><button class="btn sub" data-x>先不要</button></div>`;
+      bindX(); SFX.select && SFX.select();
+      $("tyWear2").addEventListener("click", async e => { const b = e.currentTarget; b.disabled = true; if(await wearCat(id)){ toast("換上湯圓小貓了！"); stop(); o.remove(); } else b.disabled = false; }); }
+    if(TY.c && !tyPrev()) mine(); else step1();
   }
   // ---------- 任務限定「雪之女王喵」（12/9，API 見 docs/quest_cat.md）：每個人自己集滿 8 片雪花就能領，一直都能拿 ----------
   // 後端還沒做（quest_status 不存在或回傳不對）時 QS.on = false，畫面上什麼都不顯示
@@ -5930,7 +6087,7 @@ const App = (function(){
       ${moveBox()}
       ${lockBox()}
       ${privacyBox()}
-      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
+      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
         <div class="fbRow"><button class="btn sub" id="bFeedback">📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}</button><div class="k">遇到 bug、有建議，或想請站長幫忙，都可以寫給站長。</div></div>
         <div class="delNest">${isFam() && members.length > 2 ? `<button class="btn sub" id="bDelNest">離開這個家</button><div class="k">只有你會離開，家裡其他人的聊天和紀錄都會留著。家裡人數多的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，${isFam() ? "家裡的人" : "兩個人"}都會看不到，刪了就救不回來。</div>`}</div>
         </div>`;
@@ -5945,17 +6102,21 @@ const App = (function(){
         + (PC.ok && !PC.all && !PC.col ? `<button class="svPk lock" data-pcg="1">${sprite("pc1","normal")}<i>禮物盒</i></button>` : "")
         + (QS.got ? Pix.QN_IDS.map((c, i) => `<button class="${pick===c?"on":""} svPk qnPk" data-c="${c}">${sprite(c,"normal")}<i>${Pix.QN_COL[i][0]}</i></button>`).join("")
           : Pix.isQn(pick) ? `<button class="on svPk qnPk" data-c="${pick}">${sprite(pick,"normal")}<i>女王</i></button>` : QS.on ? `<button class="svPk lock qnPk" data-qs="1">${sprite("qn1","normal")}<i>任務限定</i></button>` : "")
+        + (TY.all ? Pix.TY_IDS : TY.c ? ["ty" + TY.c] : Pix.isTy(me.cat) ? [me.cat] : []).map(c => `<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>湯圓</i></button>`).join("")
+          + (!TY.all && !TY.c && !Pix.isTy(me.cat) && TY.ok && TY.on ? `<button class="svPk lock" data-ty="1">${sprite("ty1","normal")}<i>冬至限定</i></button>` : "")
         + (isAdmin || MDG.ok || Pix.isMd(me.cat) ? [...new Set((isAdmin || MDG.ok ? Pix.MD_IDS : []).concat(Pix.isMd(me.cat) ? [me.cat] : []))].map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>女僕</i></button>`).join("") : "");
       pk.querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>{pick=b.dataset.c;drawPk();}));
       const lk=pk.querySelector("[data-sv]"); if(lk) lk.addEventListener("click", ()=>{ SFX.tap(); svDeclined = true; svForm(false); });
       const pg=pk.querySelector("[data-pcg]"); if(pg) pg.addEventListener("click", ()=>{ SFX.tap(); pcGiftOpen(true); });
       const qg=pk.querySelector("[data-qs]"); if(qg) qg.addEventListener("click", ()=>{ SFX.tap(); questOpen(); });
+      const tyg=pk.querySelector("[data-ty]"); if(tyg) tyg.addEventListener("click", ()=>{ SFX.tap(); tyOpen(); });
       const bl=pk.querySelector("[data-bdl]"); if(bl) bl.addEventListener("click", ()=>{ SFX.tap(); const b=$("bdSet"); if(b){ setOpen.add("我的生日"); const h=b.querySelector(".setHd"); if(h && h._paint) h._paint(); b.scrollIntoView({behavior:"smooth",block:"center"}); b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash"); } toast(BD.md ? "生日前後 7 天就能挑一隻壽星貓喔" : "先在上面填生日，生日前後 7 天就能挑一隻喔"); }); };
     bdSetBox(); bdLoad().then(()=>{ if($("pk")) drawPk(); bdSetBox(); });
     giftLoad().then(()=>{ if($("pk")) drawPk(); });
     pcLoad().then(()=>{ if($("pk")) drawPk(); });
     mdgLoad().then(()=>{ if($("pk")) drawPk(); });
     qsLoad().then(()=>{ if($("pk")) drawPk(); });
+    tyLoad().then(()=>{ if($("pk")) drawPk(); });
     drawPk(); svLoad().then(()=>{ if($("pk")) drawPk(); const sb=$("svSet"); if(sb) sb.classList.toggle("hidden", !(SV.on && !SV.done)); });
     $("bSave").addEventListener("click", async()=>{ const n=$("nm").value.trim().slice(0,10); if(!n) return; const oc = me.cat; me.name=n; me.cat=pick; store.set("mw_name",n); store.set("mw_cat",pick); let ok = true; try{ await B.updateMe({name:n,cat:pick}); }catch(e){ ok = false; } if(!ok){ me.cat = oc; store.set("mw_cat", oc); } B.track({name:n,cat:me.cat}); lastHdr=""; renderHeader(); toast(ok ? `${sprite(pick,"wave")} 已儲存！` : "沒有存成功，請再按一次儲存"); });
     const svo=$("svOpen"); if(svo) svo.addEventListener("click", ()=>{ SFX.select(); svDeclined = true; svForm(false); });
@@ -5974,6 +6135,7 @@ const App = (function(){
     const bxb=$("bXmBgm"); if(bxb) bxb.addEventListener("click", ()=>{ SFX.tap(); xmBgmToggle(); });
     const bsn=$("bSnow"); if(bsn) bsn.addEventListener("click", e=>{ const on = store.get("mw_snow")==="0"; store.set("mw_snow", on?"1":"0"); e.target.textContent = on?"下雪 開":"下雪 關"; SFX.tap(); xmasApply(); });
     const bxp=$("bXmPrev"); if(bxp) bxp.addEventListener("click", ()=>{ store.set("mw_xmasPrev", store.get("mw_xmasPrev")==="1"?"0":"1"); SFX.tap(); xmasApply(); render(); });
+    const btp=$("bTyPrev"); if(btp) btp.addEventListener("click", ()=>{ store.set("mw_tyPrev", store.get("mw_tyPrev")==="1"?"0":"1"); SFX.tap(); render(); toast(store.get("mw_tyPrev")==="1" ? "首頁會出現湯圓卡，可以一直重包（只有站長看得到）" : "湯圓預覽關了"); });
     const bqp=$("bQsPrev"); if(bqp) bqp.addEventListener("click", ()=>{ store.set("mw_qsPrev", store.get("mw_qsPrev")==="1"?"0":"1"); SFX.tap(); render(); toast(store.get("mw_qsPrev")==="1" ? "首頁會出現任務卡（只有站長看得到）" : "任務卡預覽關了"); });
     const bxe=$("bXmEve"); if(bxe) bxe.addEventListener("click", ()=>{ store.set("mw_xmasEve", store.get("mw_xmasEve")==="1"?"0":"1"); SFX.tap(); xmasApply(); render(); });
     const bph=$("bPushHelp"); if(bph) bph.addEventListener("click", ()=>showPushHelp());
@@ -6538,6 +6700,7 @@ const App = (function(){
     setTimeout(()=>maybePcGift().catch(()=>{}), 3200);
     setTimeout(()=>maybeMaidGift().catch(()=>{}), 4200);
     setTimeout(()=>qsBoot().catch(()=>{}), 2600);
+    setTimeout(()=>tyBoot().catch(()=>{}), 1800);
     setTimeout(()=>maybeOffGift().catch(()=>{}), 4200);
     setTimeout(checkFb, 2400);
     setInterval(refreshTiles, 60000);

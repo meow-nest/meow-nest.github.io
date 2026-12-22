@@ -236,6 +236,33 @@ const QN_IDS = QN_COL.map((_, i) => "qn" + (i + 1));
 const isQn = c => /^qn[1-6]$/.test(c || "");
 const qnPal = c => Object.assign({}, PAL.white, {T:'#9fd8ff', K:'#ec5f7e'}, QN_COL[(+String(c).slice(2) || 1) - 1][1]);
 QN_IDS.forEach((id, i) => { CNAME[id] = "雪之女王喵・" + QN_COL[i][0]; });
+// 冬至湯圓小貓 ty1～ty10（12/22 站長設計：頭上頂一顆代表自己的湯圓，坐著放頭上、趴著放背上、捲著放身上）
+const TY_BALL = ["..OOOO..",".OAHAAO.","OAHAAAAO","OAAAFFAO","OAAAFFZO",".OAZZZO."];
+const TY_COL = [
+ ["白湯圓",  {Y:'#f7ecdc',S:'#e2d2bc',D:'#e2d2bc',O:'#6b5a5e',M:'#6b5a5e',A:'#ffffff',Z:'#ece4ea',F:'#ffffff'}],
+ ["粉湯圓",  {Y:'#ffd6de',S:'#f4b3c1',D:'#f4b3c1',O:'#7a4d58',M:'#7a4d58',A:'#ffc6d2',Z:'#f4a6b8',F:'#ffc6d2'}],
+ ["芝麻湯圓",{Y:'#f6f1ea',S:'#d9d0c6',D:'#d9d0c6',O:'#4a4046',M:'#4a4046',A:'#fffaf2',Z:'#e8e0d6',F:'#2e2629'}],
+ ["花生湯圓",{Y:'#f3dcc0',S:'#dcbb93',D:'#dcbb93',O:'#6b4a33',M:'#6b4a33',A:'#fffaf2',Z:'#ebe0d2',F:'#c98a4b'}],
+ ["紅豆湯圓",{Y:'#f4d0cc',S:'#dca9a3',D:'#dca9a3',O:'#6b3a3e',M:'#6b3a3e',A:'#fffaf2',Z:'#eadfd8',F:'#8e3b3f'}],
+ ["抹茶湯圓",{Y:'#d8ecc8',S:'#b4d39c',D:'#b4d39c',O:'#4a5e3a',M:'#4a5e3a',A:'#bfe0a0',Z:'#9cc77c',F:'#bfe0a0'}],
+ ["芋頭湯圓",{Y:'#e4d6f2',S:'#c7b2e2',D:'#c7b2e2',O:'#56456e',M:'#56456e',A:'#d4bff0',Z:'#b79bdf',F:'#d4bff0'}],
+ ["黑糖湯圓",{Y:'#c9a07e',S:'#a87c5a',D:'#a87c5a',O:'#4a3020',M:'#4a3020',A:'#b5835e',Z:'#956545',F:'#b5835e'}],
+ ["南瓜湯圓",{Y:'#ffd9a8',S:'#f2b47c',D:'#f2b47c',O:'#6b4224',M:'#6b4224',A:'#ffc27a',Z:'#f0a250',F:'#ffc27a'}],
+ ["桂花湯圓",{Y:'#fff0b0',S:'#efd36c',D:'#efd36c',O:'#6b5a24',M:'#6b5a24',A:'#fff6c8',Z:'#f2df8a',F:'#f5b83c'}],
+];
+const TY_IDS = TY_COL.map((_, i) => "ty" + (i + 1));
+const isTy = c => /^ty([1-9]|10)$/.test(c || "");
+const tyPal = c => Object.assign({}, PAL.white, {W:'#ffffff', H:'#ffffff', B:'#ffb3c0', N:'#ef8a9c', P:'#f7b6c2'}, TY_COL[(+String(c).slice(2) || 1) - 1][1]);
+TY_IDS.forEach((id, i) => { CNAME[id] = "湯圓小貓・" + TY_COL[i][0]; });
+function tyMark(rows, kind){
+  // 湯圓底部那排要剛好壓在頭頂（或背上）那排外框的上一排
+  const at = kind === "loaf" ? {x: 5, y: 2} : kind === "curl" ? {x: 11, y: 1} : {x: 6, y: 2};
+  const top = Math.max(0, TY_BALL.length - 1 - at.y);
+  const W = Math.max(...rows.map(r => r.length), at.x + 8);
+  const out = Array.from({length: top}, () => '.'.repeat(W).split('')).concat(rows.map(r => [...r.padEnd(W, '.')]));
+  TY_BALL.forEach((ln, dy) => [...ln].forEach((c, dx) => { if(c !== '.') out[top + at.y - (TY_BALL.length - 1) + dy][at.x + dx] = c; }));
+  return out.map(r => r.join(''));
+}
 // 在一張可以往外長的格子上畫（皇冠在頭上、披風往兩邊），最後裁掉空白
 function qnGrid(rows, top, left, w, h){ const g = Array.from({length:h}, () => Array(w).fill('.')); rows.forEach((r, y) => [...r].forEach((c, x) => { if(c !== '.' && g[y + top]) g[y + top][x + left] = c; })); return g; }
 function qnTrim(g){ let t = 0, b = g.length - 1, l = 99, r = 0; while(t < b && g[t].every(c => c === '.')) t++; while(b > t && g[b].every(c => c === '.')) b--;
@@ -297,9 +324,9 @@ function mdSprite(c, kind){ const d = window.MAID_DATA && window.MAID_DATA[c]; i
   if((kind === "curl" || kind === "loaf") && d.L) return pix(d.L[kind], d.L.p, {pad: 3});
   const k = kind === "wave" ? "happy" : kind === "loaf" || kind === "curl" ? "sleep" : kind, f = (d.f && d.f[k]) || {};
   return pix(d.r.map((r, y) => f[y] || r), d.p, {pad: 2}); }
-const SPECIAL = ["star","pj"].concat(BD_IDS, PC_IDS, QN_IDS, MD_IDS);   // 特別的貓：要完成條件才能選（例如填問卷）
+const SPECIAL = ["star","pj"].concat(BD_IDS, PC_IDS, QN_IDS, MD_IDS, TY_IDS);   // 特別的貓：要完成條件才能選（例如填問卷）
 const PC_YS = [["#efe3d3","#d7c3a8"],["#ffc68c","#f0a060"],["#c9ccd8","#a3a7b9"],["#ffffff","#e4e0ea"],["#a8775e","#8a5e48"],["#4a4452","#37323e"],["#e8c9a0","#b98d5c"],["#ffd6c8","#f4aa96"],["#fff0b0","#efd36c"],["#cdeedd","#9fd5bc"],["#d2e6fb","#9fc4ec"],["#e2d8f6","#bcaee6"]];
-const palOf = c => isMd(c) ? palOf(MD_BASE[c]) : c==="off" ? Object.assign({}, PAL.white, OFF_PAL) : isQn(c) ? qnPal(c) : isPc(c) ? Object.assign({}, PAL.orange, {O:'#4a3428', Y: PC_YS[+c.slice(2)-1][0], S: PC_YS[+c.slice(2)-1][1], D: PC_YS[+c.slice(2)-1][1], M:'#4a3428'}) : isBd(c) ? bdPal(c) : c==="white" ? Object.assign({},PAL.white,{S:'#a9a4b6',D:'#a9a4b6'}) : PAL[c];
+const palOf = c => isTy(c) ? tyPal(c) : isMd(c) ? palOf(MD_BASE[c]) : c==="off" ? Object.assign({}, PAL.white, OFF_PAL) : isQn(c) ? qnPal(c) : isPc(c) ? Object.assign({}, PAL.orange, {O:'#4a3428', Y: PC_YS[+c.slice(2)-1][0], S: PC_YS[+c.slice(2)-1][1], D: PC_YS[+c.slice(2)-1][1], M:'#4a3428'}) : isBd(c) ? bdPal(c) : c==="white" ? Object.assign({},PAL.white,{S:'#a9a4b6',D:'#a9a4b6'}) : PAL[c];
 function baseSit(c, face){
   let r = setEyes(c==="black"||c==="calico" ? plain(sit) : sit, face);
   if(c==="white"||c==="calico") r = calicoize(r);
@@ -337,6 +364,9 @@ function sprite(c, kind, opts){
   if(isBd(c)) return cache[key] = bdSprite(c, kind, opts && opts.plain, xm);
   if(isMd(c)) return cache[key] = mdSprite(c, kind);
   if(isPc(c)) return window.PoorCat ? PoorCat.sprite(c, kind, opts, opts && opts.look) : sprite("orange", kind, opts);
+  if(isTy(c)){ let tp = tyPal(c); if(opts && opts.soft) tp = Object.assign({}, tp, {O: tp.D});
+    const tr = kind === "wave" ? wave(setEyes(plain(sit), "happy")) : kind === "loaf" ? LOAF : kind === "curl" ? CURL : setEyes(plain(sit), ["normal","happy","sleep","love","angry","cry","surprised"].includes(kind) ? kind : "normal");
+    return cache[key] = pix(tyMark(tr, kind), tp, {pad: kind === "loaf" || kind === "curl" ? 3 : 1}); }
   if(isQn(c)){ let qp = qnPal(c); if(opts && opts.soft) qp = Object.assign({}, qp, {O: qp.D});
     const qr = kind === "wave" ? wave(baseSit("white", "happy")) : kind === "loaf" ? LOAF : kind === "curl" ? CURL : setEyes(sit, ["normal","happy","sleep","love","angry","cry","surprised"].includes(kind) ? kind : "normal");
     return cache[key] = qnTwinkle(pix(qnMark(qr.map(r => r.replace(/S/g, 'Y')), kind), qp, {pad: 1})); }
@@ -424,7 +454,7 @@ ICON.cup = ["O.....O","OWWWWWO","OKKKKKO","OKWKKKO",".OKKKO.","..OKO..","...O...
 ICON.horn = ["........OO","......OOKO","....OOYYKO","OOOOYYYYKO","OKKYYYYYKO","OOOOYYYYKO","....OOYYKO","......OOKO","........OO"];
 ICON.snow = ["....O....",".O..O..O.","..O.O.O..","...OOO...","OOOOOOOOO","...OOO...","..O.O.O..",".O..O..O.","....O...."];   // 雪花（任務卡）
 ICON.yarn = ["..OOOOO..",".OKKWKKO.","OKWKKWKKO","OKKWKKWKO","OWKKWKKKO","OKWKKWKWO",".OKKWKKO.","..OOOOOO.","......OOO"];   // 毛線球
-const Pix = { COLORS, CNAME, SPECIAL, sprite, icon, palOf, BD_IDS, BD_COL, isBd, PC_IDS, PC_N, isPc, QN_IDS, QN_COL, isQn, MD_IDS, isMd };
+const Pix = { COLORS, CNAME, SPECIAL, sprite, icon, palOf, BD_IDS, BD_COL, isBd, PC_IDS, PC_N, isPc, QN_IDS, QN_COL, isQn, MD_IDS, isMd, TY_IDS, TY_COL, isTy };
 // 扳手（六日修 bug 回報區）
 ICON.wrench = [
 "......OOO.",
