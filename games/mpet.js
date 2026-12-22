@@ -367,6 +367,7 @@ App.registerGame({
       if(p.away && id !== "play" && id !== "stat"){ SND.no(); return; }
       if(st === 0 && !["stat","play"].includes(id)){ SND.no(); return; }
       const up = nightUp(p, now), sleeping = isNight(now) && !up;
+      if(p.place === "park" && !p.away && asleep(p, now)){ p.place = "room"; bg(); save(); }
       if(up && id !== "light") p.wk = Math.max(p.wk, now + WAKE);   // 陪牠玩就不會睡著
       if(sleeping && st > 0 && !p.sick && !p.away && !["light","stat","toilet"].includes(id)){   // 12/21 晚上也能玩：再按一次叫醒牠
         if(wakeAsk && now - wakeAsk < 3000){ wakeAsk = 0; wakeUp(p, now); }
@@ -574,6 +575,7 @@ App.registerGame({
     let lastF = null;
     const loop = setInterval(() => { if(!alive) return; tick++; const p = P(), now = Date.now();
       if(p){ if(sim(p, now)){ hud(); bg(); save(); }
+        if(p.place === "park" && !p.away && mode !== "game" && asleep(p, now)){ p.place = "room"; bg(); save(); }   // 12/22 在外面睏了／天黑了就自己回家睡（以前晚上叫不開玩耍，回不了家）
         { const f = { s:p.sick, po:p.poop, a:p.away, d:p.dead, id:p.id }, w = lastF; lastF = f;   // 狀態變了就出聲（第一次不算）
           if(w && w.id === f.id){ if(f.d && !w.d) SND.dead(); else if(f.a && !w.a) SND.away(); else if(f.s && !w.s) SND.sick(); else if(f.po > w.po) SND.poop(); } }
         const st = stageOf(p, now); if(st !== lastStage){ if(st === 4 && lastStage === 3){ unpost(true); gtShow("牠變成老貓了\n戴上毛線帽，不能配對了", 3000); } if(lastStage >= 0 && st > lastStage){ busy = 50; face = "happy"; emo("star", 2500); if(lastStage > 0) SND.grow(); } lastStage = st; hud(); save(); }
