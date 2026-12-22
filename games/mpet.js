@@ -181,6 +181,12 @@ function norm(S){
     ["hun","hap","cln","dis"].forEach(k => P[k] = clamp(Math.round(P[k]), 0, 4)); P.poop = clamp(Math.round(P.poop), 0, 4);
     if(P.lt > Date.now()) P.lt = Date.now();
   } else S.pet = null;
+  // 12/22 站長：大貓帶小貓一起生活（最多兩隻）。小貓 S.kid 只記長相和年紀，肚子、心情、生病都跟大貓一起
+  const Kd = S.kid;
+  if(Kd && typeof Kd === "object" && S.pet && kindOk(Kd.k) && isFinite(+Kd.born)){
+    S.kid = { k: Kd.k, c: PET_COLORS.includes(Kd.c) ? Kd.c : "orange", n: String(Kd.n || "").replace(/[<>&"]/g, "").slice(0, 8), g: clamp(+Kd.g || 2, 1, 999),
+      par: Array.isArray(Kd.par) ? Kd.par.slice(0, 2).map(x => String(x || "").slice(0, 8)) : null, born: Math.min(+Kd.born, Date.now()), id: String(Kd.id || "").slice(0, 20), ask: +Kd.ask || 0 };
+  } else S.kid = null;
   return S;
 }
 // 從上次的時間算到現在（一步 10 分鐘，最多算 7 天）
@@ -289,7 +295,7 @@ App.registerGame({
     let S; try{ S = norm(JSON.parse(localStorage.getItem(LK) || "null")); }catch(e){ S = norm(null); }
     let alive = true, dirty = false, saveT = 0;
     const dexSync = () => { const add = k => { const d = dexKey(k); if(d && !S.dex.includes(d)) S.dex.push(d); };
-      const p = P(); if(p && p.born && stageOf(p, Date.now()) >= 1) add(p.k); (S.album || []).forEach(a => add(a.k)); };
+      const p = P(); if(p && p.born && stageOf(p, Date.now()) >= 1) add(p.k); if(S.kid && stageOf({ born: S.kid.born }, Date.now()) >= 1) add(S.kid.k); (S.album || []).forEach(a => add(a.k)); };
     const save = (now) => { dexSync(); dirty = true; S.t = Date.now(); try{ localStorage.setItem(LK, JSON.stringify(S)); }catch(e){} if(now) flush(); clearTimeout(save.n); save.n = setTimeout(() => { try{ window.MpetNavRefresh && MpetNavRefresh(); }catch(e){} }, 300); };
     const flush = () => { if(!dirty) return; dirty = false; const snap = JSON.parse(JSON.stringify(S)); Promise.resolve(ctx.update(KEY, () => snap)).then(r => { if(r === null) dirty = true; }).catch(() => { dirty = true; }); };
 
@@ -344,6 +350,32 @@ App.registerGame({
     function drawPoop(){ poopEls.forEach(e => e.remove()); poopEls = []; const p = P(); if(!p || p.away || p.dead) return; for(let i = 0; i < Math.min(3, p.poop); i++) poopEls.push(item(POOP, W() * .18 + i * 26, G() + 14 + (i % 2) * 6, 3)); }
     const cat = document.createElement("img"), wear = document.createElement("img"); cat.className = "mpCat"; room.appendChild(cat); room.appendChild(wear);
     let zz = null, stk = null, away = null;
+    // 12/22 小貓：跟在大貓後面走（最多兩隻）
+    const kidEl = document.createElement("img"); kidEl.className = "mpCat mpKid"; room.insertBefore(kidEl, cat); let kidX = null, kidDir = 1;
+    function drawKid(){ const p = P(), k = S.kid, now = Date.now();
+      if(!k || !p || p.dead || p.away || mode === "plaza" || mode === "game"){ kidEl.style.display = "none"; return; }
+      const pst = stageOf(p, now); if(pst === 0){ kidEl.style.display = "none"; return; }
+      const st = stageOf({ born: k.born }, now), cs = CS(), g = G(), ks = cs * (st === 0 ? .55 : 1);
+      // 目標：大貓後面（大貓往右走就在左邊）；距離 0.75 隻貓
+      const target = clamp(cx + (dir > 0 ? -cs * .72 : cs * .72), W() * .04, W() * .96 - ks);
+      if(kidX == null) kidX = target;
+      const dx = target - kidX; if(Math.abs(dx) > 2){ kidX += Math.sign(dx) * Math.min(Math.abs(dx), 3); kidDir = Math.sign(dx); } else kidDir = dir;
+      kidEl.style.display = "";
+      if(st === 0){ kidEl.src = url(eggArt(k.c)); kidEl.style.width = ks + "px"; kidEl.style.height = "auto"; kidEl.style.left = kidX + "px"; kidEl.style.top = (g + H() * .1 - ks * .85) + "px";
+        kidEl.style.transform = (tick % 26 < 4) ? `rotate(${tick % 2 ? -8 : 8}deg)` : "none"; drawKid.key = ""; return; }
+      const sleeping = asleep(p, now);
+      let f = sleeping ? "sleep" : busy && ["happy","love","cry","surprised"].includes(face) ? face : p.sick ? "sick" : p.hun <= 1 ? "hungry" : p.hap <= 1 ? "sad" : (tick % 120 < 60 ? "happy" : "normal");
+      if(f === "normal" && tick % 53 < 2) f = "sleepy";
+      const moving = Math.abs(dx) > 2, look = sleeping || f === "happy" || f === "sleep" ? 0 : -1;
+      const key = k.k + k.c + st + f + look; if(drawKid.key !== key){ drawKid.key = key; kidEl.src = url(petSvg(k.k, k.c, st, f, 0, look)); }
+      const bob = (!sleeping && moving && tick % 6 < 3) ? 2 : 0;
+      kidEl.style.width = kidEl.style.height = cs + "px"; kidEl.style.left = kidX + "px"; kidEl.style.top = (g + H() * .1 - cs * .93 + bob) + "px"; kidEl.style.transform = kidDir > 0 ? "scaleX(-1)" : "none"; }
+    // 小貓孵出來：取名字
+    let kidNaming = false;
+    async function maybeNameKid(){ const k = S.kid; if(!k || k.n || kidNaming || naming || stageOf({ born: k.born }, Date.now()) === 0 || mode !== "home") return; kidNaming = true;
+      busy = 60; face = "love"; emo("heart", 2500); SND.hatch();
+      let n = ""; try{ n = await ctx.askText("小貓破殼了！幫牠取名字", "", 8); }catch(e){}
+      n = String(n || "").replace(/[<>&"]/g, "").trim().slice(0, 8) || "小喵"; if(S.kid === k){ k.n = n; hud(); save(true); } kidNaming = false; }
     function drawCat(){ const p = P(), now = Date.now();
       if(!p){ cat.style.display = "none"; wear.style.display = "none"; return; }
       if(p.away){ cat.style.display = "none"; wear.style.display = "none"; return; }
@@ -445,7 +477,7 @@ App.registerGame({
         `<h4>${esc(p.n || "？？")}</h4><div class="mpRow"><b>年紀</b>${STAGES[st]}・${days} 天</div><div class="mpRow"><b>體重</b>${p.w} 克</div><div class="mpRow"><b>品種</b>${esc(kindName(p.k))}・第 ${p.g} 代</div>${kindBlood(p.k) ? `<div class="mpRow"><b>血統</b>${esc(kindBlood(p.k))}</div>` : ""}${p.dead || p.away || st < 3 ? "" : `<div class="mpRow"><b>照顧</b>${careTxt(p)}</div>`}<div class="mpRow"><b>身體</b>${p.dead ? "回喵星了" : p.away ? "離家出走中" : p.sick ? "生病了" : "健康"}</div>${p.dead || p.away ? "" : `<div class="mpRow"><b>睡眠</b>${napping(p, now) ? "睡午覺中" : sleepTxt(p)}</div>`}`,
         `<h4>肚子</h4><div class="mpRow c">${hearts(p.hun)}</div>`, `<h4>心情</h4><div class="mpRow c">${hearts(p.hap)}</div>`, `<h4>乾淨</h4><div class="mpRow c">${hearts(p.cln)}</div>`,
         `<h4>管教</h4><div class="mpRow c"><span class="mpBar"><i style="width:${p.dis * 25}%"></i></span></div>`,
-        `<h4>家族</h4><div class="mpRow"><b>爸媽</b>${p.par ? esc(p.par.join(" ＆ ")) : "（從蛋開始的）"}</div><div class="mpRow"><b>貓咪村</b>${S.album.length} 隻</div>${S.egg ? `<div class="mpRow"><b>新的蛋</b><span class="mpEggI">${eggArt(S.egg.c)}</span>到「玩耍」孵</div>` : ""}`,
+        `<h4>家族</h4><div class="mpRow"><b>爸媽</b>${p.par ? esc(p.par.join(" ＆ ")) : "（從蛋開始的）"}</div>${S.kid ? `<div class="mpRow"><b>小貓</b>${esc(S.kid.n || "（還是蛋）")}・${esc(kindName(S.kid.k))}・${STAGES[stageOf({ born: S.kid.born }, now)]}</div>` : ""}<div class="mpRow"><b>貓咪村</b>${S.album.length} 隻</div>${S.egg ? `<div class="mpRow"><b>新的蛋</b><span class="mpEggI">${eggArt(S.egg.c)}</span>到「玩耍」孵</div>` : ""}`,
       ];
       if(S.album.length) pages.push(`<h4>貓咪村・喵星</h4><div class="mpVil">${S.album.slice(-6).map(a => `<span class="${a.dead ? "dd" : ""}">${sp(a.c, a.dead ? "sleep" : "happy", a.k)}${esc(a.n)}<small>${a.old ? `活了${a.d}天` : a.dead ? "在喵星" : `第${a.g}代`}</small></span>`).join("")}</div>`);
       return pages; }
@@ -466,7 +498,8 @@ App.registerGame({
         L.push({ n: S.mute ? "聲音：關" : "聲音：開", d:"按 B 切換", ic: S.mute ? SPK0 : SPK1, f: () => { S.mute = S.mute ? 0 : 1; save(); if(!S.mute) SND.happy(); playMenu(); } });
         L.push({ n:"配對廣場", d: p.sick ? "生病了" : p.sl >= 2 ? "很睏" : MATCH_OPEN ? "" : "去逛逛", ic:MI.stat, f: sz(plazaGo) });   // 12/22 站長：做成真的廣場（進場動畫）；配種還沒開放時只能逛逛、打招呼
       }
-      if(S.egg) L.push({ n:"孵新的蛋", d:"", ic: { r:["..KKKK..",".KAAAAK.","KAABAAAK","KAAAAABK","KABAAAAK",".KAAAAK.","..KKKK.."], p:{K, A:"#fff3e6", B:"#f39a3c"} }, f: hatchEgg });
+      if(S.kid && !p.dead){ const kb = stageOf({ born: S.kid.born }, now) >= 3; L.push({ n: kb ? "選要留哪一隻" : "讓一隻去貓咪村", d: kb ? "小貓長大了" : "", ic:MI.stat, f: kidAskOpen }); }
+      if(S.egg) L.push({ n:"孵新的蛋", d: S.kid ? "已經有小貓了" : "", ic: { r:["..KKKK..",".KAAAAK.","KAABAAAK","KAAAAABK","KABAAAAK",".KAAAAK.","..KKKK.."], p:{K, A:"#fff3e6", B:"#f39a3c"} }, f: hatchEgg });
       if(!L.length){ emo("no"); return; }
       panelOpen(p.away ? "小貓不見了" : "玩耍", L, o => o.f());
     }
@@ -489,6 +522,11 @@ App.registerGame({
         else { p.fcd = now + 10 * MIN; p.place = "room"; bg(); SND.lose(); gtShow("沒找到…10 分鐘後再去找", 2000); }
         hud(); paint(); save(true); }, 1700); }
     function hatchEgg(){ const e = S.egg, p = P(); if(!e) return;
+      if(S.kid){ closePanel(); gtShow("已經在帶一隻小貓了\n先選好要留哪一隻再孵", 2200); return; }
+      if(p && !p.dead && !p.away){   // 12/22 站長：小貓孵在大貓旁邊，一起生活
+        panelOpen("孵新的蛋？", [{ n:"孵！", d:"小貓會跟著大貓一起住" }, { n:"再等等", d:"" }], async o => { closePanel(); if(o.n !== "孵！") return;
+          const now = Date.now(); S.kid = { k: kindOk(e.k) ? e.k : "mochi", c: e.c, n:"", g: e.g || 2, par: e.par || null, born: now, id: now.toString(36) + Math.random().toString(36).slice(2, 6), ask: 0 };
+          S.egg = null; SND.egg(); await unpost(true); kidX = null; gtShow("蛋放在大貓旁邊了\n5 分鐘後會孵出來", 2400); hud(); save(true); }, playMenu); return; }
       panelOpen("孵新的蛋？", [{ n:"孵！", d: p ? "現在的貓去貓咪村" : "" }, { n:"再等等", d:"" }], async o => { closePanel(); if(o.n !== "孵！") return;
         if(p) S.album.push({ n: p.n || "小喵", k: p.k, c: p.c, g: p.g, why: "去貓咪村生活了", at: Date.now() }); S.album = S.album.slice(-20);
         S.pet = newPet(e.c, e.g, e.par, e.k); S.egg = null; SND.egg(); await unpost(true); cx = W() / 2 - CS() / 2; bg(); hud(); save(true); }, playMenu); }
@@ -577,8 +615,28 @@ App.registerGame({
     // 回喵星：說再見 → 放進貓咪村（喵星），可以再拿一顆蛋
     async function farewell(){ const p = P(); if(!p || !p.dead) return; SND.bye();
       S.album.push({ n: p.n || "小喵", k: p.k, c: p.c, g: p.g, why: p.old ? "壽終正寢" : "回喵星了", dead: 1, old: p.old ? 1 : 0, d: Math.floor(((p.deadAt || Date.now()) - p.born) / DAY), at: Date.now() }); S.album = S.album.slice(-20);
-      S.pet = null; if(away){ away.remove(); away = null; } drawCat.key = ""; await unpost(true); bg(); hud(); paint(); save(true);
+      S.pet = null; if(away){ away.remove(); away = null; } drawCat.key = ""; await unpost(true);
+      if(S.kid){ kidPromote(); bg(); hud(); paint(); save(true); gtShow(`${S.pet.n || "小貓"} 會好好長大的`, 3000); return; }
+      bg(); hud(); paint(); save(true);
       gtShow(S.egg ? "按 B 孵新的蛋" : "按 B 拿一顆新的蛋", 4000); }
+    // 小貓變成主角（大貓去貓咪村或回喵星）：照小貓自己的年紀，需求從健康開始
+    function kidPromote(from){ const k = S.kid; if(!k) return; const np = newPet(k.c, k.g, k.par, k.k);
+      Object.assign(np, { n: k.n || "小喵", born: k.born, id: k.id || np.id, lt: Date.now() });
+      if(from){ ["hun","hap","cln","w","lo","place","sl","tir"].forEach(x => { if(from[x] != null) np[x] = from[x]; }); }
+      S.pet = np; S.kid = null; kidX = null; drawCat.key = ""; cx = W() / 2 - CS() / 2; lastStage = stageOf(np, Date.now()); }
+    // 送其中一隻去貓咪村（keepKid＝留小貓）
+    async function kidChoose(keepKid){ const p = P(), k = S.kid; if(!p || !k) return;
+      if(keepKid){ S.album.push({ n: p.n || "小喵", k: p.k, c: p.c, g: p.g, why: "去貓咪村生活了", at: Date.now() }); kidPromote(p); }
+      else { S.album.push({ n: k.n || "小喵", k: k.k, c: k.c, g: k.g, why: "長大去貓咪村生活了", at: Date.now() }); S.kid = null; kidX = null; }
+      S.album = S.album.slice(-20); await unpost(true); SND.egg(); bg(); hud(); paint(); save(true); }
+    function kidAskOpen(){ const p = P(), k = S.kid; if(!p || !k) return; k.ask = Date.now(); save();
+      const big = stageOf({ born: k.born }, Date.now()) >= 3;
+      panelOpen(big ? "小貓長大了！留哪一隻？" : "要讓誰去貓咪村？", [
+        { n:`留 ${p.n || "大貓"}`, d:`${k.n || "小貓"} 去貓咪村`, keep: 0 },
+        { n:`留 ${k.n || "小貓"}`, d:`${p.n || "大貓"} 去貓咪村`, keep: 1 },
+        { n: big ? "先不要決定" : "再想想", d: big ? "兩隻都在時不能配對" : "" }], o => { closePanel(); if(o.keep == null) return;
+        const who = o.keep ? (p.n || "大貓") : (k.n || "小貓");
+        panelOpen(`真的要讓 ${who} 去貓咪村嗎？`, [{ n:"確定", d:"去了就回不來喔" }, { n:"不要", d:"" }], a => { closePanel(); if(a.n === "確定") kidChoose(!!o.keep); }, kidAskOpen); }, playMenu); }
     async function unpost(quiet){ try{ await ctx.rpc("mpet_unpost", {}); }catch(e){ if(!quiet) ctx.toast(rpcErr(e)); } }
     let IB = null;
     async function matchMenu(){ const p = P(), now = Date.now();
@@ -620,7 +678,9 @@ App.registerGame({
     const kind0 = k => kindOk(k) ? k : "mochi";
     const pzEsc = v => ctx.esc(String(v == null ? "" : v));
     const pzCan = () => { const p = P(), now = Date.now(); if(!p || p.dead) return "還沒有貓"; if(p.away) return "牠離家出走了"; const st = stageOf(p, now);
-      if(st < 3) return "長成大貓（3 天）才能配對"; if(st === 4) return "老貓不能配對了"; if(now - p.lastBreed < BREED_GAP) return `剛生完蛋，${Math.ceil((BREED_GAP - (now - p.lastBreed)) / HR)} 小時後才能再配對`; return ""; };
+      if(st < 3) return "長成大貓（3 天）才能配對"; if(st === 4) return "老貓不能配對了";
+      if(S.kid){ const kb = stageOf({ born: S.kid.born }, now) >= 3; return kb ? "小貓長大了，先選好要留哪一隻才能再配對" : `正在帶小貓，小貓長大（${Math.max(1, Math.ceil((S.kid.born + 3 * DAY - now) / HR))} 小時後）才能再配對`; }
+      if(S.egg) return "有一顆蛋還沒孵，先回寵物機把它孵出來"; if(now - p.lastBreed < BREED_GAP) return `剛生完蛋，${Math.ceil((BREED_GAP - (now - p.lastBreed)) / HR)} 小時後才能再配對`; return ""; };
     const pzNew = (k, a, b) => { const co = x => { const r = kindParse(x); return r && r.q.coat; }; const c = co(k); return !!c && c !== co(a) && c !== co(b); };
     async function pzBadge(){ const e = el.querySelector("#mpPzN"); if(!e) return; let ib = null; try{ ib = await ctx.rpc("mpet_inbox", {}); }catch(x){}
       const n = ib && !ib.error ? (ib.ins || []).length + (ib.eggs || []).length : 0; e.hidden = !n; e.textContent = n > 9 ? "9+" : n; }
@@ -707,7 +767,7 @@ App.registerGame({
         { t:"變老和壽命", h:`<div class="mpMWarn">${cat("orange","happy","mochi",4)}<p>小貓 <b>21 天</b>會變成<b>老貓</b>，<br>戴上毛線帽。<br>老貓不能配對了。</p></div><p class="s">大約 <b>30 天</b>，老貓會安詳地<b>回喵星</b>，<br>住進「貓咪村・喵星」。</p><p class="s">每天照顧得好（不餓、開心、乾淨），<br>最多可以<b>多活 5 天</b>；<br>常生病、常餓肚子會少活幾天。<br>「狀態」可以看「照顧」好不好。</p>` },
         { t:"晚上睡覺", h:`<div class="mpMWarn">${cat("orange","sleep","mochi")}<p><b>晚上 10 點到早上 8 點</b><br>小貓在睡覺，<br>不會餓也不會髒。</p></div><p class="s">記得幫牠<b>關燈</b>。沒關燈、半夜一直開燈吵醒牠，<br>牠會<b>睡不飽</b>：隔天心情掉得比較快，<br>很睏的時候不想玩遊戲、不想出門。</p><p class="s">白天很睏的話，到「玩耍」→「睡午覺」<br>睡 1 小時會比較有精神。</p><p class="s">晚上想玩的話，<b>開燈</b>（或按其他圖示兩次）就能叫醒牠，<br>可以餵東西、玩遊戲。玩完記得<b>關燈</b>讓牠回去睡，<br>叫醒越久，明天越睏喔。</p>` },
         { t:"星星幣", h:`<p>一開始有 <b>100</b> 星星幣。</p><div class="mpMI2">${ic("play")}<span><b>怎麼賺</b>玩小遊戲贏了 +10，帶牠去公園散步 +5（30 分鐘一次）</span></div><div class="mpMI2">${ic("food")}<span><b>怎麼用</b>飯飯、小魚乾免費；罐罐 5 星、小蛋糕 15 星；商店可以買衣服</span></div>` },
-        { t:"配對生小貓", h:`<p>大貓（3 天以上、還沒變老）可以到<b>配對廣場</b>，跟別的小窩的貓生小貓！</p><div class="mpMSteps"><span>${cat("calico","love","loaf")}<small>你的貓</small></span><em>＋</em><span>${cat("white","love","fold")}<small>別人的貓</small></span><em>→</em><span>${eggArt("calico")}<small>兩邊各<br>一顆蛋</small></span></div><p class="s">寵物機下面按「配對廣場」：登記你的貓 → 看「今天的緣分」挑一隻送邀請 → 對方答應後到「蛋」領回來孵。生完蛋要休息 3 天。</p>` },
+        { t:"配對生小貓", h:`<p>大貓（3 天以上、還沒變老）可以到<b>配對廣場</b>，跟別的小窩的貓生小貓！</p><div class="mpMSteps"><span>${cat("calico","love","loaf")}<small>你的貓</small></span><em>＋</em><span>${cat("white","love","fold")}<small>別人的貓</small></span><em>→</em><span>${eggArt("calico")}<small>兩邊各<br>一顆蛋</small></span></div><p class="s">寵物機下面按「配對廣場」：登記你的貓 → 看「今天的緣分」挑一隻送邀請 → 對方答應後到「蛋」領回來孵。</p><p class="s">孵出來的小貓會<b>跟著大貓一起住</b>（最多兩隻），照顧大貓時小貓也一起吃飽、玩開心。小貓長大（3 天）後，選要留哪一隻，另一隻去貓咪村，騰出位置才能再配對。想提早讓大貓去貓咪村，可以在「玩耍」裡選。</p>` },
         { t:"新品種和混血", h:`<p>蛋裡一開始只會孵出 4 種基礎貓。還有<b>好多神秘的品種</b>，要靠配種才配得出來！</p><div class="mpMKinds">${["mochi","chibi","loaf","star"].map((k, i) => `<span>${cat(["orange","white","calico","gray"][i], "happy", k)}<small>${kindName(k)}</small></span>`).join("")}<span><b class="mpMQ">？</b><small>？？？</small></span></div><p class="s">哪兩隻貓配在一起會生出什麼，要自己試試看才知道！品種貓跟基礎貓配，還可能生出<b>混血貓</b>。按「看看配對」時，如果這一對有機會配出新品種，會偷偷提示你。</p>` },
       ];
       let i = 0; const o = document.createElement("div"); o.className = "mpMan"; document.body.appendChild(o);
@@ -774,7 +834,9 @@ App.registerGame({
         { const f = { s:p.sick, po:p.poop, a:p.away, d:p.dead, id:p.id }, w = lastF; lastF = f;   // 狀態變了就出聲（第一次不算）
           if(w && w.id === f.id){ if(f.d && !w.d) SND.dead(); else if(f.a && !w.a) SND.away(); else if(f.s && !w.s) SND.sick(); else if(f.po > w.po) SND.poop(); } }
         const st = stageOf(p, now); if(st !== lastStage){ if(st === 4 && lastStage === 3){ unpost(true); gtShow("牠變成老貓了\n戴上毛線帽，不能配對了", 3000); } if(lastStage >= 0 && st > lastStage){ busy = 50; face = "happy"; emo("star", 2500); if(lastStage > 0) SND.grow(); } lastStage = st; hud(); save(); }
-        maybeName();
+        maybeName(); maybeNameKid();
+        // 小貓長大了：問一次要留哪一隻（之後一天問一次，也可以在「玩耍」裡選）
+        if(S.kid && mode === "home" && !busy && !naming && !kidNaming && !p.dead && stageOf({ born: S.kid.born }, now) >= 3 && now - (S.kid.ask || 0) > DAY && !asleep(p, now)) kidAskOpen();
         const n = isNight(now); if(n !== lastNight){ lastNight = n; bg(); }
         if(!p.away && !p.dead && st > 0 && !n && !napping(p, now) && mode === "home"){
           if(!busy){ cx += dir * 2; if(cx < W() * .1 || cx > W() * .9 - CS()) dir *= -1; if(Math.random() < .02) dir *= -1; }
@@ -787,7 +849,7 @@ App.registerGame({
       if(mode === "plaza" && p){ if(pz.tx != null && Math.abs(pz.tx - cx) > 3){ dir = Math.sign(pz.tx - cx); cx += dir * 6; } else if(pz.on && !pz.lock){ dir = 1; } if(pz.on) npcDraw(); }
       if(busy) busy--;
       if(wand){ wand.x += wand.v; if(wand.x > 1 || wand.x < 0){ wand.v *= -1; wand.x = clamp(wand.x, 0, 1); } wand.bar.querySelector(".k").style.left = (wand.x * 100) + "%"; }
-      drawCat(); fx(); paint();
+      drawCat(); drawKid(); fx(); paint();
       if(tick % 150 === 0) flush();
     }, 100);
     window.addEventListener("resize", bg);
@@ -797,7 +859,7 @@ App.registerGame({
       if((R.t || 0) > (S.t || 0)){ S = R; try{ localStorage.setItem(LK, JSON.stringify(S)); }catch(e){} applyTheme(); cx = W() / 2 - CS() / 2; lastStage = P() ? stageOf(P(), Date.now()) : -1; bg(); hud(); paint(); } }).catch(() => {});
     requestAnimationFrame(() => { cx = W() / 2 - CS() / 2; bg(); hud(); paint(); drawCat(); });
     setTimeout(() => { if(alive && !S.man && !S.pet) manual(); }, 600);
-    if(window.__mock) window.__mpDbg = { snd: SND, S: () => S, sv: petSvg, angel: angelSvg, kindName, kindOk, stat: i => statPage(i), statN: () => statPages().length, ff: mins => { const p = P(); if(!p) return; p.born -= mins * MIN; p.lt -= mins * MIN; p.lastBreed -= mins * MIN; }, age: mins => { const p = P(); if(!p) return; p.born -= mins * MIN; p.lastBreed -= mins * MIN; }, set: o => Object.assign(P(), o), press, home: () => { panel.classList.remove("on"); mode = "home"; sel = -1; pList = null; paint(); }, opts: () => pList ? pList.map(o => o.n) : null, pick: t => { const i = pList ? pList.findIndex(o => o.n.includes(t)) : -1; if(i < 0) return false; opt = i; drawPanel(); pPick(pList[i]); return true; }, icon: id => { sel = ALLM.indexOf(id); enter(id); }, hud: () => { hud(); bg(); save(); } };
+    if(window.__mock) window.__mpDbg = { snd: SND, S: () => S, sv: petSvg, angel: angelSvg, kindName, kindOk, stat: i => statPage(i), statN: () => statPages().length, hatch: () => hatchEgg(), kidAsk: () => kidAskOpen(), pzCan: () => pzCan(), press: k => press(k), ff: mins => { const p = P(); if(!p) return; p.born -= mins * MIN; p.lt -= mins * MIN; p.lastBreed -= mins * MIN; }, age: mins => { const p = P(); if(!p) return; p.born -= mins * MIN; p.lastBreed -= mins * MIN; }, set: o => Object.assign(P(), o), press, home: () => { panel.classList.remove("on"); mode = "home"; sel = -1; pList = null; paint(); }, opts: () => pList ? pList.map(o => o.n) : null, pick: t => { const i = pList ? pList.findIndex(o => o.n.includes(t)) : -1; if(i < 0) return false; opt = i; drawPanel(); pPick(pList[i]); return true; }, icon: id => { sel = ALLM.indexOf(id); enter(id); }, hud: () => { hud(); bg(); save(); } };
 
     this._stop = () => { alive = false; plazaClear(); if(manual.o) manual.o.remove(); if(PZ.o){ PZ.o.remove(); PZ.o = null; document.body.classList.remove("mpzOn"); } clearInterval(loop); window.removeEventListener("resize", bg); flush(); };
   },
