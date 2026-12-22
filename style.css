@@ -6513,3 +6513,14 @@ body[data-theme="night"] .pkRow.on{background:#4a2f45}body[data-theme="night"] .
 .fbLb{position:fixed;inset:0;z-index:400;background:rgba(20,12,10,.88);display:flex;align-items:center;justify-content:center;padding:16px}
 .fbLb img{max-width:100%;max-height:100%;border:3px solid #fff;image-rendering:auto}
 .fbLb button{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;width:40px;height:40px;font:inherit;font-size:24px;border:3px solid #fff;background:#f08aa0;color:#fff}
+
+/* ---- 聊天室傳照片／語音（12/22）---- */
+.pic.gone{display:inline-flex}
+.picGone{display:inline-flex;align-items:center;gap:6px;padding:10px 12px;font-size:13px;color:var(--ink);opacity:.7;border:2px dashed var(--line);background:var(--paper)}
+.picGone svg{width:18px;height:18px}
+.cfRH{display:flex;align-items:center;gap:6px}.cfRH svg{width:26px;height:26px}
+.cfRL{text-align:left;margin:6px 0 12px;padding-left:18px;font-size:14px;line-height:1.6}
+.cfRL li{margin-bottom:6px}
+.cfWhy{display:flex;flex-direction:column;gap:6px;text-align:left;margin:4px 0 12px;font-size:14px}
+.cfWhy label{display:flex;align-items:center;gap:8px;padding:6px 8px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.mmRep{color:#c0392b}

@@ -138,6 +138,24 @@
       try { const t = await fbTok(); const r = await fetch(fbApi + "/feedback/v1/urls", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, t ? { Authorization: "Bearer " + t } : {}), body: JSON.stringify({ ids: ids.slice(0, 200) }), cache: "no-store" });
         if (!r.ok) return null; const j = await r.json(); const o = {}; Object.entries((j && j.urls) || {}).forEach(([k, v]) => { if (typeof v === "string" && v.startsWith("/")) o[k] = fbApi + v; }); return o; } catch (e) { return null; }
     };
+    // 聊天室傳圖片／語音（12/22，後端 docs/chat_files.md）
+    B.chatFileStatus = async () => {
+      if (!fbApi) return { on: false };
+      try { const t = await fbTok(); const r = await fetch(fbApi + "/chat/v1/status", { headers: t ? { Authorization: "Bearer " + t } : {}, cache: "no-store" });
+        if (!r.ok) return { on: false }; const j = await r.json(); return j && typeof j === "object" ? j : { on: false }; } catch (e) { return { on: false }; }
+    };
+    B.chatFileUpload = async (blob, kind) => {
+      if (!fbApi) return { error: "off" };
+      try { const t = await fbTok(); const h = { "Content-Type": blob.type || "application/octet-stream" }; if (t) h.Authorization = "Bearer " + t;
+        const r = await fetch(fbApi + "/chat/v1/file?kind=" + encodeURIComponent(kind), { method: "POST", headers: h, body: blob });
+        if (r.status === 401) return { error: "auth" }; if (r.status === 413) return { error: "too_big" }; if (r.status >= 500) return { error: "busy" };
+        return await r.json(); } catch (e) { return { error: "busy" }; }
+    };
+    B.chatFileUrls = async (ids) => {
+      if (!fbApi || !ids.length) return {};
+      try { const t = await fbTok(); const r = await fetch(fbApi + "/chat/v1/urls", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, t ? { Authorization: "Bearer " + t } : {}), body: JSON.stringify({ ids: ids.slice(0, 200) }), cache: "no-store" });
+        if (!r.ok) return null; const j = await r.json(); const o = {}; Object.entries((j && j.urls) || {}).forEach(([k, v]) => { if (typeof v === "string" && v.startsWith("/")) o[k] = fbApi + v; }); return o; } catch (e) { return null; }
+    };
     B.feedbackSendFiles = (id, body, files) => rpcOrThrow("feedback_send_files", { p_id: id == null ? null : id, p_body: body || "", p_files: files });
     B.adminReplyFiles = (id, body, files) => rpcOrThrow("admin_reply_files", { p_id: id, p_body: body || "", p_files: files });
     B.isOwner = async () => { try { return !!(await rpcOrThrow("is_site_owner")); } catch (e) { return false; } };
@@ -448,6 +466,9 @@
         return call("fbFiles", { op: "up", data, type: blob.type, size: blob.size }); })();
       return { done, abort: () => { ab = true; } }; };
     B.fbFileUrls = async (ids) => call("fbFiles", { op: "urls", ids });
+    B.chatFileStatus = async () => call("chatFiles", { op: "status" });
+    B.chatFileUpload = async (blob, kind) => { const data = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); return call("chatFiles", { op: "up", data, type: blob.type, size: blob.size, kind }); };
+    B.chatFileUrls = async (ids) => call("chatFiles", { op: "urls", ids });
     B.feedbackSendFiles = async (id, body, files) => { const r = await call("fbSendFiles", { id, body, files }); if (r && r.error) throw new Error(r.error); return r; };
     B.adminReplyFiles = async (id, body, files) => { const r = await call("adminReplyFiles", { id, body, files }); if (r && r.error) throw new Error(r.error); return r; };
     B.isOwner = async () => !!window.__owner;

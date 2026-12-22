@@ -990,6 +990,45 @@ const App = (function(){
   };
   let lastSeen = +(store.get("mw_seen")||0);
   const imgCache = {};
+  // ---- 聊天室傳圖片／語音（12/22，後端 docs/chat_files.md）：後端開了（CF.on 且沒被停用）才顯示相機和麥克風 ----
+  let CF = null, CF_AT = 0;
+  const cfOn = () => !!(CF && CF.on && !CF.ban);
+  async function cfLoad(force){ if(!B || !B.chatFileStatus) return CF = { on:false }; if(CF && !force && Date.now() - CF_AT < 120000) return CF;
+    try{ CF = await B.chatFileStatus() || { on:false }; }catch(e){ CF = { on:false }; } CF_AT = Date.now(); return CF; }
+  const CF_ERR = { off:"傳照片和語音還沒開放", no_member:"要先加入小窩才能傳", ban:"這個小窩的傳照片和語音被站長停用了", too_many:"今天傳太多了，明天再試", too_big:"檔案太大了", bad_type:"不支援這種格式", full:"主機空間滿了，先用文字聊吧", auth:"登入過期了，請重新整理再試", busy:"傳送失敗，請檢查網路再試一次", bad_file:"檔案過期了，請重新選一次" };
+  const cfErrTxt = m => { m = String(m || ""); const k = Object.keys(CF_ERR).find(k => m.includes(k)); return k ? CF_ERR[k] : null; };
+  // 網址快取（後端同一個檔案約 6 小時才換網址，這裡記 5 小時；空字串＝過期／被檢舉）
+  const CFU = {};
+  async function cfUrls(ids, force){
+    const now = Date.now(), need = [...new Set(ids)].filter(id => id && (force || !(CFU[id] && now - CFU[id].at < 18e6)));
+    for(let i = 0; i < need.length; i += 200){ const part = need.slice(i, i + 200); const got = await B.chatFileUrls(part).catch(() => null);
+      if(got) part.forEach(id => { CFU[id] = { u: got[id] || "", at: now }; }); }
+    return Object.fromEntries(ids.map(id => [id, CFU[id] ? CFU[id].u : null]));
+  }
+  // 第一次傳檔案前的說明（站長同意的規則）
+  function cfRules(){
+    if(store.get("mw_cfRule") === "1") return Promise.resolve(true);
+    return new Promise(res => { const o = modal(`<h3 class="cfRH">${icon("camera")}傳照片和語音之前</h3>
+      <ul class="cfRL"><li><b>禁止傳私密、裸露的影像。</b>未滿 18 歲的私密影像是<b>違法</b>的，傳了會被停用並配合調查。</li>
+      <li>照片和語音只有這個小窩的人看得到，<b>30 天後自動刪除，沒有備份</b>，重要的請自己存起來。</li>
+      <li>管主機的人技術上看得到檔案，只有處理檢舉或法律要求時才會碰。</li>
+      <li>看到不舒服的照片或語音，長按那則訊息可以<b>檢舉</b>。</li></ul>
+      <button class="btn" id="cfOk" style="width:100%">我知道了</button><button class="btn sub" id="cfNo" style="width:100%;margin-top:8px">先不要</button>`, "cfRule");
+      o.querySelector("#cfOk").onclick = () => { store.set("mw_cfRule", "1"); o.remove(); res(true); };
+      o.querySelector("#cfNo").onclick = () => { o.remove(); res(false); }; });
+  }
+  async function cfReport(m){
+    const WHY = [["nude","私密或裸露的影像"],["minor","可能是未成年的私密影像"],["harass","騷擾、威脅或霸凌"],["other","其他讓我不舒服的內容"]];
+    const o = modal(`<h3>檢舉這個${m.kind === "voice" ? "語音" : "照片"}</h3><p class="k" style="text-align:left">檢舉後<b>兩邊都看不到這個檔案</b>，站長會收到通知（只有小窩邀請碼、訊息編號和原因，不會看到你們的聊天）。</p>
+      <div class="cfWhy">${WHY.map(([k, t], i) => `<label><input type="radio" name="cfw" value="${k}"${i ? "" : " checked"}> ${t}</label>`).join("")}</div>
+      <button class="btn" id="cfRp" style="width:100%">送出檢舉</button><button class="btn sub" id="cfRx" style="width:100%;margin-top:8px">取消</button>`);
+    o.querySelector("#cfRx").onclick = () => o.remove();
+    o.querySelector("#cfRp").onclick = async e => { const b = e.currentTarget, why = (o.querySelector("input[name=cfw]:checked") || {}).value || "other"; b.disabled = true; b.textContent = "送出中…";
+      try{ const r = await B.rpc("chat_file_report", { p_msg: m.id, p_why: why });
+        if(r && r.ok){ o.remove(); CFU[m.media] = { u:"", at: Date.now() }; SFX.tap(); toast("檢舉送出了，這個檔案已經看不到了"); if(chatVisible()) drawList(false); return; }
+        b.disabled = false; b.textContent = "送出檢舉"; toast(r && r.error === "own" ? "不能檢舉自己傳的" : r && r.error === "too_many" ? "檢舉太多次了，晚點再試" : r && r.error === "not_found" ? "找不到這則訊息了" : "沒有成功，再試一次", 4000); }
+      catch(err){ b.disabled = false; b.textContent = "送出檢舉"; toast("沒有成功，再試一次", 4000); } };
+  }
   // 站長小窩：「📮 ○○ 傳了回報／回覆了」是回報信箱的提醒（後台有自己的數字），不算進聊天的未讀；
   // 伺服器會幫小窩每個人各插一則（推播用），所以其他管理員以前會一次算 2～3 則（12/13）
   const fbMemo = m => m.kind==="memo" && String(m.body||"").startsWith("📮") && !String(m.body||"").startsWith("📮 站長回覆");
@@ -1121,7 +1160,7 @@ const App = (function(){
       <div class="stickers hidden" id="stk"><button data-s="poke" class="pokeBtn" title="戳一下">${icon("paw")}<b>戳一下</b></button>${myStk().map(x=>`<button data-s="${x[0]}" class="${x[2]?"bdS":""}">${stickerHtml(x[0], me.cat||"orange")}</button>`).join("")}</div>
       <div class="combo hidden" id="combo"></div>
       <div class="replyBar hidden" id="replyBar"></div>
-      <div class="bar"><button id="bStk" title="貼圖">${sprite(me.cat||"orange","happy")}</button>
+      <div class="bar"><button id="bStk" title="貼圖">${sprite(me.cat||"orange","happy")}</button><button id="bPic" class="${cfOn() ? "" : "hidden"}" title="傳照片">${icon("camera")}</button>
       <textarea id="txt" placeholder="點這裡打字…" maxlength="1000" inputmode="none" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><button class="send" id="bSend">傳送</button></div>
       <div id="kbd" class="hidden"></div>
       </div>`;
@@ -1153,13 +1192,17 @@ const App = (function(){
     if(store.get("mw_sysKb") === "1"){ sysKb = true; txt.removeAttribute("inputmode"); txt.placeholder = "手機鍵盤模式"; $("bKb").classList.remove("hidden"); }
     txt.addEventListener("click", ()=>{ if(!sysKb){ showKb(true); keepCaret(); } });
     txt.addEventListener("input", ()=>{ if(!sysKb){ autoSize(); if(chatUpdSend) chatUpdSend(); } });
-    $("bSend").addEventListener("click", ()=>{ if(!txt.value.trim() && !(kb && kb.composing())){ if(!NO_MEDIA) startVoice(); return; } if(kb && kb.composing()) kb.flush(); sendText(); });
-    const updSend = () => { const b=$("bSend"); if(!b) return; const voice = !NO_MEDIA && !txt.value.trim() && !(kb && kb.composing()); b.classList.toggle("mic", voice); b.innerHTML = voice ? icon("mic",{K:"#ffffff",W:"#ffd1dc"}) : "傳送"; };
+    $("bSend").addEventListener("click", ()=>{ if(!txt.value.trim() && !(kb && kb.composing())){ if(cfOn()) startVoice(); return; } if(kb && kb.composing()) kb.flush(); sendText(); });
+    const updSend = () => { const b=$("bSend"); if(!b) return; const voice = cfOn() && !txt.value.trim() && !(kb && kb.composing()); b.classList.toggle("mic", voice); b.innerHTML = voice ? icon("mic",{K:"#ffffff",W:"#ffd1dc"}) : "傳送"; };
     chatUpdSend = updSend; updSend();
     txt.addEventListener("input", e=>{ if(!sysKb) return; autoSize(); if(e.inputType && e.inputType.startsWith("delete")) typeFx("del"); else typeFx("key"); });
     // 12/12：電腦用實體鍵盤按 Enter 也要能送出（以前只有手機鍵盤模式才送，電腦按 Enter 只會換行 → 以為傳不出去）；Shift＋Enter 換行
     txt.addEventListener("keydown", e=>{ if(e.key==="Enter" && !e.shiftKey && !e.isComposing && e.keyCode!==229 && (sysKb || e.isTrusted)){ e.preventDefault(); if(kb && kb.composing && kb.composing()){ try{ kb.flush(); }catch(_){} } sendText(); } });
     $("bStk").addEventListener("click", ()=>{ showKb(false); $("stk").classList.toggle("hidden"); });
+    $("bPic").addEventListener("click", async ()=>{ SFX.tap(); showKb(false); if(!cfOn()) return; if(!(await cfRules())) return;
+      const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = true; inp.setAttribute("data-nokb", ""); inp.style.display = "none"; document.body.appendChild(inp);
+      inp.onchange = () => { const fs = [...(inp.files || [])]; inp.remove(); if(fs.length) sendPhotos(fs); }; inp.click(); });
+    cfLoad().then(() => { const b = $("bPic"); if(b) b.classList.toggle("hidden", !cfOn()); if(chatUpdSend) chatUpdSend(); });
     if($("bSched")) $("bSched").addEventListener("click", ()=>{ SFX.tap(); showKb(false); schedWriter(); });
     if($("bSearch")){ $("bSearch").addEventListener("click", ()=>{ SFX.tap(); showKb(false); openSearch(); });
       $("bCallA").addEventListener("click", ()=>{ showKb(false); gcCan() ? gcChooser(false) : startCall(false); });
@@ -1278,11 +1321,17 @@ const App = (function(){
     setTimeout(()=>{ const b = o.querySelector("#lfBig"); b.classList.remove("hidden"); b.animate([{transform:"translate(-50%,-50%) scale(0)"},{transform:"translate(-50%,-50%) scale(1.3)",offset:.6},{transform:"translate(-50%,-50%) scale(1)"}],{duration:500,easing:"ease-out",fill:"forwards"}); if(n>1) SFX.combo(); }, 1900);
     setTimeout(finish, 3600);
   }
-  function fillImages(){
-    document.querySelectorAll(".pic img[data-media]").forEach(async im=>{
-      const pth=im.dataset.media; if(!pth || im.getAttribute("src")) return;
-      try{ if(!imgCache[pth]) imgCache[pth]=await B.imageUrl(pth); im.src=imgCache[pth]; }catch(e){ im.alt="照片載入失敗"; }
-    });
+  // 一次把畫面上的照片網址要齊；沒回＝過期／被檢舉，顯示「照片已過期」；載入失敗重要一次網址
+  async function fillImages(){
+    const ims = [...document.querySelectorAll(".pic img[data-media]")].filter(im => im.dataset.media && !im.getAttribute("src") && !im.dataset.ld);
+    if(!ims.length) return; ims.forEach(im => im.dataset.ld = "1");
+    const gone = im => { const p = im.closest(".pic"); if(p){ p.classList.add("gone"); p.innerHTML = `<span class="picGone">${icon("camera")}照片已過期</span>`; } };
+    const ids = ims.map(im => im.dataset.media).filter(id => !imgCache[id]);
+    const got = ids.length && B.chatFileUrls ? await cfUrls(ids) : {};
+    ims.forEach(im => { const id = im.dataset.media, u = imgCache[id] || got[id];
+      if(u === "") return gone(im); if(!u){ im.alt = "照片載入失敗"; im.dataset.ld = ""; return; }
+      im.onerror = async () => { im.onerror = null; if(imgCache[id]) return; const r = await cfUrls([id], true); if(r[id]) im.src = r[id]; else gone(im); };
+      im.src = u; });
   }
   // ---- older history: the chat first loads the latest 80, more are fetched when you scroll to the top ----
   let olderDone = false, olderLoading = false, olderLoaded = false;
@@ -1338,20 +1387,24 @@ const App = (function(){
     o.querySelector("#afGo").addEventListener("click", ()=>{ o.remove(); go("album"); });
     return true;
   }
-  async function sendPhoto(file){
-    if(!file.type.startsWith("image/")){ toast("只能傳圖片喔"); return; }
-    if(albumFull()) return;
-    toast(`${sprite(me.cat||"orange","happy")} 照片傳送中…`, 20000);
-    try{
-      const blob = await shrink(file);
-      const path = await B.uploadImage(blob);
-      imgCache[path] = URL.createObjectURL(blob);
-      let tsz = 0; try{ const tb = await makeThumb(blob); if(tb){ await B.uploadThumb(thumbOf(path), tb); tsz = tb.size; } }catch(e){}
-      const row = await B.send("傳了一張照片 📷","image",me.name,me.cat,path);
-      addMessage(row); SFX.send(); toast(`${sprite(me.cat||"orange","wave")} 照片傳出去了！`);
-      const st = await update("album", st=>{ st = st || { bytes:0, count:0, warned:0 }; st.bytes = (st.bytes||0) + blob.size + tsz; st.count = (st.count||0)+1; return st; });
-      if(st) checkCapacity(st);
-    }catch(e){ console.error(e); const full = /exceed|quota|size|limit/i.test(String(e.message||e)); toast(full ? "照片傳不出去，相簿可能滿了，去「相簿」刪一些照片吧" : "照片傳送失敗："+esc(e.message||e), 5000); }
+  // 一次最多 9 張，一張一張傳、各送一則（後端：一則訊息一個檔案）
+  async function sendPhotos(files){
+    files = files.filter(f => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name)); if(!files.length){ toast("只能傳圖片喔"); return; }
+    if(files.length > 9){ toast("一次最多 9 張，先傳前 9 張"); files = files.slice(0, 9); }
+    let ok = 0;
+    for(let i = 0; i < files.length; i++){
+      toast(`${sprite(me.cat||"orange","happy")} 照片傳送中${files.length > 1 ? ` ${i + 1}/${files.length}` : ""}…`, 20000);
+      let blob = null; try{ blob = await shrink(files[i]); }catch(e){}
+      if(!blob){ toast("這張照片打不開（可能是 HEIC 格式），截圖後再傳看看", 4500); continue; }
+      if(CF && CF.image_bytes && blob.size > CF.image_bytes){ toast("這張照片太大了"); continue; }
+      const r = await B.chatFileUpload(blob, "image");
+      if(!r || r.error || !r.id){ toast(CF_ERR[r && r.error] || CF_ERR.busy, 4500); if(r && (r.error === "off" || r.error === "ban")){ CF = null; cfLoad(true).then(() => { const b = $("bPic"); if(b) b.classList.toggle("hidden", !cfOn()); if(chatUpdSend) chatUpdSend(); }); } break; }
+      imgCache[r.id] = URL.createObjectURL(blob);
+      let row = null; for(let t = 0; t < 2 && !row; t++){ try{ row = await B.send("傳了一張照片 📷","image",me.name,me.cat,r.id); }catch(e){ if(cfErrTxt(e && e.message) === CF_ERR.bad_file){ break; } await new Promise(z => setTimeout(z, 1200)); } }
+      if(!row){ toast("照片傳送失敗，請再試一次", 4500); break; }
+      addMessage(row); ok++; if(CF && CF.left != null) CF.left = Math.max(0, CF.left - 1);
+    }
+    if(ok){ SFX.send(); toast(`${sprite(me.cat||"orange","wave")} 照片傳出去了！`); }
   }
   async function makeThumb(blob){
     const url = URL.createObjectURL(blob);
@@ -3042,6 +3095,7 @@ const App = (function(){
     return `<div class="pkCard"><div class="pkHd"><span class="cpy pkCode" data-c="${esc(n.code)}">${esc(n.code)}</span><span class="pkMd">${esc(pkMode(n.mode))}</span><span class="pkLast">最後使用 ${pkDay(n.last)}</span></div>
       <div class="pkCats">${cats || `<div class="k">還沒有人</div>`}</div>
       ${n.owner ? `<div class="k">這是站長小窩，本來就全部都有</div>` : PK_KEYS.map(k => `<button class="pkRow ${n[k[0]] ? "on" : ""} ${PK.arm === k[0] ? "arm" : ""}" data-pk="${k[0]}"><span class="pkIc">${icon(k[3])}</span><span class="pkTx"><b>${k[1]}</b><small>${PK.arm === k[0] ? (n[k[0]] ? "再按一次關掉" : "再按一次打開") : k[2]}</small></span><span class="pkSw"><i></i></span></button>`).join("")}
+      ${!n.owner && PK.cfb != null ? `<button class="pkRow ${PK.cfb ? "" : "on"} ${PK.arm === "cf" ? "arm" : ""}" data-pkcf="1"><span class="pkIc">${icon("camera")}</span><span class="pkTx"><b>可以傳照片和語音</b><small>${PK.arm === "cf" ? (PK.cfb ? "再按一次恢復" : "再按一次停用") : PK.cfb ? "已經停用（例如被檢舉後）" : "關掉＝停用這個小窩傳檔案"}</small></span><span class="pkSw"><i></i></span></button>` : ""}
       ${n.owner ? "" : `<div class="pkBtns"><button class="btn sub ${PK.arm === "fill" ? "arm" : ""}" data-pkb="fill" ${n.vip ? "" : "disabled"}>${PK.arm === "fill" ? "再按一次送出" : "再送一次 VIP 禮包"}</button><button class="btn sub ${PK.arm === "title" ? "arm" : ""}" data-pkb="title">${PK.arm === "title" ? "再按一次送出" : "稱號升到 Lv40"}</button></div>
       <div class="k pkH">默契愛心 ${n.hearts == null ? 0 : n.hearts}${n.vip ? "" : "・禮包要先打開 VIP"}</div>`}</div>`;
   }
@@ -3066,6 +3120,7 @@ const App = (function(){
     PK.code = code; PK.err = ""; PK.arm = ""; PK.info = null; clearInterval(admTimer);
     const r = $("pkR"); if(r) r.innerHTML = `<div class="k">查詢中…</div>`;
     try{ PK.info = await B.rpc("admin_nest_info", { p_code: code }); }catch(e){ PK.err = pkErr(e); }
+    PK.cfb = null; if(PK.info && PK.info.ok && !PK.info.owner){ try{ const r = await B.rpc("admin_chat_files_ban", { p_code: code }); if(r && r.ok) PK.cfb = !!r.ban; }catch(e){} }
     pkPaint();
   }
   function admPerk(){
@@ -3075,6 +3130,10 @@ const App = (function(){
     inp.addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); pkLookup(inp.value); } });
     $("pkR").addEventListener("click", async e => {
       const row = e.target.closest("[data-pk]"), btn = e.target.closest("[data-pkb]"); if(!PK.info || !PK.info.ok) return;
+      if(e.target.closest("[data-pkcf]")){ if(!pkArm("cf")) return; const on = !PK.cfb;
+        try{ const r = await B.rpc("admin_chat_files_ban", { p_code: PK.info.code, p_on: on }); if(r && r.ok){ PK.cfb = !!r.ban; toast(PK.cfb ? "停用了，這個小窩不能傳照片和語音" : "恢復了，可以傳照片和語音"); if(SFX.select) SFX.select(); } else toast("沒有成功"); }
+        catch(err){ toast(pkErr(err), 4000); }
+        pkPaint(); return; }
       if(row){ const k = row.dataset.pk; if(!pkArm(k)) return; const on = !PK.info[k]; row.disabled = true;
         try{ const r = await B.rpc("admin_nest_set", { p_code: PK.info.code, p_key: k, p_on: on });
           if(r && r.ok){ PK.info = r; const K = PK_KEYS.find(x => x[0] === k); toast(`${K[1]}${on ? "打開了" : "關掉了"}${r.filled ? "，禮包也送好了" : ""}`); if(SFX.select) SFX.select(); pkLoadList(); }
@@ -5337,14 +5396,12 @@ const App = (function(){
   const heardVoices = new Set(JSON.parse(store.get("mw_heard")||"[]"));
   const voiceSecs = m => +((String(m.body||"").match(/(\d+)\s*秒/)||[])[1]) || 0;
   const fmtSec = n => `${Math.floor(n/60)}:${String(n%60).padStart(2,"0")}`;
-  const VOICE_TTL = 24*3600e3;
+  const VOICE_TTL = 30*864e5;   // 12/22 起：跟後端一樣 30 天自動刪（以前 24 小時、可以儲存）
   const savedVoices = () => new Set((stateCache.voice && stateCache.voice.state && stateCache.voice.state.saved) || []);
-  const voiceExpired = m => !savedVoices().has(m.media) && Date.now() - new Date(m.created_at).getTime() > VOICE_TTL;
+  const voiceExpired = m => Date.now() - new Date(m.created_at).getTime() > VOICE_TTL || (m.media && CFU[m.media] && CFU[m.media].u === "");
   function voiceHtml(m, mine){
     if(!m.media || voiceExpired(m)) return `<button class="voiceBub gone" data-voice="${m.id}"><span class="vbGone">⌛ 語音已過期</span></button>`;
-    const saved = savedVoices().has(m.media), left = Math.max(0, VOICE_TTL - (Date.now() - new Date(m.created_at).getTime()));
-    const tag = saved ? `<span class="vbTag saved">${icon("star")}已儲存</span>` : `<span class="vbTag">⌛ ${left>=3600e3?Math.ceil(left/3600e3)+" 小時":Math.max(1,Math.ceil(left/60e3))+" 分鐘"}後消失・長按儲存</span>`;
-    return `<span class="voiceWrap">${voiceBubCore(m, mine)}${tag}</span>`;
+    return `<span class="voiceWrap">${voiceBubCore(m, mine)}</span>`;
   }
   function voiceBubCore(m, mine){
     const secs = voiceSecs(m), n = Math.max(8, Math.min(22, 6 + Math.round(secs/2)));
@@ -5359,11 +5416,12 @@ const App = (function(){
   }
   async function playVoice(id){
     const m = messages.find(x=>x.id===id); if(!m) return;
-    if(!m.media || voiceExpired(m)){ toast("這段語音超過 24 小時沒儲存，已經消失了 ⌛"); return; }
+    if(!m.media || voiceExpired(m)){ toast("這段語音已經過期了（30 天後會自動刪除）"); return; }
     if(voiceAudio && voicePlaying===id){ if(voiceAudio.paused){ voiceAudio.play(); voiceUi(id, true, 0); } else { voiceAudio.pause(); voiceUi(id, false); } return; }
     if(voiceAudio){ voiceAudio.pause(); voiceUi(voicePlaying, false); }
     let url = voiceCache[m.media];
-    if(!url){ try{ url = await urlFor(m.media); }catch(e){} }
+    if(!url){ try{ url = (await cfUrls([m.media]))[m.media]; }catch(e){} }
+    if(url === ""){ toast("這段語音已經過期了"); if(chatVisible()) drawList(false); return; }
     if(!url){ toast("語音載入失敗，請檢查網路"); return; }
     const a = new Audio(url); voiceAudio = a; voicePlaying = id;
     a.addEventListener("timeupdate", ()=>{ if(voicePlaying===id) voiceUi(id, !a.paused, a.duration && isFinite(a.duration) ? a.currentTime/a.duration : a.currentTime/Math.max(1,voiceSecs(m))); });
@@ -5397,7 +5455,7 @@ const App = (function(){
   }
   function msgMenu(id){
     const m = messages.find(x=>x.id===id); if(!m || m.kind==="ping") return;
-    const isVoice = m.kind==="voice" && m.media && !voiceExpired(m), saved = isVoice && savedVoices().has(m.media);
+    const canRep = /^(image|voice)$/.test(m.kind) && m.media && m.sender && m.sender !== me.uid && m.id > 0 && !(CFU[m.media] && CFU[m.media].u === "");
     const pinned = pinList().some(p=>p.id===m.id);
     const canCopy = m.kind==="text" || m.kind==="game" || m.kind==="status" || m.kind==="greet";
     const canReply = !/^(game|status|greet|pin|album|truce|makeup|photo_gone)$/.test(m.kind);
@@ -5405,7 +5463,7 @@ const App = (function(){
     const o = modal(`${canRx ? `<div class="mmRx">${FB_RX.map(([k, n]) => `<button data-mrx="${k}" class="${k === myR ? "on" : ""}" aria-label="${n}">${fbRxIc(k)}</button>`).join("")}</div>` : ""}<div class="mmPrev">${esc(msgPreview(m))}</div>
       ${canReply ? `<button class="btn" id="mmReply" style="width:100%;margin-bottom:8px">↩ 回覆</button>` : ""}
       <button class="btn ${pinned?"sub":""}" id="mmPin" style="width:100%"><span class="h3i">${icon("pin")}</span> ${pinned?"取消置頂":"置頂這則訊息"}</button>
-      ${isVoice ? (saved ? `<button class="btn sub" id="vmUn" style="width:100%;margin-top:8px">取消儲存語音（24 小時後消失）</button>` : `<button class="btn" id="vmSave" style="width:100%;margin-top:8px"><span class="h3i">${icon("star")}</span> 儲存這段語音</button>`) : ""}
+      ${canRep ? `<button class="btn sub mmRep" id="mmRep" style="width:100%;margin-top:8px"><span class="h3i">${icon("excl")}</span> 檢舉這個${m.kind === "voice" ? "語音" : "照片"}</button>` : ""}
       ${canCopy ? `<button class="btn sub" id="mmCopy" style="width:100%;margin-top:8px">複製文字</button>` : ""}
       ${m.sender===me.uid && /^(text|sticker|poke|letter|image|voice)$/.test(m.kind) ? `<button class="btn sub mmUnsend" id="mmDel" style="width:100%;margin-top:8px">🗑 收回這則訊息</button>` : ""}
       <button class="btn sub" id="vmX" style="width:100%;margin-top:8px">關閉</button>`);
@@ -5420,11 +5478,7 @@ const App = (function(){
     const rb = o.querySelector("#mmReply"); if(rb) rb.addEventListener("click", ()=>{ o.remove(); startReply(m); });
     const cp = o.querySelector("#mmCopy"); if(cp) cp.addEventListener("click", async ()=>{ o.remove(); try{ await navigator.clipboard.writeText(m.body); toast("複製好了"); }catch(e){ toast("複製失敗"); } });
     o.querySelector("#vmX").addEventListener("click", ()=>o.remove());
-    const set = async (keep) => { o.remove(); SFX.select();
-      await update("voice", st=>{ st = st || { saved:[] }; const s2 = new Set(st.saved||[]); keep ? s2.add(m.media) : s2.delete(m.media); st.saved = [...s2].slice(-2000); return st; });
-      toast(keep ? `${sprite(me.cat||"orange","love")} 語音儲存好了，不會消失囉` : "已取消儲存"); if(chatVisible()) drawList(false); };
-    const sv = o.querySelector("#vmSave"); if(sv) sv.addEventListener("click", ()=>set(true));
-    const un = o.querySelector("#vmUn"); if(un) un.addEventListener("click", ()=>set(false));
+    const rp = o.querySelector("#mmRep"); if(rp) rp.addEventListener("click", ()=>{ o.remove(); cfReport(m); });
   }
   function dropMsg(id){ const n = messages.length; messages = messages.filter(x=>x.id!==id); if(messages.length!==n && chatVisible()) drawList(false); }
   ctx.onBroadcast(p=>{ if(p && p.g === "msgdel" && p.from !== me.uid) dropMsg(+p.id); });
@@ -6054,6 +6108,7 @@ const App = (function(){
   }
   async function startVoice(){
     if(voiceRec) return;
+    if(!(await cfRules())) return;
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){ toast("這支手機的瀏覽器不支援錄音 🥺", 3500); return; }
     if(voiceAudio){ voiceAudio.pause(); voiceUi(voicePlaying, false); voicePlaying = 0; }
     const o = document.createElement("div"); o.className = "vrec"; o.id = "vrec";
@@ -6094,20 +6149,16 @@ const App = (function(){
     }catch(e){}
   }
   async function sendVoice(blob, secs){
-    if(albumFull()) return;
+    if(!cfOn()){ toast(CF_ERR.off); return; }
+    if(!(await cfRules())) return;
+    if(CF && CF.voice_bytes && blob.size > CF.voice_bytes){ toast("語音太長了，短一點再試"); return; }
     toast(`${sprite(me.cat||"orange","happy")} 語音傳送中…`, 20000);
-    try{
-      const path = await B.uploadVoice(blob);
-      voiceCache[path] = URL.createObjectURL(blob);
-      const row = await B.send(`🎤 傳了一段語音（${secs} 秒）`, "voice", me.name, me.cat, path);
-      addMessage(row); SFX.send(); toast(`${sprite(me.cat||"orange","wave")} 語音傳出去了！`);
-      const st = await update("album", s=>{ s = s || { bytes:0, count:0, warned:0 }; s.bytes = (s.bytes||0) + blob.size; return s; });
-      if(st) checkCapacity(st);
-    }catch(e){
-      console.error(e);
-      if(String(e.message||e).includes("NEED_SQL_VOICE")) modal(`<h3>還差一步 🔧</h3><p>傳語音要先在 Supabase 開啟：<br>用電腦到 Supabase → <b>SQL Editor</b>，執行 <b>update_6_voice.sql</b>（只要做一次）。</p>`);
-      else toast("語音傳送失敗："+esc(e.message||e), 5000);
-    }
+    const r = await B.chatFileUpload(blob, "voice");
+    if(!r || r.error || !r.id){ toast(CF_ERR[r && r.error] || CF_ERR.busy, 4500); return; }
+    voiceCache[r.id] = URL.createObjectURL(blob);
+    let row = null; for(let t = 0; t < 2 && !row; t++){ try{ row = await B.send(`🎤 傳了一段語音（${secs} 秒）`, "voice", me.name, me.cat, r.id); }catch(e){ if(cfErrTxt(e && e.message) === CF_ERR.bad_file) break; await new Promise(z => setTimeout(z, 1200)); } }
+    if(!row){ toast("語音傳送失敗，請再試一次", 4500); return; }
+    addMessage(row); SFX.send(); toast(`${sprite(me.cat||"orange","wave")} 語音傳出去了！`); if(CF && CF.left != null) CF.left = Math.max(0, CF.left - 1);
   }
   // ---------- album ----------
   // each nest has its own album quota (couples.quota_mb, set in SQL); 1 GB = the whole free plan if not set
