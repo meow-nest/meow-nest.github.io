@@ -97,6 +97,20 @@
     B.rpc = (fn, args) => rpcOrThrow(fn, args);   // 遊戲用（例如夾娃娃機的投幣，由伺服器處理）
     // 連結裝置：換成另一台裝置的帳號（link_poll 拿到的登入憑證）
     B.linkSession = async (t) => { const { error } = await sb.auth.setSession({ access_token: t.access_token, refresh_token: t.refresh_token }); if (error) throw error; return true; };
+    // 12/22 綁定 Google（docs/google_link.md）：/auth/v1/google…，不是 RPC，用 fetch 帶自己的登入憑證
+    // 回傳 JSON；401 → {error:"auth"}、5xx／連不上 → {error:"busy"}
+    B.google = async (method, path, body) => {
+      if (!cfg.API_URL) return { error: "off" };
+      try {
+        const { data } = await sb.auth.getSession(); const tok = data && data.session && data.session.access_token;
+        const h = { "Content-Type": "application/json" }; if (tok) h.Authorization = "Bearer " + tok;
+        const r = await fetch(cfg.API_URL.replace(/\/+$/, "") + "/auth/v1/google" + (path || ""), { method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+        if (r.status === 401) return { error: "auth" };
+        if (r.status >= 500 || r.status === 404) return { error: r.status === 404 ? "off" : "busy" };
+        return await r.json();
+      } catch (e) { return { error: "busy" }; }
+    };
+    B.signOutLocal = async () => { try { await sb.auth.signOut({ scope: "local" }); } catch (e) {} };
     B.isOwner = async () => { try { return !!(await rpcOrThrow("is_site_owner")); } catch (e) { return false; } };
     B.adminRole = async () => { try { return (await rpcOrThrow("my_admin_role")) || "boss"; } catch (e) { return "boss"; } };
     B.adminStats = () => rpcOrThrow("admin_stats");
@@ -396,6 +410,8 @@
     B.sendFeedback = async (body) => call("feedback", { body });
     B.rpc = async (fn, args) => call("rpc", { fn, args });
     B.linkSession = async (t) => { LS.set("mock_uid", t.access_token); return true; };
+    B.google = async (method, path, body) => call("google", { m: method, p: path || "", b: body || null, uid: B.uid });
+    B.signOutLocal = async () => { try { localStorage.removeItem("mock_uid"); } catch (e) {} };
     B.isOwner = async () => !!window.__owner;
     B.adminRole = async () => window.__adminRole || "boss";
     B.adminStats = async () => call("adminStats");

@@ -2529,6 +2529,125 @@ const App = (function(){
     });
     setTimeout(() => { if(inp.value.length === 6) go.click(); else inp.focus(); }, 250);
   }
+  // ---- 綁定 Google（12/22，docs/google_link.md）：一個 Google 綁好幾個小窩帳號（最多 10），隨時切換；不綁也照常用 ----
+  // 試用階段只有站長小窩看得到（後端 GOOGLE_STAGE=owner）；網址加 ?google=1 也會顯示（新手機用 Google 登入、測試用）
+  const GG = { ok:false, on:false, can_link:false, linked:false, n:0, can_switch:true, client_id:"" };
+  const gTry = () => { try{ if(/[?&]google=1/.test(location.search)) sessionStorage.setItem("mw_gTry", "1"); return sessionStorage.getItem("mw_gTry") === "1"; }catch(e){ return false; } };
+  async function gLoad(){ const r = B.google ? await B.google("GET", "") : { error:"off" };
+    if(r && !r.error){ Object.assign(GG, { ok:true, on:!!r.on, can_link:!!r.can_link, linked:!!r.linked, n:+r.n || 0, can_switch: r.can_switch !== false, client_id: String(r.client_id || "") }); }
+    else GG.ok = false;
+    return GG; }
+  const gShow = () => GG.ok && (GG.on || GG.linked || gTry());
+  const G_ERR = { off:"這個功能還沒開放", no_member:"要先開好或加入小窩才能綁定", has:"這個帳號已經綁了別的 Google，要先解除綁定", full:"這個 Google 已經綁滿 10 個小窩帳號了",
+    not_linked:"這個 Google 還沒有綁定小窩帳號，要先在原本的手機綁定", need_google:"要先用 Google 確認是你本人", bad:"找不到這個帳號，清單更新了，再選一次",
+    expired:"放太久了，請再按一次 Google 按鈕", bad_google:"Google 那邊沒有確認成功，請再試一次", auth:"登入過期了，請重新整理", busy:"伺服器忙線中，等一下再試" };
+  const gErr = e => G_ERR[e] || "出了點問題，等一下再試";
+  let gsiP = null;
+  function gsiLoad(){ if(window.google && google.accounts && google.accounts.id) return Promise.resolve(); if(gsiP) return gsiP;
+    gsiP = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.onload = ok; s.onerror = () => { gsiP = null; no(new Error("gsi")); }; document.head.appendChild(s); });
+    return gsiP; }
+  // Google 自己畫的按鈕（不能自己畫一顆去觸發）；每次顯示都重新要 nonce
+  async function gButton(box, onCred){
+    if(!box) return;
+    if(inAppName){ box.innerHTML = `<div class="gNote">在 ${esc(inAppName)} 裡面 Google 不讓登入，請用 Chrome 或 Safari 打開喵喵小窩再按</div>`; return; }
+    box.innerHTML = `<div class="gNote">準備 Google 按鈕…</div>`;
+    const n = await B.google("POST", "/nonce");
+    if(!n || n.error){ box.innerHTML = `<div class="gNote">${esc(gErr(n && n.error))}</div>`; return; }
+    if(window.__mock){ box.innerHTML = `<button class="gFake" type="button"><b>G</b>用 Google 帳號繼續（測試）</button>`; box.querySelector("button").onclick = () => onCred(window.__gCred || "cred:test-sub"); return; }
+    try{ await gsiLoad(); }catch(e){ box.innerHTML = `<div class="gNote">連不上 Google，請檢查網路再試一次</div>`; return; }
+    if(!box.isConnected) return;
+    box.innerHTML = ""; const w = document.createElement("div"); w.className = "gGsi"; box.appendChild(w);
+    try{
+      google.accounts.id.initialize({ client_id: n.client_id || GG.client_id, nonce: n.nonce, auto_select: false, callback: r => { if(r && r.credential) onCred(r.credential); } });
+      google.accounts.id.renderButton(w, { type:"standard", theme:"outline", size:"large", text:"continue_with", shape:"pill", locale:"zh_TW", width: Math.max(200, Math.min(320, box.clientWidth || 280)) });
+    }catch(e){ box.innerHTML = `<div class="gNote">Google 按鈕出不來，請重新整理再試</div>`; }
+  }
+  function gConfirm(html, yes, no){ return new Promise(res => { const o = modal(`<div class="gAsk">${html}</div><button class="btn" id="gYes" style="width:100%">${yes || "確定"}</button><button class="btn sub" id="gNo" style="width:100%;margin-top:8px">${no || "取消"}</button>`, "gModal");
+    o.querySelector("#gYes").onclick = () => { o.remove(); res(true); }; o.querySelector("#gNo").onclick = () => { o.remove(); res(false); };
+    o.addEventListener("click", e => { if(e.target === o) res(false); }); }); }
+  function gClear(){ ["mw_name","mw_cat","mw_code","mw_buddy"].forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
+    try{ if(window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); }catch(e){} }
+  async function gEnter(sess, msg){ gClear(); try{ await B.linkSession(sess); }catch(e){ toast("登入沒有成功，請再試一次"); return; }
+    toast(msg || "換好了！"); if(SFX.select) SFX.select(); setTimeout(() => { location.replace(location.pathname + "#home"); location.reload(); }, 650); }
+  const gModeTxt = m => m && MODES[m] ? MODES[m].name : "";
+  function gAccRow(a, i){
+    const sub = a.code ? `小窩號 <b>${esc(a.code)}</b>${a.mode ? "・" + esc(gModeTxt(a.mode)) : ""}${a.partner ? "・和 " + esc(a.partner) : ""}` : "已經沒有小窩了";
+    return `<button class="gAcc ${a.me ? "me" : ""} ${a.code ? "" : "gone"}" data-i="${i}" type="button"><span class="gAC">${sprite(a.cat || "gray", a.code ? "normal" : "sleep")}</span><span class="gAN"><b>${esc(a.name || "（沒有名字）")}</b><small>${sub}</small></span>${a.me ? `<em>現在</em>` : `<i>切換 ›</i>`}</button>`; }
+  // 切換帳號（已登入）：不用再跳 Google；這台還沒用 Google 確認過（need_google）就先確認一次
+  function gSwitchOpen(){
+    const o = modal(`<h3>切換帳號</h3><div class="k">同一個 Google 綁的小窩帳號</div><div class="gList" id="gList"></div><button class="btn sub" id="gX" style="width:100%;margin-top:10px">關閉</button>`, "gModal");
+    o.querySelector("#gX").onclick = () => o.remove();
+    const L = o.querySelector("#gList");
+    const confirmG = () => { L.innerHTML = `<div class="gNote">這台裝置要先用 Google 確認是你本人，才看得到其他帳號。</div><div class="gBox"></div>`;
+      gButton(L.querySelector(".gBox"), async cred => { const r = await B.google("POST", "/link", { credential: cred }); if(r.error){ toast(gErr(r.error)); return confirmG(); } GG.can_switch = true; load(); }); };
+    const load = async () => { L.innerHTML = `<div class="gNote">讀取中…</div>`;
+      const r = await B.google("GET", "/accounts");
+      if(r.error === "need_google") return confirmG();
+      if(r.error){ L.innerHTML = `<div class="gNote">${esc(gErr(r.error))}</div>`; return; }
+      const acc = Array.isArray(r.accounts) ? r.accounts : [];
+      L.innerHTML = acc.map(gAccRow).join("") + (acc.length < 2 ? `<div class="gNote">這個 Google 目前只綁了這個帳號。想再開一個小窩，按設定裡的「新增另一個小窩帳號」。</div>` : "");
+      L.querySelectorAll("[data-i]").forEach(b => b.onclick = async () => { const a = acc[+b.dataset.i]; if(!a || a.me) return; b.disabled = true; b.classList.add("wait");
+        const s = await B.google("POST", "/switch", { uid: a.uid });
+        if(s.error === "same"){ o.remove(); return; }
+        if(s.error === "need_google") return confirmG();
+        if(s.error){ b.disabled = false; b.classList.remove("wait"); toast(gErr(s.error)); if(s.error === "bad") load(); return; }
+        o.remove(); gEnter(s, `換到「${a.name || "小窩帳號"}」了`); }); };
+    if(GG.linked && !GG.can_switch) confirmG(); else load();
+  }
+  // 用 Google 登入（新手機、還沒開小窩的畫面）：綁了好幾個帳號就讓他選
+  function gLoginOpen(){
+    const o = modal(`<h3>用 Google 登入</h3><div class="k">用之前綁定過的 Google，回到你的小窩帳號。</div><div class="gBox" id="gLB"></div><div class="gList" id="gLL"></div><button class="btn sub" id="gX" style="width:100%;margin-top:10px">取消</button>`, "gModal");
+    o.querySelector("#gX").onclick = () => o.remove();
+    const box = o.querySelector("#gLB"), L = o.querySelector("#gLL");
+    const pick = async (tk, a, force) => {
+      const s = await B.google("POST", "/login/pick", { ticket: tk, uid: a.uid, force: !!force });
+      if(s.error === "same"){ o.remove(); toast("已經是這個帳號了"); return; }
+      if(s.error === "has_nest"){
+        const ok = await gConfirm(s.linked ? "這台現在的小窩帳號有綁 Google，換過去以後還能用「切換帳號」回來。要換嗎？"
+          : `<b class="gWarn">⚠ 這台現在的小窩帳號沒有綁 Google</b><br>換走以後，這個帳號就<b>再也回不來了</b>（裡面的聊天、遊戲紀錄都找不到）。<br>確定要換嗎？`, s.linked ? "換過去" : "我知道，還是要換", "不要換");
+        if(ok) return pick(tk, a, true); return; }
+      if(s.error){ toast(gErr(s.error)); if(s.error === "expired") start(); return; }
+      o.remove(); gEnter(s, `歡迎回來，${a.name || ""}！`); };
+    const start = () => { L.innerHTML = "";
+      gButton(box, async cred => { const r = await B.google("POST", "/login", { credential: cred });
+        if(r.error){ toast(gErr(r.error)); return start(); }
+        const acc = Array.isArray(r.accounts) ? r.accounts : [];
+        if(!acc.length){ toast(gErr("not_linked")); return start(); }
+        if(acc.length === 1) return pick(r.ticket, acc[0]);
+        box.innerHTML = ""; L.innerHTML = `<div class="gNote">這個 Google 綁了 ${acc.length} 個小窩帳號，要登入哪一個？</div>` + acc.map(gAccRow).join("");
+        L.querySelectorAll("[data-i]").forEach(b => b.onclick = () => pick(r.ticket, acc[+b.dataset.i])); }); };
+    start();
+  }
+  // 設定裡的「Google 帳號」
+  function gSetPaint(){ const box = $("gSet"), el = $("gSetIn"); if(!box || !el) return;
+    if(!gShow()){ box.classList.add("hidden"); return; } box.classList.remove("hidden");
+    const hd = box.querySelector(".setHd"); if(hd && hd._paint) hd._paint();
+    if(GG.linked){
+      el.innerHTML = `<div class="gStat">${sprite(me.cat || "orange", "happy")}<span><b>已綁定 Google</b><small>這個 Google 綁了 ${GG.n || 1} 個小窩帳號</small></span></div>
+        <div class="k">換手機、清掉瀏覽器資料時，用「用 Google 登入」就能回來。</div>
+        <button class="btn" id="gSw">切換帳號</button><button class="btn sub" id="gNew">新增另一個小窩帳號</button><button class="btn sub gUn" id="gUn">解除綁定</button>`;
+      $("gSw").onclick = () => { SFX.tap(); gSwitchOpen(); };
+      $("gNew").onclick = async () => { SFX.tap();
+        if(GG.n >= 10){ toast(gErr("full")); return; }
+        const ok = await gConfirm(`會先離開<b>現在這個帳號</b>（它有綁 Google，之後用「切換帳號」就能回來），然後開一個新的小窩帳號。<br><br>新的小窩開好後，記得把新帳號<b>也綁上同一個 Google</b>，才能在兩個帳號之間切換。`, "開新的小窩帳號");
+        if(!ok) return; store.set("mw_gAddLink", "1"); gClear(); await B.signOutLocal(); location.replace(location.pathname); location.reload(); };
+      $("gUn").onclick = async () => { SFX.tap();
+        const ok = await gConfirm(`解除以後，<b>這個帳號</b>換手機就不能用 Google 登入了（同一個 Google 綁的其他帳號不受影響）。<br>確定要解除嗎？`, "解除綁定", "不要");
+        if(!ok) return; const r = await B.google("POST", "/unlink"); if(r.error){ toast(gErr(r.error)); return; }
+        toast("解除了"); await gLoad(); gSetPaint(); };
+    } else {
+      el.innerHTML = `<div class="k">綁定 Google 以後，換手機、清掉瀏覽器資料都能用 Google 登入回來；一個 Google 可以綁好幾個小窩帳號、隨時切換。<b>不綁也可以照常用。</b></div>
+        <div class="gBox" id="gLinkB"></div><div class="k gPriv">只存 Google 給的使用者編號，不存信箱、名字、照片。</div>`;
+      gButton($("gLinkB"), async cred => { const r = await B.google("POST", "/link", { credential: cred });
+        if(r.error){ toast(gErr(r.error)); gSetPaint(); return; }
+        toast("綁定好了！"); if(SFX.select) SFX.select(); await gLoad(); gSetPaint(); });
+    } }
+  // 從「新增另一個小窩帳號」開好新小窩以後：提醒把新帳號也綁上同一個 Google
+  async function gAfterNew(){ if(store.get("mw_gAddLink") !== "1" || !B.coupleId) return; await gLoad(); if(GG.linked){ store.set("mw_gAddLink", ""); return; }
+    const o = modal(`<h3>把新帳號也綁上 Google</h3><div class="k">用同一個 Google 綁定，就能在小窩帳號之間切換。</div><div class="gBox" id="gANB"></div><button class="btn sub" id="gX" style="width:100%;margin-top:10px">之後再說</button>`, "gModal");
+    o.querySelector("#gX").onclick = () => { store.set("mw_gAddLink", ""); o.remove(); };
+    gButton(o.querySelector("#gANB"), async cred => { const r = await B.google("POST", "/link", { credential: cred });
+      if(r.error){ toast(gErr(r.error)); return; } store.set("mw_gAddLink", ""); o.remove(); toast(`綁好了！這個 Google 現在有 ${r.n || 2} 個小窩帳號`); if(SFX.select) SFX.select(); gLoad().then(gSetPaint); }); }
   // 站長後台：哪些區塊是打開的（記在這支手機上）
   const admFoldGet = () => { try{ return JSON.parse(localStorage.getItem("adm_fold") || "{}"); }catch(e){ return {}; } };
   const admOpen = (k, d) => { const v = admFoldGet()[k]; return v == null ? d : !!v; };
@@ -6085,7 +6204,7 @@ const App = (function(){
       <div class="box set"><h2>通知</h2><div class="k">${ps==="on"?(isSolo()?"✅ 已開啟：記事提醒時間到了手機會跳通知":"✅ 已開啟：ta 傳訊息時你的手機會跳通知"):ps==="denied"?"❌ 通知被封鎖了，請到手機的瀏覽器設定裡允許通知":ps==="ios-home"?"📱 iPhone 要先把這個網頁「加入主畫面」，從主畫面圖示打開後才能開通知":ps==="unsupported"?"這個瀏覽器不支援通知，請用 Chrome（Android）或 Safari 加入主畫面（iPhone）":"還沒開啟"}</div>
         ${ps!=="on"&&ps!=="unsupported"&&ps!=="ios-home"?`<button class="btn mint" id="bPush2">開啟通知</button>`:""}${ps==="on"?`<button class="btn mint" id="bSelfTest" style="margin-bottom:8px">🔔 傳一則測試通知給自己</button>${isSolo()?"":`<button class="btn sub" id="bTest">傳一則測試訊息給 ta</button>`}`:""}${store.get("mw_diag")==="1"?'<div class="k" id="pdg" style="margin:8px 0 0;cursor:pointer"></div>':""}<button class="btn sub" id="bPushHelp" style="margin-top:8px">🤔 收不到通知？看這裡</button>${ps==="on"?`<button class="btn sub" id="bPushOff" style="margin-top:8px">🔕 關掉通知</button>`:""}</div>
       <div class="box set"><h2>邀請碼</h2><div class="code" style="text-align:center">${esc(B.code||"")}</div><div class="k">${pw()}打開網址後輸入這組碼就能加入。換手機時，用同一個名字再輸入一次即可。</div><button class="btn sub" id="bInv2">傳邀請連結</button></div>
-      ${moveBox()}
+      <div class="box set hidden" id="gSet"><h2>Google 帳號</h2><div id="gSetIn"></div></div>${moveBox()}
       ${lockBox()}
       ${privacyBox()}
       <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
@@ -6163,6 +6282,7 @@ const App = (function(){
     const bis=$("bInstS"); if(bis) bis.addEventListener("click", doInstall);
     $("bMove").addEventListener("click", copyMove);
     $("bLink").addEventListener("click", linkShow);
+    gLoad().then(gSetPaint).catch(() => {});
     $("bReload").addEventListener("click", ()=>location.reload());
     $("bNews").addEventListener("click", ()=>{ SFX.tap(); showNews(true); });
     setTimeout(()=>collapseSettings(v), 0);
@@ -6203,10 +6323,10 @@ const App = (function(){
     const th = SITE_THEMES.find(x=>x[0]===(store.get("mw_theme")||"cream")), kt = KB_THEMES.find(x=>x[0]===(store.get("mw_kb")||"strawberry")),
           an = KB_ANIMS.find(x=>x[0]===(store.get("mw_anim")||"jelly")), wl = WALLS.find(x=>x[0]===(store.get("mw_wall")||"paws"));
     return ({ "稱號翅膀": roomWing==="devil" ? "小惡魔" : "小天使", "我的生日": BD.md ? bdTxt(BD.md) + (BD.can && !BD.got ? "・可以領壽星貓！" : "") : "還沒填", "我的貓": me.name||"", "小窩模式": MI().name, "整體風格": th?th[1]:"", "字體": store.get("mw_font")==="sys"?"一般字":"像素字",
-      "鍵盤設定": ({s:"小",m:"中",l:"大"})[store.get("mw_kbsize")||"m"]+"鍵", "鍵盤配色": kt?kt[1]:"", "打字動畫": an?an[1]:"", "聊天背景": wl?wl[1]:"", "通知": pushState()==="on"?"已開啟":"未開啟", "邀請碼": B.code||"", "下載 App": standalone ? "已下載" : "還沒下載", "換手機": "邀請碼＋暱稱", "密碼鎖": Lock.on() ? "已開啟" : "未開啟" })[t] || "";
+      "鍵盤設定": ({s:"小",m:"中",l:"大"})[store.get("mw_kbsize")||"m"]+"鍵", "鍵盤配色": kt?kt[1]:"", "打字動畫": an?an[1]:"", "聊天背景": wl?wl[1]:"", "通知": pushState()==="on"?"已開啟":"未開啟", "邀請碼": B.code||"", "下載 App": standalone ? "已下載" : "還沒下載", "換手機": "邀請碼＋暱稱", "Google 帳號": GG.linked ? `已綁定・${GG.n || 1} 個帳號` : "還沒綁定", "密碼鎖": Lock.on() ? "已開啟" : "未開啟" })[t] || "";
   }
   const SET_ICON = { "稱號翅膀":()=>WING_SVG[roomWing]("#8a7cf0"), "我的生日":()=>sprite(Pix.isBd(me.cat) ? me.cat : "bd1","happy",{plain:true}), "我的貓":()=>sprite(me.cat||"orange","happy"), "小窩模式":()=>icon("heart"), "整體風格":()=>icon("star"), "字體":()=>icon("chat"), "鍵盤設定":()=>icon("keys"), "鍵盤配色":()=>icon("star",{Y:"#f0708d"}),
-    "打字動畫":()=>icon("spark"), "聊天背景":()=>icon("paw"), "通知":()=>icon("bell"), "邀請碼":()=>icon("home"), "換手機":()=>icon("phone"), "下載 App":()=>icon("home"), "密碼鎖":()=>icon("lock"), "其他":()=>icon("gear") };
+    "打字動畫":()=>icon("spark"), "聊天背景":()=>icon("paw"), "通知":()=>icon("bell"), "邀請碼":()=>icon("home"), "換手機":()=>icon("phone"), "Google 帳號":()=>icon("lock"), "下載 App":()=>icon("home"), "密碼鎖":()=>icon("lock"), "其他":()=>icon("gear") };
   function collapseSettings(v){
     // 單人模式：沒有模式切換、邀請碼、聊天背景；其他模式不能切成單人
     v.querySelectorAll(".box.set").forEach(box=>{ const h = box.querySelector("h2"), t = h ? h.textContent.trim() : "";
@@ -6599,7 +6719,7 @@ const App = (function(){
       <input id="nm" maxlength="10" placeholder="你的暱稱，例如：小橘" value="${esc(me.name)}">
       ${prefCode?`<div>你收到的邀請碼</div><input id="cd" maxlength="6" value="${esc(prefCode)}" style="letter-spacing:6px;text-transform:uppercase"><button class="btn" id="bJoin">加入小窩</button>`:
       `<div class="modePick four" id="mPick">${Object.keys(MODES).map(m=>`<button data-m="${m}" class="${m==="couple"?"on":""}">${modeArt(m)}<b>${MODES[m].name}</b><i>${MODES[m].desc}</i></button>`).join("")}</div>
-       <button class="btn" id="bCreate">建立我們的小窩</button><button class="btn sub" id="bHave" style="width:100%">我有邀請碼／換手機</button><button class="btn sub" id="bLinkIn" style="width:100%">用已登入的裝置連結</button>${installBtn("bInstW","sub")}
+       <button class="btn" id="bCreate">建立我們的小窩</button><button class="btn sub" id="bHave" style="width:100%">我有邀請碼／換手機</button><button class="btn sub" id="bLinkIn" style="width:100%">用已登入的裝置連結</button><button class="btn sub hidden" id="bGIn" style="width:100%">用 Google 登入</button>${installBtn("bInstW","sub")}
        <div id="joinBox" class="hidden" style="display:flex;flex-direction:column;gap:10px"><input id="cd" maxlength="6" placeholder="輸入 6 碼邀請碼" style="letter-spacing:6px;text-transform:uppercase"><div class="k joinTip">📱 換手機的話：輸入原本的邀請碼，上面的暱稱要填得<b>跟原本一模一樣</b>，就能回到原本的小窩。</div><button class="btn" id="bJoin">加入小窩</button></div>`}
       <div class="err" id="err">${esc(errMsg||"")}</div></div>`;
     const drawPk=()=>{ $("pv").innerHTML=sprite(pick,"wave"); $("pk").innerHTML=COLORS.map(c=>`<button class="${c===pick?"on":""}" data-c="${c}">${sprite(c,"normal")}</button>`).join(""); $("pk").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{pick=b.dataset.c;drawPk();})); };
@@ -6624,6 +6744,7 @@ const App = (function(){
       if(inAppName && !inAppOk){ inAppOk = true; const w=v.querySelector(".inAppWarn"); if(w){ w.classList.add("shake"); w.scrollIntoView({block:"center",behavior:"smooth"}); } bc.textContent="還是要在這裡開？再按一次"; return; } bc.disabled=true; try{ save(n); await B.createCouple(n,pick); await enterNest(true); }catch(e){ bc.disabled=false; if(/site_full/.test(String(e.message||e))){ $("err").textContent = ""; siteFullShow(); } else $("err").textContent = "建立失敗："+(e.message||e); } });
     const biw=$("bInstW"); if(biw) biw.addEventListener("click", doInstall);
     const bli=$("bLinkIn"); if(bli) bli.addEventListener("click", ()=>linkJoin(""));
+    const bgi=$("bGIn"); if(bgi){ bgi.addEventListener("click", ()=>{ SFX.tap(); gLoginOpen(); }); gLoad().then(() => { if(gShow()) bgi.classList.remove("hidden"); }).catch(() => {}); }
     const bh=$("bHave"); if(bh) bh.addEventListener("click", ()=>{ $("joinBox").classList.remove("hidden"); bh.classList.add("hidden"); $("cd").focus(); });
     const bj=$("bJoin"); if(bj) bj.addEventListener("click", async()=>{ const n=getName(); if(!n) return; const c=$("cd").value.trim().toUpperCase(); if(c.length!==6){ $("err").textContent="邀請碼是 6 碼喔"; return; } bj.disabled=true;
       try{ save(n); await B.joinCouple(c,n,pick); history.replaceState(null,"",location.pathname+"#home"); await enterNest(false); }
@@ -6704,6 +6825,7 @@ const App = (function(){
     setTimeout(()=>maybeMaidGift().catch(()=>{}), 4200);
     setTimeout(()=>qsBoot().catch(()=>{}), 2600);
     setTimeout(()=>tyBoot().catch(()=>{}), 1800);
+    setTimeout(()=>gAfterNew().catch(()=>{}), 2400);
     setTimeout(()=>maybeOffGift().catch(()=>{}), 4200);
     setTimeout(checkFb, 2400);
     setInterval(refreshTiles, 60000);
