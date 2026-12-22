@@ -6623,6 +6623,7 @@ body.mpzOn{overflow:hidden}
 .mpDexN{position:relative;text-align:center;font-size:13px;border:2px solid #5a3b2e;background:#fff;padding:4px;overflow:hidden}
 .mpDexN b{font-weight:400;font-size:18px;color:#d35d7b;position:relative;z-index:1}
 .mpDexN{z-index:0}.mpDexN i{position:absolute;left:0;top:0;bottom:0;background:#ffe3ec;z-index:-1}
+.mpDexN+.mpDexG,.mpDexN+.s{margin-top:8px}
 .mpDexG{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .mpDexG span{display:flex;flex-direction:column;align-items:center;border:2px solid #e3cfba;background:#f3ebe2;padding:4px 2px;text-align:center}
 .mpDexG span.on{background:#fff;border-color:#c9b29e}
