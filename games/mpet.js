@@ -372,8 +372,8 @@ App.registerGame({
         if(wakeAsk && now - wakeAsk < 3000){ wakeAsk = 0; wakeUp(p, now); }
         else { wakeAsk = now; emo("moon"); gtShow("牠在睡覺…\n再按一次叫醒牠", 2200); }
         return; }
-      if(!sleeping && napping(p, now) && id !== "stat" && id !== "light"){ emo("moon"); gtShow("牠在睡午覺，等牠睡醒", 1600); return; }
-      if(sleeping && !["light","stat","toilet"].includes(id) && !(id === "med" && p.sick)){ emo("moon"); return; }
+      if(!sleeping && !p.away && napping(p, now) && id !== "stat" && id !== "light"){ emo("moon"); gtShow("牠在睡午覺，等牠睡醒", 1600); return; }
+      if(sleeping && !p.away && !["light","stat","toilet"].includes(id) && !(id === "med" && p.sick)){ emo("moon"); return; }   // 12/22 離家出走時晚上也要能去「玩耍」找牠（🍕回報）
       if(id === "food") panelOpen("要吃什麼？", FOODS.map(f => ({ ...f, ic:f })), f => { closePanel();
         if(f.id === "meal" && p.hun >= 4){ busy = 20; face = "sulky"; emo("no"); shake(); SND.no(); return; }
         if(f.cost > S.coins){ ctx.toast("星星幣不夠喔"); SND.no(); return; }
