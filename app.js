@@ -2925,6 +2925,83 @@ const App = (function(){
   // 後台：點邀請碼就複製
   async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ try{ const ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("data-nokb", ""); ta.readOnly = true; ta.style.cssText = "position:fixed;left:-9999px"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; }catch(e2){ return false; } } }
   document.addEventListener("click", async e => { const c = e.target.closest && e.target.closest(".cpy[data-c]"); if(!c || !c.dataset.c) return; e.stopPropagation(); const ok = await copyText(c.dataset.c); SFX.tap(); toast(ok ? `已複製 ${esc(c.dataset.c)}` : `邀請碼：${esc(c.dataset.c)}`, ok ? 1800 : 6000); c.classList.add("copied"); setTimeout(() => c.classList.remove("copied"), 900); });
+  /* ---- 後台「小窩待遇」（update_128）：幫小窩開 VIP／全部小貓／參加排行／女僕貓、VIP 名單、一鍵補送禮包 ----
+     PK 放在外面，後台自動重畫也不會不見 */
+  const PK = { code:"", info:null, list:null, err:"", arm:"", armT:0 };
+  const PK_KEYS = [
+    ["vip", "VIP 小窩", "全部小貓都能用、送滿貓幣家具娃娃和壽星貓；不參加等級排行", "crown"],
+    ["allcats", "全部小貓", "限定小貓都能選（不送東西）", "paw"],
+    ["rank_ok", "參加排行", "VIP 小窩也排進等級排行榜", "star"],
+    ["maid", "女僕貓", "全家都能選女僕貓，第一次打開會跳禮物視窗", "gift"],
+  ];
+  const pkMiss = e => /does not exist|PGRST202|Could not find/.test(String(e && e.message || e));
+  const pkErr = e => pkMiss(e) ? "後端還沒跑更新 128" : "沒有成功：" + String(e && e.message || e).slice(0, 60);
+  const pkMode = m => (MODES[m] && MODES[m].name) || "小窩";
+  const pkDay = t => t ? new Date(t).toLocaleDateString("zh-TW", { month:"numeric", day:"numeric" }) : "";
+  function pkTags(n){ return PK_KEYS.filter(k => n[k[0]]).map(k => `<i class="pkT pkT_${k[0]}">${k[1]}</i>`).join(""); }
+  function pkCardHtml(){
+    if(PK.err) return `<div class="k">${esc(PK.err)}</div>`;
+    const n = PK.info; if(!n) return "";
+    if(!n.ok) return `<div class="k">${n.reason === "not_found" ? "找不到這個邀請碼" : "沒有成功"}</div>`;
+    const cats = (n.members || []).map(m => `<span class="pkM">${sprite(m.cat || "orange", "normal")}<b>${esc(m.name || "")}</b></span>`).join("");
+    return `<div class="pkCard"><div class="pkHd"><span class="cpy pkCode" data-c="${esc(n.code)}">${esc(n.code)}</span><span class="pkMd">${esc(pkMode(n.mode))}</span><span class="pkLast">最後使用 ${pkDay(n.last)}</span></div>
+      <div class="pkCats">${cats || `<div class="k">還沒有人</div>`}</div>
+      ${n.owner ? `<div class="k">這是站長小窩，本來就全部都有</div>` : PK_KEYS.map(k => `<button class="pkRow ${n[k[0]] ? "on" : ""} ${PK.arm === k[0] ? "arm" : ""}" data-pk="${k[0]}"><span class="pkIc">${icon(k[3])}</span><span class="pkTx"><b>${k[1]}</b><small>${PK.arm === k[0] ? (n[k[0]] ? "再按一次關掉" : "再按一次打開") : k[2]}</small></span><span class="pkSw"><i></i></span></button>`).join("")}
+      ${n.owner ? "" : `<div class="pkBtns"><button class="btn sub ${PK.arm === "fill" ? "arm" : ""}" data-pkb="fill" ${n.vip ? "" : "disabled"}>${PK.arm === "fill" ? "再按一次送出" : "再送一次 VIP 禮包"}</button><button class="btn sub ${PK.arm === "title" ? "arm" : ""}" data-pkb="title">${PK.arm === "title" ? "再按一次送出" : "稱號升到 Lv40"}</button></div>
+      <div class="k pkH">默契愛心 ${n.hearts == null ? 0 : n.hearts}${n.vip ? "" : "・禮包要先打開 VIP"}</div>`}</div>`;
+  }
+  function pkListHtml(){
+    const L = PK.list;
+    if(L === null) return `<div class="k">讀取中…</div>`;
+    if(L && L.err) return `<div class="k">${esc(L.err)}</div>`;
+    if(!L.length) return `<div class="k">還沒有小窩有待遇</div>`;
+    return `<div class="pkList">${L.map(n => `<button class="pkI" data-pkc="${esc(n.code)}"><span class="pkIC">${esc(n.code)}</span><span class="pkIN"><b>${esc(n.names || "（沒有人）")}</b><small>${esc(pkMode(n.mode))}・最後使用 ${pkDay(n.last)}</small></span><span class="pkIT">${pkTags(n)}</span></button>`).join("")}</div>`;
+  }
+  function pkPaint(){
+    const r = $("pkR"), l = $("pkL"), nEl = $("pkN"), all = $("pkAll");
+    if(r) r.innerHTML = pkCardHtml();
+    if(l) l.innerHTML = pkListHtml();
+    if(nEl) nEl.textContent = Array.isArray(PK.list) ? `VIP ${PK.list.filter(n => n.vip).length}・全部 ${PK.list.length}` : "";
+    if(all){ all.classList.toggle("arm", PK.arm === "all"); all.innerHTML = PK.arm === "all" ? "再按一次，全部 VIP 送出" : `${icon("gift")}全部 VIP 再送一次禮包`; }
+  }
+  function pkArm(k){ if(PK.arm === k){ clearTimeout(PK.armT); PK.arm = ""; return true; } PK.arm = k; clearTimeout(PK.armT); PK.armT = setTimeout(() => { PK.arm = ""; pkPaint(); }, 4000); pkPaint(); SFX.tap(); return false; }
+  async function pkLoadList(){ try{ const r = await B.rpc("admin_vip_list"); PK.list = Array.isArray(r) ? r : []; }catch(e){ PK.list = { err: pkErr(e) }; } pkPaint(); }
+  async function pkLookup(code){
+    code = String(code || "").trim().toUpperCase(); if(!code){ toast("先填邀請碼"); return; }
+    PK.code = code; PK.err = ""; PK.arm = ""; PK.info = null; clearInterval(admTimer);
+    const r = $("pkR"); if(r) r.innerHTML = `<div class="k">查詢中…</div>`;
+    try{ PK.info = await B.rpc("admin_nest_info", { p_code: code }); }catch(e){ PK.err = pkErr(e); }
+    pkPaint();
+  }
+  function admPerk(){
+    const q = $("pkQ"); if(!q) return;
+    const inp = $("pkC"); if(PK.code) inp.value = PK.code;
+    q.addEventListener("click", () => { SFX.tap(); pkLookup(inp.value); });
+    inp.addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); pkLookup(inp.value); } });
+    $("pkR").addEventListener("click", async e => {
+      const row = e.target.closest("[data-pk]"), btn = e.target.closest("[data-pkb]"); if(!PK.info || !PK.info.ok) return;
+      if(row){ const k = row.dataset.pk; if(!pkArm(k)) return; const on = !PK.info[k]; row.disabled = true;
+        try{ const r = await B.rpc("admin_nest_set", { p_code: PK.info.code, p_key: k, p_on: on });
+          if(r && r.ok){ PK.info = r; const K = PK_KEYS.find(x => x[0] === k); toast(`${K[1]}${on ? "打開了" : "關掉了"}${r.filled ? "，禮包也送好了" : ""}`); if(SFX.select) SFX.select(); pkLoadList(); }
+          else toast(r && r.reason === "owner" ? "站長小窩不用改" : "沒有成功"); }
+        catch(e){ toast(pkErr(e), 4000); }
+        pkPaint(); return; }
+      if(btn){ const k = btn.dataset.pkb; if(!pkArm(k)) return; btn.disabled = true;
+        try{ const r = k === "fill" ? await B.rpc("admin_vip_fill", { p_code: PK.info.code }) : await B.rpc("admin_vip_title", { p_code: PK.info.code });
+          if(r && r.ok){ if(k === "title") PK.info.hearts = r.hearts; toast(k === "fill" ? "禮包送好了（ta 們重新打開 App 就會看到）" : `稱號升好了：默契愛心 ${r.hearts}`); if(SFX.select) SFX.select(); }
+          else toast("沒有成功"); }
+        catch(e){ toast(pkErr(e), 4000); }
+        pkPaint(); }
+    });
+    $("pkL").addEventListener("click", e => { const b = e.target.closest("[data-pkc]"); if(!b) return; SFX.tap(); inp.value = b.dataset.pkc; pkLookup(b.dataset.pkc); const r = $("pkR"); if(r) r.closest(".admBox").scrollIntoView({ block:"start", behavior:"smooth" }); });
+    $("pkAll").addEventListener("click", async () => { if(!pkArm("all")) return; const b = $("pkAll"); b.disabled = true;
+      try{ const r = await B.rpc("admin_vip_fill", { p_code: "" }); toast(r && r.ok ? `送好了：${r.n} 個小窩（含站長小窩）` : "沒有成功"); if(r && r.ok && SFX.select) SFX.select(); }
+      catch(e){ toast(pkErr(e), 4000); }
+      b.disabled = false; pkPaint(); });
+    pkPaint();
+    if(PK.code && !PK.info && !PK.err) pkLookup(PK.code);
+    pkLoadList();
+  }
   /* ---- 後台首頁：總覽圖表＋功能格子（12/21）----
      admPg＝現在看哪一頁（home＝總覽和格子；其他＝只顯示 data-pg 一樣的區塊），記在 sessionStorage mw_admPg */
   const ADM_PAGES = [
@@ -2934,6 +3011,7 @@ const App = (function(){
     { k:"nests", t:"小窩和用量", ic:"board" },
     { k:"mpet", t:"寵物機", ic:"heart" },
     { k:"help", t:"幫人處理", ic:"wrench", sub:"生日・限定小貓・接回帳號" },
+    { k:"perk", t:"小窩待遇", ic:"crown", sub:"VIP・全部小貓・送禮包" },
     { k:"prep", t:"配對檢舉", ic:"excl" },
     { k:"survey", t:"意見問卷", ic:"memo" },
     { k:"test", t:"測試模式", ic:"gear" },
@@ -3122,6 +3200,10 @@ const App = (function(){
         <button class="btn" id="admTyGo" style="margin-top:6px">補發</button><div id="admTyR" class="k"></div></div></div>
       <div class="box admBox admFold ${admOpen("merge", false) ? "open" : ""}" data-pg="help" data-fold="merge"><h3 class="admFH">🔗 接回帳號<small>被登出後換了暱稱</small><i class="admArr">▾</i></h3><div class="admFB"><div class="k">有人被登出、用<b>不同的暱稱</b>重新加入，舊的遊戲紀錄就接不回來（同一個暱稱會自動接）。輸入 ta 的邀請碼，先點「舊帳號」、再點「現在的帳號」，按接回就好。</div>
         <div class="bdAdm"><input id="admMgC" placeholder="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="btn" id="admMgQ" style="flex:none;width:auto;padding:6px 16px">查詢</button></div><div id="admMgR"></div></div></div>
+      <div class="box admBox" data-pg="perk"><h3>${icon("crown")}幫小窩開待遇</h3><div class="k">輸入邀請碼，就能幫那個小窩打開 VIP、全部小貓、參加排行、女僕貓。開關按兩下才會改。</div>
+        <div class="bdAdm"><input id="pkC" placeholder="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters"><button class="btn" id="pkQ" style="flex:none;width:auto;padding:6px 16px">查詢</button></div><div id="pkR"></div></div>
+      <div class="box admBox" data-pg="perk"><h3>${icon("star")}有待遇的小窩<small id="pkN" class="pkN"></small></h3><div class="k">出了新家具、新娃娃，按「全部 VIP 再送一次」就全部補好。新的限定小貓 VIP 會自動有，不用送。點一列可以改那個小窩。</div>
+        <button class="btn pkAll" id="pkAll">${icon("gift")}全部 VIP 再送一次禮包</button><div id="pkL"><div class="k">讀取中…</div></div></div>
       <div class="box admBox admFold open" data-pg="nests" data-fold="ndel"><h3 class="admFH">🗑 小窩刪除<small id="admDelN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admDel"><div class="k">讀取中…</div></div></div>
       <div class="box admBox admFold open" data-pg="prep" data-fold="prep"><h3 class="admFH">🚩 配對檢舉<small id="admPrN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admPr"><div class="k">讀取中…</div></div></div>
       <div class="box admBox admFold open" data-pg="survey" data-fold="survey"><h3 class="admFH">📋 意見問卷<small id="admSvN"></small><i class="admArr">▾</i></h3><div class="admFB" id="admSv"><div class="k">讀取中…</div></div></div>`;
@@ -3129,7 +3211,7 @@ const App = (function(){
       if(open) body.querySelectorAll('.admFold[data-pg="help"].open').forEach(o => { if(o !== box){ o.classList.remove("open"); admFoldSet(o.dataset.fold, false); } });
       box.classList.toggle("open", open); admFoldSet(k, open); SFX.tap(); }));
     admPgApply(body); admMirror(body);
-    admSurvey(); admReports(); admNestWatch(); admNotice(); admKnock(); admMpet(); admDaily();
+    admSurvey(); admReports(); admNestWatch(); admNotice(); admKnock(); admMpet(); admDaily(); admPerk();
     /* 接回帳號（update_113）：舊帳號 → 現在的帳號 */
     { const q = $("admMgQ"); if(q) q.addEventListener("click", async () => { const c = $("admMgC").value.trim(), box = $("admMgR"); if(!c){ toast("先填邀請碼"); return; }
         SFX.tap(); clearInterval(admTimer);
