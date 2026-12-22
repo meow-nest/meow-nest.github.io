@@ -58,6 +58,14 @@ const HEART0 = { r:[".K.K.","K.K.K","K...K",".K.K.","..K.."], p:{K:"#c9b4a4"} };
 const SUN = { r:["..Y..Y..","Y.YYYY.Y",".YYYYYY.","YYYYYYYY","YYYYYYYY",".YYYYYY.","Y.YYYY.Y","..Y..Y.."], p:{Y:"#ffd54a"} };
 const TREE = { r:["..GGG...",".GGGGG..","GGGGGGG.","GGGGGGG.",".GGGGG..","...B....","...B....","..BBB..."], p:{G:"#6fbf8a",B:"#a0704c"} };
 const FLOWER = { r:[".P.","PYP",".P.",".G."], p:{P:"#f08aa0",Y:"#ffe86b",G:"#6fbf8a"} };
+// 12/22 配對廣場的場景（愛心噴水池、路燈、三角旗、施工三角錐）
+const FOUNT = { r:["......WW......",".....WBBW.....","......BB......","..W..KBBK..W..",".WB.KKKKKK.BW.","....KSSSSK....","KKKKKSHSSKKKKK","KBBBBBBBBBBBBK","KBWBBBBBBBWBBK","KSSSSSSSSSSSSK",".KSHSSSSSSSSK.","..KKKKKKKKKK.."], p:{K, W:"#fff", B:"#8fd0f5", S:"#efe4ef", H:"#fff"} };
+const LAMP = d => ({ r:[".KKK.","KYYYK","KYWYK","KYYYK",".KKK.","..K..","..K..","..K..","..K..","..K..","..K..",".KKK.","KKKKK"], p:{K, Y: d ? "#fff3c4" : "#ffe86b", W: d ? "#fff" : "#fffbe0"} });
+const CONE = { r:["...K...","..KOK..","..KWK..",".KOOOK.",".KWWWK.","KOOOOOK","KKKKKKK"], p:{K, O:"#f39a3c", W:"#fff"} };
+const DROP = { r:[".B.","BWB",".B."], p:{B:"#8fd0f5", W:"#fff"} };
+const BUNT = (() => { const c = "PYB", a = [], b = []; for(let i = 0; i < 9; i++){ const k = c[i % 3]; a.push(k + k + k + "."); b.push("." + k + ".."); } return { r:[a.join(""), b.join("")], p:{P:"#f598b2", Y:"#ffd54a", B:"#8fc8f0"} }; })();
+const CNAME_PET = { orange:"橘色", white:"白色", calico:"三花", black:"黑色", gray:"灰色" };
+const MATCH_OPEN = false;   // 12/21 站長：配種先待開發；做好新品種、跑好 SQL 再改成 true（按 B 會打開 matchMenu）
 const ZZ = { r:["KKKK","..K.",".K..","KKKK"], p:{K:"#fff"} };
 const COIN = { r:["..K..",".KYK.","KYWYK",".KYK.","K.K.K"].map((r,i)=>i===4?"..K..":r), p:{K:"#7a4fb0",Y:"#ffd84a",W:"#fff"} };   // 星星幣（電子寵物專用，跟小窩的貓幣分開）
 const STINK = { r:[".G..G","G..G.",".G..G","G..G."], p:{G:"#8fbf5a"} };
@@ -289,7 +297,8 @@ App.registerGame({
     let sel = -1, mode = "home", busy = 0, face = "normal", cx = 0, dir = 1, tick = 0;
     const W = () => room.clientWidth, H = () => room.clientHeight, G = () => H() * .66;
     const P = () => S.pet;
-    const CS = () => { const p = P(); const st = p ? stageOf(p, Date.now()) : 0; return Math.round(Math.min(124, H() * (st ? .52 : .3))); };
+    const CS = () => { const p = P(); const st = p ? stageOf(p, Date.now()) : 0; return Math.round(Math.min(124, H() * (st ? .52 : .3)) * (pz.on ? .62 : 1)); };
+    const pz = { on:false, lock:false, tx:null, npc:[], els:[] };   // 12/22 配對廣場
     function item(o, x, y, px, cls){ const e = document.createElement("img"); e.src = url(bm(o.r, o.p)); e.style.width = o.r[0].length * px + "px"; e.style.left = x + "px"; e.style.top = y + "px"; if(cls) e.className = cls; room.appendChild(e); return e; }
     function emo(k, ms){ const o = EMO[k], pp = P(); if(!o || (pp && pp.dead)) return; say.innerHTML = bm(o.r, o.p); say.classList.add("on"); clearTimeout(emo.t); emo.t = setTimeout(() => say.classList.remove("on"), ms || 1600); }
     function shake(){ let n = 0; const iv = setInterval(() => { dir *= -1; drawCat(); if(++n >= 5) clearInterval(iv); }, 120); }
@@ -302,7 +311,8 @@ App.registerGame({
     function bg(){ const p = P(), now = Date.now(), night = isNight(now), park = p && p.place === "park";
       room.style.background = park ? (night ? "linear-gradient(#26305e 0 66%,#3d6b4c 66%)" : "linear-gradient(#bfe6ff 0 66%,#8fd19e 66%)") : (night ? "linear-gradient(#5b4b7a 0 66%,#8f7058 66%)" : "linear-gradient(#ffe9ef 0 66%,#e9c79b 66%)");
       room.querySelectorAll(".mpBgI").forEach(e => e.remove());
-      const g = G(), add = (o, x, y, px) => { const e = item(o, x, y, px, "mpBgI"); room.prepend(e); };
+      const g = G(), add = (o, x, y, px) => { const e = item(o, x, y, px, "mpBgI"); room.prepend(e); return e; };
+      if(pz.on){ plazaBg(night, g, add); return; }
       if(park){ add(night ? EMO.moon : SUN, W() * .68, H() * .26, 4); add(TREE, W() * .08, g - 54, 7); add(FLOWER, W() * .6, g + 8, 4); add(FLOWER, W() * .82, g + 14, 4); add(FLOWER, W() * .3, g + 22, 4); }
       else { add({ r:["KKKKKKKKK","KBBBKBBBK","KBWBKBBBK","KBBBKBBBK","KKKKKKKKK","KBBBKBBBK","KBBBKBWBK","KKKKKKKKK"], p:{K, B: night ? "#2a2f5e" : "#bfe6ff", W: night ? "#ffe86b" : "#fff"} }, W() * .14, H() * .25, 5);
         add({ r:[".PPPPPPPPPP.","PWPWPWPWPWPP",".PPPPPPPPPP."], p:{P:"#f08aa0",W:"#ffe1e7"} }, W() / 2 - 48, g + 24, 8); }
@@ -431,7 +441,7 @@ App.registerGame({
         L.push({ n:"換裝", d:"", ic:CLOTHES[0], f: dressMenu });
         L.push({ n:"商店", d:"", ic:COIN, f: shopMenu });
         L.push({ n: S.mute ? "聲音：關" : "聲音：開", d:"按 B 切換", ic: S.mute ? SPK0 : SPK1, f: () => { S.mute = S.mute ? 0 : 1; save(); if(!S.mute) SND.happy(); playMenu(); } });
-        L.push({ n:"配對廣場", d:"開發中", ic:MI.stat, f: () => { closePanel(); SND.no(); gtShow("配對生小貓\n還在開發中，敬請期待", 2200); } });   // 12/21 站長：配種先待開發（新品種做好再開放），matchMenu 留著
+        L.push({ n:"配對廣場", d: p.sick ? "生病了" : p.sl >= 2 ? "很睏" : MATCH_OPEN ? "" : "去逛逛", ic:MI.stat, f: sz(plazaGo) });   // 12/22 站長：做成真的廣場（進場動畫）；配種還沒開放時只能逛逛、打招呼
       }
       if(S.egg) L.push({ n:"孵新的蛋", d:"", ic: { r:["..KKKK..",".KAAAAK.","KAABAAAK","KAAAAABK","KABAAAAK",".KAAAAK.","..KKKK.."], p:{K, A:"#fff3e6", B:"#f39a3c"} }, f: hatchEgg });
       if(!L.length){ emo("no"); return; }
@@ -476,6 +486,66 @@ App.registerGame({
       gt.textContent = "逗貓棒到中間時按 B"; gPick = k => { if(k !== "b" || !wand) return; const ok = Math.abs(wand.x - .5) < .1; tries++; if(ok) hits++; busy = 15; face = ok ? "happy" : "surprised"; gt.textContent = (ok ? "抓到了！" : "沒抓到～") + `（${tries}／5）`; (ok ? SND.hit : SND.miss)(); wand.v *= 1.15; if(tries >= 5) setTimeout(end, 600); };
     }
     function gtShow(t, ms){ gt.textContent = t; clearTimeout(gtShow.t); gtShow.t = setTimeout(() => { if(mode !== "game") gt.textContent = ""; }, ms || 1500); }
+
+    // ---------- 配對廣場（12/22：場景＋進場動畫）----------
+    // 進場：小貓跑出畫面 → 愛心形狀的鏡頭收起來 → 換成廣場 → 鏡頭打開 → 小貓走進來、招牌彈出來、別的小窩的貓走過來
+    function iris(close, ms){ return new Promise(res => { let e = scr.querySelector(".mpIris"); if(!e){ e = document.createElement("div"); e.className = "mpIris"; scr.appendChild(e); }
+      const N = 8, R = Math.hypot(W(), H()) * .62; let i = 0;
+      const step = () => { if(!alive) return res(); const t = i / N, r = Math.round(R * (close ? 1 - t : t)); e.style.background = `radial-gradient(circle at 50% 56%, transparent ${r}px, #2b1d33 ${r + 1}px)`;
+        if(i++ < N) setTimeout(step, ms / N); else { if(!close) e.remove(); res(); } };
+      step(); }); }
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    function plazaBg(night, g, add){
+      room.style.background = night ? "linear-gradient(#2d2a5e 0,#5b4b7a 66%,#9b8aa8 66%,#8a7a9a 100%)" : "linear-gradient(#ffd9e8 0,#efdcff 66%,#f2dcc4 66%,#e6c9a8 100%)";
+      const w = W(), h = H();
+      const ct = document.createElement("div"); ct.className = "mpBgI mpCobble"; room.prepend(ct);
+      add(BUNT, w * .06, h * .34, 3).style.width = (w * .88) + "px";
+      if(night){ [[.18,.4],[.8,.44],[.5,.38]].forEach(([x, y]) => add(EMO.star, w * x, h * y, 1.6)); }
+      const fs = Math.max(3, w / 62), f = add(FOUNT, w * .46 - 7 * fs, g - 12 * fs + fs * 2, fs); f.classList.add("mpFnt");
+      for(let i = 0; i < 3; i++){ const d = add(DROP, w * .46 - fs * 1.5 + (i - 1) * fs * 4, g - 12 * fs - fs * 2, fs * .7); d.classList.add("mpDrop"); d.style.animationDelay = (i * .27) + "s"; }
+      [.06, .88].forEach(x => { const l = add(LAMP(!night), w * x, g - 13 * 3 + 6, 3); if(night) l.classList.add("mpLit"); });
+      [.03, .91].forEach(x => add(FLOWER, w * x, g + 2, 3));
+      if(!MATCH_OPEN) add(CONE, w * .9, g + h * .16, 3);
+    }
+    function npcMake(){ const p = P(), ks = KIND_IDS.slice().sort(() => Math.random() - .5), cs = PET_COLORS.filter(c => c !== p.c).sort(() => Math.random() - .5);
+      return [0, 1].map(i => { const e = document.createElement("img"); e.className = "mpNpc"; room.appendChild(e);
+        return { e, k: ks[i], c: cs[i], x: W() + 20 + i * 30, tx: W() * (i ? .7 : .52), f: "normal", hop: 0, key: "" }; }); }
+    function npcDraw(){ const cs = CS() * .84, g = G();
+      pz.npc.forEach((n, i) => { if(Math.abs(n.tx - n.x) > 2) n.x += Math.sign(n.tx - n.x) * 4; const walking = Math.abs(n.tx - n.x) > 2;
+        const key = n.k + n.c + n.f + (walking ? "w" : ""); if(n.key !== key){ n.key = key; n.e.src = url(petSvg(n.k, n.c, 3, n.f, 0, walking ? -1 : 0)); }
+        if(n.hop) n.hop--; const bob = (walking ? (tick + i) % 4 < 2 : (tick + i * 3) % 10 < 5) ? 0 : 2, jump = n.hop ? Math.round(Math.sin(n.hop / 8 * Math.PI) * 10) : 0;
+        n.e.style.width = n.e.style.height = cs + "px"; n.e.style.left = n.x + "px"; n.e.style.top = (g + H() * .1 - cs * .93 + bob - jump) + "px"; }); }
+    function npcHeart(n){ const h = item(EMO.heart, n.x + CS() * .3, G() - CS() * .45, 2.4, "mpFloat"); setTimeout(() => h.remove(), 1200); }
+    function plazaClear(){ pz.npc.forEach(n => n.e.remove()); pz.npc = []; pz.els.forEach(e => e.remove()); pz.els = []; }
+    async function plazaGo(){ closePanel(); const p = P(); if(!p || pz.on || pz.lock) return;
+      mode = "plaza"; pz.lock = true; sel = -1; paint(); gt.textContent = ""; SND.walk(); busy = 0; face = "happy";
+      pz.tx = W() + 10; await wait(650); SND.whoosh ? SND.whoosh() : beep(900, .08);
+      await iris(true, 360); if(!alive) return;
+      pz.on = true; hudEl.style.display = "none"; bg(); cx = -CS(); pz.tx = null;
+      const hz = item(HEART, W() / 2 - 15, H() * .56 - 15, 6, "mpIrisH"); await wait(280); hz.remove();
+      await iris(false, 360); if(!alive) return;
+      pz.tx = W() * .12; pz.npc = npcMake();
+      const sg = document.createElement("div"); sg.className = "mpPSign"; sg.innerHTML = `<b>配對廣場</b><i></i><i></i>${MATCH_OPEN ? "" : `<u>施工中</u>`}`; scr.appendChild(sg); pz.els.push(sg);
+      await wait(700); SND.match(); busy = 30; face = "happy"; emo("note");
+      await wait(500); pz.npc.forEach((n, i) => setTimeout(() => { if(pz.on){ n.hop = 8; npcHeart(n); } }, i * 260));
+      const hint = document.createElement("div"); hint.className = "mpPHint"; hint.textContent = MATCH_OPEN ? "A 看看　B 配對　C 回家" : "A 看看　B 打招呼　C 回家"; scr.appendChild(hint); pz.els.push(hint); setTimeout(() => hint.classList.add("off"), 4500);
+      if(!MATCH_OPEN) gtShow("配對生小貓還在準備中\n先來交新朋友吧！", 2600);
+      pz.lock = false; }
+    async function plazaLeave(){ if(pz.lock) return; pz.lock = true; SND.walk(); pz.tx = -CS() - 10; await wait(600);
+      await iris(true, 320); if(!alive) return;
+      plazaClear(); pz.on = false; hudEl.style.display = ""; gt.textContent = ""; bg(); cx = W() / 2 - CS() / 2; pz.tx = null;
+      await iris(false, 320); mode = "home"; pz.lock = false; busy = 25; face = "happy"; emo("heart"); paint(); }
+    let pzPick = 0;
+    function plazaPress(k){ if(pz.lock) return; const p = P();
+      if(k === "c") return plazaLeave();
+      if(k === "a"){ const n = pz.npc[pzPick++ % pz.npc.length]; if(!n) return; n.hop = 8; n.f = ["happy","love","surprised"][Math.random() * 3 | 0]; npcHeart(n); SND.happy(); setTimeout(() => { n.f = "normal"; }, 1400);
+        gtShow(`${KINDS[n.k][0]}・${CNAME_PET[n.c] || ""}\n住在別的小窩`, 1600); return; }
+      if(k === "b"){ if(MATCH_OPEN){ if(stageOf(p, Date.now()) !== 3){ gtShow("長成大貓（還沒變老）\n才能配對", 1800); return; } plazaLeaveTo(matchMenu); return; }
+        const n = pz.npc.reduce((a, b) => Math.abs(b.x - cx) < Math.abs(a.x - cx) ? b : a, pz.npc[0]); if(!n) return;
+        busy = 30; face = "love"; emo("heart"); n.f = "love"; n.hop = 8; npcHeart(n); SND.match(); setTimeout(() => { n.f = "normal"; }, 1500);
+        if(p.hap < 4 && Date.now() - (pz.hapAt || 0) > 10 * MIN){ pz.hapAt = Date.now(); p.hap = Math.min(4, p.hap + 1); p.cp = 0; save(); gtShow("交到新朋友！心情＋1", 1800); }
+        else gtShow("跟新朋友打招呼～", 1400); } }
+    function plazaLeaveTo(fn){ plazaClear(); pz.on = false; hudEl.style.display = ""; bg(); cx = W() / 2 - CS() / 2; mode = "home"; fn(); }
 
     // ---------- 配對廣場 ----------
     const ERR = { not_member:"要先加入小窩", bad_name:"名字不能用", bad_color:"花色不對", not_found:"找不到（可能已經配對了）", self:"不能跟自己配對", dup:"已經送過邀請了", too_many:"今天送太多邀請了，明天再試", not_listed:"要先登記自己的貓", done:"已經處理過了" };
@@ -550,6 +620,7 @@ App.registerGame({
     function press(k){
       (SND[k] || SND.b)();
       const p = P();
+      if(mode === "plaza"){ plazaPress(k); return; }
       if(mode === "game"){ if(gPick){ if(wand) gPick(k); else if(k === "a") gPick(-1); else if(k === "c") gPick(1); } return; }
       if(mode === "stat"){ if(k === "a") statPage((spg + 1) % statPage.n); else if(k === "c"){ panel.classList.remove("on"); mode = "home"; paint(); } return; }
       if(mode === "info"){ if(k === "c" || k === "b"){ if(pBack) pBack(); else { panel.classList.remove("on"); mode = "home"; } } return; }
@@ -589,6 +660,7 @@ App.registerGame({
           if(tick % 80 === 0){ if(p.bad) emo("excl"); else if(p.sick) emo("sick"); else if(p.hun <= 1) emo("food"); else if(p.cln <= 1) emo("bath"); else if(p.sl) emo("moon"); if(tick % 240 === 0 && needy(p)) SND.need(); }
         }
       }
+      if(mode === "plaza" && p){ if(pz.tx != null && Math.abs(pz.tx - cx) > 3){ dir = Math.sign(pz.tx - cx); cx += dir * 6; } else if(pz.on && !pz.lock){ dir = 1; } if(pz.on) npcDraw(); }
       if(busy) busy--;
       if(wand){ wand.x += wand.v; if(wand.x > 1 || wand.x < 0){ wand.v *= -1; wand.x = clamp(wand.x, 0, 1); } wand.bar.querySelector(".k").style.left = (wand.x * 100) + "%"; }
       drawCat(); fx(); paint();
@@ -603,7 +675,7 @@ App.registerGame({
     setTimeout(() => { if(alive && !S.man && !S.pet) manual(); }, 600);
     if(window.__mock) window.__mpDbg = { snd: SND, S: () => S, ff: mins => { const p = P(); if(!p) return; p.born -= mins * MIN; p.lt -= mins * MIN; p.lastBreed -= mins * MIN; }, age: mins => { const p = P(); if(!p) return; p.born -= mins * MIN; p.lastBreed -= mins * MIN; }, set: o => Object.assign(P(), o), press, home: () => { panel.classList.remove("on"); mode = "home"; sel = -1; pList = null; paint(); }, opts: () => pList ? pList.map(o => o.n) : null, pick: t => { const i = pList ? pList.findIndex(o => o.n.includes(t)) : -1; if(i < 0) return false; opt = i; drawPanel(); pPick(pList[i]); return true; }, icon: id => { sel = ALLM.indexOf(id); enter(id); }, hud: () => { hud(); bg(); save(); } };
 
-    this._stop = () => { alive = false; if(manual.o) manual.o.remove(); clearInterval(loop); window.removeEventListener("resize", bg); flush(); };
+    this._stop = () => { alive = false; plazaClear(); if(manual.o) manual.o.remove(); clearInterval(loop); window.removeEventListener("resize", bg); flush(); };
   },
   unmount(){ if(this._stop) this._stop(); },
 });

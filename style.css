@@ -6407,3 +6407,24 @@ body.onPet #top,body.onPet #admFab{display:none}
 .tyAdmC{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
 .tyAdmC button{display:flex;flex-direction:column;align-items:center;background:#fff;border:2px solid #e3c9bf;font:inherit;color:#5a3b2e;padding:2px 0;cursor:pointer}
 .tyAdmC button.on{border-color:#c9645a;background:#ffe9e4}.tyAdmC button svg{width:36px;height:36px}.tyAdmC button i{font-style:normal;font-size:10px}
+/* 12/22 寵物機・配對廣場（場景＋進場動畫） */
+.mpCobble{position:absolute;left:0;right:0;top:66%;bottom:0;background:repeating-linear-gradient(90deg,transparent 0 13px,rgba(90,59,46,.16) 13px 15px),repeating-linear-gradient(0deg,transparent 0 9px,rgba(90,59,46,.16) 9px 11px);pointer-events:none}
+.mpRoom img.mpDrop{animation:mpDrop 1s steps(6) infinite}
+@keyframes mpDrop{0%{transform:translateY(0);opacity:1}60%{transform:translateY(-10px);opacity:1}100%{transform:translateY(6px);opacity:0}}
+.mpRoom img.mpLit{filter:drop-shadow(0 0 6px #ffe86b)}
+.mpRoom img.mpNpc{position:absolute;image-rendering:pixelated;z-index:1}
+.mpRoom img.mpFloat{animation:mpFloat 1.2s steps(6) forwards;z-index:3}
+@keyframes mpFloat{to{transform:translateY(-18px);opacity:0}}
+.mpIris{position:absolute;inset:0;z-index:8;pointer-events:none}
+.mpRoom img.mpIrisH{z-index:9;animation:mpIrisH .28s steps(3)}
+@keyframes mpIrisH{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.mpPSign{position:absolute;left:50%;top:20.5%;transform:translateX(-50%);z-index:2;background:#c98a4b;border:2px solid #5a3b2e;border-radius:4px;box-shadow:2px 2px 0 #8a5a2e,inset 0 0 0 2px #e0a868;padding:1px 9px 2px;white-space:nowrap;animation:mpSignIn .5s steps(5) both}
+.mpPSign b{font-weight:normal;color:#fff3d9;font-size:12px;letter-spacing:2px;text-shadow:1px 1px 0 #5a3b2e}
+.mpPSign u{position:absolute;right:-14px;bottom:-9px;text-decoration:none;font-size:8px;line-height:1;padding:2px 3px;color:#3a2a10;background:repeating-linear-gradient(135deg,#ffd54a 0 4px,#ffe98a 4px 7px);border:1.5px solid #3a2a10;transform:rotate(-12deg);white-space:nowrap}
+.mpPSign i{position:absolute;top:-7px;width:2px;height:6px;background:#5a3b2e}.mpPSign i:first-of-type{left:12px}.mpPSign i:last-of-type{right:12px}
+@keyframes mpSignIn{0%{transform:translate(-50%,-30px)}60%{transform:translate(-50%,4px)}80%{transform:translate(-50%,-2px)}100%{transform:translate(-50%,0)}}
+.mpPHint{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);z-index:4;white-space:nowrap;font-size:10px;color:#5a3b2e;background:#fffaf2e8;border:2px solid #5a3b2e;border-radius:6px;padding:0 6px;animation:mpFadeIn .3s steps(3) both}
+.mpPHint.off{opacity:0;transition:opacity .4s steps(3)}
+.mpPWork{position:absolute;right:13%;top:31%;z-index:3;font-size:9px;line-height:1.35;text-align:center;color:#5a3b2e;background:#fffaf2f0;border:2px solid #5a3b2e;border-radius:5px;padding:2px 5px;animation:mpFadeIn .4s steps(4) both}
+.mpPWork b{display:block;font-weight:normal;font-size:10px;color:#3a2a10;background:repeating-linear-gradient(135deg,#ffd54a 0 5px,#3a2a10 5px 8px);margin:-2px -5px 2px;padding:1px 0;text-shadow:0 0 2px #ffd54a,0 0 2px #ffd54a,0 0 2px #ffd54a}
+@keyframes mpFadeIn{from{opacity:0}to{opacity:1}}
