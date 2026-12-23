@@ -3521,9 +3521,10 @@ const App = (function(){
     window.addEventListener("resize", () => { DP.x = Math.min(DP.x, W() - 64); DP.y = Math.min(DP.y, H() - 120); dpPlace(); });
     document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") dpCheckFb(); });
     window.addEventListener("hashchange", () => setTimeout(dpPlace, 50));
+    document.addEventListener("pointerdown", dpSeeTap, true);
     dpNext(1500); setInterval(dpTick, 60e3); setTimeout(() => { dpCheckFb(); dpTick(); }, 4000); setInterval(dpCheckFb, 5 * 60e3);
     DP.since = Date.now();
-    if(window.__mock) window.__dp = { fb: () => { DP.need = -1; return dpCheckFb(); }, tick: dpTick, st: () => DP };
+    if(window.__mock) window.__dp = { beg: (x, y) => { DP.begNext = 0; DP.lastTap = Date.now() - 11 * 60e3; const r = Math.random; Math.random = () => 0; try{ dpSeeTap({ clientX: x, clientY: y, target: document.body }); } finally { Math.random = r; } }, fb: () => { DP.need = -1; return dpCheckFb(); }, tick: dpTick, st: () => DP };
   }
   const dpSpr = (c, k) => { const hat = DP.st && DP.st.hat; return hat === "xm" && !(Pix.isQn && Pix.isQn(c)) && !(Pix.isMd && Pix.isMd(c)) && !(Pix.isTy && Pix.isTy(c)) ? xmHatIn(sprite(c, k, { xm: 1 }), c, k) : sprite(c, k); };
   function dpPose(k){ if(!DP.el) return; const c = DP.el.querySelector(".dpCat"); c.innerHTML = dpSpr(DP.st.c, k); c.dataset.k = k; }
@@ -3538,20 +3539,45 @@ const App = (function(){
     DP.el.classList.remove("stretch", "zz");
     if(r < (night ? .45 : .2)){ DP.mode = "sleep"; dpPose(Math.random() < .5 ? "loaf" : "curl"); DP.el.classList.add("zz"); dpNext(15000 + Math.random() * 20000); return; }
     if(r < .32){ DP.mode = "stretch"; dpPose("loaf"); DP.el.classList.add("stretch"); setTimeout(() => { if(DP.mode === "stretch"){ DP.el.classList.remove("stretch"); dpPose("happy"); } }, 1600); dpNext(3500); return; }
-    if(r < .7){ // 走一段
-      DP.mode = "walk"; dpPose(Math.random() < .5 ? "normal" : "happy"); DP.el.classList.add("walk");
-      DP.tx = Math.max(6, Math.min(innerWidth - 70, DP.x + (Math.random() < .5 ? -1 : 1) * (60 + Math.random() * 160)));
-      DP.dir = DP.tx < DP.x ? -1 : 1; dpPlace(); DP.last = performance.now(); cancelAnimationFrame(DP.raf); DP.raf = requestAnimationFrame(dpWalk); return; }
+    if(r < .72){ // 在畫面上到處走（上下左右都會去）
+      const tx = 6 + Math.random() * Math.max(10, innerWidth - 76), ty = 70 + Math.random() * Math.max(10, innerHeight - 230);
+      dpGo(tx, ty, Math.random() < .5 ? "normal" : "happy", 34); return; }
     DP.mode = "sit"; dpPose(["normal", "happy", "wave"][Math.floor(Math.random() * 3)]);
     if(DP.st.talk && Math.random() < [0, .15, .3, .5][DP.st.talk]) dpBubble(DP_LINES[Math.floor(Math.random() * DP_LINES.length)]);
     dpNext(5000 + Math.random() * 7000);
   }
+  // 走到 (tx, ty)：ty 是離畫面下面的距離；done 走到了要做的事
+  function dpGo(tx, ty, face, spd, done){
+    if(!DP.el) return; clearTimeout(DP.t); DP.el.classList.remove("stretch", "zz");
+    DP.mode = "walk"; DP.spd = spd || 34; DP.done = done || null; dpPose(face || "normal"); DP.el.classList.add("walk"); DP.el.classList.toggle("run", DP.spd > 60);
+    DP.tx = Math.max(4, Math.min(innerWidth - 68, tx)); DP.ty = Math.max(60, Math.min(innerHeight - 130, ty));
+    DP.dir = DP.tx < DP.x ? -1 : 1; dpPlace(); DP.last = performance.now(); cancelAnimationFrame(DP.raf); DP.raf = requestAnimationFrame(dpWalk);
+  }
   function dpWalk(t){
     if(DP.mode !== "walk" || !DP.el) return;
     const dt = Math.min(.1, (t - DP.last) / 1000); DP.last = t;
-    DP.x += DP.dir * 34 * dt; dpPlace();
-    if((DP.dir > 0 && DP.x >= DP.tx) || (DP.dir < 0 && DP.x <= DP.tx)){ DP.el.classList.remove("walk"); DP.mode = "sit"; dpPose("normal"); DP.st.x = Math.round(DP.x); dpSave(); dpNext(2500 + Math.random() * 4000); return; }
+    const dx = DP.tx - DP.x, dy = DP.ty - DP.y, d = Math.hypot(dx, dy), st = DP.spd * dt;
+    if(d <= st){ DP.x = DP.tx; DP.y = DP.ty; dpPlace(); DP.el.classList.remove("walk", "run"); DP.mode = "sit"; DP.st.x = Math.round(DP.x); DP.st.y = Math.round(DP.y); dpSave();
+      const f = DP.done; DP.done = null; if(f) f(); else { dpPose("normal"); dpNext(2500 + Math.random() * 4000); } return; }
+    DP.x += dx / d * st; DP.y += dy / d * st; if(Math.abs(dx) > 2) DP.dir = dx < 0 ? -1 : 1; dpPlace();
     DP.raf = requestAnimationFrame(dpWalk);
+  }
+  // 偶爾看到站長在點畫面，就跑過去撒嬌要貼貼
+  const DP_BEG = ["貼貼～ 🐾", "摸摸我嘛～", "我也要玩！", "陪我一下下好不好", "你在忙什麼呀？", "喵～看我看我", "抱抱！"];
+  function dpSeeTap(e){
+    if(!DP.el || dpHidden() || DP.mode === "drag" || DP.mode === "beg" || (e.target && e.target.closest && e.target.closest("#dpet, .dpSet"))) return;
+    const now = Date.now(), idle = now - (DP.lastTap || now); DP.lastTap = now;
+    if(now < (DP.begNext || 0)) return;
+    const odds = idle > 10 * 60e3 ? .8 : DP.mode === "sleep" ? .05 : .12;   // 很久沒動、剛回來時比較會跑過來
+    if(Math.random() > odds) return;
+    DP.begNext = now + (90 + Math.random() * 150) * 1000;
+    const tx = e.clientX + (e.clientX > innerWidth / 2 ? -80 : 20), ty = innerHeight - e.clientY - 40;
+    const back = idle > 10 * 60e3;
+    dpGo(tx, ty, "happy", 120, () => {
+      DP.mode = "beg"; dpPose("love"); DP.el.classList.add("beg");
+      dpBubble(back ? "你回來了！好想你～" : DP_BEG[Math.floor(Math.random() * DP_BEG.length)]);
+      setTimeout(() => { if(DP.mode === "beg"){ DP.el.classList.remove("beg"); DP.mode = "sit"; dpPose("normal"); dpNext(3000); } }, 7000);
+    });
   }
   function dpBubble(txt, act){
     if(!DP.el) return; const b = DP.el.querySelector(".dpBub"); clearTimeout(DP.bubT); DP.bubAct = act || null;
@@ -3563,9 +3589,10 @@ const App = (function(){
     DP.bubT = setTimeout(() => { b.hidden = true; DP.bubAct = null; }, act ? 12000 : 6000);
   }
   function dpPetMe(){
-    if(!DP.el) return; SFX.tap && SFX.tap(); DP.mode = "pet"; cancelAnimationFrame(DP.raf); DP.el.classList.remove("walk", "stretch", "zz");
+    if(!DP.el) return; SFX.tap && SFX.tap(); const wasBeg = DP.mode === "beg"; DP.mode = "pet"; cancelAnimationFrame(DP.raf); DP.el.classList.remove("walk", "run", "stretch", "zz", "beg");
     dpPose("love"); DP.el.classList.remove("hop"); void DP.el.offsetWidth; DP.el.classList.add("hop");
     for(let i = 0; i < 4; i++){ const h = document.createElement("i"); h.className = "dpHeart"; h.style.left = (14 + Math.random() * 36) + "px"; h.style.animationDelay = (i * .12) + "s"; DP.el.appendChild(h); setTimeout(() => h.remove(), 1400); }
+    if(wasBeg){ dpBubble("嘿嘿～最喜歡你了 💕"); DP.mode = "sit"; dpNext(4000); return; }
     dpBubble(Math.random() < .5 ? DP_PET[Math.floor(Math.random() * DP_PET.length)] : DP_LINES[Math.floor(Math.random() * DP_LINES.length)]);
     DP.mode = "sit"; dpNext(3500);
   }
@@ -3586,7 +3613,7 @@ const App = (function(){
     if(!line && (wd === 0 || wd === 6) && h >= 10 && !said.wk){ said.wk = 1; line = "今天是修 bug 日～但也別太累喔"; }
     if(!line && DP.since && Date.now() - DP.since > 50 * 60e3){ DP.since = Date.now(); line = "看螢幕好久了，讓眼睛休息一下吧 👀"; }
     try{ localStorage.setItem("mw_dpSaid", JSON.stringify(said)); }catch(e){}
-    if(line){ DP.mode = "sit"; cancelAnimationFrame(DP.raf); DP.el.classList.remove("walk", "zz", "stretch"); dpPose("wave"); dpBubble(line); dpNext(6000); }
+    if(line){ DP.mode = "sit"; cancelAnimationFrame(DP.raf); DP.el.classList.remove("walk", "run", "beg", "zz", "stretch"); dpPose("wave"); dpBubble(line); dpNext(6000); }
   }
   function dpSettings(){
     if(!DP.el) return; SFX.tap && SFX.tap();

@@ -7197,3 +7197,6 @@ body.dockKb .fbsRe .fbQr{display:none}
 .dpTalk button{flex:1;font:inherit;font-size:13.5px;padding:6px 0;border:2px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
 .dpTalk button.on{background:var(--pink);color:var(--onPink)}
 .dpBtns{display:flex;gap:8px;margin-top:14px}.dpBtns .btn{flex:1}
+#dpet.run .dpCat{animation:dpBob .16s steps(2) infinite}
+#dpet.beg .dpCat{animation:dpBeg .9s ease-in-out infinite}
+@keyframes dpBeg{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-3px)}}
