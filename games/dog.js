@@ -181,7 +181,7 @@ App.registerGame({
     // 嗚嗚：sad＝比較低、比較慢（不開心）；soft＝小聲撒嬌（被摸）
     function whine(sad, soft){ smp("whine", vm() * (sad ? 0.9 : 1.05), soft ? 0.45 : 0.85); }
     // 喘氣：玩完、洗完、開心
-    function pant(n){ smp("pant", vm() * 0.98, 0.7); }
+    function pant(n){ smp("pant", vm() * 0.98, 0.22); }
     // 打呼
     function snore(){ smp("snore", 0.92 + Math.random()*0.12, 0.55); }
     function stopVoice(){ lastSrc.forEach(s => { try{ s.stop(); }catch(e){} }); lastSrc = []; }
@@ -345,13 +345,19 @@ App.registerGame({
       else { const h = HATS[w.h]; if(!h) return null; c = hatCanvas(w.h); dx = h.dx||0; dy = h.dy||0; }
       const o = w.ho || {}; return { c, x: Math.round(F.hx + dx - c.width/2) + (o.x||0), y: F.head + dy - c.height + (o.y||0), f: o.f, r: Math.max(-60, Math.min(60, +o.r || 0)) }; }
     // 自己畫的衣服：畫在小狗身上（照張眼那一格的位置畫的），其他動作照腳的高度移動、只畫在小狗身上
+    // 這一行身體那一段（從中間往兩邊找，不含分開的尾巴）
+    function runAt(F, y, W){ const m = F.m, cx = Math.round(F.hx); if(!m[y*W+cx]){ let f = -1; for(let d=1; d<6 && f<0; d++){ if(m[y*W+cx-d]) f = cx-d; else if(m[y*W+cx+d]) f = cx+d; } if(f < 0) return null; return runAt(Object.assign({}, F, { hx: f }), y, W); }
+      let a = cx, b = cx; while(a > 0 && m[y*W+a-1]) a--; while(b < W-1 && m[y*W+b+1]) b++; return [a, b]; }
     // 12/24 站長：跳起來衣服會跑掉 → 以前照腳的高度移，跳起來腳伸長衣服就掉下去；改成跟著頭的位置整件一起移，再只畫在身上
     function clothes(g, set, fi, F, x0, y0, k, des){ const key = "cl_"+des.id+des.p+"_"+setKey(dog())+"_"+fi; let c = cache[key];
       if(!c){ const W = set.S.w, H = set.S.h, sy = H - des.h, pts = [];
         for(let y=0;y<des.h;y++) for(let x=0;x<Math.min(W, des.w);x++){ const ch = des.p[y*des.w+x]; if(ch !== ".") pts.push([x, y + sy, ch]); }
         const O = set.fr[set.S.c.open], bx = Math.round(F.hx - O.hx), by = F.head - O.head;   // 跟著頭（耳朵不算）一起移動：身體就在頭下面
         c = document.createElement("canvas"); c.width = W; c.height = H; const cg = c.getContext("2d");
-        for(const [x, y, ch] of pts){ const tx = x+bx, ty = y+by; if(tx < 0 || tx >= W || ty < 0 || ty >= H || !F.m[ty*W+tx]) continue; cg.fillStyle = DPAL[parseInt(ch,16)]; cg.fillRect(tx, ty, 1, 1); }
+        // 每一行照身體的寬度對過去（身體變窄、變寬，衣服跟著縮放，不會被切掉）
+        for(const [x, y, ch] of pts){ const ty = y+by; if(ty < 0 || ty >= H) continue; const e0 = runAt(O, y, W), e1 = runAt(F, ty, W); let tx;
+          if(e0 && e1 && e0[1] > e0[0]){ tx = Math.round(e1[0] + (x - e0[0]) * (e1[1] - e1[0]) / (e0[1] - e0[0])); } else tx = x + bx;
+          if(tx < 0 || tx >= W || !F.m[ty*W+tx]) continue; cg.fillStyle = DPAL[parseInt(ch,16)]; cg.fillRect(tx, ty, 1, 1); }
         cache[key] = c; }
       g.drawImage(c, x0, y0, c.width*k, c.height*k); }
     const NK = { shiba_ad:13, shiba_pp:12, jack_ad:12, jack_pp:12, dach_ad:13, dach_pp:13 };
