@@ -13,10 +13,10 @@ const BREEDS = [
 ];
 // 性格（12/24 站長要求：可以選活潑還是文靜）。idle＝多久做一次動作、voice＝多久自己叫一次、w＝動作比例、eng/joy/hun＝掉得快慢
 const PERS = {
-  act:  { n:"活潑", d:"精力旺盛，愛跳愛叫，要常常陪牠玩", ic:"sun",   idle:[1600,3200], voice:[8000,18000],  w:{bob:.15,look:.1,paw:.25,happy:.3,jump:.2}, eng:1.3, joy:1.2, hun:1.1, say:["汪汪！來玩嘛！","我好有精神！","丟球丟球！"] },
-  calm: { n:"文靜", d:"安安靜靜，喜歡待在你旁邊發呆、睡覺", ic:"moon",  idle:[6500,12000], voice:[35000,70000], w:{bob:.45,look:.45,paw:.07,happy:.03,jump:0}, eng:0.8, joy:0.8, hun:0.9, say:["…（靜靜看著你）","嗯…","（打了個小哈欠）"] },
-  cling:{ n:"黏人", d:"最喜歡被摸摸，一下沒理牠就會撒嬌", ic:"heart", idle:[3000,6000],  voice:[12000,26000], w:{bob:.3,look:.2,paw:.3,happy:.2,jump:0},   eng:1, joy:1.4, hun:1, say:["摸摸我～","不要走嘛","你在看我嗎？"] },
-  food: { n:"貪吃", d:"整天都在想吃的，肚子餓得特別快", ic:"bone",  idle:[3000,7000],  voice:[15000,30000], w:{bob:.35,look:.35,paw:.2,happy:.1,jump:0},  eng:1, joy:1, hun:1.5, say:["有吃的嗎？","（聞聞聞）","肉乾…肉乾…"] },
+  act:  { b:{zoom:.14,walk:.16,tail:.12,spin:.12,hop:.1,happy:.1,paw:.06,sniff:.08,scratch:.04,bowl:.04,window:.04}, n:"活潑", d:"精力旺盛，愛跳愛叫，要常常陪牠玩", ic:"sun",   idle:[1600,3200], voice:[8000,18000],  w:{bob:.15,look:.1,paw:.25,happy:.3,jump:.2}, eng:1.3, joy:1.2, hun:1.1, say:["汪汪！來玩嘛！","我好有精神！","丟球丟球！"] },
+  calm: { b:{look:.2,bob:.16,walk:.12,window:.16,yawn:.14,sniff:.1,lie:.08,paw:.04}, n:"文靜", d:"安安靜靜，喜歡待在你旁邊發呆、睡覺", ic:"moon",  idle:[6500,12000], voice:[35000,70000], w:{bob:.45,look:.45,paw:.07,happy:.03,jump:0}, eng:0.8, joy:0.8, hun:0.9, say:["…（靜靜看著你）","嗯…","（打了個小哈欠）"] },
+  cling:{ b:{beg:.2,paw:.12,happy:.12,walk:.14,spin:.1,bob:.1,look:.08,tail:.08,sniff:.06}, n:"黏人", d:"最喜歡被摸摸，一下沒理牠就會撒嬌", ic:"heart", idle:[3000,6000],  voice:[12000,26000], w:{bob:.3,look:.2,paw:.3,happy:.2,jump:0},   eng:1, joy:1.4, hun:1, say:["摸摸我～","不要走嘛","你在看我嗎？"] },
+  food: { b:{bowl:.28,sniff:.2,look:.12,bob:.1,walk:.12,paw:.08,beg:.1}, n:"貪吃", d:"整天都在想吃的，肚子餓得特別快", ic:"bone",  idle:[3000,7000],  voice:[15000,30000], w:{bob:.35,look:.35,paw:.2,happy:.1,jump:0},  eng:1, joy:1, hun:1.5, say:["有吃的嗎？","（聞聞聞）","肉乾…肉乾…"] },
 };
 const PK = Object.keys(PERS);
 const GROW = 3 * 864e5;            // 3 天長大
@@ -88,7 +88,7 @@ function hatCanvas(k){ const key = "hat_"+k; if(cache[key]) return cache[key]; c
 
 // 自己設計：16 色（0～f），. ＝透明
 const DPAL = ["#ffffff","#fff1d6","#f59aa6","#e56f92","#e5484d","#f39a4a","#ffd24a","#9ad98a","#4fae6a","#7fc4ff","#4f7fd6","#a98ad8","#9a6440","#a8a0a0","#3e3946","#1d1a22"];
-const HW = 16, HH = 12, MAXD = 8;
+const HW = 16, HH = 12, MAXD = 6;   // 自己畫的：每個人各自最多 6 件（存在各自的 game_state "dogds:uid前8碼"）
 function okDes(x){ if(!x || typeof x !== "object") return null; const k = x.k === "h" ? "h" : x.k === "c" ? "c" : null; if(!k) return null;
   const w = k === "h" ? HW : Math.min(24, Math.max(1, +x.w|0)), h = k === "h" ? HH : Math.min(32, Math.max(1, +x.h|0));
   const p = String(x.p||""); if(p.length !== w*h || /[^0-9a-f.]/.test(p)) return null;
@@ -120,9 +120,9 @@ App.registerGame({
     function norm(st){ if(!st || typeof st !== "object") return { v:1 }; const d = st.d; if(d && typeof d === "object"){
         if(!BREEDS.some(b=>b.k===d.b)) d.b = "shiba"; d.n = String(d.n||"小狗").slice(0,10); d.born = +d.born || now(); d.t = +d.t || now();
         d.s = d.s && typeof d.s === "object" ? d.s : {}; for(const k of ["hun","cln","eng","joy"]){ const v = +d.s[k]; d.s[k] = isFinite(v) ? Math.max(0, Math.min(100, v)) : 80; }
-        d.zz = d.zz ? 1 : 0; if(!PERS[d.p]) d.p = "act"; d.ds = (Array.isArray(d.ds) ? d.ds : []).map(okDes).filter(Boolean).slice(0, MAXD);
-        d.w = d.w && typeof d.w === "object" ? d.w : {}; const hasD = (id, k) => d.ds.some(x => x.id === id && x.k === k);
-        if(!(HATS[d.w.h] || (/^u:/.test(d.w.h||"") && hasD(d.w.h.slice(2), "h")))) delete d.w.h; if(!NECKS[d.w.n]) delete d.w.n; if(!hasD(d.w.c, "c")) delete d.w.c;
+        d.zz = d.zz ? 1 : 0; if(!PERS[d.p]) d.p = "act"; d.ds = (Array.isArray(d.ds) ? d.ds : []).map(okDes).filter(Boolean);   // 舊版（12/23）存在這裡的，開了會搬到自己的那份
+        d.w = d.w && typeof d.w === "object" ? d.w : {};
+        if(!(HATS[d.w.h] || /^u:[a-z0-9]{1,8}$/.test(d.w.h||""))) delete d.w.h; if(!NECKS[d.w.n]) delete d.w.n; if(d.w.c != null && !/^[a-z0-9]{1,8}$/.test(String(d.w.c))) delete d.w.c;
         const ho = d.w.ho; if(ho && typeof ho === "object"){ d.w.ho = { x: Math.max(-10, Math.min(10, +ho.x|0)), y: Math.max(-10, Math.min(10, +ho.y|0)), f: ho.f ? 1 : 0 }; } else delete d.w.ho;
         st.log = Array.isArray(st.log) ? st.log.filter(x=>x && typeof x.a === "string").slice(-12) : [];
       } else delete st.d;
@@ -137,18 +137,25 @@ App.registerGame({
     const dog = () => S0 && S0.d;
     const stage = d => (now() - d.born >= GROW) ? "ad" : "pp";
     const setKey = d => d.b + "_" + stage(d);
+    // 每個人各自養一隻（12/24）：存檔 "dog:uid前8碼"；可以切換去看別人的，但不能幫別人做任何事
+    const dkey = u => "dog:" + u;
+    const STS = {};   // uid8 → 那個人的小狗存檔
+    let view = "";    // 現在在看誰的（uid8）
+    const ro = () => view !== me8();
+    const viewName = () => nameBy(view);
     async function commit(a, fn){
-      const ns = await ctx.update("dog", st => { st = norm(st ? clone(st) : null); if(!st.d) return undefined; const d = st.d, t = now();
+      if(ro()) return null;
+      const ns = await ctx.update(dkey(me8()), st => { st = norm(st ? clone(st) : null); if(!st.d) return undefined; const d = st.d, t = now();
         const s = stats(d, t); d.s = { hun:s.hun, cln:s.cln, eng:s.eng, joy:s.joy }; d.zz = s.zz; d.t = t;
         if(fn(d) === false) return undefined;
         for(const k in d.s) d.s[k] = Math.round(Math.max(0, Math.min(100, d.s[k]))*10)/10;
         if(a) st.log = (st.log||[]).concat([{ u: me8(), a, t }]).slice(-12);
         return st; });
-      if(ns){ S0 = norm(clone(ns)); paintTop(); }
+      if(ns){ STS[me8()] = norm(clone(ns)); if(!ro()) S0 = STS[me8()]; paintTop(); }
       else if(ctx.updErr && ctx.updErr()) ctx.toast("沒有存到，網路好像不太穩，等一下再試試");
       return ns; }
     function addJoy(n){ pend += n; if(!pendT) pendT = setTimeout(flushJoy, 12000); }
-    function flushJoy(){ clearTimeout(pendT); pendT = 0; if(!pend || !dog()) return; const n = pend; pend = 0; commit(null, d => { d.s.joy += n; }); }
+    function flushJoy(){ clearTimeout(pendT); pendT = 0; if(!pend || !dog() || ro()){ pend = 0; return; } const n = pend; pend = 0; commit(null, d => { d.s.joy += n; }); }
 
     // ---------- 聲音 ----------
     const ac = () => { try{ return SFX.audioCtx ? SFX.audioCtx() : null; }catch(e){ return null; } };
@@ -206,16 +213,55 @@ App.registerGame({
     // ---------- 動畫 ----------
     let clip = null, ci = 0, cT = 0, idleT = now() + 3000, fx = [], suds = [], ball = null, talkLv = 0, faceHold = 0, holdF = -1, eatT = 0, shake = 0;
     function play(name, opt){ const st = setOf(setKey(dog())); if(!st) return; const f = st.S.c[name]; if(!Array.isArray(f)) return; clip = { name, f, loop: opt && opt.loop, done: opt && opt.done, t0: now() }; ci = 0; cT = now(); }
+    // 走來走去、轉圈圈、追尾巴…（12/24 站長：動作要豐富多元一點）
+    const pos = { x: CX, tx: CX, sp: 0.6, face: 1, hop: 0 };
+    let beh = null, faceT = 0;
+    const XMIN = 30, XMAX = 130;
+    function goTo(x, sp){ pos.tx = Math.max(XMIN, Math.min(XMAX, x)); pos.sp = sp || 0.6; }
+    function startBeh(k){ const t = now(), s = stats(dog()); beh = { k, t0: t, n: 0 };
+      switch(k){
+        case "walk": goTo(XMIN + Math.random()*(XMAX-XMIN), 0.55); break;
+        case "zoom": goTo(pos.x < CX ? XMAX : XMIN, 2.2); beh.back = true; bark(1, true); break;
+        case "sniff": goTo(pos.x + (Math.random() < .5 ? -1 : 1)*(10 + Math.random()*14), 0.3); break;
+        case "window": goTo(44, 0.6); break;
+        case "bowl": goTo(126, s.hun < 50 ? 0.9 : 0.6); break;
+        case "beg": goTo(CX, 0.8); break;
+        case "tail": case "spin": beh.end = t + (k === "tail" ? 1500 : 900); play(k === "tail" ? "paw" : "happy", { loop: true }); break;
+        case "hop": play("jump"); beh.end = t + 900; break;
+        case "scratch": play("paw"); beh.end = t + 800; break;
+        case "yawn": beh.end = t + 1500; break;
+        case "lie": beh.end = t + 3500; break;
+        default: play(k); beh = null; }
+    }
+    function stepMove(){ const t = now(), d = pos.tx - pos.x;
+      if(Math.abs(d) > 0.6){ pos.x += Math.sign(d) * Math.min(Math.abs(d), pos.sp); pos.face = Math.sign(d); pos.hop = Math.floor(t / (pos.sp > 1.5 ? 70 : 140)) % 2; return true; }
+      pos.x = pos.tx; pos.hop = 0; return false; }
+    function stepBeh(){ if(!beh) return; const t = now(), b = beh, k = b.k;
+      const arrived = Math.abs(pos.tx - pos.x) <= 0.6;
+      if(k === "zoom"){ if(arrived){ if(b.back){ b.back = false; goTo(CX + (Math.random()-.5)*30, 2.2); } else { play("happy"); pant(4); beh = null; } } return; }
+      if(k === "window"){ if(arrived && !b.at){ b.at = t; pos.face = -1; play("look"); if(Math.random() < .4) say(pick(["外面有什麼？","有小鳥！","（看著窗外）"])); } if(b.at && t - b.at > 2400){ beh = null; } return; }
+      if(k === "bowl"){ if(arrived && !b.at){ b.at = t; pos.face = 1; play("look"); const s = stats(dog()); if(s.hun < 60){ whine(false, true); say(pick(["碗空空的…","肚子餓了～"])); } else say(pick(["（聞聞碗）","還有一點點"])); } if(b.at && t - b.at > 2000) beh = null; return; }
+      if(k === "beg"){ if(arrived && !b.at){ b.at = t; pos.face = 1; play("paw", { loop: true }); whine(false, true); say(pick(["摸摸我～","陪我玩嘛","看我看我！"])); } if(b.at && t - b.at > 1800){ clip = null; beh = null; } return; }
+      if(k === "walk" || k === "sniff"){ if(arrived){ if(k === "sniff" && !b.at){ b.at = t; play("look"); } if(!b.at || t - b.at > 900) beh = null; } return; }
+      if(k === "tail" || k === "spin"){ if(t > faceT){ pos.face = -pos.face; faceT = t + (k === "tail" ? 160 : 120); if(k === "tail") pos.x += pos.face * 1.5; } if(t > b.end){ clip = null; beh = null; if(k === "tail") say(pick(["抓不到…","（頭暈）"])); } return; }
+      if(k === "scratch"){ shake = Math.max(shake, t + 60); if(t > b.end) beh = null; return; }
+      if(t > (b.end || 0)) beh = null; }
     function frameIdx(set){ const c = set.S.c, t = now(), d = dog(), s = stats(d);
       if(mode === "talk" && talk.st === "play") return talkLv > 0.035 ? c.mouth : c.open;
       if(mode === "talk" && talk.st === "rec") return c.open;
       if(eatT > t) return Math.floor(t/140)%2 ? c.mouth : c.open;
       if(holdF >= 0 && faceHold > t) return holdF;
       if(s.zz && !clip) return c.sleepy;
+      if(beh && beh.k === "yawn") return (t - beh.t0) < 700 ? c.mouth : c.sleepy;
+      if(beh && beh.k === "lie") return c.sleepy;
+      if(!clip && Math.abs(pos.tx - pos.x) > 0.6){ const f = c.bob; return f[Math.floor(t / (pos.sp > 1.5 ? 60 : 110)) % f.length]; }
       if(clip){ const step = Math.floor((t - cT) / TICK); if(step >= clip.f.length){ if(clip.loop){ cT = t; return clip.f[0]; } const dn = clip.done; clip = null; if(dn) dn(); return c.open; } return clip.f[step]; }
-      if(t > idleT){ const P = per(); idleT = t + P.idle[0] + Math.random()*(P.idle[1]-P.idle[0]);
-        if(s.eng < 25) play("look"); else { let r = Math.random(), k = "bob"; for(const [n, w] of Object.entries(P.w)){ if(r < w){ k = n; break; } r -= w; } play(k); }
-        return frameIdx(set); }
+      if(t > idleT && !beh){ const P = per(); idleT = t + P.idle[0] + Math.random()*(P.idle[1]-P.idle[0]);
+        if(mode !== "home"){ play("look"); return frameIdx(set); }
+        if(s.eng < 25){ startBeh(Math.random() < .5 ? "yawn" : "lie"); return frameIdx(set); }
+        const W = P.b || P.w; let r = Math.random() * Object.values(W).reduce((a,b)=>a+b,0), k = "bob"; for(const [n, w] of Object.entries(W)){ if(r < w){ k = n; break; } r -= w; }
+        if(s.hun < 35 && Math.random() < .5) k = "bowl";
+        startBeh(k); return frameIdx(set); }
       if(s.eng < 25 && Math.floor(t/2500)%3 === 0) return c.sleepy;
       return Math.floor(t/2600)%9 === 0 ? c.sleepy : c.open;   // 偶爾眨眼
     }
@@ -248,22 +294,46 @@ App.registerGame({
 
     // 小狗目前在畫面上的位置（給點擊和道具用）
     let geo = null;
+    let comp = null;
     function drawDog(g){ const d = dog(), set = setOf(setKey(d)); if(!set) return; const k = stage(d) === "ad" ? 4 : 3;
-      const fi = frameIdx(set), F = set.fr[fi] || set.fr[0]; const W = set.S.w*k, H = set.S.h*k;
-      let x0 = Math.round(CX - W/2), y0 = BASE - H;
-      if(shake > now()){ x0 += (Math.floor(now()/50)%2 ? 2 : -2); }
-      const lift = Math.max(0, set.still - F.top);
-      g.fillStyle = "rgba(120,60,70,.18)"; ell(g, CX, BASE, Math.max(10, 26 - lift*k/2), 3);
-      g.drawImage(F.c, x0, y0, W, H);
-      geo = { x0, y0, k, W, H, top: y0 + F.top*k, hx: x0 + F.hx*k, F };
-      // 衣服
+      if(!stats(d).zz && mode === "home"){ stepMove(); stepBeh(); } else if(mode !== "home"){ pos.x = pos.tx = CX; beh = null; }
+      const fi = frameIdx(set), F = set.fr[fi] || set.fr[0], SW = set.S.w, SH = set.S.h;
+      // 先把小狗＋衣服＋項圈＋帽子畫在小畫布上（翻面時整個一起翻）
+      const PX = 14, PY = 16, cw = SW + PX*2, chh = SH + PY;
+      if(!comp) comp = document.createElement("canvas"); if(comp.width !== cw || comp.height !== chh){ comp.width = cw; comp.height = chh; }
+      const cg = comp.getContext("2d"); cg.imageSmoothingEnabled = false; cg.clearRect(0, 0, cw, chh);
+      cg.drawImage(F.c, PX, PY);
       const w = d.w || {};
-      if(w.c){ const des = (d.ds||[]).find(x => x.id === w.c && x.k === "c"); if(des) clothes(g, set, fi, F, x0, y0, k, des); }
-      if(w.n) neck(g, F, x0, y0, k, NECKS[w.n], set);
-      const hp = hatPos(d, F); if(hp){ const X = x0 + hp.x*k, Y = y0 + hp.y*k, Wp = hp.c.width*k, Hp = hp.c.height*k; g.save(); if(hp.f){ g.translate(X + Wp, Y); g.scale(-1, 1); g.drawImage(hp.c, 0, 0, Wp, Hp); } else g.drawImage(hp.c, X, Y, Wp, Hp); g.restore(); geo.hat = { x: X, y: Y, w: Wp, h: Hp }; } else geo.hat = null;
+      if(w.c){ const des = findDes(w.c, "c"); if(des) clothes(cg, set, fi, F, PX, PY, 1, des); }
+      if(w.n) neck(cg, F, PX, PY, 1, NECKS[w.n], set);
+      const hp = hatPos(d, F);
+      if(hp){ if(hp.f){ cg.save(); cg.translate(PX + hp.x + hp.c.width, PY + hp.y); cg.scale(-1, 1); cg.drawImage(hp.c, 0, 0); cg.restore(); } else cg.drawImage(hp.c, PX + hp.x, PY + hp.y); }
+      const W = SW*k, H = SH*k, flip = pos.face < 0;
+      let x0 = Math.round(pos.x - W/2), y0 = BASE - H - pos.hop*k;
+      if(shake > now()) x0 += (Math.floor(now()/50)%2 ? 2 : -2);
+      const lift = Math.max(0, set.still - F.top) + pos.hop;
+      g.fillStyle = "rgba(120,60,70,.18)"; ell(g, Math.round(pos.x), BASE, Math.max(10, 26 - lift*k/2), 3);
+      g.save(); if(flip){ g.translate(x0 + W/2, 0); g.scale(-1, 1); g.translate(-(x0 + W/2), 0); }
+      g.drawImage(comp, x0 - PX*k, y0 - PY*k, cw*k, chh*k); g.restore();
+      geo = { x0, y0, k, W, H, top: y0 + F.top*k, hx: flip ? x0 + (SW - F.hx)*k : x0 + F.hx*k, F, flip, sw: SW };
+      geo.hat = hp ? { x: flip ? x0 + (SW - (hp.x + hp.c.width))*k : x0 + hp.x*k, y: y0 + hp.y*k, w: hp.c.width*k, h: hp.c.height*k } : null;
     }
+    // 自己畫的衣服、頭飾：每個人各自一份 dogds:uid8
+    const DS = {};   // uid8 → [設計]
+    const dsKey = u => "dogds:" + u;
+    const myDs = () => DS[me8()] || [];
+    const allDs = () => Object.entries(DS).flatMap(([u, l]) => l.map(x => Object.assign({ u }, x)));
+    const findDes = (id, k) => allDs().find(x => x.id === id && x.k === k);
+    const okList = st => (st && Array.isArray(st.l) ? st.l : []).map(okDes).filter(Boolean).slice(0, MAXD);
+    async function dsLoad(){ const ms = ctx.allMembers ? ctx.allMembers() : [{ uid: ctx.me.uid }];
+      await Promise.all(ms.map(async m => { const u = String(m.uid).slice(0,8); try{ const r = await ctx.getState(dsKey(u)); DS[u] = okList(r && r.state); }catch(e){ DS[u] = DS[u] || []; }
+        subs.push(ctx.onState(dsKey(u), st => { DS[u] = okList(st); if(mode === "wear") paintWear(); })); }));
+      // 舊版存在小狗存檔裡的設計，搬到自己那份
+      const myd = STS[me8()] && STS[me8()].d, old = myd && myd.ds; if(old && old.length){ const mv = old.slice(0, MAXD); const ns = await ctx.update(dsKey(me8()), st => { const l = okList(st); mv.forEach(x => { if(l.length < MAXD && !l.some(y => y.id === x.id)) l.push(x); }); return { l }; });
+        if(ns){ DS[me8()] = okList(ns); await commit(null, dd => { dd.ds = []; }); } } }
+    async function dsSave(fn){ const ns = await ctx.update(dsKey(me8()), st => { const l = okList(st); return fn(l) === false ? undefined : { l }; }); if(ns) DS[me8()] = okList(ns); return ns; }
     function hatPos(d, F){ const w = d.w || {}; if(!w.h) return null; let c, dx = 0, dy = 3;
-      if(w.h.startsWith("u:")){ const des = (d.ds||[]).find(x => x.id === w.h.slice(2) && x.k === "h"); if(!des) return null; c = customHat(des); if(!c) return null; }
+      if(w.h.startsWith("u:")){ const des = findDes(w.h.slice(2), "h"); if(!des) return null; c = customHat(des); if(!c) return null; }
       else { const h = HATS[w.h]; if(!h) return null; c = hatCanvas(w.h); dx = h.dx||0; dy = h.dy||0; }
       const o = w.ho || {}; return { c, x: Math.round(F.hx + dx - c.width/2) + (o.x||0), y: F.head + dy - c.height + (o.y||0), f: o.f }; }
     // 自己畫的衣服：畫在小狗身上（照張眼那一格的位置畫的），其他動作照腳的高度移動、只畫在小狗身上
@@ -320,8 +390,16 @@ App.registerGame({
       if(s.zz && mode === "home"){ g2.fillStyle = "rgba(24,20,60,.45)"; g2.fillRect(0,0,LW,LH); g2.fillStyle = "rgba(255,240,180,.25)"; g2.fillRect(17,17,40,36); drawFx(g2); }
     }
 
+    function mini(u){ const st = STS[u], d = st && st.d; if(!d) return `<i class="dgWhoE">？</i>`; const set = setOf(d.b + "_pp"); if(!set) return ""; const S = set.S, f = S.f[S.c.open]; let r = "";
+      f.forEach((row,y)=>{ for(let x=0;x<row.length;x++){ const i = CH.indexOf(row[x]); if(i >= 0) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${S.pal[i]}"/>`; } });
+      return `<svg viewBox="0 0 ${S.w} ${S.h}" shape-rendering="crispEdges">${r}</svg>`; }
+    function whoBar(){ const ms = (ctx.allMembers ? ctx.allMembers() : []).map(m => String(m.uid).slice(0,8)); if(ms.length < 2) return "";
+      const order = [me8()].concat(ms.filter(u => u !== me8()));
+      return `<div class="dgWho">${order.map(u => `<button class="dgWhoB ${u===view?"on":""}" data-who="${u}"><span>${mini(u)}</span><b>${u === me8() ? "我的" : esc(nameBy(u))}</b></button>`).join("")}</div>`; }
+    function bindWho(){ el.querySelectorAll("[data-who]").forEach(b => b.addEventListener("click", () => switchTo(b.dataset.who))); }
+    function switchTo(u){ if(u === view) return; flushJoy(); if(mode === "talk") micOff(); view = u; S0 = STS[u] || { v:1 }; clip = null; ball = null; suds = []; fx = []; pos.x = pos.tx = CX; beh = null; SFX.select && SFX.select(); render(); }
     function shell(){
-      el.innerHTML = `<div class="dgTop"><button class="dgName" id="dgName"></button><span class="dgAge" id="dgAge"></span><button class="dgMore" id="dgMore">⋯</button></div>
+      el.innerHTML = `${whoBar()}<div class="dgTop"><button class="dgName" id="dgName"></button><span class="dgAge" id="dgAge"></span><button class="dgMore" id="dgMore">⋯</button></div>
         <div class="dgMeters" id="dgMeters"></div>
         <div class="dgStage" id="dgStage"><canvas id="dgCv" width="${LW}" height="${LH}"></canvas><div class="dgSay" id="dgSay"></div><div class="dgLog" id="dgLog"></div></div>
         <div class="dgTray" id="dgTray"></div>
@@ -330,24 +408,24 @@ App.registerGame({
       bindStage();
       el.querySelector("#dgName").addEventListener("click", rename);
       el.querySelector("#dgMore").addEventListener("click", more);
-      paintTop(); paintBar(); }
+      bindWho(); paintTop(); paintBar(); }
     function say(t, ms){ const b = el.querySelector("#dgSay"); if(!b) return; b.textContent = t; b.classList.add("on"); clearTimeout(say._t); say._t = setTimeout(()=>b.classList.remove("on"), ms||1800); }
     function paintTop(){ const d = dog(); if(!d || !el.querySelector("#dgName")) return; const s = stats(d), days = Math.floor((now()-d.born)/864e5)+1;
       el.querySelector("#dgName").innerHTML = `${esc(d.n)}<i>✎</i>`;
       el.querySelector("#dgAge").textContent = `${(PERS[d.p]||PERS.act).n}・第 ${days} 天・${stage(d) === "ad" ? "長大了" : "小狗狗"}${s.zz ? "・睡覺中" : ""}`;
       const M = [["hun","肚子","bone"],["cln","乾淨","soap"],["eng","精神","moon"],["joy","開心","heart"]];
       el.querySelector("#dgMeters").innerHTML = M.map(([k,n,ic])=>{ const v = Math.round(s[k]); return `<div class="dgM ${v<30?"low":""}"><span class="dgMi">${ico(ic)}</span><span class="dgMb"><i style="width:${v}%"></i></span><span class="dgMn">${n}</span></div>`; }).join("");
-      const lg = (S0.log||[]).filter(x => x.u !== me8() && now() - x.t < 12*3600e3).slice(-1)[0], L = el.querySelector("#dgLog");
+      const L = el.querySelector("#dgLog");
       const AN = { pers:"改了性格", feed:"餵過飯", bath:"洗過澡", sleep:"哄睡過", wake:"叫醒過", play:"陪玩過", wear:"換過衣服", adopt:"把牠帶回家", pet:"摸過牠" };
-      if(L) L.innerHTML = lg && AN[lg.a] ? `${esc(nameBy(lg.u))} ${ago(lg.t)}${AN[lg.a]}` : "";
+      if(L) L.innerHTML = ro() ? `${esc(viewName())} 的小狗・只能看看喔` : "";
     }
     const ago = t => { const m = Math.floor((now()-t)/6e4); return m < 1 ? "剛剛" : m < 60 ? `${m} 分鐘前` : `${Math.floor(m/60)} 小時前`; };
-    function paintBar(){ const s = stats(dog()); const B = [["feed","餵飯","bowl"],["bath","洗澡","soap"],["sleep", s.zz ? "叫醒" : "睡覺", s.zz ? "sun" : "moon"],["ball","接球","ball"],["wear","換裝","bow"],["talk", mode === "talk" ? "停止" : "說話","mic"]];
+    function paintBar(){ if(ro()){ el.querySelector("#dgBar").innerHTML = `<div class="dgRo">這是 ${esc(viewName())} 的小狗，可以看看牠在做什麼，但不能幫牠餵飯、洗澡或換衣服喔</div>`; return; } const s = stats(dog()); const B = [["feed","餵飯","bowl"],["bath","洗澡","soap"],["sleep", s.zz ? "叫醒" : "睡覺", s.zz ? "sun" : "moon"],["ball","接球","ball"],["wear","換裝","bow"],["talk", mode === "talk" ? "停止" : "說話","mic"]];
       el.querySelector("#dgBar").innerHTML = B.map(([k,n,ic])=>`<button class="dgB ${mode===k?"on":""}" data-a="${k}"><span class="dgBi">${ico(ic)}</span><b>${n}</b></button>`).join("");
       el.querySelectorAll("#dgBar [data-a]").forEach(b => b.addEventListener("click", () => act(b.dataset.a)));
     }
     function setMode(m){ if(mode === "talk" && m !== "talk") micOff(); if(mode === "ball" && m !== "ball") ball = null; mode = m; el.querySelector("#dgTray").innerHTML = ""; el.classList.toggle("dgBath", m === "bath"); paintBar(); }
-    function act(a){ SFX.tap && SFX.tap(); const s = stats(dog());
+    function act(a){ SFX.tap && SFX.tap(); if(ro()){ say(`這是 ${viewName()} 的小狗，只能看看喔`); return; } const s = stats(dog());
       if(a === mode){ setMode("home"); return; }
       if(s.zz && a !== "sleep"){ say("噓…牠在睡覺，先叫醒牠吧"); return; }
       if(a === "feed") openFeed();
@@ -360,20 +438,20 @@ App.registerGame({
 
     // ---------- 摸摸 ----------
     function toRoom(e){ const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * LW, y: (e.clientY - r.top) / r.height * LH }; }
-    function zone(p){ if(!geo) return null; const F = geo.F, ry = Math.floor((p.y - geo.y0)/geo.k), rx = (p.x - geo.x0)/geo.k; const e = F.ext[ry]; if(!e || rx < e[0]-1 || rx > e[1]+1) return null;
+    function zone(p){ if(!geo) return null; const F = geo.F, ry = Math.floor((p.y - geo.y0)/geo.k); let rx = (p.x - geo.x0)/geo.k; if(geo.flip) rx = geo.sw - rx; const e = F.ext[ry]; if(!e || rx < e[0]-1 || rx > e[1]+1) return null;
       const rel = (ry - F.top) / (geo.H/geo.k - F.top); return rel < .45 ? "head" : rel < .82 ? "belly" : "feet"; }
     function bindStage(){ let down = null, moved = 0, last = null, rubT = 0;
       let drag = null;
       cv.addEventListener("pointerdown", e => { const p = toRoom(e); down = { p, t: now(), z: zone(p) }; moved = 0; last = p; if(mode === "bath") scrub(p);
         const h = geo && geo.hat; if(mode === "wear" && h && p.x > h.x-4 && p.x < h.x+h.w+4 && p.y > h.y-4 && p.y < h.y+h.h+4){ const o = Object.assign({ x:0, y:0, f:0 }, dog().w.ho); drag = { p, o }; try{ cv.setPointerCapture(e.pointerId); }catch(x){} } });
       cv.addEventListener("pointermove", e => { if(!down) return; const p = toRoom(e); moved += Math.hypot(p.x-last.x, p.y-last.y); last = p;
-        if(drag){ const k = geo.k, d = dog(); d.w = Object.assign({}, d.w); d.w.ho = { x: Math.max(-10, Math.min(10, drag.o.x + Math.round((p.x - drag.p.x)/k))), y: Math.max(-10, Math.min(10, drag.o.y + Math.round((p.y - drag.p.y)/k))), f: drag.o.f }; return; }
+        if(drag){ const k = geo.k, d = dog(); d.w = Object.assign({}, d.w); d.w.ho = { x: Math.max(-10, Math.min(10, drag.o.x + Math.round((p.x - drag.p.x)/k) * (geo.flip ? -1 : 1))), y: Math.max(-10, Math.min(10, drag.o.y + Math.round((p.y - drag.p.y)/k))), f: drag.o.f }; return; }
         if(mode === "bath"){ scrub(p); return; }
         if(mode === "home" && zone(p) && moved > 14 && now() - rubT > 220){ rubT = now(); rub(p); } });
       const up = e => { if(!down) return; const d = down; down = null; if(drag){ drag = null; if(moved > 2) saveHo(); return; } if(moved > 10) return; tapAt(d.p, d.z); };
       cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", () => { down = null; });
     }
-    function tapAt(p, z){ const s = stats(dog());
+    function tapAt(p, z){ if(z && beh){ beh = null; pos.tx = pos.x; } const s = stats(dog()); if(ro()){ if(z){ play("look"); say(pick(["（歪頭看你）","你是誰呀？","汪？"])); } return; }
       if(mode === "ball"){ jumpCatch(); return; }
       if(mode === "bath" || mode === "talk" || !z) return;
       if(s.zz){ snore(); holdF = setOf(setKey(dog())).S.c.look[4] ?? -1; faceHold = now() + 500; say("Zzz…（翻個身繼續睡）"); return; }
@@ -382,7 +460,7 @@ App.registerGame({
       else if(dog().p === "calm"){ play("paw"); smp("bark", vm()*0.95, 0.6); say(pick(["嗯？","（歪頭）"])); }
       else { play("jump", { done: () => bark(2) }); addFx("star", geo.hx-10, BASE-6); addFx("star", geo.hx+10, BASE-6); say("汪汪！"); }
     }
-    function rub(p){ if(stats(dog()).zz) return; addFx("heart", p.x, p.y-4); if(!clip || clip.name !== "happy") play("happy"); addJoy(0.5); if(Math.random() < .12) whine(false, true); }
+    function rub(p){ if(stats(dog()).zz || ro()) return; addFx("heart", p.x, p.y-4); if(!clip || clip.name !== "happy") play("happy"); addJoy(0.5); if(Math.random() < .12) whine(false, true); }
     const pick = a => a[Math.floor(Math.random()*a.length)];
 
     // ---------- 餵飯 ----------
@@ -458,13 +536,14 @@ App.registerGame({
       const set = setOf(setKey(dog())); if(!set) return ""; const S = set.S, O = set.fr[S.c.open], sy = S.h - des.h; let r = "";
       S.f[S.c.open].forEach((row,y)=>{ for(let x=0;x<row.length;x++){ const i = CH.indexOf(row[x]); if(i < 0) continue; const yy = y - sy, ch = yy >= 0 && yy < des.h && x < des.w ? des.p[yy*des.w+x] : "."; r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${ch !== "." ? DPAL[parseInt(ch,16)] : S.pal[i]}"/>`; } });
       return `<svg viewBox="0 0 ${S.w} ${S.h}" shape-rendering="crispEdges" style="width:100%;height:100%">${r}</svg>`; }
-    function paintWear(){ const d = dog(), w = d.w || {}, ds = d.ds || [];
+    function paintWear(){ const d = dog(), w = d.w || {}, me = me8(), ds = allDs().filter(x => x.u === me), mine = myDs();
       const myC = ds.filter(x => x.k === "c"), myH = ds.filter(x => x.k === "h");
-      const card = (attr, on, art, name, edit) => `<div class="dgWc"><button class="dgW ${on?"on":""}" ${attr}><span>${art}</span><b>${esc(name)}</b></button>${edit ? `<button class="dgEdit" data-ed="${edit}">改</button>` : ""}</div>`;
-      const hb = Object.entries(HATS).map(([k,h]) => card(`data-h="${k}"`, w.h===k, icoSvg(h.r), h.n)).join("") + myH.map(x => card(`data-h="u:${x.id}"`, w.h===`u:${x.id}`, desThumb(x), x.n || "我的頭飾", x.id)).join("");
-      const cb = myC.map(x => card(`data-c="${x.id}"`, w.c===x.id, desThumb(x), x.n || "我的衣服", x.id)).join("");
+      const own = x => x.u === me, who = x => own(x) ? "" : nameBy(x.u);
+      const card = (attr, on, art, name, edit, by) => `<div class="dgWc"><button class="dgW ${on?"on":""}" ${attr}><span>${art}</span><b>${esc(name)}</b>${by ? `<small class="dgBy">${esc(by)} 畫的</small>` : ""}</button>${edit ? `<button class="dgEdit" data-ed="${edit}">改</button><button class="dgDel" data-del="${edit}" aria-label="刪掉">✕</button>` : ""}</div>`;
+      const hb = Object.entries(HATS).map(([k,h]) => card(`data-h="${k}"`, w.h===k, icoSvg(h.r), h.n)).join("") + myH.map(x => card(`data-h="u:${x.id}"`, w.h===`u:${x.id}`, desThumb(x), x.n || "頭飾", own(x) ? x.id : "", who(x))).join("");
+      const cb = myC.map(x => card(`data-c="${x.id}"`, w.c===x.id, desThumb(x), x.n || "衣服", own(x) ? x.id : "", who(x))).join("");
       const nb = Object.entries(NECKS).map(([k,n]) => card(`data-n="${k}"`, w.n===k, `<span class="dgSw" style="background:${n.c};box-shadow:inset 0 -4px 0 ${n.d}"></span>`, n.n)).join("");
-      const full = ds.length >= MAXD;
+      const full = mine.length >= MAXD;
       el.querySelector("#dgTray").innerHTML = `
         <div class="dgTrayH">頭上 <small>${w.h ? "可以直接在小狗身上拖頭飾" : ""}</small></div>
         <div class="dgWs">${card(`data-h=""`, !w.h, ico("x"), "不戴")}${hb}<div class="dgWc"><button class="dgW add" data-new="h" ${full?"disabled":""}><span>${ico("pen")}</span><b>自己畫</b></button></div></div>
@@ -473,18 +552,24 @@ App.registerGame({
         <div class="dgWs">${card(`data-c=""`, !w.c, ico("x"), "不穿")}${cb}<div class="dgWc"><button class="dgW add" data-new="c" ${full?"disabled":""}><span>${ico("pen")}</span><b>自己畫</b></button></div></div>
         <div class="dgTrayH">脖子</div>
         <div class="dgWs">${card(`data-n=""`, !w.n, ico("x"), "不戴")}${nb}</div>
-        ${full ? `<div class="dgNoRec">自己畫的最多 ${MAXD} 件，按「改」可以刪掉舊的</div>` : ""}`;
+        <div class="dgCnt ${full?"full":""}">你畫的：${mine.length} / ${MAXD} 件${full ? "・滿了，按 ✕ 刪掉舊的才能再畫" : "・按 ✕ 可以刪掉"}（只有你的小狗能穿）</div>`;
       const T = el.querySelector("#dgTray");
       T.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => wear("h", b.dataset.h)));
       T.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => wear("c", b.dataset.c)));
       T.querySelectorAll("[data-n]").forEach(b => b.addEventListener("click", () => wear("n", b.dataset.n)));
       T.querySelectorAll("[data-new]").forEach(b => b.addEventListener("click", () => designer(b.dataset.new)));
-      T.querySelectorAll("[data-ed]").forEach(b => b.addEventListener("click", () => { const x = (dog().ds||[]).find(y => y.id === b.dataset.ed); if(x) designer(x.k, x); }));
+      T.querySelectorAll("[data-ed]").forEach(b => b.addEventListener("click", () => { const x = myDs().find(y => y.id === b.dataset.ed); if(x) designer(x.k, x); }));
       T.querySelectorAll("[data-mv]").forEach(b => b.addEventListener("click", () => nudge(b.dataset.mv)));
+      T.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => { const id = b.dataset.del;
+        if(!b.classList.contains("arm")){ T.querySelectorAll(".dgDel.arm").forEach(x => { x.classList.remove("arm"); x.textContent = "✕"; }); b.classList.add("arm"); b.textContent = "刪？"; setTimeout(() => { if(b.isConnected){ b.classList.remove("arm"); b.textContent = "✕"; } }, 3000); return; }
+        const ns = await delDes(id); if(ns){ ctx.toast("刪掉了"); paintWear(); } }));
     }
     async function wear(k, v){ SFX.select && SFX.select(); const d = dog(); d.w = Object.assign({}, d.w); if(v) d.w[k] = v; else delete d.w[k]; if(k === "h") delete d.w.ho; play("happy"); if(geo) addFx("star", geo.hx, geo.top);
       paintWear();
       await commit("wear", dd => { dd.w = Object.assign({}, dd.w); if(v) dd.w[k] = v; else delete dd.w[k]; if(k === "h") delete dd.w.ho; }); }
+    async function delDes(id){ const ns = await dsSave(l => { const i = l.findIndex(x => x.id === id); if(i < 0) return false; l.splice(i, 1); }); if(!ns) return null;
+      const w = dog().w || {}; if(w.c === id || w.h === "u:"+id) await commit("wear", dd => { dd.w = Object.assign({}, dd.w); if(dd.w.c === id) delete dd.w.c; if(dd.w.h === "u:"+id){ delete dd.w.h; delete dd.w.ho; } });
+      return ns; }
     let hoT = 0;
     function nudge(a){ const d = dog(); d.w = Object.assign({}, d.w); const o = Object.assign({ x:0, y:0, f:0 }, d.w.ho);
       if(a === "flip") o.f = o.f ? 0 : 1; else if(a === "reset"){ o.x = 0; o.y = 0; o.f = 0; } else { const [dx, dy] = a.split(",").map(Number); o.x = Math.max(-10, Math.min(10, o.x + dx)); o.y = Math.max(-10, Math.min(10, o.y + dy)); }
@@ -492,7 +577,7 @@ App.registerGame({
     function saveHo(){ clearTimeout(hoT); hoT = setTimeout(() => { const o = Object.assign({}, dog().w.ho); commit(null, dd => { dd.w = Object.assign({}, dd.w); dd.w.ho = o; }); }, 700); }
 
     // 畫畫板：衣服直接畫在小狗身上；頭飾畫在 16×12 的格子裡
-    function designer(kind, des){ const d = dog(), set = setOf(setKey(d)); if(!set) return; const S = set.S, O = set.fr[S.c.open];
+    function designer(kind, des){ if(!des && myDs().length >= MAXD){ ctx.toast(`你已經畫了 ${MAXD} 件，先刪掉一件才能再畫`); return; } const d = dog(), set = setOf(setKey(d)); if(!set) return; const S = set.S, O = set.fr[S.c.open];
       const W = kind === "c" ? S.w : HW, H = kind === "c" ? S.h : HH;
       let p = Array(W*H).fill(".");
       if(des){ const sy = kind === "c" ? H - des.h : 0; for(let y=0;y<des.h;y++) for(let x=0;x<Math.min(W, des.w);x++){ const yy = y + sy; if(yy >= 0 && yy < H) p[yy*W+x] = des.p[y*des.w+x]; } }
@@ -534,13 +619,13 @@ App.registerGame({
       o.querySelector("[data-x]").addEventListener("click", close);
       o.querySelector("[data-name]").addEventListener("click", async e => { const v = await ctx.askText("幫它取名字", name || (kind === "c" ? "我的衣服" : "我的頭飾"), 8); if(v == null) return; name = String(v).trim().slice(0,8); e.target.textContent = name || "取名字"; });
       const del = o.querySelector("[data-del]"); if(del){ let arm = 0; del.addEventListener("click", async () => { if(!arm){ arm = 1; del.textContent = "再按一次刪掉"; setTimeout(()=>{ arm = 0; del.textContent = "刪掉"; }, 3000); return; }
-        const id = des.id; const ns = await commit("wear", dd => { dd.ds = (dd.ds||[]).filter(x => x.id !== id); dd.w = Object.assign({}, dd.w); if(dd.w.c === id) delete dd.w.c; if(dd.w.h === "u:"+id){ delete dd.w.h; delete dd.w.ho; } }); if(ns){ ctx.toast("刪掉了"); close(); } }); }
+        const ns = await delDes(des.id); if(ns){ ctx.toast("刪掉了"); close(); } }); }
       o.querySelector("[data-save]").addEventListener("click", async () => { const str = p.join(""); if(!/[0-9a-f]/.test(str)){ ctx.toast("還沒畫東西喔"); return; }
         // 衣服只存有畫到的那幾行（從最上面有畫的那行到最下面），對齊腳底
         let rec; if(kind === "c"){ let top = H; for(let i=0;i<str.length;i++) if(str[i] !== "."){ top = Math.floor(i/W); break; } rec = { k:"c", w: W, h: H - top, p: str.slice(top*W) }; } else rec = { k:"h", w: HW, h: HH, p: str };
         rec.n = name || (kind === "c" ? "我的衣服" : "我的頭飾"); rec.id = des ? des.id : Math.random().toString(36).slice(2, 8);
-        const ns = await commit("wear", dd => { dd.ds = Array.isArray(dd.ds) ? dd.ds.slice() : []; const i = dd.ds.findIndex(x => x.id === rec.id); if(i >= 0) dd.ds[i] = rec; else { if(dd.ds.length >= MAXD) return false; dd.ds.push(rec); }
-          dd.w = Object.assign({}, dd.w); if(!des){ if(kind === "c") dd.w.c = rec.id; else { dd.w.h = "u:" + rec.id; delete dd.w.ho; } } });
+        let ns = await dsSave(l => { const i = l.findIndex(x => x.id === rec.id); if(i >= 0) l[i] = rec; else { if(l.length >= MAXD) return false; l.push(rec); } });
+        if(ns && !des) ns = await commit("wear", dd => { dd.w = Object.assign({}, dd.w); if(kind === "c") dd.w.c = rec.id; else { dd.w.h = "u:" + rec.id; delete dd.w.ho; } });
         if(ns){ close(); play("happy"); bark(1, true); say(kind === "c" ? "新衣服！好看嗎？" : "新頭飾！"); } else ctx.toast("沒有存到，再試一次"); });
       draw(); }
 
@@ -580,7 +665,7 @@ App.registerGame({
       if(talk.stream) talk.stream.getTracks().forEach(t => t.stop()); talk.stream = talk.src = talk.proc = talk.sink = null; talk.pre = []; talk.chunks = []; }
 
     // ---------- 改名字、其他 ----------
-    async function rename(){ const d = dog(); const v = await ctx.askText("幫小狗取名字", d.n, 8); if(v == null) return; const n = String(v).trim().slice(0, 8); if(!n || n === d.n) return;
+    async function rename(){ if(ro()) return; const d = dog(); const v = await ctx.askText("幫小狗取名字", d.n, 8); if(v == null) return; const n = String(v).trim().slice(0, 8); if(!n || n === d.n) return;
       await commit("rename", dd => { dd.n = n; }); say(`我叫 ${n}！`); bark(2, true); }
     // 選性格（領養時、之後在「⋯」也能改）
     function pickPers(cur, title){ return new Promise(done => { const o = document.createElement("div"); o.className = "careModal dgSheetM"; let sel = cur || "act";
@@ -590,26 +675,26 @@ App.registerGame({
       const end = v => { o.remove(); done(v); };
       o.querySelector("[data-x]").addEventListener("click", () => end(null)); o.querySelector("[data-ok]").addEventListener("click", () => end(sel));
       o.addEventListener("click", e => { if(e.target === o) end(null); }); }); }
-    async function changePers(){ const d = dog(); const p = await pickPers(d.p, `${d.n} 是什麼性格？`); if(!p || p === d.p) return; await commit("pers", dd => { dd.p = p; }); paintTop(); idleT = 0; selfT = now() + 1500; say(PERS[p].say[0]); }
+    async function changePers(){ if(ro()) return; const d = dog(); const p = await pickPers(d.p, `${d.n} 是什麼性格？`); if(!p || p === d.p) return; await commit("pers", dd => { dd.p = p; }); paintTop(); idleT = 0; selfT = now() + 1500; say(PERS[p].say[0]); }
     function more(){ const o = document.createElement("div"); o.className = "careModal dgSheetM";
-      o.innerHTML = `<div class="cmBox"><h3>${esc(dog().n)}</h3><p class="dgHow">・摸頭、摸肚子、按腳腳都有不同反應，手指在牠身上滑來滑去是摸摸<br>・按「說話」對牠講話，牠會用小狗的聲音學你<br>・肚子餓、髒了、想睡、不開心的時候頭上會冒泡泡<br>・出生 3 天就會長大<br>・小窩裡大家養同一隻，誰照顧過上面會寫</p><div class="dgRow"><button class="dgBtn ghost" data-pers>改性格（現在：${(PERS[dog().p]||PERS.act).n}）</button><button class="dgBtn" data-x>知道了</button></div></div>`;
+      o.innerHTML = `<div class="cmBox"><h3>${esc(dog().n)}</h3><p class="dgHow">・摸頭、摸肚子、按腳腳都有不同反應，手指在牠身上滑來滑去是摸摸<br>・按「說話」對牠講話，牠會用小狗的聲音學你<br>・肚子餓、髒了、想睡、不開心的時候頭上會冒泡泡<br>・出生 3 天就會長大<br>・每個人各自養一隻，上面可以切換去看家人的小狗（只能看看，不能幫忙照顧）</p><div class="dgRow">${ro() ? "" : `<button class="dgBtn ghost" data-pers>`}${ro() ? "" : `改性格（現在：${(PERS[dog().p]||PERS.act).n}）</button>`}<button class="dgBtn" data-x>知道了</button></div></div>`;
       document.body.appendChild(o); o.addEventListener("click", e => { if(e.target === o || e.target.closest("[data-x]")) o.remove(); else if(e.target.closest("[data-pers]")){ o.remove(); changePers(); } }); }
 
     // ---------- 領養中心 ----------
     let adoptRaf = 0, iAdopted = false;
     function adoptView(){ mode = "adopt"; let sel = 0;
-      el.innerHTML = `<div class="dgAdopt"><div class="dgAdH">${icoSvg(IC.bone)}<b>小狗領養中心</b></div><p class="dgAdP">選一隻小狗帶回小窩，大家一起照顧牠</p>
+      el.innerHTML = `${whoBar()}<div class="dgAdopt"><div class="dgAdH">${icoSvg(IC.bone)}<b>小狗領養中心</b></div><p class="dgAdP">選一隻小狗帶回小窩，大家一起照顧牠</p>
         <div class="dgBreeds">${BREEDS.map((b,i)=>`<button class="dgBreed ${i===sel?"on":""}" data-i="${i}"><canvas width="22" height="30"></canvas><b>${b.n}</b><small>${b.d}</small></button>`).join("")}</div>
         <button class="dgBtn big" id="dgAdoptGo">帶牠回家</button><div class="dgNoRec">之後會有更多小狗喔</div></div>`;
       const cvs = [...el.querySelectorAll(".dgBreed canvas")];
       const draw = () => { if(!alive || mode !== "adopt") return; adoptRaf = requestAnimationFrame(draw); const t = now();
         cvs.forEach((c,i) => { const set = setOf(BREEDS[i].k + "_pp"); if(!set) return; c.width = set.S.w; c.height = set.S.h; const g = c.getContext("2d"); const f = i === sel ? set.S.c.happy : set.S.c.bob; const fi = f[Math.floor(t/TICK + i*3) % f.length]; g.clearRect(0,0,c.width,c.height); g.drawImage(set.fr[fi].c, 0, 0); }); };
-      draw();
+      draw(); bindWho();
       el.querySelectorAll(".dgBreed").forEach(b => b.addEventListener("click", () => { sel = +b.dataset.i; SFX.select && SFX.select(); bark(1, true); el.querySelectorAll(".dgBreed").forEach(x => x.classList.toggle("on", x === b)); }));
       el.querySelector("#dgAdoptGo").addEventListener("click", async () => { const B = BREEDS[sel]; const pp = await pickPers("act", "牠是什麼性格？"); if(!pp) return; const v = await ctx.askText("幫牠取個名字", B.n, 8); if(v == null) return; const n = String(v).trim().slice(0,8) || B.n;
-        iAdopted = true; const ns = await ctx.update("dog", st => { st = norm(st ? clone(st) : null); if(st.d) return undefined; const t = now(); st.d = { b: B.k, n, born: t, t, s: { hun: 80, cln: 90, eng: 90, joy: 85 }, zz: 0, p: pp, w: {}, by: me8() }; st.log = [{ u: me8(), a: "adopt", t }]; return st; });
-        if(ns){ S0 = norm(clone(ns)); }
-        else { iAdopted = false; const cur = await ctx.getState("dog").catch(()=>null); S0 = norm(cur ? clone(cur.state) : null); if(S0.d) ctx.toast(`家人已經領養了 ${S0.d.n}！`); else { ctx.toast("沒有成功，再試一次"); return; } }
+        iAdopted = true; const ns = await ctx.update(dkey(me8()), st => { st = norm(st ? clone(st) : null); if(st.d) return undefined; const t = now(); st.d = { b: B.k, n, born: t, t, s: { hun: 80, cln: 90, eng: 90, joy: 85 }, zz: 0, p: pp, w: {}, by: me8() }; st.log = [{ u: me8(), a: "adopt", t }]; return st; });
+        if(ns){ S0 = STS[me8()] = norm(clone(ns)); }
+        else { iAdopted = false; const cur = await ctx.getState(dkey(me8())).catch(()=>null); S0 = STS[me8()] = norm(cur ? clone(cur.state) : null); if(!S0.d){ ctx.toast("沒有成功，再試一次"); return; } }
         cancelAnimationFrame(adoptRaf); homeView(true); });
     }
 
@@ -617,17 +702,29 @@ App.registerGame({
       if(fresh){ setTimeout(() => { play("jump"); bark(2, true); for(let i=0;i<6;i++) setTimeout(()=>addFx("heart", geo ? geo.hx + (Math.random()-.5)*30 : CX, geo ? geo.top : 60), i*120); say(`我是 ${dog().n}，請多多指教！`, 2600); }, 300); }
       const d = dog(), key = "mw_dogGrow_" + d.born; if(stage(d) === "ad"){ try{ if(!localStorage.getItem(key)){ localStorage.setItem(key, "1"); setTimeout(() => { play("jump"); say(`${d.n} 長大了！`, 3000); for(let i=0;i<8;i++) setTimeout(()=>addFx("star", CX + (Math.random()-.5)*60, 40 + Math.random()*40), i*100); }, 600); } }catch(e){} }
     }
-    function render(){ if(!alive) return; if(dog()) homeView(); else adoptView(); }
+    function render(){ if(!alive) return; cancelAnimationFrame(adoptRaf); if(dog()) homeView(); else if(ro()) emptyView(); else adoptView(); }
+    function emptyView(){ mode = "empty"; cancelAnimationFrame(raf); el.innerHTML = `${whoBar()}<div class="dgAdopt"><div class="dgAdH"><b>${esc(viewName())} 還沒有小狗</b></div><p class="dgAdP">等 ta 去領養中心帶一隻回家吧</p></div>`; bindWho(); }
 
     // 狀態條每 30 秒更新
     const timer = setInterval(() => { if(dog() && mode !== "adopt"){ paintTop(); if(mode === "home") paintBar(); } }, 30000);
     const onVis = () => { if(document.hidden){ if(mode === "talk") setMode("home"); flushJoy(); } };
     document.addEventListener("visibilitychange", onVis);
     (async () => {
-      const cur = await ctx.getState("dog").catch(()=>null); S0 = norm(cur ? clone(cur.state) : null); render();
-      subs.push(ctx.onState("dog", st => { const had = !!dog(); S0 = norm(clone(st||{})); if(!had && dog() && mode === "adopt" && !iAdopted){ cancelAnimationFrame(adoptRaf); homeView(); ctx.toast(`家人領養了 ${dog().n}！`); } else if(dog() && mode !== "adopt"){ paintTop(); if(mode === "home") paintBar(); } }));
+      view = me8();
+      const ms = (ctx.allMembers ? ctx.allMembers() : [{ uid: ctx.me.uid }]).map(m => String(m.uid).slice(0,8)); if(!ms.includes(me8())) ms.push(me8());
+      await Promise.all(ms.map(async u => { const r = await ctx.getState(dkey(u)).catch(()=>null); STS[u] = norm(r ? clone(r.state) : null); }));
+      // 12/23 試玩時是全小窩一隻（存檔 "dog"）：是自己領養的就搬過來
+      if(!STS[me8()].d){ const old = await ctx.getState("dog").catch(()=>null), od = old && old.state && old.state.d;
+        if(od && od.by === me8()){ const ns = await ctx.update(dkey(me8()), st => (st && st.d) ? undefined : clone(old.state)); if(ns) STS[me8()] = norm(clone(ns)); } }
+      S0 = STS[me8()]; render(); dsLoad().catch(()=>{});
+      ms.forEach(u => subs.push(ctx.onState(dkey(u), st => { const had = !!(STS[u] && STS[u].d); STS[u] = norm(clone(st||{}));
+        if(u !== view){ if(!had && STS[u].d && el.querySelector(".dgWho")) { const w = el.querySelector(".dgWho"); if(w) w.outerHTML = whoBar(); bindWho(); } return; }
+        S0 = STS[u];
+        if(u === me8() && !had && dog() && mode === "adopt" && !iAdopted){ homeView(); return; }
+        if(ro() && !had && dog()){ render(); return; }
+        if(dog() && mode !== "adopt" && mode !== "empty"){ paintTop(); if(mode === "home") paintBar(); } })));
     })();
-    if(ctx.__mockDbg !== false && window.__mock) window.__dog = { get S(){ return S0; }, stats: () => dog() && stats(dog()), play, mode: () => mode, act, say, age: ms => { S0.d.born -= ms; }, ball: () => ball, geo: () => geo, jump: jumpCatch, set: (k,v) => { S0.d.s[k] = v; S0.d.t = now(); }, talk: () => talk.st, pers: p => commit(null, d => { d.p = p; }), snd: { bark, whine, pant, snore, n: () => Object.keys(SMP).length }, born: ms => commit(null, d => { d.born -= ms; }), breed: (b, ad) => commit(null, d => { d.b = b; d.born = ad ? now() - 4*864e5 : now(); }), view: () => homeView(), designer, nudge };
+    if(ctx.__mockDbg !== false && window.__mock) window.__dog = { get S(){ return S0; }, stats: () => dog() && stats(dog()), play, mode: () => mode, act, say, age: ms => { S0.d.born -= ms; }, ball: () => ball, geo: () => geo, jump: jumpCatch, set: (k,v) => { S0.d.s[k] = v; S0.d.t = now(); }, talk: () => talk.st, beh: k => startBeh(k), pos: () => pos, view: u => switchTo(u), STS: () => STS, DS: () => DS, pers: p => commit(null, d => { d.p = p; }), snd: { bark, whine, pant, snore, n: () => Object.keys(SMP).length }, born: ms => commit(null, d => { d.born -= ms; }), breed: (b, ad) => commit(null, d => { d.b = b; d.born = ad ? now() - 4*864e5 : now(); }), view: () => homeView(), designer, nudge };
     this._cleanup = () => { alive = false; stopVoice(); cancelAnimationFrame(raf); cancelAnimationFrame(adoptRaf); clearInterval(timer); micOff(); flushJoy(); subs.forEach(u => u && u()); document.removeEventListener("visibilitychange", onVis); el.classList.remove("dgRoot", "dgBath"); document.body.classList.remove("dgOn", "dgEdOn"); document.querySelectorAll(".dgEd").forEach(x => x.remove()); };
   },
   unmount(){ if(this._cleanup) this._cleanup(); },

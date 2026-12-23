@@ -7396,3 +7396,15 @@ body.dgOn #fab,body.dgOn .stkFab{display:none!important}
 .dgPer small{font-size:11px;color:#8a6a58;line-height:1.35}
 .dgPer.on{background:#ffe0ea;border-color:#e56f92;transform:translateY(-2px)}
 .dgSheetM .dgRow{margin-top:6px}
+.dgDel{position:absolute;top:-6px;left:-5px;background:#fffaf2;border:2px solid #5a3b2e;font-size:10px;padding:0 4px;line-height:18px;color:#b8323a}
+.dgDel.arm{background:#e5484d;color:#fff;font-size:11px}
+.dgCnt{font-size:12px;color:#8a6a58;text-align:center;margin:2px 0 6px;background:#fff4f6;border:2px dashed #e3a9b8;padding:4px}
+.dgCnt.full{color:#b8323a;border-color:#e5484d}
+.dgBy{font-size:10px;color:#b08a78;line-height:1}
+.dgWho{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}
+.dgWhoB{flex:none;display:flex;align-items:center;gap:4px;background:#fffaf2;border:2px solid #5a3b2e;padding:3px 8px 3px 4px;font:inherit;color:#4a3328;font-size:13px}
+.dgWhoB span{width:22px;height:26px;display:flex;align-items:center;justify-content:center}
+.dgWhoB span svg{width:100%;height:100%}
+.dgWhoB.on{background:#ffe0ea;border-color:#e56f92}
+.dgWhoE{font-style:normal;color:#b08a78}
+.dgRo{grid-column:1/-1;background:#fff4f6;border:2px dashed #e3a9b8;padding:10px;text-align:center;font-size:13px;color:#8a6a58}
