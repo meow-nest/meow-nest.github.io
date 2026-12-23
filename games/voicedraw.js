@@ -1,10 +1,9 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ */
 // 聲音畫畫（12/23 試玩版，owner:true＝只有站長小窩看得到）
-// 用聲音的高低當畫筆：小貓自己從左往右走，唱高往上、唱低往下，不出聲就不畫。描得越貼路線分數越高，沿路吃小魚乾。
+// 用聲音的高低當畫筆：小貓自己從左往右走，唱高往上、唱低往下，不出聲就不畫。描得越貼路線分數越高。只是稍微玩一下的小玩具：沒有收集、沒有解鎖、沒有獎勵（12/23 站長決定）。
 // 三種場景給使用者選（st.th）：night 星空夜晚／grass 草地追毛線／score 樂譜上散步。舞台是 LW×LH 的像素畫布再放大。
 // 麥克風只在手機上當下分析音高，不錄音、不存檔、不上傳。
 (function(){
-const TEST_OPEN = true;   // 試玩版：全部關卡打開（正式版改 false＝照 st.lv 解鎖）
 const LV = [
   { n:"平平的地平線", t:"穩住同一個音就好", sec:9,  f:x => 0 },
   { n:"上坡",         t:"音慢慢變高",       sec:9,  f:x => 0.7 - 1.4 * x },
@@ -15,7 +14,6 @@ const LV = [
   { n:"彩虹",         t:"大大的半圓",       sec:12, f:x => 0.75 - 1.5 * Math.sqrt(Math.max(0, 1 - (2 * x - 1) ** 2)) },
   { n:"心跳",         t:"平…咚！平…咚！",   sec:12, f:x => { const p = (x * 3) % 1; return p > .42 && p < .5 ? -0.85 : p >= .5 && p < .58 ? 0.6 : 0.15; } },
 ];
-const FISH_T = [.16, .33, .5, .67, .84];
 const FREE_SEC = [15, 30, 60, 90];   // 自由畫可以選畫多久（秒），也可以中途按「畫好了」
 const LW = 120, LH = 86;
 const RANGES = { s:5, m:7, l:10 };   // 上下各幾個半音
@@ -43,8 +41,6 @@ function pitchOf(buf, sr){
 const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 function px(g, x, y, c, w = 1, h = 1){ g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
 function art(g, rows, pal, x, y, a){ if(a !== undefined) g.globalAlpha = a; rows.forEach((r, j) => [...r].forEach((ch, i) => { if(pal[ch]) px(g, x + i, y + j, pal[ch]); })); g.globalAlpha = 1; }
-const FISH = ["..OOO..O", ".OYYYOOO", "OYEYYYYO", ".OYYYOOO", "..OOO..O"];
-const FISH_P = { O:"#5a3b2e", Y:"#8fc4e8", E:"#2b1d18" };
 const SPK = [".W.", "WYW", ".W."];
 const YARN = [".OOO.", "OKWKO", "OWKWO", "OKWKO", ".OOO."];
 const PAW = [".O.O.", "O...O", ".OOO.", ".OOO."];   // 草地的貓掌印：四個腳趾＋肉墊
@@ -133,7 +129,8 @@ App.registerGame({
   mount(el, ctx){
     const { esc, SFX } = ctx;
     el.classList.add("vdRoot");
-    const st = Object.assign({ lv:0, best:{}, rng:"m", c0:0, th:"night", fish:0, fsec:30 }, ld());
+    const st = Object.assign({ best:{}, rng:"m", c0:0, th:"night", fsec:30 }, ld());
+    delete st.fish; delete st.lv;   // 舊版的小魚乾、關卡進度不用了
     if(!FREE_SEC.includes(st.fsec)) st.fsec = 30;
     if(!TH[st.th]) st.th = "night";
     let alive = true, raf = 0, ac = null, an = null, stream = null, osc = null, buf = null;
@@ -178,12 +175,12 @@ App.registerGame({
       mode = "menu"; cancelAnimationFrame(raf); stopMic();
       const th = T();
       el.innerHTML = `<div class="vdHero" style="border-color:${th.frame}"><div class="vdHeroIn"><div class="vdHeroC">${Pix.sprite(catC, "love")}</div>
-          <div><h3>聲音畫畫</h3><p>唱高小貓就往上、唱低往下<br>沿著路線把小魚乾吃光！</p></div></div></div>
+          <div><h3>聲音畫畫</h3><p>唱高小貓就往上、唱低往下<br>選一個圖案描描看，或自由畫～</p></div></div></div>
         <div class="vdTh">${TH_K.map(k => `<button data-th="${k}" class="${st.th === k ? "on" : ""}"><b>${TH[k].n}</b></button>`).join("")}</div>
         <div class="vdChip"><button id="vdCalB"><small>我的基準音</small><b>${st.c0 ? noteName(st.c0) + " ♪" : "還沒找"}</b><em>${st.c0 ? "重新找" : "先來找"}</em></button>
           <button id="vdRngB"><small>音域</small><b>${{ s:"窄", m:"中", l:"寬" }[st.rng]}</b><em>點一下換</em></button>
-          <div><small>吃到的小魚乾</small><b><i>${Pix.icon("fish")}</i>${st.fish | 0}</b></div></div>
-        <div class="vdMap">${LV.map((L, i) => { const lock = !TEST_OPEN && i > st.lv; return `<button class="vdLvB${lock ? " lock" : ""}" data-lv="${i}"${lock ? " disabled" : ""}><span class="no">${i + 1}</span><span class="cv" data-pv="${i}"></span><span class="t"><span>${esc(L.n)}</span>${pawsH(st.best[i] || 0)}</span>${lock ? `<span class="lk">？</span>` : ""}</button>`; }).join("")}
+</div>
+        <div class="vdMap">${LV.map((L, i) => `<button class="vdLvB" data-lv="${i}"><span class="no">${i + 1}</span><span class="cv" data-pv="${i}"></span><span class="t"><span>${esc(L.n)}</span>${pawsH(st.best[i] || 0)}</span></button>`).join("")}
           <button class="vdLvB free" data-lv="free"><span class="no">★</span><span class="cv" data-pv="free"></span><span class="t"><span>自由畫</span><small>${secTxt(st.fsec)}・可以選多久</small></span></button></div>
         <p class="vdNoRec">聲音只在這支手機上當下聽音高，不會錄下來、也不會上傳。</p>`;
       const hero = el.querySelector(".vdHero");
@@ -247,7 +244,7 @@ App.registerGame({
       if(!(await startMic())){ noMic(); return; }
       mode = "play"; cancelAnimationFrame(raf);
       const th = T(), L = i >= 0 ? LV[i] : { n:"自由畫", t:"想怎麼唱就怎麼畫・" + secTxt(st.fsec), sec:st.fsec, f:null };
-      el.innerHTML = `<div class="vdHud"><button class="vdBk" id="vdBk">◀</button><div class="vdRib" style="background:${th.rib}"><b>${i >= 0 ? (i + 1) + ". " : ""}${esc(L.n)}</b><small>${esc(L.t)}</small></div>${L.f ? `<div class="vdFc"><i>${Pix.icon("fish")}</i><span id="vdFn">0/5</span></div>` : `<button class="vdDone" id="vdDone">畫好了</button>`}</div>
+      el.innerHTML = `<div class="vdHud"><button class="vdBk" id="vdBk">◀</button><div class="vdRib" style="background:${th.rib}"><b>${i >= 0 ? (i + 1) + ". " : ""}${esc(L.n)}</b><small>${esc(L.t)}</small></div>${L.f ? "" : `<button class="vdDone" id="vdDone">畫好了</button>`}</div>
         <div class="vdStage" style="border-color:${th.frame}"><canvas id="vdCv"></canvas><div class="vdPen" id="vdPen">${Pix.sprite(catC, "normal")}</div>
           <div class="vdNote" id="vdNote" style="border-color:${th.nC};color:${th.nC}"></div><div class="vdCount" id="vdCount">3</div></div>
         <div class="vdProg"><i id="vdPg" style="background:${th.bar}"></i></div>
@@ -262,15 +259,14 @@ App.registerGame({
       const lo = mk(LW, LH), g = lo.getContext("2d");
       const bgC = mk(LW, LH); th.bg(bgC.getContext("2d"), LW, LH, 0);
       run = { i, L, th, lo, pts:[], t0:0, y:null, tr:new Array(LW + 1).fill(null), er:new Array(LW + 1).fill(1), lx:-1,
-        fish: L.f ? FISH_T.map(t => ({ t, st:0 })) : [], hit: L.f ? {} : null, parts:[], got:0, endX:0, endY:LH / 2 };
-      const pen = el.querySelector("#vdPen"), note = el.querySelector("#vdNote"), hint = el.querySelector("#vdHint"), pg = el.querySelector("#vdPg"), fn = el.querySelector("#vdFn");
+        hit: L.f ? {} : null, parts:[], endX:0, endY:LH / 2 };
+      const pen = el.querySelector("#vdPen"), note = el.querySelector("#vdNote"), hint = el.querySelector("#vdHint"), pg = el.querySelector("#vdPg");
       const R = RANGES[st.rng] || 7;
       let face = "", sayT = 0, sayK = "";
       function draw(t, x, yl, on){
         g.drawImage(bgC, 0, 0); th.tick(g, t);
         if(L.f) th.target(g, L.f, LW, LH, run.hit);
         if(L.f) th.trail(g, run.tr, run.er); else rainbow(g, run.tr);
-        run.fish.forEach(F => { if(F.st === 1) return; const fx = Math.round(F.t * LW), fy = Math.round(yOf(L.f(F.t), LH)) - 2 + (F.st ? 0 : Math.round(Math.sin(t / 220 + F.t * 9))); art(g, FISH, FISH_P, fx - 4, fy, F.st === 2 ? .3 : 1); });
         run.parts = run.parts.filter(p => (p.l -= 1) > 0); run.parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .05; px(g, p.x, p.y, p.c); });
         if(x !== null && on && th.pen) th.pen(g, Math.round(x * LW), Math.round(yl));
         G.setTransform(1, 0, 0, 1, 0, 0); G.imageSmoothingEnabled = false; G.drawImage(lo, 0, 0, cv.width, cv.height);
@@ -297,10 +293,6 @@ App.registerGame({
         run.lx = xi;
         run.pts.push({ nx:x, ny:run.y, on });
         if(on){ run.endX = xi; run.endY = yl; }
-        // 小魚乾
-        run.fish.forEach(F => { if(F.st || x < F.t - .02) return;
-          if(on && Math.abs(yv - L.f(F.t)) < .3){ F.st = 1; run.got++; st.fish = (st.fish | 0) + 1; burst(F.t * LW, yOf(L.f(F.t), LH), ["#8fc4e8","#fff","#ffe9a8"]); tone(1320, .07, { to:1760, vol:.3 }); tone(1760, .09, { to:2200, vol:.25, delay:.07 }); if(fn) fn.textContent = run.got + "/5"; }
-          else if(x > F.t + .025){ F.st = 2; } });
         // 樂譜：音符
         if(run.hit) for(let k = 1; k < 12; k++){ if(run.hit[k] !== undefined || x < k / 12 + .01) continue; const col = Math.round(k / 12 * LW); run.hit[k] = run.er[col] < .25 ? 1 : 0; if(run.hit[k] && st.th === "score") tone(523.25 * Math.pow(2, (-L.f(k / 12) * 7) / 12), .12, { type:"triangle", vol:.25 }); }
         if(on && Math.random() < .35 && st.th === "night") run.parts.push({ x:xi - 2, y:yl + (Math.random() * 4 - 2), vx:-.3, vy:-.1, l:14, c:"#ffe9a8" });
@@ -335,22 +327,21 @@ App.registerGame({
         score = Math.round(tot / 61 * 100);
         paws = score >= 82 ? 3 : score >= 66 ? 2 : score >= 45 ? 1 : 0;
         if(paws > (st.best[i] || 0)) st.best[i] = paws;
-        if(paws >= 1 && i === st.lv && st.lv < LV.length - 1) st.lv++;
       }
       sv(st);
       run.score = score; run.paws = paws;
       run.draw(performance.now(), null);
       try{ paws >= 2 ? SFX.level && SFX.level() : SFX.match && SFX.match(); }catch(e){}
-      const msg = !L.f ? "畫好了！" : paws === 3 ? "完美！你是音準大師喵" : paws === 2 ? "很棒！差一點點就滿分" : paws === 1 ? "過關了～再練練會更準" : "有點歪歪的，再試一次吧";
+      const msg = !L.f ? "畫好了！" : paws === 3 ? "完美！你是音準大師喵" : paws === 2 ? "很棒！差一點點就滿分" : paws === 1 ? "還不錯～再練練會更準" : "有點歪歪的，再試一次吧";
       run.msg = msg;
       const pen = el.querySelector("#vdPen"); if(pen){ pen.classList.remove("sing"); pen.innerHTML = Pix.sprite(catC, paws >= 2 || !L.f ? "love" : paws ? "happy" : "sad"); }
       const nt = el.querySelector("#vdNote"); if(nt) nt.style.display = "none";
       const help = el.querySelector("#vdHelp"); if(help) help.remove();
       const dn = el.querySelector("#vdDone"); if(dn) dn.remove();
       const box = document.createElement("div"); box.className = "vdEnd";
-      box.innerHTML = `${L.f ? `${pawsH(paws, "big")}<div class="vdScore">${score}<small> 分</small></div><div class="vdGot"><i>${Pix.icon("fish")}</i>吃到 ${run.got} 條小魚乾</div>` : ""}
+      box.innerHTML = `${L.f ? `${pawsH(paws, "big")}<div class="vdScore">${score}<small> 分</small></div>` : ""}
         <div class="vdSay"><div class="c">${Pix.sprite(helpC, paws >= 2 || !L.f ? "love" : "happy")}</div><p>${msg}</p></div>
-        <div class="vdBtns"><button class="btn sub" data-a="menu">選關</button><button class="btn sub" data-a="save">做成卡片</button><button class="btn sub" data-a="again">再一次</button>${L.f && i < LV.length - 1 && (TEST_OPEN || st.lv > i) ? `<button class="btn" data-a="next">下一關 ▶</button>` : ""}</div>`;
+        <div class="vdBtns"><button class="btn sub" data-a="menu">換圖案</button><button class="btn sub" data-a="save">做成卡片</button><button class="btn sub" data-a="again">再一次</button>${L.f && i < LV.length - 1 ? `<button class="btn" data-a="next">下一個圖案 ▶</button>` : ""}</div>`;
       el.querySelector(".vdProg").after(box);
       box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
         tap(); const a = b.dataset.a;
@@ -374,7 +365,7 @@ App.registerGame({
       // 標題緞帶
       box(96, 96, CW - 192, 150, th.rib, ink, 10);
       g.fillStyle = "#fff"; g.font = F(64); g.textBaseline = "middle"; g.fillText("聲音畫畫", 136, 150);
-      g.font = F(34); g.globalAlpha = .92; g.fillText(i >= 0 ? `第 ${i + 1} 關・${L.n}` : "自由畫・我的聲音畫", 136, 208); g.globalAlpha = 1;
+      g.font = F(34); g.globalAlpha = .92; g.fillText(i >= 0 ? `描圖案・${L.n}` : "自由畫・我的聲音畫", 136, 208); g.globalAlpha = 1;
       const note = await svgImg(Pix.icon("note", { O:"#ffffff", K:"#ffffff" })); if(note) g.drawImage(note, CW - 96 - 130, 116, 100, 100);
       // 舞台
       const sw = 820, sh = Math.round(sw * LH / LW), sx = (CW - sw) / 2, sy = 292;
@@ -389,10 +380,7 @@ App.registerGame({
         for(let p = 0; p < 3; p++){ const im = p < (run.paws | 0) ? paw : pawG; if(im) g.drawImage(im, 120 + p * 96, y, 80, 80); }
         g.textBaseline = "alphabetic"; g.fillStyle = "#e56f92"; g.font = F(92); g.textAlign = "right"; g.fillText(String(run.score | 0), CW - 190, y + 80);
         g.font = F(42); g.fillText("分", CW - 130, y + 78); g.textAlign = "left"; g.textBaseline = "middle";
-        y += 120;
-        const fish = await svgImg(Pix.icon("fish")); if(fish) g.drawImage(fish, 124, y - 26, 52, 52);
-        g.fillStyle = ink; g.font = F(36); g.fillText(`吃到 ${run.got} 條小魚乾`, 192, y + 2);
-        y += 76;
+        y += 160;
       } else y += 40;
       // 說的話（泡泡）
       const help = await svgImg(Pix.sprite(helpC, run.paws >= 2 || !L.f ? "love" : "happy"));

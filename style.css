@@ -7287,3 +7287,4 @@ body.dockKb .fbQrBtn{display:none}
 .vdPickB button{font:inherit;font-size:16px;color:#5a3b2e;background:#fff;border:3px solid #5a3b2e;padding:9px 0;box-shadow:3px 3px 0 rgba(90,59,46,.2);cursor:pointer}
 .vdPickB button.on{background:#ffe1e7;border-color:#e56f92;color:#d35d7b;box-shadow:3px 3px 0 #e56f92}
 .vdPick .vdBtns{width:100%;flex-wrap:nowrap}.vdPick .vdBtns .btn{flex:1}
+.vdChip{grid-template-columns:repeat(2,minmax(0,1fr))}
