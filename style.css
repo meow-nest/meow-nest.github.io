@@ -7125,3 +7125,9 @@ body:not(.solo):not(.admsolo) #nav [data-go=party]{display:none!important}
 body[data-theme="night"] .ptMatchBox{background:var(--card)}
 .ptRoomBox .ptHead b{color:#a8631a;font-weight:400;font-size:17px}
 body[data-theme="night"] .ptRoomBox .ptHead b{color:#ffd66a}
+/* 12/23 貼上提示（鍵盤上方） */
+.imePaste{position:fixed;left:50%;transform:translateX(-50%);z-index:400;max-width:min(92vw,440px);padding:8px 14px;background:#fffaf0;color:#4a2e1e;border:3px solid #5a3b2e;box-shadow:3px 3px 0 rgba(0,0,0,.25);font-size:14px;line-height:1.45;text-align:center;word-break:break-all;animation:imePIn .22s ease-out;transition:opacity .35s,transform .35s;pointer-events:none}
+.imePaste::before{content:"";display:inline-block;width:8px;height:8px;background:#5cb85c;margin-right:6px;vertical-align:1px}
+.imePaste.bad::before{background:#e05a5a}
+.imePaste.out{opacity:0;transform:translateX(-50%) translateY(6px)}
+@keyframes imePIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}}

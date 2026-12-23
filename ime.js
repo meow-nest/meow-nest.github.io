@@ -382,6 +382,19 @@ const IME = (function(){
       imeEl.addEventListener("pointermove", e => { if(sy == null) return; if(e.clientY - sy > 46 && Math.abs(e.clientX - sx) < 40){ sy = null; if(composing()) commitAll(); opt.hide(); } }, true);
       imeEl.addEventListener("pointerup", () => { sy = null; }, true); }
     // 「更多字」：把候選字攤開成好幾排，蓋在鍵盤上面，不用一直往右滑
+    // 12/23 臼罪回報（iPad Chrome）：貼上後看不出來有沒有貼到 → 鍵盤上方跳一下「已貼上：…」
+    function pasteTip(t){
+      document.querySelectorAll(".imePaste").forEach(x => x.remove());
+      const d = document.createElement("div"); d.className = "imePaste" + (t ? "" : " bad");
+      const cs = t ? [...t.replace(/\s+/g, " ")] : [];
+      d.textContent = t ? `已貼上：${cs.slice(0, 30).join("")}${cs.length > 30 ? "…" : ""}（${cs.length} 字）` : t === "" ? "剪貼簿是空的，先去複製文字再貼上" : "這個瀏覽器不讓喵喵鍵盤貼上，請長按輸入框選「貼上」";
+      // 放在輸入框上面（不要蓋住剛貼上的字），找不到輸入框就放在鍵盤上面
+      const ae = document.activeElement, fr = ae && /^(TEXTAREA|INPUT)$/.test(ae.tagName) ? ae.getBoundingClientRect() : null, r = root.getBoundingClientRect();
+      const top = fr && fr.height && fr.top < r.top ? fr.top : r.top;
+      d.style.bottom = Math.max(8, innerHeight - top + 8) + "px";
+      document.body.appendChild(d);
+      setTimeout(() => d.classList.add("out"), 2600); setTimeout(() => d.remove(), 3000);
+    }
     const moreEl = document.createElement("button"); moreEl.className = "imeMore"; moreEl.type = "button"; moreEl.hidden = true; moreEl.innerHTML = "<i></i>";
     candEl.parentNode.insertBefore(moreEl, candEl.nextSibling);
     function setGrid(on){ imeGrid = !!on; const ime = root.querySelector(".ime"); const topEl = candEl.parentNode; topEl.style.minHeight = imeGrid ? topEl.offsetHeight + "px" : "";
@@ -532,7 +545,7 @@ const IME = (function(){
       if(b.classList.contains("hansk")){ LS_.set("mw_kbHans", wantHans() ? "0" : "1"); opt.fx("key"); candEl._idle = null; if(wantHans()) t2sLoad().then(() => refresh()).catch(() => {}); refresh(); return; }
       if(b.classList.contains("hidek")){ clearTimeout(rep.t); clearTimeout(rep.i); opt.hide(); return; }
       if(b.classList.contains("setk")){ openSettings(); return; }
-      if(b.classList.contains("pastek")){ try{ const t = await navigator.clipboard.readText(); if(t){ opt.commit(t); opt.fx("pick", Math.min(4,[...t].length)); } }catch(err){ b.textContent = "沒辦法貼上"; } }
+      if(b.classList.contains("pastek")){ try{ const t = await navigator.clipboard.readText(); if(t){ opt.commit(t); opt.fx("pick", Math.min(4,[...t].length)); pasteTip(t); } else pasteTip(""); }catch(err){ b.textContent = "沒辦法貼上"; pasteTip(null); } }
     });
     // 鍵盤上的齒輪：直接在鍵盤上改設定（內容由主程式 opt.settings 畫）
     function openSettings(){

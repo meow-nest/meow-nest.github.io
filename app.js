@@ -1182,7 +1182,9 @@ const App = (function(){
     function toSys(){ return toSys_(); }
     // the meow keyboard types at the caret, so you can drag the cursor (or select text) and edit in the middle
     const caret = () => { const n = txt.value.length; let a = txt.selectionStart, b = txt.selectionEnd; if(a==null || (document.activeElement!==txt && !txt._touched)) a = b = n; return [Math.min(a,n), Math.min(b,n)]; };
-    function insertAt(t){ const [a,b] = caret(); const room = 1000 - (txt.value.length - (b-a)); if(room<=0) return; t = [...t].slice(0, room).join(""); txt.setRangeText(t, a, b, "end"); keepCaret(); }
+    function insertAt(t){ const [a,b] = caret(); const room = 1000 - (txt.value.length - (b-a)); if(room<=0) return; t = [...t].slice(0, room).join(""); txt.setRangeText(t, a, b, "end"); keepCaret();
+      if(t.length > 1) requestAnimationFrame(() => { autoSize(); if(txt.selectionEnd >= txt.value.length) txt.scrollTop = txt.scrollHeight; if(txt._caretUpdate) txt._caretUpdate(); }); }   // 12/23 一次貼很多字時捲到最後，看得到剛貼的字
+    txt.addEventListener("paste", () => setTimeout(() => { autoSize(); if(txt.selectionEnd >= txt.value.length) txt.scrollTop = txt.scrollHeight; if(txt._caretUpdate) txt._caretUpdate(); }, 30));   // 長按輸入框貼上也一樣
     function delBefore(){ const [a,b] = caret(); if(a!==b){ txt.setRangeText("", a, b, "end"); keepCaret(); return; } if(a===0) return;
       const before = txt.value.slice(0, a), last = [...before].pop() || ""; txt.setRangeText("", a - last.length, a, "end"); keepCaret(); }
     function keepCaret(){ if(document.activeElement!==txt){ try{ txt.focus({ preventScroll:true }); }catch(e){} } if(txt._caretUpdate) txt._caretUpdate(); }
