@@ -748,21 +748,27 @@ const App = (function(){
   const famHides = g => false;   // 12/15 起家人 3 人以上的默契大考驗改成兩兩配對（update_119）
   // 首頁像翻書：第 1 頁是小窩（稱號、簽到、小按鈕…到「跟其他小窩的朋友一起玩」），第 2 頁起是遊戲，一頁 4 個
   // 左右滑或按下面的 ◀ ▶ 換頁；記住看到第幾頁，從遊戲回來會停在同一頁
-  const G_PER = 6;
   const H_FX = "slide";   // 翻頁動畫：slide 滑動、fade 淡入縮放、book 翻書、bounce 彈跳、pixel 像素擦、paw 貓掌拍
   let pinEdit = false;
   const gPins = () => { try{ const a = JSON.parse(localStorage.getItem("mw_pins") || "[]"); return Array.isArray(a) ? a.filter(x=>typeof x==="string").slice(0, 40) : []; }catch(e){ return []; } };
   const gPinToggle = id => { const a = gPins(), k = a.indexOf(id); if(k >= 0) a.splice(k, 1); else a.push(id); try{ localStorage.setItem("mw_pins", JSON.stringify(a)); }catch(e){} };
   let hPage = 0; try{ hPage = +sessionStorage.getItem("mw_hpg") || 0; }catch(e){}
-  function homePagesHtml(top, cards, note){
-    // 一頁 G_PER 格；感謝走廊卡（.gWide）佔兩格
-    const gp = []; let cur = [], used = 0;
-    cards.forEach(c => { const w = c.indexOf("gWide") >= 0 ? 2 : 1; if(used + w > G_PER){ gp.push(cur); cur = []; used = 0; } cur.push(c); used += w; });
-    if(cur.length) gp.push(cur);
-    const pages = [top].concat(gp.map((pg, k) => `<div class="gHead"><span>遊戲 <b>${k+1}</b> / ${gp.length}</span>${k===0 ? `<button class="gPinBtn${pinEdit?" on":""}" id="gPinEd">${pinEdit ? "完成" : "置頂設定"}</button>` : `<button class="gPinBtn gFirst" data-gfirst>◀ 回到第一頁</button>`}</div>${PT.ok ? ptEntryHtml() : ""}<div class="games gPage${pinEdit?" pinEdit":""}">${pg.join("")}</div>${k === gp.length-1 ? note : ""}`));
-    return `<div class="hPages" id="hPages">${pages.map((h, k)=>`<section class="hPg${k===0?" first":""}" data-p="${k}">${h}</section>`).join("")}</div>`
-      + `<div class="hPgBar" id="hPgBar"><button class="hArr" id="hPrev" aria-label="上一頁">◀</button><span class="hDots">${pages.map((_, k)=>`<i data-pg="${k}" class="${k===0?"home":""}"></i>`).join("")}</span><button class="hArr" id="hNext" aria-label="下一頁"></button></div>`;
+  // 12/24 站長：遊戲太多、翻頁麻煩 → 遊戲頁改成「分類標籤＋往下滑」，最上面置頂、最近玩的（只有一頁，不用翻）
+  function homePagesHtml(top, gamesHtml){
+    return `<div class="hPages" id="hPages"><section class="hPg first" data-p="0">${top}</section><section class="hPg" data-p="1">${gamesHtml}</section></div>`
+      + `<div class="hPgBar" id="hPgBar"><button class="hArr" id="hPrev" aria-label="上一頁">◀</button><span class="hDots"><i data-pg="0" class="home"></i><i data-pg="1"></i></span><button class="hArr" id="hNext" aria-label="下一頁"></button></div>`;
   }
+  // 遊戲分類（一個遊戲只放一類）；沒列到的算「一個人玩」或「雙人」（看 solo）
+  const G_CAT = { banqi:"duo", battleship:"duo", chess:"duo", gomoku:"duo", pool:"duo", fight:"duo", quickdraw:"duo", guess:"duo", boat:"duo", defense:"duo", kitchen:"duo", meld:"duo", moqi:"duo", memoryduo:"duo", stars:"duo",
+    draw:"party", poison:"party", wolf:"party", bingo:"party", fishing:"party",
+    tetris:"solo", bowl:"solo", catlife:"solo", claw:"solo", claw3d:"solo", match3:"solo", memory:"solo", nobump:"solo", runaway:"solo", runner:"solo", catstack:"solo", stock:"solo", typing:"solo", whack:"solo",
+    crispy:"toy", squish:"toy", voicedraw:"toy", wheel:"toy", dog:"toy" };
+  const G_TABS = [["all","全部"],["duo","雙人"],["party","多人"],["solo","單人"],["toy","小玩具"]];
+  const G_SEC = { duo:"雙人對戰", party:"多人派對", solo:"一個人玩", toy:"小玩具・放鬆" };
+  const gCatOf = g => G_CAT[g.id] || (g.solo ? "solo" : "duo");
+  let gTab = "all"; try{ gTab = sessionStorage.getItem("mw_gTab") || "all"; }catch(e){}
+  const gRecent = () => { try{ const a = JSON.parse(localStorage.getItem("mw_gRecent") || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, 6) : []; }catch(e){ return []; } };
+  const gRecentAdd = id => { const a = gRecent().filter(x => x !== id); a.unshift(id); try{ localStorage.setItem("mw_gRecent", JSON.stringify(a.slice(0, 6))); }catch(e){} };
   // 第 1 頁撐滿一個畫面：內容少（例如已經開通知、沒有提醒）時，各區塊平均拉開，下面不會空一大塊
   function fitFirst(){
     const p = document.querySelector("#view .hPg.first"), bar = $("hPgBar"), nav = $("nav");
@@ -786,8 +792,8 @@ const App = (function(){
     const all = [...box.children];
     if(hMode === "home"){ all.forEach((p, i) => { p.classList.toggle("on", i === 0); if(i) p.hidden = true; }); const bar = $("hPgBar"); if(bar) bar.remove();
       document.body.classList.remove("hOnGames"); const gog = $("hGoG"); if(gog) gog.addEventListener("click", () => { SFX.tap(); go("games"); }); fitFirst(); return; }
-    if(hMode === "games"){ all[0].hidden = true; all[0].classList.remove("on", "first"); const d0 = document.querySelector("#hPgBar .hDots i"); if(d0) d0.remove();
-      document.querySelectorAll("#hPgBar .hDots i").forEach((d, i) => { d.dataset.pg = i; d.classList.remove("home"); }); }
+    if(hMode === "games"){ all[0].hidden = true; all[0].classList.remove("on", "first"); all[1].classList.add("on"); const bar = $("hPgBar"); if(bar) bar.remove();
+      document.body.classList.add("hOnGames", "compact"); if(!store.get("mw_gSeen")) store.set("mw_gSeen", "1"); return; }
     const pgs = hMode === "games" ? all.slice(1) : all, n = pgs.length, G = hMode === "games";
     if(hPage >= n) hPage = 0;
     const show = (k, dir) => {
@@ -871,10 +877,24 @@ const App = (function(){
     if(waitingTa) gl.sort((a,b)=>(canAlone(b)?1:0)-(canAlone(a)?1:0));
     // 置頂（每個人存在自己的手機）：照置頂的先後排在最前面
     const pins = gPins(); gl.sort((a,b)=>{ const x = pins.indexOf(a.id), y = pins.indexOf(b.id); return (x<0?1e9:x) - (y<0?1e9:y); });
-    const gCards = gl.map(g=>g.wip && !isAdmin ? `<div class="gcard soon wip" data-wip="1"><span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span><span class="gd">🚧 待開發中</span></div>` : `<button class="gcard${waitingTa && !canAlone(g) ? " needTa" : ""}${pins.includes(g.id) ? " pinned" : ""}" data-g="${g.id}">${pins.includes(g.id) || pinEdit ? `<span class="gPin">${pins.includes(g.id) ? "置頂" : "＋置頂"}</span>` : ""}<span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span>${isNewG(g) ? `<span class="gNew">NEW</span>` : ""}<span class="gn">${esc(g.name)}</span><span class="gd">${esc(g.desc)}</span>${waitingTa && !canAlone(g) ? `<span class="gb gWait">等 ta 加入</span>` : g.wip?`<span class="gb">🚧 測試中</span>`:g.badge&&g.badge()?`<span class="gb">${esc(g.badge())}</span>`:""}</button>`).concat(`<div class="gcard soon"><span class="gi">${sprite("gray","sleep",{soft:true})}</span><span class="gn">新遊戲</span><span class="gd">敬請期待…</span></div>`);
-    // 感謝走廊：不是遊戲，但放在遊戲第 1 頁最前面（有置頂的遊戲時排在置頂後面），佔兩格
-    const nPin = gl.filter(g => pins.includes(g.id)).length;
-    gCards.splice(nPin, 0, thxCard());
+    const gCard = (g, sm) => g.wip && !isAdmin ? `<div class="gcard soon wip" data-wip="1"><span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span><span class="gd">🚧 待開發中</span></div>`
+      : sm ? `<button class="gRc" data-g="${g.id}"><span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span></button>`
+      : `<button class="gcard${waitingTa && !canAlone(g) ? " needTa" : ""}${pins.includes(g.id) ? " pinned" : ""}" data-g="${g.id}">${pins.includes(g.id) || pinEdit ? `<span class="gPin">${pins.includes(g.id) ? "置頂" : "＋置頂"}</span>` : ""}<span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span>${isNewG(g) ? `<span class="gNew">NEW</span>` : ""}<span class="gn">${esc(g.name)}</span><span class="gd">${esc(g.desc)}</span>${waitingTa && !canAlone(g) ? `<span class="gb gWait">等 ta 加入</span>` : g.wip?`<span class="gb">🚧 測試中</span>`:g.badge&&g.badge()?`<span class="gb">${esc(g.badge())}</span>`:""}</button>`;
+    const tabs = G_TABS.filter(([k]) => k === "all" || gl.some(g => gCatOf(g) === k));
+    if(!tabs.some(([k]) => k === gTab)) gTab = "all";
+    const gPanel = () => {
+      const grid = (list, cls) => `<div class="games gGrid${pinEdit?" pinEdit":""}${cls ? " " + cls : ""}">${list.map(g => gCard(g)).join("")}</div>`;
+      if(gTab !== "all"){ const list = gl.filter(g => gCatOf(g) === gTab); return `<div class="gSecH">${G_SEC[gTab]}<small>${list.length} 個</small></div>` + grid(list); }
+      let h = "";
+      const pg = gl.filter(g => pins.includes(g.id));
+      if(pg.length || pinEdit) h += `<div class="gSecH">${icon("star")}置頂</div>` + (pg.length ? grid(pg) : `<p class="gEmpty">點下面的遊戲就能置頂</p>`);
+      const rc = gRecent().map(id => gl.find(g => g.id === id)).filter(g => g && !pins.includes(g.id));
+      if(rc.length && !pinEdit) h += `<div class="gSecH">最近玩的</div><div class="gRcRow" data-noswipe>${rc.map(g => gCard(g, 1)).join("")}</div>`;
+      h += `<div class="gThxW">${thxCard()}</div>`;
+      tabs.slice(1).forEach(([k]) => { const list = gl.filter(g => gCatOf(g) === k && !pins.includes(g.id)); if(list.length) h += `<div class="gSecH">${G_SEC[k]}<small>${list.length} 個</small></div>` + grid(list); });
+      return h;
+    };
+    const gamesHtml = `<div class="gHead"><span>遊戲 <b>${gl.length}</b> 個</span><button class="gPinBtn${pinEdit?" on":""}" id="gPinEd">${pinEdit ? "完成" : "置頂設定"}</button></div>${PT.ok ? ptEntryHtml() : ""}<div class="gTabs" id="gTabs" data-noswipe>${tabs.map(([k, n]) => `<button class="gTab${k === gTab ? " on" : ""}" data-gt="${k}">${n}</button>`).join("")}</div><div id="gPanel">${gPanel()}</div>`;
     const gNote = `<p class="gNote">本站遊戲純屬娛樂，不是賭博。貓幣、股市資金等都是虛擬的，不能儲值、不能換成現金或獎品。</p>`;
     html = html.replace('<div id="truceHome">', () => iaHomeHtml() + '<div id="truceHome">');
     if(fbUnread > 0) html = html.replace('<div id="truceHome">', `<div class="box banner fbBan" id="fbBan"><span class="bi">📮</span><div style="flex:1">站長回覆你的回報了！</div><button class="btn" id="bFbH">看看</button></div><div id="truceHome">`);
@@ -884,15 +904,21 @@ const App = (function(){
     // 12/20 首頁整理（A 版）：「來玩遊戲」卡拿掉（下面有遊戲按鈕）；聖誕樹、冬日任務、六日修 bug 放進同一格「活動」左右滑
     html = html.replace('<div class="hTiles" id="hTiles">', () => `<div class="hSec">活動<span id="hActN"></span></div><div class="hAct" id="hAct" data-noswipe><div class="hActS" id="tyCardW"></div><div class="hActS">${xmCardHtml()}</div><div class="hActS" id="qsCardW"></div><div class="hActS">${bugCardHtml()}</div></div><div class="hActDots" id="hActDots"></div><div class="hSec">小工具</div><div class="hTiles" id="hTiles">`);
     hMode = route === "games" ? "games" : "home";
-    v.innerHTML = homePagesHtml(html, gCards, gNote);
+    v.innerHTML = homePagesHtml(html, gamesHtml + gNote);
     xmCardBind(); qsCardRefresh(); tyCardRefresh(); bugCardBind(); iaHomeBind(); hActBind();
     renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
     const bfh=$("bFbH"); if(bfh) bfh.addEventListener("click", ()=>askFeedback());
-    v.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ if(pinEdit){ SFX.tap(); gPinToggle(b.dataset.g); render(); return; } go("game-"+b.dataset.g); }));
+    const gpBind = () => {
+      $("gPanel").querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ if(pinEdit){ SFX.tap(); gPinToggle(b.dataset.g); render(); return; } gRecentAdd(b.dataset.g); go("game-"+b.dataset.g); }));
+      $("gPanel").querySelectorAll("[data-wip]").forEach(b=>b.addEventListener("click",()=>{ SFX.tap(); toast("🚧 這個遊戲還在開發中，敬請期待～"); }));
+      const thc = $("gThx"); if(thc) thc.addEventListener("click", () => { SFX.tap(); if(pinEdit){ toast("感謝走廊一直都在，不用置頂喔"); return; } thxFrom = "games"; go("thanks"); });
+    };
+    gpBind();
+    v.querySelectorAll("[data-gt]").forEach(b => b.addEventListener("click", () => { if(b.dataset.gt === gTab) return; SFX.tap(); gTab = b.dataset.gt; try{ sessionStorage.setItem("mw_gTab", gTab); }catch(e){}
+      v.querySelectorAll("[data-gt]").forEach(x => x.classList.toggle("on", x === b)); $("gPanel").innerHTML = gPanel(); gpBind();
+      const t = $("gTabs"); if(t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block:"start" }); }));
     const pe = $("gPinEd"); if(pe) pe.addEventListener("click", ()=>{ SFX.tap(); pinEdit = !pinEdit; render(); if(pinEdit) toast("點遊戲就能置頂或取消置頂，好了按「完成」", 3500); });
-    const thc = $("gThx"); if(thc) thc.addEventListener("click", () => { SFX.tap(); if(pinEdit){ toast("感謝走廊一直都在最前面，不用置頂喔"); return; } thxFrom = "games"; go("thanks"); });
     ptEntryBind(); homePagesBind(v);
-    v.querySelectorAll("[data-wip]").forEach(b=>b.addEventListener("click",()=>{ SFX.tap(); toast("🚧 這個遊戲還在開發中，敬請期待～"); }));
     bindTiles();
     const bi=$("bInv"); if(bi) bi.addEventListener("click", shareInvite);
     if(!p && !isSolo() && !store.get("mw_waitWarn")){ store.set("mw_waitWarn","1");
@@ -7121,6 +7147,7 @@ const App = (function(){
       const g = games.find(x=>x.id===r.slice(5));
       if(!g || ((g.wip || g.owner) && !isAdmin)){ go("home"); return; }
       if(famHides(g)){ toast("家人版的默契大考驗還在做，敬請期待～"); go("home"); return; }
+      if(!g.hidden) gRecentAdd(g.id);
       v.innerHTML = `<div class="gtop"><button class="btn sub" id="bBack">◀ 回小窩</button><span class="gname">${esc(g.id==="pet" && isSolo() ? "我的貓" : g.name)}</span>${pawCallable(g) ? `<button class="pawCall" id="bPaw" aria-label="呼叫 ta">${PAW_SVG}<em>呼叫</em></button>` : ""}</div><div id="gArea"></div>`;
       $("bBack").addEventListener("click", ()=>go("games"));
       if($("bPaw")) $("bPaw").addEventListener("click", ()=>pawCall(g));

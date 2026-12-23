@@ -7408,3 +7408,30 @@ body.dgOn #fab,body.dgOn .stkFab{display:none!important}
 .dgWhoB.on{background:#ffe0ea;border-color:#e56f92}
 .dgWhoE{font-style:normal;color:#b08a78}
 .dgRo{grid-column:1/-1;background:#fff4f6;border:2px dashed #e3a9b8;padding:10px;text-align:center;font-size:13px;color:#8a6a58}
+/* 12/24 遊戲頁：分類標籤＋往下滑（不用翻頁） */
+.gTabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px -4px 4px;padding:8px 4px 8px;background:var(--bg)}
+.gTabs::-webkit-scrollbar{display:none}
+.gTab{flex:1 0 auto;font:inherit;font-size:14px;padding:6px 12px;color:var(--ink);background:var(--card);border:2px solid var(--line);box-shadow:2px 2px 0 var(--shadow);cursor:pointer;white-space:nowrap}
+.gTab.on{background:var(--pink);color:var(--onPink);transform:translate(1px,1px);box-shadow:1px 1px 0 var(--shadow)}
+.gSecH{display:flex;align-items:center;gap:6px;margin:16px 2px 8px;font-size:15px;color:var(--pinkT);letter-spacing:1px}
+.gSecH::after{content:"";flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--line) 0 4px,transparent 4px 8px);opacity:.35}
+.gSecH small{font-size:11px;color:var(--muted);letter-spacing:0;order:3}
+.gSecH svg{width:16px;height:16px}
+.gGrid.games{gap:10px}
+.gGrid .gcard{padding:6px 6px 8px;gap:2px;position:relative}
+.gGrid .gcard .gi{zoom:.7}
+.gGrid .gcard .gn{font-size:16px}
+.gGrid .gcard .gd{font-size:11.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gGrid.pinEdit .gcard{animation:pinWig .5s steps(2) infinite}
+.gGrid.pinEdit .gcard:not(.pinned) .gPin{background:var(--card);color:var(--muted);border-style:dashed}
+@media (prefers-reduced-motion:reduce){.gGrid.pinEdit .gcard{animation:none}}
+.gEmpty{font-size:12px;color:var(--muted);text-align:center;margin:4px 0}
+.gRcRow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}
+.gRcRow::-webkit-scrollbar{display:none}
+.gRc{flex:0 0 84px;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);box-shadow:2px 2px 0 var(--shadow);padding:4px 4px 6px;cursor:pointer}
+.gRc .gi{display:block;width:58px;height:46px;overflow:hidden;position:relative}
+.gRc .gi .ga{position:absolute;left:0;top:0;width:96px;height:76px;transform:scale(.6);transform-origin:0 0}
+.gRc .gi>svg{width:46px;height:46px;display:block;margin:0 auto}
+.gRc .gn{font-size:12px;line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.gThxW{margin-top:14px}
+.gThxW .gcard.gWide{width:100%}
