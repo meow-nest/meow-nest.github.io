@@ -73,7 +73,16 @@ const TH = {
       roof.forEach(([a, b, h]) => { a = Math.round(a * k); b = Math.round(b * k); h = Math.round(h * (small ? .7 : 1)); px(g, a, H - h, "#15112e", b - a, h); px(g, a + 2, H - h + 3, "#f6c45f", 2, 2); if(b - a > 10) px(g, a + 7, H - h + 3, "#f6c45f", 2, 2); });
     },
     tick(g, t){ const r = rnd(3); for(let i = 0; i < 14; i++){ const x = r() * LW | 0, y = r() * LH * .7 | 0; if(((t / 400 + i * 1.7) | 0) % 3 === 0) art(g, SPK, { W:"#fff", Y:"#cfc6ff" }, x - 1, y - 1); } },
-    target(g, f, W, H){ for(let x = 0; x <= W; x += 4){ px(g, x, Math.round(yOf(f(x / W), H)), "#ff9fbc", 2, 2); } },
+    target(g, f, W, H){   // 星空：底下一條淡淡的光帶＋粉紅虛線＋深色描邊，星星多也看得清楚
+      let prev = null; const ys = [];
+      for(let x = 0; x <= W; x++) ys.push(Math.round(yOf(f(x / W), H)));
+      g.globalAlpha = .35; for(let x = 0; x <= W; x++){ const y = ys[x], p = prev ?? y, a = Math.min(p, y), b = Math.max(p, y); px(g, x, a - 2, "#c9a8ff", 1, b - a + 5); prev = y; } g.globalAlpha = 1;
+      prev = null;
+      for(let x = 0; x <= W; x++){ const y = ys[x], p = prev ?? y; prev = y; if(x % 6 > 3) continue; const a = Math.min(p, y), b = Math.max(p, y);
+        px(g, x, a - 1, "#2a1846", 1, b - a + 4); }
+      prev = null;
+      for(let x = 0; x <= W; x++){ const y = ys[x], p = prev ?? y; prev = y; if(x % 6 > 3) continue; const a = Math.min(p, y), b = Math.max(p, y);
+        px(g, x, a, x % 6 === 1 || x % 6 === 2 ? "#ffd1e0" : "#ff7fae", 1, b - a + 2); } },
     trail(g, tr, er){ let prev = null; for(let x = 0; x < tr.length; x++){ const y = tr[x]; if(y === null){ prev = null; continue; } const yy = Math.round(y), good = er[x] < .22;
         const a = prev === null ? yy : Math.min(prev, yy), b = prev === null ? yy : Math.max(prev, yy);
         px(g, x, a - 1, good ? "#8a63c2" : "#5b4685", 1, b - a + 4); px(g, x, a, good ? "#ffe9a8" : "#c7b8e8", 1, b - a + 2); prev = yy; }
