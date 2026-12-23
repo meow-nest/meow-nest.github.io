@@ -7279,3 +7279,11 @@ body.dockKb .fbQrBtn{display:none}
 .vdCardIn{max-width:420px;width:100%;text-align:center;color:#fff}
 .vdCardIn img{width:100%;max-height:calc(76vh / var(--z,1));object-fit:contain;display:block;margin:0 auto 12px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
 .vdCardIn small{display:block;margin-top:8px;font-size:12px;opacity:.8}
+.vdDone{font:inherit;font-size:14px;color:#fff;background:#3f9c76;border:3px solid #5a3b2e;padding:0 10px;box-shadow:3px 3px 0 rgba(90,59,46,.25);cursor:pointer;white-space:nowrap}
+.vdPick{width:100%;max-width:340px;background:#fff8ec;color:#5a3b2e;border:4px solid #5a3b2e;box-shadow:5px 5px 0 rgba(0,0,0,.25);padding:14px 14px 16px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.vdPickC{width:64px;height:64px}.vdPickC svg{width:100%;height:100%}
+.vdPick b{font-weight:400;font-size:18px}.vdPick small{font-size:12.5px;opacity:.7}
+.vdPickB{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin:6px 0 8px}
+.vdPickB button{font:inherit;font-size:16px;color:#5a3b2e;background:#fff;border:3px solid #5a3b2e;padding:9px 0;box-shadow:3px 3px 0 rgba(90,59,46,.2);cursor:pointer}
+.vdPickB button.on{background:#ffe1e7;border-color:#e56f92;color:#d35d7b;box-shadow:3px 3px 0 #e56f92}
+.vdPick .vdBtns{width:100%;flex-wrap:nowrap}.vdPick .vdBtns .btn{flex:1}

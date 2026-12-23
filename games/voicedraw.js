@@ -16,6 +16,7 @@ const LV = [
   { n:"心跳",         t:"平…咚！平…咚！",   sec:12, f:x => { const p = (x * 3) % 1; return p > .42 && p < .5 ? -0.85 : p >= .5 && p < .58 ? 0.6 : 0.15; } },
 ];
 const FISH_T = [.16, .33, .5, .67, .84];
+const FREE_SEC = [15, 30, 60, 90];   // 自由畫可以選畫多久（秒），也可以中途按「畫好了」
 const LW = 120, LH = 86;
 const RANGES = { s:5, m:7, l:10 };   // 上下各幾個半音
 const LS = "mw_vdraw";
@@ -54,6 +55,10 @@ function paw4(on){ const c = on ? { O:"#5a3b2e", P:"#f2a1ae", L:"#ffd1dc" } : { 
   return `<svg viewBox="0 0 15 15" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`; }
 const NOTE = ["...O", "...O", "...O", ".OOO", "OKKO", ".OO."];
 const yOf = (y, H) => H / 2 + y * H * 0.40;
+// 自由畫：彩虹線（三種場景都一樣）
+function rainbow(g, tr){ let prev = null; for(let x = 0; x < tr.length; x++){ const y = tr[x]; if(y === null){ prev = null; continue; } const yy = Math.round(y), h = (x * 3) % 360;
+    const a = prev === null ? yy : Math.min(prev, yy), b = prev === null ? yy : Math.max(prev, yy);
+    px(g, x, a - 1, `hsl(${h} 70% 40%)`, 1, b - a + 4); px(g, x, a, `hsl(${h} 85% 66%)`, 1, b - a + 2); prev = yy; } }
 function rnd(seed){ let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
 // ===== 三種場景 =====
@@ -119,7 +124,8 @@ App.registerGame({
   mount(el, ctx){
     const { esc, SFX } = ctx;
     el.classList.add("vdRoot");
-    const st = Object.assign({ lv:0, best:{}, rng:"m", c0:0, th:"night", fish:0 }, ld());
+    const st = Object.assign({ lv:0, best:{}, rng:"m", c0:0, th:"night", fish:0, fsec:30 }, ld());
+    if(!FREE_SEC.includes(st.fsec)) st.fsec = 30;
     if(!TH[st.th]) st.th = "night";
     let alive = true, raf = 0, ac = null, an = null, stream = null, osc = null, buf = null;
     let mode = "menu", run = null;
@@ -169,7 +175,7 @@ App.registerGame({
           <button id="vdRngB"><small>音域</small><b>${{ s:"窄", m:"中", l:"寬" }[st.rng]}</b><em>點一下換</em></button>
           <div><small>吃到的小魚乾</small><b><i>${Pix.icon("fish")}</i>${st.fish | 0}</b></div></div>
         <div class="vdMap">${LV.map((L, i) => { const lock = !TEST_OPEN && i > st.lv; return `<button class="vdLvB${lock ? " lock" : ""}" data-lv="${i}"${lock ? " disabled" : ""}><span class="no">${i + 1}</span><span class="cv" data-pv="${i}"></span><span class="t"><span>${esc(L.n)}</span>${pawsH(st.best[i] || 0)}</span>${lock ? `<span class="lk">？</span>` : ""}</button>`; }).join("")}
-          <button class="vdLvB free" data-lv="free"><span class="no">★</span><span class="cv" data-pv="free"></span><span class="t"><span>自由畫</span><small>想怎麼唱就怎麼畫</small></span></button></div>
+          <button class="vdLvB free" data-lv="free"><span class="no">★</span><span class="cv" data-pv="free"></span><span class="t"><span>自由畫</span><small>${secTxt(st.fsec)}・可以選多久</small></span></button></div>
         <p class="vdNoRec">聲音只在這支手機上當下聽音高，不會錄下來、也不會上傳。</p>`;
       const hero = el.querySelector(".vdHero");
       const hb = scaled(130, 46, (g, W, H) => th.bg(g, W, H, 0), 3); hb.className = "vdHeroBg"; hero.prepend(hb);
@@ -178,9 +184,22 @@ App.registerGame({
       el.querySelectorAll("[data-pv]").forEach(s => { const k = s.dataset.pv; s.appendChild(thumb(st.th, k === "free" ? null : LV[+k].f, 58, 30)); });
       el.querySelector("#vdCalB").onclick = () => { tap(); calibrate(); };
       el.querySelector("#vdRngB").onclick = () => { st.rng = { s:"m", m:"l", l:"s" }[st.rng] || "m"; sv(st); tap(); ctx.toast({ s:"窄：小小的高低就會動", m:"中：剛剛好", l:"寬：要唱很高很低才會動" }[st.rng]); menu(); };
-      el.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { if(b.disabled) return; tap(); if(!st.c0){ calibrate(b.dataset.lv); return; } play(b.dataset.lv === "free" ? -1 : +b.dataset.lv); });
+      el.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { if(b.disabled) return; tap(); if(b.dataset.lv === "free"){ freePick(); return; } if(!st.c0){ calibrate(b.dataset.lv); return; } play(+b.dataset.lv); });
     }
 
+    const secTxt = n => n >= 60 ? (n === 60 ? "1 分鐘" : "1 分半") : n + " 秒";
+    function freePick(){
+      const ov = document.createElement("div"); ov.className = "vdCardOv";
+      ov.innerHTML = `<div class="vdPick"><div class="vdPickC">${Pix.sprite(catC, "happy")}</div><b>自由畫要畫多久？</b><small>畫到一半也可以按「畫好了」提早結束</small>
+        <div class="vdPickB">${FREE_SEC.map(n => `<button data-s="${n}" class="${st.fsec === n ? "on" : ""}">${secTxt(n)}</button>`).join("")}</div>
+        <div class="vdBtns"><button class="btn sub" data-c="x">取消</button><button class="btn" data-c="go">開始畫</button></div></div>`;
+      document.body.appendChild(ov); run = run || {}; run.cardOv = ov;
+      const close = () => ov.remove();
+      ov.addEventListener("click", e => { if(e.target === ov) close(); });
+      ov.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { tap(); st.fsec = +b.dataset.s; sv(st); ov.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", x === b)); });
+      ov.querySelector("[data-c=x]").onclick = () => { tap(); close(); };
+      ov.querySelector("[data-c=go]").onclick = () => { tap(); close(); if(!st.c0) calibrate("free"); else play(-1); };
+    }
     function noMic(){
       el.innerHTML = `<div class="vdBox"><div class="vdBigC">${Pix.sprite(catC, "sad")}</div><p><b>小貓聽不到你的聲音</b><br><small>請在瀏覽器的網站設定裡允許麥克風，再按一次</small></p><button class="btn" id="vdBk">回去</button></div>`;
       el.querySelector("#vdBk").onclick = menu;
@@ -218,13 +237,14 @@ App.registerGame({
     async function play(i){
       if(!(await startMic())){ noMic(); return; }
       mode = "play"; cancelAnimationFrame(raf);
-      const th = T(), L = i >= 0 ? LV[i] : { n:"自由畫", t:"想怎麼唱就怎麼畫", sec:14, f:null };
-      el.innerHTML = `<div class="vdHud"><button class="vdBk" id="vdBk">◀</button><div class="vdRib" style="background:${th.rib}"><b>${i >= 0 ? (i + 1) + ". " : ""}${esc(L.n)}</b><small>${esc(L.t)}</small></div>${L.f ? `<div class="vdFc"><i>${Pix.icon("fish")}</i><span id="vdFn">0/5</span></div>` : ""}</div>
+      const th = T(), L = i >= 0 ? LV[i] : { n:"自由畫", t:"想怎麼唱就怎麼畫・" + secTxt(st.fsec), sec:st.fsec, f:null };
+      el.innerHTML = `<div class="vdHud"><button class="vdBk" id="vdBk">◀</button><div class="vdRib" style="background:${th.rib}"><b>${i >= 0 ? (i + 1) + ". " : ""}${esc(L.n)}</b><small>${esc(L.t)}</small></div>${L.f ? `<div class="vdFc"><i>${Pix.icon("fish")}</i><span id="vdFn">0/5</span></div>` : `<button class="vdDone" id="vdDone">畫好了</button>`}</div>
         <div class="vdStage" style="border-color:${th.frame}"><canvas id="vdCv"></canvas><div class="vdPen" id="vdPen">${Pix.sprite(catC, "normal")}</div>
           <div class="vdNote" id="vdNote" style="border-color:${th.nC};color:${th.nC}"></div><div class="vdCount" id="vdCount">3</div></div>
         <div class="vdProg"><i id="vdPg" style="background:${th.bar}"></i></div>
         <div class="vdHelp" id="vdHelp"><div class="c">${Pix.sprite(helpC, "happy")}</div><p id="vdHint">準備好了嗎？</p></div>`;
       el.querySelector("#vdBk").onclick = () => { tap(); menu(); };
+      const dn = el.querySelector("#vdDone"); if(dn) dn.onclick = () => { tap(); if(run && run.t0) run.stop = true; };
       const cv = el.querySelector("#vdCv"), stage = cv.parentElement;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const W = stage.clientWidth, H = Math.round(W * LH / LW), S = W / LW;
@@ -240,7 +260,7 @@ App.registerGame({
       function draw(t, x, yl, on){
         g.drawImage(bgC, 0, 0); th.tick(g, t);
         if(L.f) th.target(g, L.f, LW, LH, run.hit);
-        th.trail(g, run.tr, run.er);
+        if(L.f) th.trail(g, run.tr, run.er); else rainbow(g, run.tr);
         run.fish.forEach(F => { if(F.st === 1) return; const fx = Math.round(F.t * LW), fy = Math.round(yOf(L.f(F.t), LH)) - 2 + (F.st ? 0 : Math.round(Math.sin(t / 220 + F.t * 9))); art(g, FISH, FISH_P, fx - 4, fy, F.st === 2 ? .3 : 1); });
         run.parts = run.parts.filter(p => (p.l -= 1) > 0); run.parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .05; px(g, p.x, p.y, p.c); });
         if(x !== null && on && th.pen) th.pen(g, Math.round(x * LW), Math.round(yl));
@@ -286,7 +306,7 @@ App.registerGame({
         if(pg) pg.style.width = (x * 100) + "%";
         const sk = !on ? "quiet" : !L.f ? "free" : err < .22 ? "good" : yv > tgt ? "hi" : "lo";
         if(hint && (sk !== sayK && t - sayT > 450)){ sayK = sk; sayT = t; const s = th.say[sk]; hint.textContent = sk === "free" ? "♪ 想怎麼唱就怎麼唱～" : Array.isArray(s) ? s[(Math.random() * s.length) | 0] : s; }
-        if(x >= 1){ finish(); return; }
+        if(x >= 1 || run.stop){ finish(); return; }
         raf = requestAnimationFrame(loop);
       }
     }
@@ -317,6 +337,7 @@ App.registerGame({
       const pen = el.querySelector("#vdPen"); if(pen){ pen.classList.remove("sing"); pen.innerHTML = Pix.sprite(catC, paws >= 2 || !L.f ? "love" : paws ? "happy" : "sad"); }
       const nt = el.querySelector("#vdNote"); if(nt) nt.style.display = "none";
       const help = el.querySelector("#vdHelp"); if(help) help.remove();
+      const dn = el.querySelector("#vdDone"); if(dn) dn.remove();
       const box = document.createElement("div"); box.className = "vdEnd";
       box.innerHTML = `${L.f ? `${pawsH(paws, "big")}<div class="vdScore">${score}<small> 分</small></div><div class="vdGot"><i>${Pix.icon("fish")}</i>吃到 ${run.got} 條小魚乾</div>` : ""}
         <div class="vdSay"><div class="c">${Pix.sprite(helpC, paws >= 2 || !L.f ? "love" : "happy")}</div><p>${msg}</p></div>
