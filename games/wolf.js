@@ -32,7 +32,7 @@ function looks(id, n){ const r = rng(hash(id) || 1), off = (r() * 6) | 0, used =
   return L; }
 
 App.registerGame({
-  id: "wolf", owner: true,   // 12/23 先給站長小窩試玩，開放給大家時拿掉 owner
+  id: "wolf",   // 12/23 中午開放給大家
   added: "2026-12-23",
   name: "誰偷了小魚乾",
   desc: "喵喵狼人殺！找出晚上偷吃小魚乾的貓（3 人以上）",
