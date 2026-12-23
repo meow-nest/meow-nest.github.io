@@ -46,7 +46,12 @@ const FISH = ["..OOO..O", ".OYYYOOO", "OYEYYYYO", ".OYYYOOO", "..OOO..O"];
 const FISH_P = { O:"#5a3b2e", Y:"#8fc4e8", E:"#2b1d18" };
 const SPK = [".W.", "WYW", ".W."];
 const YARN = [".OOO.", "OKWKO", "OWKWO", "OKWKO", ".OOO."];
-const PAW = [".O.O.", "O.O.O", ".OOO.", ".OOO."];
+const PAW = [".O.O.", "O...O", ".OOO.", ".OOO."];   // 草地的貓掌印：四個腳趾＋肉墊
+// 肉球圖示（四個腳趾）：分數、選關、卡片都用這個
+const PAW4 = ["....OOO.OOO....","...OPPPOPPPO...","...OPLPOPLPO...",".OOOPPPOPPPOOO.","OPPPOOO.OOOPPPO","OPLPO.....OPLPO","OPPPO.....OPPPO",".OOO.......OOO.","....OOOOOOO....","...OPPPPPPPO...","..OPLPPPPPPPO..","..OPPPPPPPPPO..","..OPPPPPPPPPO..","...OPPPOPPPO...","....OOO.OOO...."];
+function paw4(on){ const c = on ? { O:"#5a3b2e", P:"#f2a1ae", L:"#ffd1dc" } : { O:"#d9c9b6", P:"#efe4d6", L:"#f7f0e6" }; let r = "";
+  PAW4.forEach((row, y) => [...row].forEach((ch, x) => { if(c[ch]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c[ch]}"/>`; }));
+  return `<svg viewBox="0 0 15 15" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`; }
 const NOTE = ["...O", "...O", "...O", ".OOO", "OKKO", ".OO."];
 const yOf = (y, H) => H / 2 + y * H * 0.40;
 function rnd(seed){ let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
@@ -145,7 +150,7 @@ App.registerGame({
     function readPitch(){ if(!an) return { f:0 }; an.getFloatTimeDomainData(buf); return pitchOf(buf, ac.sampleRate); }
     const NN = ["La","La#","Si","Do","Do#","Re","Re#","Mi","Fa","Fa#","Sol","Sol#"];
     const noteName = s => NN[((Math.round(s) % 12) + 12) % 12];
-    const pawsH = (n, cls) => `<span class="vdPaw ${cls || ""}">${[0,1,2].map(i => `<i class="${i < n ? "on" : ""}">${Pix.icon("paw")}</i>`).join("")}</span>`;
+    const pawsH = (n, cls) => `<span class="vdPaw ${cls || ""}">${[0,1,2].map(i => `<i class="${i < n ? "on" : ""}">${paw4(i < n)}</i>`).join("")}</span>`;
 
     // 小畫布（像素）放大成 <canvas>
     function scaled(w, h, paint, s){ const c = mk(w, h), g = c.getContext("2d"); paint(g, w, h); const b = mk(w * s, h * s), G = b.getContext("2d"); G.imageSmoothingEnabled = false; G.drawImage(c, 0, 0, w * s, h * s); return b; }
@@ -350,7 +355,7 @@ App.registerGame({
       let y = sy + sh + 40;
       // 成績
       if(L.f){
-        const paw = await svgImg(Pix.icon("paw")), pawG = await svgImg(Pix.icon("paw", { O:"#d9c9b6", K:"#efe4d6", W:"#efe4d6", P:"#efe4d6" }));
+        const paw = await svgImg(paw4(1)), pawG = await svgImg(paw4(0));
         for(let p = 0; p < 3; p++){ const im = p < (run.paws | 0) ? paw : pawG; if(im) g.drawImage(im, 120 + p * 96, y, 80, 80); }
         g.textBaseline = "alphabetic"; g.fillStyle = "#e56f92"; g.font = F(92); g.textAlign = "right"; g.fillText(String(run.score | 0), CW - 190, y + 80);
         g.font = F(42); g.fillText("分", CW - 130, y + 78); g.textAlign = "left"; g.textBaseline = "middle";
