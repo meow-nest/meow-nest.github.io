@@ -100,7 +100,7 @@ App.registerGame({
   icon: () => icoSvg(IC.bone),
   mount(el, ctx){
     const { esc, SFX } = ctx;
-    el.classList.add("dgRoot"); document.body.classList.add("dgOn");
+    el.classList.add("dgRoot"); document.body.classList.add("dgOn"); setTimeout(() => loadSmp(), 300);
     let alive = true, S0 = null, mode = "home", raf = 0, subs = [], pend = 0, pendT = 0, lastDraw = 0;
     const me8 = () => String(ctx.me.uid||"").slice(0,8);
     const now = () => Date.now();
@@ -145,12 +145,45 @@ App.registerGame({
     // ---------- 聲音 ----------
     const ac = () => { try{ return SFX.audioCtx ? SFX.audioCtx() : null; }catch(e){ return null; } };
     const soundOn = () => SFX.on !== false;
-    function bark(n, hi){ const c = ac(); if(!c || !soundOn()) return; const m = (hi ? 1.35 : 1) * (dog() && stage(dog()) === "pp" ? 1.25 : 1);
-      for(let i=0;i<(n||1);i++){ const t = c.currentTime + i*0.2 + 0.01;
-        const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(560*m, t); o.frequency.exponentialRampToValueAtTime(300*m, t+0.15);
-        const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1000*m; f.Q.value = 1.3;
-        const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t+0.015); g.gain.exponentialRampToValueAtTime(0.001, t+0.19);
-        o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.22); } }
+    // 小狗的叫聲（12/23：WebAudio 合成，像真的小狗：汪汪、嗚嗚撒嬌、哈哈喘氣、打呼）
+    const VP = { shiba:1, jack:1.08, dach:0.92 };   // 各品種的音高
+    const vm = () => { const d = dog(); return (d ? VP[d.b] || 1 : 1) * (d && stage(d) === "pp" ? 1.06 : 0.9); };
+    const vout = c => { if(!vout.n || vout.n.context !== c){ const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; const g = c.createGain(); g.gain.value = 0.85; comp.connect(g); g.connect(c.destination); vout.n = comp; } return vout.n; };
+    function noiseBuf(c){ if(noiseBuf.b && noiseBuf.b.sampleRate === c.sampleRate) return noiseBuf.b; const len = c.sampleRate, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); for(let i=0;i<len;i++) d[i] = Math.random()*2-1; return noiseBuf.b = b; }
+    // 真的狗叫錄音（sounds/dog/，站長給的音檔剪成一聲一聲）：用播放速度變音高，配合品種、大小、心情
+    const SMPN = ["bark1","bark2","bark3","bark4","bark5","whine1","whine2","whine3","whine4","pant","snore1","snore2","snore3"], SMP = {};
+    let smpP = null;
+    function loadSmp(){ if(smpP) return smpP; const c = ac(); if(!c) return null;
+      smpP = Promise.all(SMPN.map(n => fetch(`sounds/dog/${n}.mp3?v=1`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(buf => { SMP[n] = buf; }).catch(() => {})));
+      return smpP; }
+    let lastSrc = [];
+    function smp(kind, rate, vol, delay){ const c = ac(); if(!c || !soundOn()) return 0; const list = SMPN.filter(n => n.startsWith(kind) && SMP[n]); if(!list.length){ loadSmp(); return 0; }
+      const b = SMP[pick(list)], s = c.createBufferSource(); s.buffer = b; const r = rate * (1 + (Math.random()-.5)*0.06); s.playbackRate.value = r;
+      const g = c.createGain(); g.gain.value = vol == null ? 1 : vol; s.connect(g); g.connect(vout(c)); s.start(c.currentTime + (delay||0) + 0.01);
+      lastSrc.push(s); if(lastSrc.length > 8) lastSrc.shift(); return b.duration / r; }
+    // 汪汪：hi＝開心（音高一點、快一點）
+    function bark(n, hi){ const m = vm() * (hi ? 1.1 : 1); let t = 0; for(let i=0;i<(n||1);i++){ const d = smp("bark", m, 1, t); t += Math.max(0.16, d*0.85) + Math.random()*0.05; } }
+    // 嗚嗚：sad＝比較低、比較慢（不開心）；soft＝小聲撒嬌（被摸）
+    function whine(sad, soft){ smp("whine", vm() * (sad ? 0.9 : 1.05), soft ? 0.45 : 0.85); }
+    // 喘氣：玩完、洗完、開心
+    function pant(n){ smp("pant", vm() * 0.98, 0.7); }
+    // 打呼
+    function snore(){ smp("snore", 0.92 + Math.random()*0.12, 0.55); }
+    function stopVoice(){ lastSrc.forEach(s => { try{ s.stop(); }catch(e){} }); lastSrc = []; }
+    // 平常自己會叫：15～40 秒一次，看心情
+    let selfT = now() + 6000 + Math.random()*6000;
+    function selfVoice(s){ const t = now(); if(t < selfT || !geo) return; selfT = t + 15000 + Math.random()*25000;
+      if(document.hidden) return;
+      if(s.zz){ if(mode === "home"){ snore(); selfT = t + 5000 + Math.random()*3000; } return; }
+      if(mode !== "home" || clip || eatT > t) return;
+      if(s.hun < 30){ whine(); play("look"); say(pick(["嗚嗚…肚子餓了","汪…（看著碗）","想吃飯～"])); return; }
+      if(s.joy < 25){ whine(true); say(pick(["嗚…陪我玩嘛","摸摸我好不好"])); return; }
+      if(s.eng < 20){ snore(); play("look"); return; }
+      const r = Math.random();
+      if(r < .45){ play("happy"); bark(Math.random() < .5 ? 2 : 1, true); if(Math.random() < .4) say(pick(["汪！","汪汪！","嘿嘿～"])); }
+      else if(r < .75){ play("bob"); pant(4); }
+      else { play("paw"); bark(1); }
+    }
     const blip = (f, d, o) => { try{ if(SFX.tone) SFX.tone(f, d||0.08, Object.assign({ vol:0.18, type:"triangle" }, o||{})); }catch(e){} };
     const giggle = () => { [900,1150,1000,1300].forEach((f,i)=>blip(f, 0.06, { delay:i*0.07 })); };
     const chomp = () => { blip(220, 0.05, { type:"square", vol:0.12 }); };
@@ -270,7 +303,7 @@ App.registerGame({
       room(g2, s); drawDog(g2);
       if(mode === "bath") drawBath(g2);
       if(ball) drawBall(g2);
-      drawFx(g2); moodFx(s); drawBubble(g2, s);
+      drawFx(g2); moodFx(s); drawBubble(g2, s); selfVoice(s);
       if(s.zz && mode === "home"){ g2.fillStyle = "rgba(24,20,60,.45)"; g2.fillRect(0,0,LW,LH); g2.fillStyle = "rgba(255,240,180,.25)"; g2.fillRect(17,17,40,36); drawFx(g2); }
     }
 
@@ -330,12 +363,12 @@ App.registerGame({
     function tapAt(p, z){ const s = stats(dog());
       if(mode === "ball"){ jumpCatch(); return; }
       if(mode === "bath" || mode === "talk" || !z) return;
-      if(s.zz){ holdF = setOf(setKey(dog())).S.c.look[4] ?? -1; faceHold = now() + 500; say("Zzz…（翻個身繼續睡）"); return; }
+      if(s.zz){ snore(); holdF = setOf(setKey(dog())).S.c.look[4] ?? -1; faceHold = now() + 500; say("Zzz…（翻個身繼續睡）"); return; }
       if(z === "head"){ play("happy"); addFx("heart", geo.hx, geo.top+2); addFx("heart", geo.hx+6, geo.top+6); bark(1, true); addJoy(1); say(pick(["嘿嘿～","最喜歡摸頭了","汪！"])); }
       else if(z === "belly"){ play("paw"); giggle(); addFx("note", geo.hx+12, geo.top+20); addJoy(1); say(pick(["好癢喔哈哈","肚肚不要啦～","嘻嘻嘻"])); }
       else { play("jump", { done: () => bark(2) }); addFx("star", geo.hx-10, BASE-6); addFx("star", geo.hx+10, BASE-6); say("汪汪！"); }
     }
-    function rub(p){ if(stats(dog()).zz) return; addFx("heart", p.x, p.y-4); if(!clip || clip.name !== "happy") play("happy"); addJoy(0.5); if(Math.random() < .15){ blip(700+Math.random()*300, 0.05); } }
+    function rub(p){ if(stats(dog()).zz) return; addFx("heart", p.x, p.y-4); if(!clip || clip.name !== "happy") play("happy"); addJoy(0.5); if(Math.random() < .12) whine(false, true); }
     const pick = a => a[Math.floor(Math.random()*a.length)];
 
     // ---------- 餵飯 ----------
@@ -373,7 +406,7 @@ App.registerGame({
     async function rinse(){ const b = el.querySelector("#dgRinse"); if(b) b.disabled = true; splash();
       for(let i=0;i<40;i++) setTimeout(() => addFx("drop", geo.x0 + Math.random()*geo.W, geo.top - 20, { vx:0, vy:1.6, life:600 }), i*30);
       setTimeout(() => { suds = []; shake = now() + 700; for(let i=0;i<14;i++) addFx("drop", geo.hx, geo.top + 30, { vx:(Math.random()-.5)*3, vy:-1-Math.random(), gr:0.05, life:700 }); }, 1300);
-      setTimeout(async () => { setMode("home"); play("happy"); addFx("star", geo.hx-14, geo.top+6); addFx("star", geo.hx+14, geo.top+10); bark(1, true); say("香香的！");
+      setTimeout(async () => { setMode("home"); play("happy"); pant(4); addFx("star", geo.hx-14, geo.top+6); addFx("star", geo.hx+14, geo.top+10); bark(1, true); say("香香的！");
         await commit("bath", d => { d.s.cln = 100; d.s.joy += 6; }); }, 2100); }
 
     // ---------- 睡覺 ----------
@@ -403,7 +436,7 @@ App.registerGame({
         if(Math.abs(b.x - mx) < 16 && Math.abs(b.y - my) < 22){ b.caught = true; streak++; best = Math.max(best, streak); stk(); bark(1, true); addFx("star", mx-8, my-6); addFx("star", mx+8, my-6); say(streak >= 5 ? `好厲害！連續 ${streak} 次` : pick(["接到了！","汪！","再丟一次！"]));
           setTimeout(()=>{ if(mode === "ball"){ ball = null; throwBall(); } }, 900); } }, 260); }
     function stk(){ const e = el.querySelector("#dgStk"); if(e) e.textContent = `連續接到 ${streak} 次`; }
-    async function endBall(){ const n = best; setMode("home"); if(n > 0){ await commit("play", d => { d.s.joy += Math.min(20, 4 + n*2); d.s.eng -= Math.min(15, 3 + n); }); say("好好玩！"); } best = 0; }
+    async function endBall(){ const n = best; setMode("home"); if(n > 0) pant(6); if(n > 0){ await commit("play", d => { d.s.joy += Math.min(20, 4 + n*2); d.s.eng -= Math.min(15, 3 + n); }); say("好好玩！"); } best = 0; }
 
     // ---------- 換裝（12/23：可以自己畫衣服、頭飾，頭飾可以移位置、翻面）----------
     function openWear(){ setMode("wear"); paintWear(); }
@@ -499,7 +532,7 @@ App.registerGame({
 
     // ---------- 學你說話 ----------
     const talk = { st: "off", stream: null, src: null, proc: null, sink: null, pre: [], chunks: [], sil: 0, nf: 0.01, len: 0, an: null, buf: null };
-    async function openTalk(){ setMode("talk");
+    async function openTalk(){ stopVoice(); setMode("talk");
       el.querySelector("#dgTray").innerHTML = `<div class="dgTalk"><div class="dgTalkS" id="dgTalkS">打開麥克風中…</div><div class="dgNoRec">聲音只在你的手機上，小狗學完就忘記，不會錄下來也不會上傳</div></div>`;
       try{ await micOn(); talkTxt("說點什麼吧～小狗在聽"); }
       catch(e){ talkTxt(e && e.name === "NotAllowedError" ? "沒有麥克風權限，要到瀏覽器設定打開喔" : "麥克風打不開，換個瀏覽器試試"); setTimeout(()=>{ if(mode === "talk") setMode("home"); }, 2600); } }
@@ -571,8 +604,8 @@ App.registerGame({
       const cur = await ctx.getState("dog").catch(()=>null); S0 = norm(cur ? clone(cur.state) : null); render();
       subs.push(ctx.onState("dog", st => { const had = !!dog(); S0 = norm(clone(st||{})); if(!had && dog() && mode === "adopt" && !iAdopted){ cancelAnimationFrame(adoptRaf); homeView(); ctx.toast(`家人領養了 ${dog().n}！`); } else if(dog() && mode !== "adopt"){ paintTop(); if(mode === "home") paintBar(); } }));
     })();
-    if(ctx.__mockDbg !== false && window.__mock) window.__dog = { get S(){ return S0; }, stats: () => dog() && stats(dog()), play, mode: () => mode, act, say, age: ms => { S0.d.born -= ms; }, ball: () => ball, geo: () => geo, jump: jumpCatch, set: (k,v) => { S0.d.s[k] = v; S0.d.t = now(); }, talk: () => talk.st, born: ms => commit(null, d => { d.born -= ms; }), breed: (b, ad) => commit(null, d => { d.b = b; d.born = ad ? now() - 4*864e5 : now(); }), view: () => homeView(), designer, nudge };
-    this._cleanup = () => { alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(adoptRaf); clearInterval(timer); micOff(); flushJoy(); subs.forEach(u => u && u()); document.removeEventListener("visibilitychange", onVis); el.classList.remove("dgRoot", "dgBath"); document.body.classList.remove("dgOn", "dgEdOn"); document.querySelectorAll(".dgEd").forEach(x => x.remove()); };
+    if(ctx.__mockDbg !== false && window.__mock) window.__dog = { get S(){ return S0; }, stats: () => dog() && stats(dog()), play, mode: () => mode, act, say, age: ms => { S0.d.born -= ms; }, ball: () => ball, geo: () => geo, jump: jumpCatch, set: (k,v) => { S0.d.s[k] = v; S0.d.t = now(); }, talk: () => talk.st, snd: { bark, whine, pant, snore, n: () => Object.keys(SMP).length }, born: ms => commit(null, d => { d.born -= ms; }), breed: (b, ad) => commit(null, d => { d.b = b; d.born = ad ? now() - 4*864e5 : now(); }), view: () => homeView(), designer, nudge };
+    this._cleanup = () => { alive = false; stopVoice(); cancelAnimationFrame(raf); cancelAnimationFrame(adoptRaf); clearInterval(timer); micOff(); flushJoy(); subs.forEach(u => u && u()); document.removeEventListener("visibilitychange", onVis); el.classList.remove("dgRoot", "dgBath"); document.body.classList.remove("dgOn", "dgEdOn"); document.querySelectorAll(".dgEd").forEach(x => x.remove()); };
   },
   unmount(){ if(this._cleanup) this._cleanup(); },
 });
