@@ -242,16 +242,31 @@ App.registerGame({
       }
       showEat();
     }
-    function showEat(){ // 剛吃掉的那顆：安全就冒閃光，中毒就跳綠色毒霧
+    // 12/23 站長：吃到糖和毒藥都要有動畫 → 全螢幕小劇場：糖掉進嘴巴 → 嚼嚼（大家都不知道結果）→ 好甜／中毒
+    function showEat(){
       if(!V || V.id !== seenId){ seenId = V && V.id; if(V) seenEat = V.eat.length - 1; return; }
       if(V.eat.length - 1 <= seenEat) return;
       const e = V.eat[V.eat.length - 1]; seenEat = V.eat.length - 1;
-      if(e.hit.length){ SFX.miss && SFX.miss(); const who = e.by, by = e.hit;
-        const o = document.createElement("div"); o.className = "zqShade";
-        o.innerHTML = `<div class="zqPop"><div class="big">${ctx.sprite(V.players[who].cat || "orange", "cry")}<span class="sk">${SKULL(by[0])}</span></div><b>中毒了！</b><small>${who === V.me ? "你" : esc(V.players[who].name)}吃到 ${by.map(k => pCol(k, (k === who ? (who === V.me ? "自己" : "自己") : (k === V.me ? "你" : esc(V.players[k].name))) + "的" + PCOL[k % 6][2] + "色")).join("、")}毒藥，出局</small></div>`;
-        el.querySelector(".zq").appendChild(o); clearTimeout(popT); popT = setTimeout(() => o.remove(), 2600); o.onclick = () => o.remove();
-      } else { SFX.coin && SFX.coin(); const c = el.querySelector(`.zqC[data-i="${e.i}"]`);
-        if(c){ const s = document.createElement("span"); s.className = "zqYum"; s.innerHTML = `${SPARK}<b>好甜～</b>`; c.appendChild(s); } }
+      const who = e.by, by = e.hit, bad = by.length > 0, cat = V.players[who].cat || "orange", meEat = who === V.me;
+      const name = meEat ? "你" : esc(V.players[who].name || "喵友"), col = bad ? PCOL[by[0] % 6] : null;
+      const old = document.querySelector(".zqEat"); if(old) old.remove(); clearTimeout(popT);
+      const o = document.createElement("div"); o.className = "zqEat" + (bad ? " bad" : " ok");
+      if(col) o.style.setProperty("--pc", col[0]);
+      const parts = Array.from({ length: bad ? 14 : 18 }, (_, k) => { const a = (k / (bad ? 14 : 18)) * Math.PI * 2 + Math.random() * .4, r = 70 + Math.random() * 60;
+        return bad ? `<i class="bb" style="--dx:${(Math.random() * 160 - 80) | 0}px;--d:${(k * 0.07).toFixed(2)}s;--s:${(6 + Math.random() * 10) | 0}px"></i>`
+          : `<i class="${k % 3 ? "px" : "sp"}" style="--dx:${(Math.cos(a) * r) | 0}px;--dy:${(Math.sin(a) * r - 20) | 0}px;--c:${["#ff7aa8","#ffe08a","#5fd3a5","#5fb8ff","#ffffff","#c79bff"][k % 6]}">${k % 3 ? "" : SPARK}</i>`; }).join("");
+      o.innerHTML = `<div class="stg"><div class="halo"></div><div class="cat">${ctx.sprite(cat, "happy")}</div><div class="cd">${look(e.i)}</div><div class="chew"><span>嚼</span><span>嚼</span><span>…</span></div><div class="fx">${parts}</div>${bad ? `<div class="sk">${SKULL(by[0])}</div>` : ""}</div>
+        <div class="cap"><small>${name}吃了一顆糖</small><b>${bad ? "中毒了！" : "好甜～安全！"}</b><em>${bad ? `${name}吃到 ${by.map(k => pCol(k, (k === who ? "自己" : k === V.me ? "你" : esc(V.players[k].name)) + "的" + PCOL[k % 6][2] + "色")).join("、")}毒藥，出局` : meEat ? "呼～逃過一劫" : "還好不是毒藥"}</em></div>`;
+      document.body.appendChild(o);   // 放在 body，畫面重畫才不會把動畫洗掉
+      const catEl = o.querySelector(".cat"), T = [];
+      const at = (ms, f) => T.push(setTimeout(() => { if(o.isConnected) f(); }, ms));
+      at(520, () => { catEl.innerHTML = ctx.sprite(cat, "normal"); o.classList.add("chewing"); SFX.tap && SFX.tap(); });
+      at(780, () => SFX.tap && SFX.tap()); at(1040, () => SFX.tap && SFX.tap());
+      at(1350, () => { o.classList.add("rev"); catEl.innerHTML = ctx.sprite(cat, bad ? "cry" : "happy");
+        if(bad){ SFX.boom && SFX.boom(); SFX.miss && SFX.miss(); if(meEat && navigator.vibrate) try{ navigator.vibrate([80, 60, 160]); }catch(x){} }
+        else { SFX.match ? SFX.match() : SFX.coin && SFX.coin(); } });
+      const end = () => { T.forEach(clearTimeout); o.classList.add("bye"); setTimeout(() => o.remove(), 250); };
+      popT = setTimeout(end, bad ? 3600 : 2700); o.onclick = () => { clearTimeout(popT); end(); };
     }
     tick = setInterval(() => { if(!V || V.phase === "end") return; const t = left(), x = el.querySelector("#zqT");
       if(x){ x.textContent = t; x.classList.toggle("hot", t <= 10); }
@@ -259,7 +274,7 @@ App.registerGame({
     this._u = ctx.onSg ? ctx.onSg(p => { if(p.g !== "poison") return; if(PARTY ? p.room !== room() : p.room) return; if(!V || p.id !== V.id || p.v > V.v) refresh(); }) : null;
     this._m = ctx.onMembers ? ctx.onMembers(() => { if(!V || V.phase === "end" || dismissed === V.id) render(); }) : null;
     const vis = () => { if(document.visibilityState === "visible") refresh(); }; document.addEventListener("visibilitychange", vis);
-    this._stop = () => { alive = false; clearInterval(tick); clearTimeout(poll); clearTimeout(popT); document.removeEventListener("visibilitychange", vis); if(this._m) this._m(); };
+    this._stop = () => { alive = false; clearInterval(tick); clearTimeout(poll); clearTimeout(popT); const zo = document.querySelector(".zqEat"); if(zo) zo.remove(); document.removeEventListener("visibilitychange", vis); if(this._m) this._m(); };
     el.innerHTML = `<div class="zq">${lobby()}</div>`; refresh();
   },
   unmount(){ if(this._u) this._u(); if(this._stop) this._stop(); },
