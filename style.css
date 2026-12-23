@@ -7214,34 +7214,68 @@ body.dockKb .fbQrBtn{display:none}
 .fbQrL button{flex:none;height:auto}
 /* 聲音畫畫（12/23 試玩） */
 .vdRoot{color:#5a3b2e}
-.vdTop{display:flex;gap:12px;align-items:center;margin:4px 0 12px}
-.vdHero svg{width:72px;height:72px}
-.vdTop h3{margin:0 0 4px;font-weight:400;font-size:22px}.vdTop p{margin:0;font-size:13.5px;line-height:1.5;opacity:.85}
-.vdCal,.vdRng{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff8ec;border:3px solid #5a3b2e;padding:8px 10px;margin-bottom:8px;font-size:14.5px}
-.vdCal b{color:#e56f92;font-weight:400}.vdCal .btn{margin-left:auto;padding:4px 12px;font-size:14px}
-.vdRng button{font:inherit;font-size:14px;border:2px solid #5a3b2e;background:#fff;color:#5a3b2e;padding:3px 12px;cursor:pointer}
-.vdRng button.on{background:#f08aa0;color:#fff}.vdRng small{flex-basis:100%;opacity:.65;font-size:12px}
-.vdLv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.vdLv button{font:inherit;color:#5a3b2e;background:#fffaf2;border:3px solid #5a3b2e;box-shadow:3px 3px 0 rgba(90,59,46,.25);padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
-.vdLv button:disabled{opacity:.4;filter:grayscale(.6)}
-.vdLv canvas{width:100%;height:auto;background:#fff;border:1px solid #efe2cf}
-.vdLv b{font-weight:400;font-size:13px}
-.vdFreeIc{height:52px;display:flex;align-items:center}.vdFreeIc svg{width:36px;height:36px}
-.vdPaw{display:flex;gap:2px;font-size:11px;opacity:.85}.vdPaw i{width:14px;height:14px;opacity:.25}.vdPaw i.on{opacity:1}.vdPaw i svg{width:100%;height:100%}
-.vdPaw.big{justify-content:center;gap:8px}.vdPaw.big i{width:38px;height:38px}
-.vdMsg{text-align:center;padding:20px 8px}.vdMsg svg{width:90px;height:90px}.vdMsg p{line-height:1.6}
-.vdBar{height:16px;border:3px solid #5a3b2e;background:#fff;margin:10px 20px}.vdBar i{display:block;height:100%;width:0;background:#3f9c76;transition:width .1s}
-.vdHint{text-align:center;font-size:15px;min-height:1.5em;margin:8px 0}
-.vdHead{display:flex;align-items:center;gap:10px;margin-bottom:8px}.vdHead .btn{padding:4px 10px}
-.vdHead div{display:flex;flex-direction:column}.vdHead b{font-weight:400;font-size:17px}.vdHead small{font-size:12.5px;opacity:.7}
-.vdStage{position:relative;border:4px solid #5a3b2e;box-shadow:4px 4px 0 rgba(90,59,46,.25);overflow:hidden;background:#fffaf2;touch-action:none}
-.vdStage canvas{display:block;width:100%}
-.vdPen{position:absolute;left:0;top:0;width:44px;height:44px;pointer-events:none;transition:transform .05s linear}
-.vdPen svg{width:44px;height:44px}.vdPen.sing{animation:vdSing .25s steps(2) infinite}
-@keyframes vdSing{50%{margin-top:-3px}}
-.vdMeter{position:absolute;right:4px;top:8%;bottom:8%;width:8px;background:rgba(90,59,46,.12);border-radius:4px}
-.vdMeter i{position:absolute;left:-4px;width:16px;height:6px;margin-top:-3px;background:#bba;border-radius:3px;top:50%}.vdMeter i.on{background:#3f9c76}
-.vdCount{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;color:#e56f92;text-shadow:3px 3px 0 #fff;pointer-events:none}
-.vdEnd{text-align:center;margin-top:10px;background:#fff8ec;border:3px solid #5a3b2e;padding:12px}
-.vdScore{font-size:26px;color:#e56f92;margin-top:4px}.vdEnd p{margin:6px 0 10px}
+.vdRoot canvas{image-rendering:pixelated;display:block}
+.vdHero{position:relative;border:4px solid #3b2a4a;box-shadow:4px 4px 0 rgba(59,42,74,.3);overflow:hidden;color:#fff;margin:2px 0 10px}
+.vdHeroBg{position:absolute;inset:0;width:100%;height:100%}
+.vdHeroIn{position:relative;display:flex;gap:10px;align-items:center;padding:10px 12px}
+.vdHeroC{width:70px;height:70px;flex:none}.vdHeroC svg{width:100%;height:100%}
+.vdHero h3{margin:0;font-weight:400;font-size:25px;color:#ffe9a8;text-shadow:2px 2px 0 #e56f92,-1px -1px 0 #3b2a4a,1px -1px 0 #3b2a4a,-1px 1px 0 #3b2a4a}
+.vdHero p{margin:4px 0 0;font-size:13px;line-height:1.55;text-shadow:1px 1px 0 #3b2a4a,-1px -1px 0 #3b2a4a,1px -1px 0 #3b2a4a,-1px 1px 0 #3b2a4a}
+.vdTh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:9px}
+.vdTh button{font:inherit;color:#5a3b2e;background:#fff8ec;border:3px solid #5a3b2e;padding:5px;display:flex;flex-direction:column;gap:4px;align-items:center;cursor:pointer;box-shadow:3px 3px 0 rgba(90,59,46,.2)}
+.vdTh canvas{width:100%;height:auto;border:2px solid #5a3b2e}
+.vdTh b{font-weight:400;font-size:12.5px}
+.vdTh button.on{background:#ffe1e7;border-color:#e56f92;box-shadow:3px 3px 0 #e56f92}.vdTh button.on b{color:#d35d7b}
+.vdChip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
+.vdChip>*{font:inherit;color:#5a3b2e;text-align:left;background:#fff8ec;border:3px solid #5a3b2e;padding:5px 8px;box-shadow:3px 3px 0 rgba(90,59,46,.2);display:flex;flex-direction:column;gap:1px;min-width:0}
+.vdChip button{cursor:pointer}
+.vdChip small{font-size:11.5px;opacity:.75;white-space:nowrap}
+.vdChip b{font-weight:400;font-size:18px;color:#e56f92;display:flex;align-items:center;gap:4px}
+.vdChip b i{width:20px;height:20px;display:inline-flex}.vdChip b i svg{width:100%;height:100%}
+.vdChip em{font-style:normal;font-size:11px;opacity:.6}
+.vdMap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vdLvB{font:inherit;color:#5a3b2e;text-align:left;background:#fff8ec;border:3px solid #5a3b2e;box-shadow:3px 3px 0 rgba(90,59,46,.25);padding:0;position:relative;cursor:pointer;display:flex;flex-direction:column}
+.vdLvB:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(90,59,46,.25)}
+.vdLvB .cv canvas{width:100%;height:auto;border-bottom:3px solid #5a3b2e}
+.vdLvB .no{position:absolute;left:-3px;top:-3px;background:#5a3b2e;color:#fff;font-size:12px;padding:1px 6px;z-index:1}
+.vdLvB .t{padding:5px 8px 6px;font-size:14px;display:flex;flex-direction:column;gap:2px}
+.vdLvB .t small{font-size:11.5px;opacity:.65}
+.vdLvB.lock .cv{filter:grayscale(1) brightness(.6)}
+.vdLvB .lk{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);color:#fff;font-size:24px;text-shadow:2px 2px 0 #3b2a4a}
+.vdPaw{display:flex;gap:2px}.vdPaw i{width:14px;height:14px;opacity:.22;display:inline-flex}.vdPaw i.on{opacity:1}.vdPaw i svg{width:100%;height:100%}
+.vdPaw.big{justify-content:center;gap:10px}.vdPaw.big i{width:42px;height:42px}
+.vdPaw.big i.on{animation:vdPawIn .45s steps(4) both}.vdPaw.big i.on:nth-child(2){animation-delay:.25s}.vdPaw.big i.on:nth-child(3){animation-delay:.5s}
+@keyframes vdPawIn{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+.vdNoRec{font-size:11.5px;opacity:.6;text-align:center;margin:12px 0 4px}
+.vdBox{text-align:center;padding:16px 12px;background:#fff8ec;border:3px solid #5a3b2e;box-shadow:4px 4px 0 rgba(90,59,46,.2);margin-top:6px}
+.vdBox p{line-height:1.6;margin:8px 0}.vdBox b{font-weight:400;font-size:17px}
+.vdBigC{width:96px;height:96px;margin:0 auto}.vdBigC svg{width:100%;height:100%}.vdBigC.sing{animation:vdSing .25s steps(2) infinite}
+.vdBar{height:18px;border:3px solid #5a3b2e;background:#fff;margin:10px 16px}.vdBar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#7cc7a5 0 8px,#5fb48e 8px 16px);transition:width .1s}
+.vdHint{text-align:center;font-size:15px;min-height:1.5em;margin:6px 0}
+.vdHud{display:flex;align-items:stretch;gap:7px;margin-bottom:8px}
+.vdBk{font:inherit;font-size:16px;color:#5a3b2e;width:40px;flex:none;border:3px solid #5a3b2e;background:#fff8ec;box-shadow:3px 3px 0 rgba(90,59,46,.25);cursor:pointer}
+.vdRib{flex:1;min-width:0;color:#fff;padding:4px 10px;border:3px solid #5a3b2e;box-shadow:3px 3px 0 rgba(90,59,46,.25)}
+.vdRib b{font-weight:400;font-size:16px;display:block}.vdRib small{font-size:11.5px;opacity:.92}
+.vdFc{display:flex;align-items:center;gap:3px;background:#fff8ec;border:3px solid #5a3b2e;padding:0 8px;font-size:16px;box-shadow:3px 3px 0 rgba(90,59,46,.25)}
+.vdFc i{width:22px;height:22px;display:inline-flex}.vdFc i svg{width:100%;height:100%}
+.vdStage{position:relative;border:4px solid #3b2a4a;box-shadow:4px 4px 0 rgba(59,42,74,.3);overflow:hidden;touch-action:none;background:#1b1740}
+.vdPen{position:absolute;left:0;top:0;width:40px;height:40px;pointer-events:none;will-change:transform}
+.vdPen svg{width:40px;height:40px}.vdPen.sing svg{animation:vdSing .25s steps(2) infinite}
+@keyframes vdSing{50%{transform:translateY(-3px)}}
+.vdNote{position:absolute;left:0;top:0;padding:2px 6px;font-size:12.5px;background:#fff;border:3px solid #3b2a4a;pointer-events:none;white-space:nowrap}
+.vdNote:after{content:"";position:absolute;left:8px;bottom:-9px;border:5px solid transparent;border-top-color:inherit}
+.vdCount{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:66px;color:#ffe9a8;text-shadow:4px 4px 0 #e56f92,-2px -2px 0 #3b2a4a,2px -2px 0 #3b2a4a,-2px 2px 0 #3b2a4a;pointer-events:none}
+.vdProg{height:12px;border:3px solid #5a3b2e;background:#fff;margin-top:8px}.vdProg i{display:block;height:100%;width:0;background:#f6c45f}
+.vdHelp,.vdSay{display:flex;gap:8px;align-items:center;margin-top:10px}
+.vdHelp .c,.vdSay .c{width:46px;height:46px;flex:none}.vdHelp .c svg,.vdSay .c svg{width:100%;height:100%}
+.vdHelp p,.vdSay p{margin:0;flex:1;background:#fff8ec;border:3px solid #5a3b2e;padding:7px 10px;font-size:15px;position:relative;text-align:left}
+.vdHelp p:before,.vdSay p:before{content:"";position:absolute;left:-11px;top:12px;border:5px solid transparent;border-right-color:#5a3b2e;border-width:5px 8px 5px 0}
+.vdEnd{text-align:center;margin-top:10px;background:#fff8ec;border:3px solid #5a3b2e;box-shadow:4px 4px 0 rgba(90,59,46,.2);padding:12px 10px}
+.vdScore{font-size:34px;color:#e56f92;margin-top:4px;line-height:1.1}.vdScore small{font-size:16px}
+.vdGot{display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;margin-top:4px}.vdGot i{width:22px;height:22px;display:inline-flex}.vdGot i svg{width:100%;height:100%}
+.vdEnd .vdSay{margin:10px 0 12px}
 .vdBtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.vdBtns .btn{padding:6px 12px;font-size:14.5px}
+.vdCardOv{position:fixed;inset:0;z-index:300;background:rgba(43,29,24,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.vdCardIn{max-width:420px;width:100%;text-align:center;color:#fff}
+.vdCardIn img{width:100%;max-height:calc(76vh / var(--z,1));object-fit:contain;display:block;margin:0 auto 12px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.vdCardIn small{display:block;margin-top:8px;font-size:12px;opacity:.8}
