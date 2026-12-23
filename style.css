@@ -7212,3 +7212,36 @@ body.dockKb .fbQrBtn{display:none}
 .fbQrX{margin-left:auto;font:inherit;font-size:14px;border:2px solid #5a3b2e;background:#fff;color:#4a2e1e;padding:2px 9px;cursor:pointer}
 .fbQrPop .fbQrL{max-height:none;flex:1;min-height:0}
 .fbQrL button{flex:none;height:auto}
+/* 聲音畫畫（12/23 試玩） */
+.vdRoot{color:#5a3b2e}
+.vdTop{display:flex;gap:12px;align-items:center;margin:4px 0 12px}
+.vdHero svg{width:72px;height:72px}
+.vdTop h3{margin:0 0 4px;font-weight:400;font-size:22px}.vdTop p{margin:0;font-size:13.5px;line-height:1.5;opacity:.85}
+.vdCal,.vdRng{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff8ec;border:3px solid #5a3b2e;padding:8px 10px;margin-bottom:8px;font-size:14.5px}
+.vdCal b{color:#e56f92;font-weight:400}.vdCal .btn{margin-left:auto;padding:4px 12px;font-size:14px}
+.vdRng button{font:inherit;font-size:14px;border:2px solid #5a3b2e;background:#fff;color:#5a3b2e;padding:3px 12px;cursor:pointer}
+.vdRng button.on{background:#f08aa0;color:#fff}.vdRng small{flex-basis:100%;opacity:.65;font-size:12px}
+.vdLv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.vdLv button{font:inherit;color:#5a3b2e;background:#fffaf2;border:3px solid #5a3b2e;box-shadow:3px 3px 0 rgba(90,59,46,.25);padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.vdLv button:disabled{opacity:.4;filter:grayscale(.6)}
+.vdLv canvas{width:100%;height:auto;background:#fff;border:1px solid #efe2cf}
+.vdLv b{font-weight:400;font-size:13px}
+.vdFreeIc{height:52px;display:flex;align-items:center}.vdFreeIc svg{width:36px;height:36px}
+.vdPaw{display:flex;gap:2px;font-size:11px;opacity:.85}.vdPaw i{width:14px;height:14px;opacity:.25}.vdPaw i.on{opacity:1}.vdPaw i svg{width:100%;height:100%}
+.vdPaw.big{justify-content:center;gap:8px}.vdPaw.big i{width:38px;height:38px}
+.vdMsg{text-align:center;padding:20px 8px}.vdMsg svg{width:90px;height:90px}.vdMsg p{line-height:1.6}
+.vdBar{height:16px;border:3px solid #5a3b2e;background:#fff;margin:10px 20px}.vdBar i{display:block;height:100%;width:0;background:#3f9c76;transition:width .1s}
+.vdHint{text-align:center;font-size:15px;min-height:1.5em;margin:8px 0}
+.vdHead{display:flex;align-items:center;gap:10px;margin-bottom:8px}.vdHead .btn{padding:4px 10px}
+.vdHead div{display:flex;flex-direction:column}.vdHead b{font-weight:400;font-size:17px}.vdHead small{font-size:12.5px;opacity:.7}
+.vdStage{position:relative;border:4px solid #5a3b2e;box-shadow:4px 4px 0 rgba(90,59,46,.25);overflow:hidden;background:#fffaf2;touch-action:none}
+.vdStage canvas{display:block;width:100%}
+.vdPen{position:absolute;left:0;top:0;width:44px;height:44px;pointer-events:none;transition:transform .05s linear}
+.vdPen svg{width:44px;height:44px}.vdPen.sing{animation:vdSing .25s steps(2) infinite}
+@keyframes vdSing{50%{margin-top:-3px}}
+.vdMeter{position:absolute;right:4px;top:8%;bottom:8%;width:8px;background:rgba(90,59,46,.12);border-radius:4px}
+.vdMeter i{position:absolute;left:-4px;width:16px;height:6px;margin-top:-3px;background:#bba;border-radius:3px;top:50%}.vdMeter i.on{background:#3f9c76}
+.vdCount{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;color:#e56f92;text-shadow:3px 3px 0 #fff;pointer-events:none}
+.vdEnd{text-align:center;margin-top:10px;background:#fff8ec;border:3px solid #5a3b2e;padding:12px}
+.vdScore{font-size:26px;color:#e56f92;margin-top:4px}.vdEnd p{margin:6px 0 10px}
+.vdBtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.vdBtns .btn{padding:6px 12px;font-size:14.5px}

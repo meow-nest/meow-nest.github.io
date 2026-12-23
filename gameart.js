@@ -59,6 +59,7 @@ window.GameArt = {
   coop: () => L(S("orange","happy"), "left:0;bottom:0;width:48%") + L(S("white","happy",1), "right:0;bottom:0;width:48%") + L(P(FLAME, { Y:"#ffcf4a", R:"#ff7a3a", K:"#e5486a" }), "left:16%;top:0;width:16%") + L(P(DROP, { B:"#4a90d6", L:"#7fc4ff" }), "right:16%;top:0;width:14%"),
   runaway: () => L(P(VAC, VPAL), "left:2%;bottom:2%;width:44%") + L(S("orange","surprised",1), "right:2%;top:2%;width:46%") + L(P(SPARK, PAL), "left:44%;top:30%;width:14%"),
   catlife: () => L(S("calico","happy"), "left:2%;bottom:0;width:26%") + L(S("orange","love"), "left:28%;bottom:0;width:40%") + L(S("gray","curl"), "right:0;bottom:0;width:34%") + L(Pix.icon("heart"), "left:44%;top:2%;width:14%"),
+  voicedraw: () => `<svg viewBox="0 0 96 76" style="position:absolute;inset:0;width:100%;height:100%"><rect x="6" y="8" width="84" height="52" fill="#fffaf2" stroke="#5a3b2e" stroke-width="3"/><path d="M12 44 Q24 18 36 36 T60 30 T84 22" fill="none" stroke="#f08aa0" stroke-width="3" stroke-dasharray="4 3"/><path d="M12 46 Q24 22 36 38 T58 32" fill="none" stroke="#3f9c76" stroke-width="4" stroke-linecap="round"/></svg>` + L(S("orange","happy"), "left:50%;top:6%;width:30%") + L(Pix.icon("note"), "right:2%;top:0;width:18%"),
   wheel: () => (window.PickArt ? PickArt() : "") + L(S("orange","happy"), "right:-2%;bottom:0;width:42%"),
   bowl: () => window.BowlArt ? BowlArt() : "",
   mpet: () => window.MpetArt ? MpetArt() : "",
