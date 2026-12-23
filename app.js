@@ -562,8 +562,8 @@ const App = (function(){
     famLiveT = setTimeout(famLiveLoad, 20000 * LF());
   }
   // ---- 家人模式「全家一起玩」：你畫我猜、賓果、釣魚大賽（存檔用 遊戲:fam，大家共用）----
-  const FAM_ALL = ["draw", "bingo", "fishing", "poison"];
-  const FAM_ONLY = ["poison"];   // 只有「全家一起玩」，不分兩兩（12/23 別吃那顆喵：一個小窩同時只有一局）
+  const FAM_ALL = ["draw", "bingo", "fishing", "poison", "wolf"];
+  const FAM_ONLY = ["poison", "wolf"];   // 只有「全家一起玩」，不分兩兩（12/23 別吃那顆喵：一個小窩同時只有一局）
   const famAllOk = g => isFam() && others().length >= 2 && FAM_ALL.includes(g);
   const famAllOn = g => { if(!famAllOk(g)) return false; if(FAM_ONLY.includes(g)) return true; try{ const v = sessionStorage.getItem("mw_famAll_" + g); return v == null ? true : v === "1"; }catch(e){ return true; } };
   const FH = { seen: {}, subs: [], beat: 0, g: null };   // 誰現在也在「全家一起玩」同一個遊戲
@@ -4108,8 +4108,8 @@ const App = (function(){
   }
 
   // ---------- 跟其他小窩的朋友開房間一起玩（更新 40）----------
-  const PARTY_GAMES = ["draw","poison","typing","pool","gomoku","chess","banqi","battleship"];
-  const PT_MAX = { draw: 6, poison: 6 }, ptMax = g => PT_MAX[g] || 2;   // 房間最多幾人（伺服器 party_max，update_131）
+  const PARTY_GAMES = ["draw","poison","wolf","typing","pool","gomoku","chess","banqi","battleship"];
+  const PT_MAX = { draw: 6, poison: 6, wolf: 10 }, ptMax = g => PT_MAX[g] || 2;   // 房間最多幾人（伺服器 party_max，update_131）
   // 單人小窩隨機配對陌生人（更新 66）：只開放雙人、不用打字的遊戲；只能用固定短句
   const MATCH_GAMES = ["poison","typing","gomoku","pool","chess","banqi","battleship"];   // 12/23 別吃那顆喵也開放隨機配對（沒有打字聊天）   // 喵喵打字打的是固定的句子，不能自己打字聊天，所以可以配對
   const QP = [["happy","你好～"],["love","好厲害！"],["surprised","哇！"],["cry","嗚嗚我輸了"],["happy","再玩一局？"],["wave","謝謝你陪我玩～"],["sleep","我先去休息囉"],["normal","等我一下"]];
@@ -4394,7 +4394,7 @@ const App = (function(){
         ${PT.err ? `<div class="k ptErrT">${esc(PT.err)}</div>` : ""}
         <h3 class="ptH">開房間</h3><div class="ptGames">${PARTY_GAMES.map(id => { const g = ptGame(id); if(!g || (g.owner && !isAdmin)) return ""; return `<button class="gcard" data-pc="${id}"><span class="gi">${window.GameArt && GameArt[id] ? `<span class="ga">${GameArt[id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span><span class="gd">開一間房間</span></button>`; }).join("")}</div>
         <h3 class="ptH">有朋友的房間碼？</h3><div class="ptJoin"><input id="ptCode" maxlength="6" placeholder="6 碼房間碼" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(pend)}"><button class="btn" id="ptGo">加入</button></div>
-        <div class="k ptNote">你畫我猜、別吃那顆喵最多 6 人、其他 2 人・房間碼只給想一起玩的朋友・一天沒玩房間會自動關掉</div></div>`;
+        <div class="k ptNote">誰偷了小魚乾最多 10 人、你畫我猜和別吃那顆喵最多 6 人、其他 2 人・房間碼只給想一起玩的朋友・一天沒玩房間會自動關掉</div></div>`;
       a.querySelectorAll("[data-pc]").forEach(b => b.addEventListener("click", () => ptCreate(b.dataset.pc)));
       a.querySelectorAll("[data-pm]").forEach(b => b.addEventListener("click", () => ptMatch(b.dataset.pm)));
       { const bb = a.querySelector("#ptBlk"); if(bb) bb.addEventListener("click", ptBlocks); }
