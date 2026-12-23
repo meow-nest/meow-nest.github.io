@@ -7435,3 +7435,12 @@ body.dgOn #fab,body.dgOn .stkFab{display:none!important}
 .gRc .gn{font-size:12px;line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .gThxW{margin-top:14px}
 .gThxW .gcard.gWide{width:100%}
+/* 12/24 設定頁最上面「有新的更新」 */
+.nwBan{position:relative;display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:10px 12px;font:inherit;color:var(--ink);text-align:left;cursor:pointer;background:var(--pinkL);border-color:var(--pinkT)}
+.nwBanI{width:34px;height:34px;flex:none;display:grid;place-items:center;background:var(--card);border:2px solid var(--line)}
+.nwBanI svg{width:22px;height:22px}
+.nwBanT{flex:1;display:flex;flex-direction:column;gap:2px}
+.nwBanT b{font-weight:400;font-size:16px;color:var(--pinkT)}
+.nwBanT small{font-size:12px;color:var(--muted)}
+.nwBan em{font-style:normal;color:var(--pinkT)}
+.nwBan .nDot{top:-6px;right:-6px}

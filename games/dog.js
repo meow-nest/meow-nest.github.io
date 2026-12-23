@@ -123,7 +123,7 @@ App.registerGame({
         d.zz = d.zz ? 1 : 0; if(!PERS[d.p]) d.p = "act"; d.ds = (Array.isArray(d.ds) ? d.ds : []).map(okDes).filter(Boolean);   // 舊版（12/23）存在這裡的，開了會搬到自己的那份
         d.w = d.w && typeof d.w === "object" ? d.w : {};
         if(!(HATS[d.w.h] || /^u:[a-z0-9]{1,8}$/.test(d.w.h||""))) delete d.w.h; if(!NECKS[d.w.n]) delete d.w.n; if(d.w.c != null && !/^[a-z0-9]{1,8}$/.test(String(d.w.c))) delete d.w.c;
-        const ho = d.w.ho; if(ho && typeof ho === "object"){ d.w.ho = { x: Math.max(-10, Math.min(10, +ho.x|0)), y: Math.max(-10, Math.min(10, +ho.y|0)), f: ho.f ? 1 : 0 }; } else delete d.w.ho;
+        const ho = d.w.ho; if(ho && typeof ho === "object"){ d.w.ho = { x: Math.max(-10, Math.min(10, +ho.x|0)), y: Math.max(-10, Math.min(10, +ho.y|0)), f: ho.f ? 1 : 0, r: Math.max(-60, Math.min(60, Math.round((+ho.r||0)/15)*15)) }; } else delete d.w.ho;
         st.log = Array.isArray(st.log) ? st.log.filter(x=>x && typeof x.a === "string").slice(-12) : [];
       } else delete st.d;
       return st; }
@@ -285,6 +285,11 @@ App.registerGame({
       g.fillStyle = "#d29a68"; for(let y=114;y<LH;y+=8){ g.fillRect(0,y,LW,1); for(let x=((y/8)%2)*20; x<LW; x+=40) g.fillRect(x,y-7,1,7); }
       // 地毯
       g.fillStyle = "#e58fa6"; ell(g, CX, BASE-2, 58, 11); g.fillStyle = "#f7c2d0"; ell(g, CX, BASE-2, 55, 9); g.fillStyle = "#fbe0e8"; for(let x=CX-48;x<CX+48;x+=8) g.fillRect(x, BASE-2, 2, 1);
+      // 12/24 站長：睡覺要關燈 → 天花板吊燈（醒著亮、睡覺關掉）＋睡覺時小狗躺在狗窩上
+      const on = !(s && s.zz); g.fillStyle = OL; g.fillRect(CX-1, 0, 2, 14); g.fillRect(CX-9, 14, 18, 2); g.fillRect(CX-11, 16, 22, 6);
+      g.fillStyle = on ? "#ffd8a8" : "#8a7a8c"; g.fillRect(CX-10, 17, 20, 4); g.fillStyle = on ? "#fff4c8" : "#5e5466"; g.fillRect(CX-4, 22, 8, 3);
+      if(on && night){ g.fillStyle = "rgba(255,236,170,.16)"; for(let y=25; y<108; y+=2){ const w = 6 + (y-25)*0.55; g.fillRect(CX - w, y, w*2, 2); } }
+      if(s && s.zz){ g.fillStyle = OL; ell(g, CX, BASE-1, 34, 9); g.fillStyle = "#7fa6e0"; ell(g, CX, BASE-1, 32, 8); g.fillStyle = "#a9c6f0"; ell(g, CX, BASE-3, 27, 5); g.fillStyle = "#dbe8fb"; for(let x=CX-20;x<CX+20;x+=7) g.fillRect(x, BASE-4, 3, 1); }
       // 碗
       const full = s && s.hun > 40; g.fillStyle = OL; g.fillRect(132,126,22,8); g.fillStyle = "#e56f92"; g.fillRect(133,127,20,6); g.fillStyle = "#f59aa6"; g.fillRect(133,127,20,2);
       if(full){ g.fillStyle = "#9a6440"; g.fillRect(135,124,16,3); g.fillStyle = "#c98a5a"; [[137,123],[141,123],[145,123],[148,124]].forEach(([x,y])=>g.fillRect(x,y,2,1)); }
@@ -296,18 +301,9 @@ App.registerGame({
     let geo = null;
     let comp = null;
     function drawDog(g){ const d = dog(), set = setOf(setKey(d)); if(!set) return; const k = stage(d) === "ad" ? 4 : 3;
-      if(!stats(d).zz && mode === "home"){ stepMove(); stepBeh(); } else if(mode !== "home"){ pos.x = pos.tx = CX; beh = null; }
-      const fi = frameIdx(set), F = set.fr[fi] || set.fr[0], SW = set.S.w, SH = set.S.h;
-      // 先把小狗＋衣服＋項圈＋帽子畫在小畫布上（翻面時整個一起翻）
-      const PX = 14, PY = 16, cw = SW + PX*2, chh = SH + PY;
-      if(!comp) comp = document.createElement("canvas"); if(comp.width !== cw || comp.height !== chh){ comp.width = cw; comp.height = chh; }
-      const cg = comp.getContext("2d"); cg.imageSmoothingEnabled = false; cg.clearRect(0, 0, cw, chh);
-      cg.drawImage(F.c, PX, PY);
-      const w = d.w || {};
-      if(w.c){ const des = findDes(w.c, "c"); if(des) clothes(cg, set, fi, F, PX, PY, 1, des); }
-      if(w.n) neck(cg, F, PX, PY, 1, NECKS[w.n], set);
-      const hp = hatPos(d, F);
-      if(hp){ if(hp.f){ cg.save(); cg.translate(PX + hp.x + hp.c.width, PY + hp.y); cg.scale(-1, 1); cg.drawImage(hp.c, 0, 0); cg.restore(); } else cg.drawImage(hp.c, PX + hp.x, PY + hp.y); }
+      if(!stats(d).zz && mode === "home"){ stepMove(); stepBeh(); } else if(mode !== "home"){ pos.x = pos.tx = CX; beh = null; } else { beh = null; pos.hop = 0; pos.x += (CX - pos.x) * 0.2; pos.tx = CX; }
+      const fi = frameIdx(set), SW = set.S.w, SH = set.S.h;
+      const { F, hp, PX, PY, cw, chh } = buildComp(d, set, fi);
       const W = SW*k, H = SH*k, flip = pos.face < 0;
       let x0 = Math.round(pos.x - W/2), y0 = BASE - H - pos.hop*k;
       if(shake > now()) x0 += (Math.floor(now()/50)%2 ? 2 : -2);
@@ -318,6 +314,18 @@ App.registerGame({
       geo = { x0, y0, k, W, H, top: y0 + F.top*k, hx: flip ? x0 + (SW - F.hx)*k : x0 + F.hx*k, F, flip, sw: SW };
       geo.hat = hp ? { x: flip ? x0 + (SW - (hp.x + hp.c.width))*k : x0 + hp.x*k, y: y0 + hp.y*k, w: hp.c.width*k, h: hp.c.height*k } : null;
     }
+    // 先把小狗＋衣服＋項圈＋帽子畫在小畫布上（翻面時整個一起翻）
+    function buildComp(d, set, fi, cv0){ const F = set.fr[fi] || set.fr[0], SW = set.S.w, SH = set.S.h;
+      const PX = 14, PY = 16, cw = SW + PX*2, chh = SH + PY; let cc = cv0;
+      if(!cc){ if(!comp) comp = document.createElement("canvas"); cc = comp; } if(cc.width !== cw || cc.height !== chh){ cc.width = cw; cc.height = chh; }
+      const cg = cc.getContext("2d"); cg.imageSmoothingEnabled = false; cg.clearRect(0, 0, cw, chh);
+      cg.drawImage(F.c, PX, PY);
+      const w = d.w || {};
+      if(w.c){ const des = findDes(w.c, "c"); if(des) clothes(cg, set, fi, F, PX, PY, 1, des); }
+      if(w.n) neck(cg, F, PX, PY, 1, NECKS[w.n], set);
+      const hp = hatPos(d, F);
+      if(hp){ const r = (hp.r||0) * Math.PI/180; cg.save(); cg.translate(PX + hp.x + hp.c.width/2, PY + hp.y + hp.c.height); if(r) cg.rotate(r); if(hp.f) cg.scale(-1, 1); cg.drawImage(hp.c, -hp.c.width/2, -hp.c.height); cg.restore(); }
+      return { F, hp, PX, PY, cw, chh, cc }; }
     // 自己畫的衣服、頭飾：每個人各自一份 dogds:uid8
     const DS = {};   // uid8 → [設計]
     const dsKey = u => "dogds:" + u;
@@ -335,11 +343,15 @@ App.registerGame({
     function hatPos(d, F){ const w = d.w || {}; if(!w.h) return null; let c, dx = 0, dy = 3;
       if(w.h.startsWith("u:")){ const des = findDes(w.h.slice(2), "h"); if(!des) return null; c = customHat(des); if(!c) return null; }
       else { const h = HATS[w.h]; if(!h) return null; c = hatCanvas(w.h); dx = h.dx||0; dy = h.dy||0; }
-      const o = w.ho || {}; return { c, x: Math.round(F.hx + dx - c.width/2) + (o.x||0), y: F.head + dy - c.height + (o.y||0), f: o.f }; }
+      const o = w.ho || {}; return { c, x: Math.round(F.hx + dx - c.width/2) + (o.x||0), y: F.head + dy - c.height + (o.y||0), f: o.f, r: Math.max(-60, Math.min(60, +o.r || 0)) }; }
     // 自己畫的衣服：畫在小狗身上（照張眼那一格的位置畫的），其他動作照腳的高度移動、只畫在小狗身上
+    // 12/24 站長：跳起來衣服會跑掉 → 以前照腳的高度移，跳起來腳伸長衣服就掉下去；改成跟著頭的位置整件一起移，再只畫在身上
     function clothes(g, set, fi, F, x0, y0, k, des){ const key = "cl_"+des.id+des.p+"_"+setKey(dog())+"_"+fi; let c = cache[key];
-      if(!c){ const O = set.fr[set.S.c.open], W = set.S.w, H = set.S.h, sy = (H - des.h) + (F.bot - O.bot); c = document.createElement("canvas"); c.width = W; c.height = H; const cg = c.getContext("2d");
-        for(let y=0;y<des.h;y++) for(let x=0;x<Math.min(W, des.w);x++){ const ch = des.p[y*des.w+x]; if(ch === ".") continue; const ty = y + sy; if(ty < 0 || ty >= H || !F.m[ty*W+x]) continue; cg.fillStyle = DPAL[parseInt(ch,16)]; cg.fillRect(x, ty, 1, 1); }
+      if(!c){ const W = set.S.w, H = set.S.h, sy = H - des.h, pts = [];
+        for(let y=0;y<des.h;y++) for(let x=0;x<Math.min(W, des.w);x++){ const ch = des.p[y*des.w+x]; if(ch !== ".") pts.push([x, y + sy, ch]); }
+        const O = set.fr[set.S.c.open], bx = Math.round(F.hx - O.hx), by = F.head - O.head;   // 跟著頭（耳朵不算）一起移動：身體就在頭下面
+        c = document.createElement("canvas"); c.width = W; c.height = H; const cg = c.getContext("2d");
+        for(const [x, y, ch] of pts){ const tx = x+bx, ty = y+by; if(tx < 0 || tx >= W || ty < 0 || ty >= H || !F.m[ty*W+tx]) continue; cg.fillStyle = DPAL[parseInt(ch,16)]; cg.fillRect(tx, ty, 1, 1); }
         cache[key] = c; }
       g.drawImage(c, x0, y0, c.width*k, c.height*k); }
     const NK = { shiba_ad:13, shiba_pp:12, jack_ad:12, jack_pp:12, dach_ad:13, dach_pp:13 };
@@ -380,14 +392,19 @@ App.registerGame({
     }
 
     // ---------- 主畫面 ----------
-    let cv = null, g2 = null;
+    let cv = null, g2 = null, darkA = 0;
     function loop(){ if(!alive) return; raf = requestAnimationFrame(loop); const t = now(); if(t - lastDraw < 33) return; lastDraw = t; if(!cv || !dog()) return;
       const d = dog(), s = stats(d); g2.imageSmoothingEnabled = false;
       room(g2, s); drawDog(g2);
       if(mode === "bath") drawBath(g2);
       if(ball) drawBall(g2);
       drawFx(g2); moodFx(s); drawBubble(g2, s); selfVoice(s);
-      if(s.zz && mode === "home"){ g2.fillStyle = "rgba(24,20,60,.45)"; g2.fillRect(0,0,LW,LH); g2.fillStyle = "rgba(255,240,180,.25)"; g2.fillRect(17,17,40,36); drawFx(g2); }
+      darkA += ((s.zz ? 0.62 : 0) - darkA) * 0.12; if(darkA < 0.01) darkA = 0;
+      if(darkA > 0){ g2.fillStyle = `rgba(18,14,48,${darkA.toFixed(3)})`; g2.fillRect(0,0,LW,LH);
+        g2.fillStyle = `rgba(200,210,255,${(darkA*0.3).toFixed(3)})`; g2.fillRect(17,17,40,36);   // 窗戶的月光
+        if(s.zz){ drawFx(g2); if(geo){ const t = now(); const Zg = (x, y, n) => { g2.fillRect(x, y, n, 1); g2.fillRect(x, y+n-1, n, 1); for(let i=1;i<n-1;i++) g2.fillRect(x+n-1-i, y+i, 1, 1); };
+          const Z = (x, y, n, a) => { g2.fillStyle = `rgba(40,30,90,${a})`; [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dx,dy]) => Zg(x+dx, y+dy, n)); g2.fillStyle = `rgba(236,232,255,${a})`; Zg(x, y, n); };
+          for(let i=0;i<3;i++){ const ph = ((t/2400) + i/3) % 1, n = 6 + i, x = geo.hx + 10 + i*8 + Math.sin(ph*6)*2, y = geo.top - 4 - ph*26 - i*4, a = Math.min(1, Math.sin(ph*Math.PI)*1.6); if(a > 0.05) Z(Math.round(x), Math.round(y), n, a.toFixed(2)); } } } }
     }
 
     function mini(u){ const st = STS[u], d = st && st.d; if(!d) return `<i class="dgWhoE">？</i>`; const set = setOf(d.b + "_pp"); if(!set) return ""; const S = set.S, f = S.f[S.c.open]; let r = "";
@@ -445,7 +462,7 @@ App.registerGame({
       cv.addEventListener("pointerdown", e => { const p = toRoom(e); down = { p, t: now(), z: zone(p) }; moved = 0; last = p; if(mode === "bath") scrub(p);
         const h = geo && geo.hat; if(mode === "wear" && h && p.x > h.x-4 && p.x < h.x+h.w+4 && p.y > h.y-4 && p.y < h.y+h.h+4){ const o = Object.assign({ x:0, y:0, f:0 }, dog().w.ho); drag = { p, o }; try{ cv.setPointerCapture(e.pointerId); }catch(x){} } });
       cv.addEventListener("pointermove", e => { if(!down) return; const p = toRoom(e); moved += Math.hypot(p.x-last.x, p.y-last.y); last = p;
-        if(drag){ const k = geo.k, d = dog(); d.w = Object.assign({}, d.w); d.w.ho = { x: Math.max(-10, Math.min(10, drag.o.x + Math.round((p.x - drag.p.x)/k) * (geo.flip ? -1 : 1))), y: Math.max(-10, Math.min(10, drag.o.y + Math.round((p.y - drag.p.y)/k))), f: drag.o.f }; return; }
+        if(drag){ const k = geo.k, d = dog(); d.w = Object.assign({}, d.w); d.w.ho = { x: Math.max(-10, Math.min(10, drag.o.x + Math.round((p.x - drag.p.x)/k) * (geo.flip ? -1 : 1))), y: Math.max(-10, Math.min(10, drag.o.y + Math.round((p.y - drag.p.y)/k))), f: drag.o.f, r: drag.o.r || 0 }; return; }
         if(mode === "bath"){ scrub(p); return; }
         if(mode === "home" && zone(p) && moved > 14 && now() - rubT > 220){ rubT = now(); rub(p); } });
       const up = e => { if(!down) return; const d = down; down = null; if(drag){ drag = null; if(moved > 2) saveHo(); return; } if(moved > 10) return; tapAt(d.p, d.z); };
@@ -503,9 +520,9 @@ App.registerGame({
 
     // ---------- 睡覺 ----------
     async function toggleSleep(){ const s = stats(dog());
-      if(s.zz){ await commit("wake", d => { d.zz = 0; }); play("jump"); say(s.eng > 80 ? "早安！睡飽了～" : "嗚…還好睏…"); paintBar(); return; }
+      if(s.zz){ SFX.tone && SFX.tone(1500, 0.04, { vol:.15 }); await commit("wake", d => { d.zz = 0; }); play("jump"); say(s.eng > 80 ? "早安！睡飽了～" : "嗚…還好睏…"); paintBar(); return; }
       if(s.eng > 85){ play("look"); say("我還不想睡！"); return; }
-      await commit("sleep", d => { d.zz = 1; }); say("晚安…Zzz"); paintBar(); }
+      SFX.tone && SFX.tone(1500, 0.04, { vol:.15 }); say("關燈囉～晚安"); await commit("sleep", d => { d.zz = 1; }); setTimeout(() => say("Zzz…"), 1200); paintBar(); }
 
     // ---------- 接球 ----------
     let streak = 0, best = 0, jumpAt = 0;
@@ -547,7 +564,7 @@ App.registerGame({
       el.querySelector("#dgTray").innerHTML = `
         <div class="dgTrayH">頭上 <small>${w.h ? "可以直接在小狗身上拖頭飾" : ""}</small></div>
         <div class="dgWs">${card(`data-h=""`, !w.h, ico("x"), "不戴")}${hb}<div class="dgWc"><button class="dgW add" data-new="h" ${full?"disabled":""}><span>${ico("pen")}</span><b>自己畫</b></button></div></div>
-        ${w.h ? `<div class="dgAdj"><button data-mv="-1,0">◀</button><button data-mv="0,-1">▲</button><button data-mv="0,1">▼</button><button data-mv="1,0">▶</button><button data-mv="flip">翻面</button><button data-mv="reset">放回去</button></div>` : ""}
+        ${w.h ? `<div class="dgAdj"><button data-mv="-1,0">◀</button><button data-mv="0,-1">▲</button><button data-mv="0,1">▼</button><button data-mv="1,0">▶</button><button data-mv="rl">左歪</button><button data-mv="rr">右歪</button><button data-mv="flip">翻面</button><button data-mv="reset">還原</button></div>` : ""}
         <div class="dgTrayH">衣服</div>
         <div class="dgWs">${card(`data-c=""`, !w.c, ico("x"), "不穿")}${cb}<div class="dgWc"><button class="dgW add" data-new="c" ${full?"disabled":""}><span>${ico("pen")}</span><b>自己畫</b></button></div></div>
         <div class="dgTrayH">脖子</div>
@@ -572,7 +589,7 @@ App.registerGame({
       return ns; }
     let hoT = 0;
     function nudge(a){ const d = dog(); d.w = Object.assign({}, d.w); const o = Object.assign({ x:0, y:0, f:0 }, d.w.ho);
-      if(a === "flip") o.f = o.f ? 0 : 1; else if(a === "reset"){ o.x = 0; o.y = 0; o.f = 0; } else { const [dx, dy] = a.split(",").map(Number); o.x = Math.max(-10, Math.min(10, o.x + dx)); o.y = Math.max(-10, Math.min(10, o.y + dy)); }
+      if(a === "flip") o.f = o.f ? 0 : 1; else if(a === "reset"){ o.x = 0; o.y = 0; o.f = 0; o.r = 0; } else if(a === "rl" || a === "rr"){ o.r = Math.max(-60, Math.min(60, (+o.r||0) + (a === "rl" ? -15 : 15))); } else { const [dx, dy] = a.split(",").map(Number); o.x = Math.max(-10, Math.min(10, o.x + dx)); o.y = Math.max(-10, Math.min(10, o.y + dy)); }
       d.w.ho = o; SFX.tap && SFX.tap(); saveHo(); }
     function saveHo(){ clearTimeout(hoT); hoT = setTimeout(() => { const o = Object.assign({}, dog().w.ho); commit(null, dd => { dd.w = Object.assign({}, dd.w); dd.w.ho = o; }); }, 700); }
 
@@ -724,7 +741,7 @@ App.registerGame({
         if(ro() && !had && dog()){ render(); return; }
         if(dog() && mode !== "adopt" && mode !== "empty"){ paintTop(); if(mode === "home") paintBar(); } })));
     })();
-    if(ctx.__mockDbg !== false && window.__mock) window.__dog = { get S(){ return S0; }, stats: () => dog() && stats(dog()), play, mode: () => mode, act, say, age: ms => { S0.d.born -= ms; }, ball: () => ball, geo: () => geo, jump: jumpCatch, set: (k,v) => { S0.d.s[k] = v; S0.d.t = now(); }, talk: () => talk.st, beh: k => startBeh(k), pos: () => pos, view: u => switchTo(u), STS: () => STS, DS: () => DS, pers: p => commit(null, d => { d.p = p; }), snd: { bark, whine, pant, snore, n: () => Object.keys(SMP).length }, born: ms => commit(null, d => { d.born -= ms; }), breed: (b, ad) => commit(null, d => { d.b = b; d.born = ad ? now() - 4*864e5 : now(); }), view: () => homeView(), designer, nudge };
+    if(ctx.__mockDbg !== false && window.__mock) window.__dog = { get S(){ return S0; }, stats: () => dog() && stats(dog()), play, mode: () => mode, act, say, age: ms => { S0.d.born -= ms; }, ball: () => ball, geo: () => geo, jump: jumpCatch, set: (k,v) => { S0.d.s[k] = v; S0.d.t = now(); }, talk: () => talk.st, beh: k => startBeh(k), pos: () => pos, view: u => switchTo(u), STS: () => STS, DS: () => DS, pers: p => commit(null, d => { d.p = p; }), snd: { bark, whine, pant, snore, n: () => Object.keys(SMP).length }, born: ms => commit(null, d => { d.born -= ms; }), breed: (b, ad) => commit(null, d => { d.b = b; d.born = ad ? now() - 4*864e5 : now(); }), view: () => homeView(), designer, nudge, sheet: nm => { const d = dog(), set = setOf(setKey(d)), fs = nm ? set.S.c[nm] : set.fr.map((_, i) => i); const arr = Array.isArray(fs) ? fs : [fs]; const out = document.createElement("canvas"); const one = buildComp(d, set, arr[0], document.createElement("canvas")); out.width = one.cw*arr.length*4; out.height = one.chh*4; const og = out.getContext("2d"); og.imageSmoothingEnabled = false; og.fillStyle = "#fff"; og.fillRect(0,0,out.width,out.height); arr.forEach((fi, i) => { const r = buildComp(d, set, fi, document.createElement("canvas")); og.drawImage(r.cc, i*one.cw*4, 0, one.cw*4, one.chh*4); }); return out.toDataURL(); }, wearDes: async des => { await dsSave(l => { l.push(des); }); await commit("wear", dd => { dd.w = Object.assign({}, dd.w, { c: des.id }); }); } };
     this._cleanup = () => { alive = false; stopVoice(); cancelAnimationFrame(raf); cancelAnimationFrame(adoptRaf); clearInterval(timer); micOff(); flushJoy(); subs.forEach(u => u && u()); document.removeEventListener("visibilitychange", onVis); el.classList.remove("dgRoot", "dgBath"); document.body.classList.remove("dgOn", "dgEdOn"); document.querySelectorAll(".dgEd").forEach(x => x.remove()); };
   },
   unmount(){ if(this._cleanup) this._cleanup(); },

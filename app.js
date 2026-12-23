@@ -5057,6 +5057,12 @@ const App = (function(){
       if(on && !d){ d = document.createElement("i"); d.className = "nDot"; el.appendChild(d); }
       if(!on && d) d.remove();
     });
+    // 12/24 站長：設定裡紅點找不到 → 設定頁最上面放一條「有新的更新」，點了直接打開更新紀錄
+    const v = document.getElementById("view"), ban = document.getElementById("nwBan");
+    if(on && route === "settings" && v && !ban){ const n = newsUnseen(), b = document.createElement("button"); b.className = "box nwBan"; b.id = "nwBan";
+      b.innerHTML = `<span class="nwBanI">${icon("bell")}</span><span class="nwBanT"><b>有 ${n} 則新的更新</b><small>點這裡看看多了什麼</small></span><em>▶</em><i class="nDot"></i>`;
+      b.addEventListener("click", () => { SFX.tap(); showNews(true); }); v.prepend(b); }
+    if(ban && (!on || route !== "settings")) ban.remove();
   }
   function maybeNews(justCreated){
     if(newsSeen()===null){ markNews(); newsDot(); return; }   // 新加入（或手機紀錄被清掉）：全部當作看過，不要一次冒一堆紅點
@@ -7137,7 +7143,7 @@ const App = (function(){
     const v=$("view");
     if(route==="chat" && isSolo()){ route = "home"; viewHome(v); }
     else if(route==="chat") viewChat(v);
-    else if(route==="settings") viewSettings(v);
+    else if(route==="settings"){ viewSettings(v); newsDot(); }
     else if(route==="party") viewParty(v);
     else if(route==="watch"){ const fb = $("famBan"); if(fb) fb.remove(); viewWatch(v); }
     else if(route==="thanks") viewThanks(v);
