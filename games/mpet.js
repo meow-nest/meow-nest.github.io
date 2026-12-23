@@ -782,14 +782,20 @@ App.registerGame({
     function dexOpen(){ dexSync(); const o = document.createElement("div"); o.className = "mpMan"; document.body.appendChild(o); manual.o = o;
       const base = ["mochi","chibi","loaf","star"], real = (window.MB && window.MB.real || []).map(r => r.id), got = new Set(S.dex);
       const mixes = S.dex.filter(d => d.includes("+")), have = base.concat(real).filter(k => got.has(k)).length, all = base.length + real.length;
-      const cell = (k, col) => got.has(k) ? `<span class="on"><img src="${url(petSvg(k, col || "orange", 3, "happy"))}" alt=""><small>${esc(kindName(k))}</small></span>` : `<span><b>？</b><small>？？？</small></span>`;
       const mixAll = base.length * real.length || 1, mixN = mixes.filter(d => kindOk(d + "@4b")).length;
-      const mixImg = d => { const [sh, co] = d.split("+"), k = `${sh}+${co}@4b`; return kindOk(k) ? `<span class="on"><img src="${url(petSvg(k, "orange", 3, "happy"))}" alt=""><small>${esc(kindName(k))}</small></span>` : ""; };
+      const BN = ["糰子","大眼Q","吐司","星星"], BC = ["orange","white","calico","gray"];
+      // 12/23 站長選「家族相簿＋黑影」：一個品種一排（純種＋4 種混血），沒孵到的是黑影
+      const pic = (k, col, on) => `<img class="${on ? "" : "sil"}" src="${url(petSvg(k, col || "orange", 3, "happy"))}" alt="">`;
+      const fam = r => { const ks = [r].concat(base.map(b => b + "+" + r)), on = ks.map(k => got.has(k)), n = on.filter(Boolean).length;
+        return { n, h: `<div class="mpDexF${n ? "" : " no"}"><h5><span>${n ? esc(kindName(r)) : "？？？"}家族</span><i>${n}/5</i></h5><div class="r">${ks.map((k, i) => `<span class="${i ? "" : "pure "}${on[i] ? "on" : ""}">${pic(i ? k + "@4b" : r, "orange", on[i])}</span>`).join("")}</div></div>` }; };
+      const fams = real.map(fam), total = have + mixN, totAll = all + mixAll;
+      const famHtml = fams.filter(f => f.n).concat(fams.filter(f => !f.n)).map(f => f.h).join("");
       o.innerHTML = `<div class="mpMBk mpDex"><div class="mpMHd"><b>品種圖鑑</b><button data-x>✕</button></div><div class="mpMPg">
-        <div class="mpDexN"><b>${have}</b> / ${all} 種<i style="width:${Math.round(have / all * 100)}%"></i></div>
-        <h4>基礎貓</h4><div class="mpDexG">${base.map((k, i) => cell(k, ["orange","white","calico","gray"][i])).join("")}</div>
-        <h4>神秘品種</h4><div class="mpDexG">${real.map(k => cell(k)).join("")}</div>
-        <h4>混血貓</h4><div class="mpDexN"><b>${mixN}</b> / ${mixAll} 種<i style="width:${Math.round(mixN / mixAll * 100)}%"></i></div>${mixN ? `<div class="mpDexG">${mixes.map(mixImg).join("")}</div>` : `<p class="s">品種貓跟基礎貓配，有機會生出混血貓</p>`}
+        <div class="mpDexN"><b>${total}</b> / ${totAll} 種<i style="width:${Math.round(total / totAll * 100)}%"></i></div>
+        <h4>基礎貓</h4><div class="mpDexB">${base.map((k, i) => `<span class="${got.has(k) ? "on" : ""}">${pic(k, BC[i], got.has(k))}<small>${got.has(k) ? esc(kindName(k)) : "？？？"}</small></span>`).join("")}</div>
+        <h4>品種家族・${fams.filter(f => f.n).length} / ${real.length} 個家族</h4>
+        <div class="mpDexL"><span>純種</span>${BN.map(x => `<span>${x}混血</span>`).join("")}</div>
+        ${famHtml}
         <p class="s">孵出來的貓會自動記進圖鑑。哪兩隻配在一起會生出什麼，自己試試看吧！</p></div></div>`;
       const close = () => { o.remove(); manual.o = null; };
       o.querySelector("[data-x]").onclick = close; o.addEventListener("click", e => { if(e.target === o) close(); }); }
