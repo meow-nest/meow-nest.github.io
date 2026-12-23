@@ -78,7 +78,16 @@ function setOf(k){ if(cache[k]) return cache[k]; const S = ART()[k]; if(!S) retu
     g.putImageData(im, 0, 0);
     let hx = 0, n = 0; for(let y=top+3;y<top+7;y++){ const e = ext[y]; if(e){ hx += (e[0]+e[1])/2; n++; } } hx = n ? hx/n : S.w/2;
     return { c, ext, top, bot, hx, m }; });
-  const o = fr[S.c.open]; fr.forEach(f => { f.head = Math.max(f.top, o.top - (o.bot - f.bot)); });   // 頭頂（耳朵翹起來不算）
+  // 12/24：每一格用「臉」去對張眼那一格，找出頭移到哪裡（跳起來身體拉長也找得到），帽子、項圈、衣服都跟著頭走
+  const o = fr[S.c.open], O = S.f[S.c.open], y0 = o.top + 3, y1 = Math.min(S.h - 1, o.top + 12);
+  fr.forEach((f, fi) => { const R = S.f[fi]; let best = -1, by = 0, bx = 0;
+    for(let dy=-14; dy<=14; dy++) for(let dx=-5; dx<=5; dx++){ let n = 0;
+      for(let y=y0; y<=y1; y++){ const ty = y + dy; if(ty < 0 || ty >= S.h) continue; const a = O[y], b = R[ty];
+        for(let x=0; x<S.w; x++){ const ch = a[x]; if(ch === "." || ch === undefined) continue; const tx = x + dx; if(tx >= 0 && tx < S.w && b[tx] === ch) n++; } }
+      const sc = n*10 - Math.abs(dx) - Math.abs(dy); if(sc > best){ best = sc; by = dy; bx = dx; } }
+    f.head = o.top + by; f.dx = bx; });
+  fr.forEach(f => { f.hx = o.hx + f.dx; const cx = Math.round(f.hx); f.ctop = S.h; for(let x=cx-1; x<=cx+1; x++) for(let y=0; y<S.h; y++) if(f.m[y*S.w+x]){ f.ctop = Math.min(f.ctop, y); break; } });
+  fr.forEach(f => { f.hatY = f.ctop + (o.head - o.ctop); });   // 帽子：貼著頭頂正中間
   return cache[k] = { S, fr, still: o.top };
 }
 function hatCanvas(k){ const key = "hat_"+k; if(cache[key]) return cache[key]; const h = HATS[k]; const w = Math.max(...h.r.map(r=>r.length));
@@ -343,7 +352,7 @@ App.registerGame({
     function hatPos(d, F){ const w = d.w || {}; if(!w.h) return null; let c, dx = 0, dy = 3;
       if(w.h.startsWith("u:")){ const des = findDes(w.h.slice(2), "h"); if(!des) return null; c = customHat(des); if(!c) return null; }
       else { const h = HATS[w.h]; if(!h) return null; c = hatCanvas(w.h); dx = h.dx||0; dy = h.dy||0; }
-      const o = w.ho || {}; return { c, x: Math.round(F.hx + dx - c.width/2) + (o.x||0), y: F.head + dy - c.height + (o.y||0), f: o.f, r: Math.max(-60, Math.min(60, +o.r || 0)) }; }
+      const o = w.ho || {}; return { c, x: Math.round(F.hx + dx - c.width/2) + (o.x||0), y: F.hatY + dy - c.height + (o.y||0), f: o.f, r: Math.max(-60, Math.min(60, +o.r || 0)) }; }
     // 自己畫的衣服：畫在小狗身上（照張眼那一格的位置畫的），其他動作照腳的高度移動、只畫在小狗身上
     // 這一行身體那一段（從中間往兩邊找，不含分開的尾巴）
     function runAt(F, y, W){ const m = F.m, cx = Math.round(F.hx); if(!m[y*W+cx]){ let f = -1; for(let d=1; d<6 && f<0; d++){ if(m[y*W+cx-d]) f = cx-d; else if(m[y*W+cx+d]) f = cx+d; } if(f < 0) return null; return runAt(Object.assign({}, F, { hx: f }), y, W); }
