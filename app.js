@@ -4111,7 +4111,7 @@ const App = (function(){
   const PARTY_GAMES = ["draw","poison","typing","pool","gomoku","chess","banqi","battleship"];
   const PT_MAX = { draw: 6, poison: 6 }, ptMax = g => PT_MAX[g] || 2;   // 房間最多幾人（伺服器 party_max，update_131）
   // 單人小窩隨機配對陌生人（更新 66）：只開放雙人、不用打字的遊戲；只能用固定短句
-  const MATCH_GAMES = ["typing","gomoku","pool","chess","banqi","battleship"];   // 喵喵打字打的是固定的句子，不能自己打字聊天，所以可以配對
+  const MATCH_GAMES = ["poison","typing","gomoku","pool","chess","banqi","battleship"];   // 12/23 別吃那顆喵也開放隨機配對（沒有打字聊天）   // 喵喵打字打的是固定的句子，不能自己打字聊天，所以可以配對
   const QP = [["happy","你好～"],["love","好厲害！"],["surprised","哇！"],["cry","嗚嗚我輸了"],["happy","再玩一局？"],["wave","謝謝你陪我玩～"],["sleep","我先去休息囉"],["normal","等我一下"]];
   const PT = { room:null, online:new Set(), subs:[], bcs:[], msubs:[], psubs:[], rs:{}, view:false, conn:null, mounted:null, loaded:false, busy:false, leaveArm:0, poll:0, waitAt:0 };
   const ptPub = () => !!(PT.room && PT.room.pub);
@@ -4274,7 +4274,8 @@ const App = (function(){
     try{ const r = await B.rpc("party_match", { p_game: game });
       if(r && r.error) toast(r.error === "banned" ? "你暫時不能使用隨機配對<br>有問題可以到設定寫信給站長" : r.error === "not_solo" ? "隨機配對只開放給單人小窩喔" : r.error === "too_many" ? "配對太多次了，休息一下再來吧" : "沒有成功，再試一次");
       else if(r){ PT.room = r; PT.waitAt = Date.now(); if(r.members && r.members.length > 1) SFX.match(); }
-    }catch(e){ toast(/party_match|function|schema cache/i.test(String(e && e.message || e)) ? "資料庫還沒加上配對的功能（更新 66）" : ptErr(e), 4000); }
+    }catch(e){ if(/bad_game/.test(String(e && e.message || e))){ toast("這個遊戲的隨機配對還在準備中，先開房間找朋友玩吧", 4000); PT.busy = false; ptPaint(); return; }
+      toast(/party_match|function|schema cache/i.test(String(e && e.message || e)) ? "資料庫還沒加上配對的功能（更新 66）" : ptErr(e), 4000); }
     PT.busy = false; ptPaint();
   }
   function ptQpShow(uid, i){
