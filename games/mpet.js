@@ -67,6 +67,7 @@ const BUNT = (() => { const c = "PYB", a = [], b = []; for(let i = 0; i < 9; i++
 const CNAME_PET = { orange:"橘色", white:"白色", calico:"三花", black:"黑色", gray:"灰色" };
 const MATCH_OPEN = true;   // 12/22 配對上線（42 個真實品種＋混血；整頁配對廣場 plazaPage）
 const DEXI = { r:["KKKKKKK","KYYYYYK","KYKKKYK","KYYYYYK","KYKKYYK","KYYYYYK","KKKKKKK"], p:{K:"#5a3b2e", Y:"#ffe86b"} };
+const VILI = { r:["...KK...","..KRRK..",".KRRRRK.","KRRRRRRK",".KWWWWK.",".KWKKWK.",".KWKYWK.",".KKKKKK."], p:{K:"#5a3b2e", R:"#e5484d", W:"#fff3e6", Y:"#ffe86b"} };   // 12/24 貓咪村按鈕
 const HEARTI = { r:[".KK.KK.","KPPKPPK","KPPPPPK",".KPPPK.","..KPK..","...K..."], p:{K:"#5a3b2e", P:"#f08aa0"} };
 const ZZ = { r:["KKKK","..K.",".K..","KKKK"], p:{K:"#fff"} };
 const COIN = { r:["..K..",".KYK.","KYWYK",".KYK.","K.K.K"].map((r,i)=>i===4?"..K..":r), p:{K:"#7a4fb0",Y:"#ffd84a",W:"#fff"} };   // 星星幣（電子寵物專用，跟小窩的貓幣分開）
@@ -309,7 +310,7 @@ App.registerGame({
         <div class="mpBtns"><button class="mpBtn" data-b="a" data-notap><span>A</span></button><button class="mpBtn" data-b="b" data-notap><span>B</span></button><button class="mpBtn" data-b="c" data-notap><span>C</span></button></div>
       </div>
       <div class="mpThemes" id="mpTh"></div>
-      <div class="mpManRow"><button class="mpManBtn" id="mpMan">${bm(BOOK.r, BOOK.p)}說明書</button><button class="mpManBtn" id="mpDex">${bm(DEXI.r, DEXI.p)}圖鑑</button>${MATCH_OPEN ? `<button class="mpManBtn mpPzBtn" id="mpPz">${bm(HEARTI.r, HEARTI.p)}配對廣場<em id="mpPzN" hidden></em></button>` : ""}</div>
+      <div class="mpManRow"><button class="mpManBtn" id="mpMan">${bm(BOOK.r, BOOK.p)}說明書</button><button class="mpManBtn" id="mpDex">${bm(DEXI.r, DEXI.p)}圖鑑</button><button class="mpManBtn" id="mpVil">${bm(VILI.r, VILI.p)}貓咪村</button>${MATCH_OPEN ? `<button class="mpManBtn mpPzBtn" id="mpPz">${bm(HEARTI.r, HEARTI.p)}配對廣場<em id="mpPzN" hidden></em></button>` : ""}</div>
       <div class="mpHelp"><b>A</b> 換圖示　<b>B</b> 確定（沒選圖示時看時間）　<b>C</b> 取消<br>小貓頭上冒泡泡＝牠需要你</div>
     </div>`;
     const egg = el.querySelector("#mpEgg"), scr = el.querySelector("#mpScr"), thEl = el.querySelector("#mpTh");
@@ -355,9 +356,10 @@ App.registerGame({
     function drawKid(){ const p = P(), k = S.kid, now = Date.now();
       if(!k || !p || p.dead || p.away || mode === "plaza" || mode === "game"){ kidEl.style.display = "none"; return; }
       const pst = stageOf(p, now); if(pst === 0){ kidEl.style.display = "none"; return; }
-      const st = stageOf({ born: k.born }, now), cs = CS(), g = G(), ks = cs * (st === 0 ? .55 : 1);
-      // 目標：大貓後面（大貓往右走就在左邊）；距離 0.75 隻貓
-      const target = clamp(cx + (dir > 0 ? -cs * .72 : cs * .72), W() * .04, W() * .96 - ks);
+      const st = stageOf({ born: k.born }, now), CS0 = CS(), cs = Math.round(CS0 * (st >= 3 ? .8 : .66)), g = G(), ks = st === 0 ? CS0 * .55 : cs;
+      // 12/24 站長：小貓會被大貓整個擋住 → 小貓小一點，站在大貓旁邊（後面那一邊放不下就換另一邊），不跟大貓疊在一起
+      const lo = W() * .02, hi = W() * .98 - ks, back = dir > 0 ? cx - ks * .92 : cx + CS0 * .92, front = dir > 0 ? cx + CS0 * .92 : cx - ks * .92;
+      const target = clamp(back >= lo && back <= hi ? back : front, lo, hi);
       if(kidX == null) kidX = target;
       const dx = target - kidX; if(Math.abs(dx) > 2){ kidX += Math.sign(dx) * Math.min(Math.abs(dx), 3); kidDir = Math.sign(dx); } else kidDir = dir;
       kidEl.style.display = "";
@@ -499,6 +501,7 @@ App.registerGame({
         L.push({ n:"配對廣場", d: p.sick ? "生病了" : p.sl >= 2 ? "很睏" : MATCH_OPEN ? "" : "去逛逛", ic:MI.stat, f: sz(plazaGo) });   // 12/22 站長：做成真的廣場（進場動畫）；配種還沒開放時只能逛逛、打招呼
       }
       if(S.kid && !p.dead){ const kb = stageOf({ born: S.kid.born }, now) >= 3; L.push({ n: kb ? "選要留哪一隻" : "讓一隻去貓咪村", d: kb ? "小貓長大了" : "", ic:MI.stat, f: kidAskOpen }); }
+      if(S.album && S.album.length) L.push({ n:"貓咪村・喵星", d:`${S.album.length} 隻`, ic: VILI, f: () => { closePanel(); vilOpen(); } });
       if(S.egg) L.push({ n:"孵新的蛋", d: S.kid ? "已經有小貓了" : "", ic: { r:["..KKKK..",".KAAAAK.","KAABAAAK","KAAAAABK","KABAAAAK",".KAAAAK.","..KKKK.."], p:{K, A:"#fff3e6", B:"#f39a3c"} }, f: hatchEgg });
       if(!L.length){ emo("no"); return; }
       panelOpen(p.away ? "小貓不見了" : "玩耍", L, o => o.f());
@@ -799,7 +802,21 @@ App.registerGame({
         <p class="s">孵出來的貓會自動記進圖鑑。哪兩隻配在一起會生出什麼，自己試試看吧！</p></div></div>`;
       const close = () => { o.remove(); manual.o = null; };
       o.querySelector("[data-x]").onclick = close; o.addEventListener("click", e => { if(e.target === o) close(); }); }
+    // 12/24 站長：貓咪村和喵星要找得到 → 下面一顆「貓咪村」按鈕，整頁看全部（去貓咪村生活的／回喵星的分開）
+    function vilOpen(){ const o = document.createElement("div"); o.className = "mpMan"; document.body.appendChild(o); manual.o = o;
+      const all = (S.album || []).slice().reverse(), live = all.filter(a => !a.dead), star = all.filter(a => a.dead);
+      const when = a => { if(!a.at) return ""; const d = new Date(a.at + 8*3600e3); return `${d.getUTCMonth()+1}/${d.getUTCDate()}`; };
+      const card = (a, dead) => `<span class="${dead ? "dd" : ""}"><img src="${url(dead ? angelSvg(a.k, a.c) : petSvg(a.k, a.c, 3, "happy"))}" alt=""><b>${esc(a.n || "小喵")}</b><small>${dead ? (a.old ? `活了 ${a.d} 天` : "回喵星了") : `${esc(kindName(a.k))}・第 ${a.g || 1} 代`}${when(a) ? `<br>${when(a)}` : ""}</small></span>`;
+      o.innerHTML = `<div class="mpMBk mpDex mpVilP"><div class="mpMHd"><b>貓咪村・喵星</b><button data-x>✕</button></div><div class="mpMPg">
+        <div class="mpVilH v"><b>貓咪村</b><i>${live.length} 隻</i><small>讓牠去貓咪村、孵新蛋時換下來的貓，都在這裡快樂生活</small></div>
+        ${live.length ? `<div class="mpVilG">${live.map(a => card(a, 0)).join("")}</div>` : `<p class="s">還沒有貓住在貓咪村</p>`}
+        <div class="mpVilH s"><b>喵星</b><i>${star.length} 隻</i><small>回喵星的貓變成小天使，在星星上看著你</small></div>
+        ${star.length ? `<div class="mpVilG st">${star.map(a => card(a, 1)).join("")}</div>` : `<p class="s">還沒有貓回喵星</p>`}
+        <p class="s">最多記得最近 20 隻。也可以在狀態頁最後一頁看到喔</p></div></div>`;
+      const close = () => { o.remove(); manual.o = null; };
+      o.querySelector("[data-x]").onclick = close; o.addEventListener("click", e => { if(e.target === o) close(); }); }
     { const b = el.querySelector("#mpDex"); if(b) b.onclick = () => { SND.b(); dexOpen(); }; }
+    { const b = el.querySelector("#mpVil"); if(b) b.onclick = () => { SND.b(); vilOpen(); }; }
     { const b = el.querySelector("#mpPz"); if(b){ b.onclick = () => { SND.b();
         // 12/22 站長：按鈕也要先看小貓走進廣場的動畫（在寵物機裡），到了按 B 再進配對頁；貓不能出門（睡覺、生病、蛋…）才直接開配對頁
         const p = P(), now = Date.now(), canWalk = p && !p.dead && !p.away && !p.sick && (p.sl || 0) < 2 && stageOf(p, now) >= 1 && !asleep(p, now) && mode !== "game" && mode !== "plaza" && !pz.on && !pz.lock;
