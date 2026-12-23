@@ -277,7 +277,9 @@ const App = (function(){
   // 用自己的名字在聊天室說一句話（例如轉盤結果「傳給 ta」）；成功回傳 true
   ctx.say = async text => { try{ const row = await B.send(String(text).slice(0, 500), "text", me.name, me.cat); addMessage(row); return true; }catch(e){ return false; } };
   ctx.allMembers = () => members.map(m => ({ uid: m.user_id, name: m.name, cat: m.cat }));   // 全部成員（家人模式也是全家，記帳分帳用）
-  ctx.rpc = (fn, args) => B.rpc ? B.rpc(fn, args) : Promise.reject(new Error("no_rpc")); ctx.mode = () => roomMode; ctx.pw = pw; ctx.isAdmin = () => isAdmin;
+  ctx.rpc = (fn, args) => B.rpc ? B.rpc(fn, args) : Promise.reject(new Error("no_rpc"));
+  // 12/23 秘密遊戲（update_131）：伺服器只廣播「有更新」{t:"sg", g, id, v, room?}，遊戲自己再用 RPC 拿畫面
+  const SGH = []; ctx.onSg = h => { SGH.push(h); return () => { const i = SGH.indexOf(h); if(i >= 0) SGH.splice(i, 1); }; }; ctx.roomId = () => null; ctx.mode = () => roomMode; ctx.pw = pw; ctx.isAdmin = () => isAdmin;
   // 站長測試模式：只改自己這支手機看到的畫面（家具、房間、龍舟賽道全部當作已解鎖），不會動到伺服器上的資料
   ctx.testAll = () => { try{ return isAdmin && localStorage.getItem("mw_testAll") === "1"; }catch(e){ return false; } }; ctx.isBusy = uid => isBusy(uid); Object.defineProperty(ctx, "backend", { get: () => B });
   // fast, unsaved messages between the two phones (real-time co-op games)
@@ -309,7 +311,7 @@ const App = (function(){
     if(document.body.classList.contains("locked")) return;
     const pp = partner(); if(!pp || p.from !== pp.user_id) return;            // 只接受另一半的拍拍
     if(Date.now() - pawGot < 15000) return; pawGot = Date.now();             // 就算對方改程式狂按，15 秒內也只會跳一次
-    const g = games.find(x=>x.id === p.game); if(!g || (g.wip && !isAdmin)) return;
+    const g = games.find(x=>x.id === p.game); if(!g || ((g.wip || g.owner) && !isAdmin)) return;
     document.querySelectorAll(".pawPop").forEach(x=>x.remove());
     const here = curGame && curGame.id === g.id && route === "game";
     const d = document.createElement("div"); d.className = "pawPop";
@@ -560,9 +562,10 @@ const App = (function(){
     famLiveT = setTimeout(famLiveLoad, 20000 * LF());
   }
   // ---- 家人模式「全家一起玩」：你畫我猜、賓果、釣魚大賽（存檔用 遊戲:fam，大家共用）----
-  const FAM_ALL = ["draw", "bingo", "fishing"];
+  const FAM_ALL = ["draw", "bingo", "fishing", "poison"];
+  const FAM_ONLY = ["poison"];   // 只有「全家一起玩」，不分兩兩（12/23 別吃那顆喵：一個小窩同時只有一局）
   const famAllOk = g => isFam() && others().length >= 2 && FAM_ALL.includes(g);
-  const famAllOn = g => { if(!famAllOk(g)) return false; try{ const v = sessionStorage.getItem("mw_famAll_" + g); return v == null ? true : v === "1"; }catch(e){ return true; } };
+  const famAllOn = g => { if(!famAllOk(g)) return false; if(FAM_ONLY.includes(g)) return true; try{ const v = sessionStorage.getItem("mw_famAll_" + g); return v == null ? true : v === "1"; }catch(e){ return true; } };
   const FH = { seen: {}, subs: [], beat: 0, g: null };   // 誰現在也在「全家一起玩」同一個遊戲
   const famHere = g => { const t = Date.now(), o = FH.seen[g] || {}; return [me.uid].concat(Object.keys(o).filter(u => u !== me.uid && t - o[u] < 26000 && members.some(m => m.user_id === u))).sort(); };
   function famHereBeat(){ if(!FH.g || !B.bcast) return; B.bcast({ t: "famHere", to: "__fam", g: FH.g, from: me.uid }); }
@@ -859,7 +862,7 @@ const App = (function(){
     // 雙人小窩還在等 ta 加入：一個人能玩的排前面，要兩個人的加上「等 ta 加入」
     const waitingTa = !p && !isSolo(), ALONE = ["pool","stars","notes","pet"];
     const canAlone = g => g.solo || ALONE.includes(g.id);
-    const gl = games.filter(g=>!g.hidden && (!isSolo() || g.solo) && !famHides(g));
+    const gl = games.filter(g=>!g.hidden && (!g.owner || isAdmin) && (!isSolo() || g.solo) && !famHides(g));   // owner:true＝只有站長小窩看得到（先試玩）
     // 新遊戲排最前面：registerGame 有寫 added（"YYYY-MM-DD"）的，上線 3 天內排最前面（越新越前面），之後回到原本的位置；NEW 標籤顯示 14 天
     const gAge = g => g.added ? Date.now() - new Date(g.added + "T00:00:00+08:00").getTime() : 1e15;
     const frontKey = g => gAge(g) < 3*86400e3 ? String(g.added) : "";
@@ -2970,7 +2973,7 @@ const App = (function(){
   function bugCardBind(){ const b = $("bugCard"); if(b) b.addEventListener("click", () => bugReport()); }
   function bugReport(){
     SFX.tap();
-    const gl = games.filter(g => !g.wip);
+    const gl = games.filter(g => !g.wip && !g.owner);
     const gArt = g => window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : `<span class="gaI">${g.icon ? g.icon() : ""}</span>`;
     const WH = [["首頁", icon("home")], ["聊天室", icon("chat")], ["設定", icon("gear")], ["鍵盤", icon("keys")], ["遊戲", icon("play")], ["其他地方", icon("qmark")]];
     const o = modal(`<h3>六日修 bug 回報區</h3>
@@ -4105,7 +4108,8 @@ const App = (function(){
   }
 
   // ---------- 跟其他小窩的朋友開房間一起玩（更新 40）----------
-  const PARTY_GAMES = ["draw","typing","pool","gomoku","chess","banqi","battleship"];
+  const PARTY_GAMES = ["draw","poison","typing","pool","gomoku","chess","banqi","battleship"];
+  const PT_MAX = { draw: 6, poison: 6 }, ptMax = g => PT_MAX[g] || 2;   // 房間最多幾人（伺服器 party_max，update_131）
   // 單人小窩隨機配對陌生人（更新 66）：只開放雙人、不用打字的遊戲；只能用固定短句
   const MATCH_GAMES = ["typing","gomoku","pool","chess","banqi","battleship"];   // 喵喵打字打的是固定的句子，不能自己打字聊天，所以可以配對
   const QP = [["happy","你好～"],["love","好厲害！"],["surprised","哇！"],["cry","嗚嗚我輸了"],["happy","再玩一局？"],["wave","謝謝你陪我玩～"],["sleep","我先去休息囉"],["normal","等我一下"]];
@@ -4138,7 +4142,7 @@ const App = (function(){
   // 房間裡的遊戲用的 ctx：遊戲本身的存檔改存在房間裡，其他（貓幣、貓咪）照舊存在自己的小窩
   function ptCtx(){
     const c = Object.create(ctx), G = () => PT.room && PT.room.game;
-    c.party = true;
+    c.party = true; c.roomId = () => PT.room && PT.room.id;
     c.partyHost = () => PT.room && PT.room.host;
     c.onMembers = h => { PT.msubs.push(h); return () => { PT.msubs = PT.msubs.filter(x => x !== h); }; };
     c.partner = () => { const m = ptOther(); return m ? { user_id:m.user_id, name:m.name, cat:m.cat } : null; };
@@ -4363,11 +4367,11 @@ const App = (function(){
       b.innerHTML = `<span class="ptWho">${sprite(o ? o.cat || "white" : "white", o && PT.online.has(o.user_id) ? "happy" : "sleep")}<span><b>${esc(o ? o.name : "喵友")}</b><small>${o && PT.online.has(o.user_id) ? "隨機配對" : "暫時離開了"}</small></span></span><button class="btn sub" id="ptQp">說句話</button><button class="btn sub ptRepB" id="ptRep">檢舉</button><button class="btn sub" id="ptOut">離開</button>`;
       b.querySelector("#ptQp").addEventListener("click", ptQpPick); b.querySelector("#ptRep").addEventListener("click", ptReport); b.querySelector("#ptOut").addEventListener("click", ptLeave); return; }
     const o = ptOther(), g = ptGame(R.game), others = ptMembers().filter(m => m.user_id !== me.uid);
-    const inv = R.game === "draw" && ptMembers().length < 6 ? `<button class="btn sub ptInv" id="ptInv">📤 邀請</button>` : "";
+    const inv = ptMax(R.game) > 2 && ptMembers().length < ptMax(R.game) ? `<button class="btn sub ptInv" id="ptInv">📤 邀請</button>` : "";
     const bindInv = () => { const x = b.querySelector("#ptInv"); if(x) x.addEventListener("click", ptShare); };
     if(others.length > 1){ b.innerHTML = `<span class="ptWho ptMany"><span class="ptAv">${others.map(m=>`<i class="${PT.online.has(m.user_id)?"":"off"}">${sprite(m.cat || "white", PT.online.has(m.user_id) ? "happy" : "sleep")}</i>`).join("")}</span><span><b>${ptMembers().length} 人在房間</b><small>房間碼 ${esc(R.code)}</small></span></span>${inv}<button class="btn sub" id="ptOut">離開房間</button>`;
       b.querySelector("#ptOut").addEventListener("click", ptLeave); bindInv(); return; }
-    b.innerHTML = o ? `<span class="ptWho">${sprite(o.cat || "white", PT.online.has(o.user_id) ? "happy" : "sleep")}<span><b>${esc(o.name)}</b><small>${PT.online.has(o.user_id) ? "在房間裡" : "暫時離開了"}・房間碼 ${esc(R.code)}${R.game === "draw" ? "・還能再邀 4 人" : ""}</small></span></span>${inv}<button class="btn sub" id="ptOut">離開房間</button>`
+    b.innerHTML = o ? `<span class="ptWho">${sprite(o.cat || "white", PT.online.has(o.user_id) ? "happy" : "sleep")}<span><b>${esc(o.name)}</b><small>${PT.online.has(o.user_id) ? "在房間裡" : "暫時離開了"}・房間碼 ${esc(R.code)}${ptMax(R.game) > 2 ? `・還能再邀 ${ptMax(R.game) - ptMembers().length} 人` : ""}</small></span></span>${inv}<button class="btn sub" id="ptOut">離開房間</button>`
       : `<span class="ptWho">${g ? (window.GameArt && GameArt[g.id] ? "" : g.icon()) : ""}<span><b>${esc(g ? g.name : "")}</b><small>房間碼 ${esc(R.code)}</small></span></span><button class="btn sub" id="ptOut">離開房間</button>`;
     b.querySelector("#ptOut").addEventListener("click", ptLeave); bindInv();
   }
@@ -4387,9 +4391,9 @@ const App = (function(){
         <button class="btn sub ptBlkB" id="ptBlk" style="width:100%">我檢舉過的喵友</button></div>`;
       a.innerHTML = `${matchBox}<div class="box ptBox"><div class="ptHead">${sprite(me.cat || "orange", "wave")}<p>開一間房間，把<b>房間碼</b>傳給其他小窩的朋友，<br>就能一起玩了！</p></div>
         ${PT.err ? `<div class="k ptErrT">${esc(PT.err)}</div>` : ""}
-        <h3 class="ptH">開房間</h3><div class="ptGames">${PARTY_GAMES.map(id => { const g = ptGame(id); if(!g) return ""; return `<button class="gcard" data-pc="${id}"><span class="gi">${window.GameArt && GameArt[id] ? `<span class="ga">${GameArt[id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span><span class="gd">開一間房間</span></button>`; }).join("")}</div>
+        <h3 class="ptH">開房間</h3><div class="ptGames">${PARTY_GAMES.map(id => { const g = ptGame(id); if(!g || (g.owner && !isAdmin)) return ""; return `<button class="gcard" data-pc="${id}"><span class="gi">${window.GameArt && GameArt[id] ? `<span class="ga">${GameArt[id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span><span class="gd">開一間房間</span></button>`; }).join("")}</div>
         <h3 class="ptH">有朋友的房間碼？</h3><div class="ptJoin"><input id="ptCode" maxlength="6" placeholder="6 碼房間碼" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(pend)}"><button class="btn" id="ptGo">加入</button></div>
-        <div class="k ptNote">你畫我猜最多 6 人、其他 2 人・房間碼只給想一起玩的朋友・一天沒玩房間會自動關掉</div></div>`;
+        <div class="k ptNote">你畫我猜、別吃那顆喵最多 6 人、其他 2 人・房間碼只給想一起玩的朋友・一天沒玩房間會自動關掉</div></div>`;
       a.querySelectorAll("[data-pc]").forEach(b => b.addEventListener("click", () => ptCreate(b.dataset.pc)));
       a.querySelectorAll("[data-pm]").forEach(b => b.addEventListener("click", () => ptMatch(b.dataset.pm)));
       { const bb = a.querySelector("#ptBlk"); if(bb) bb.addEventListener("click", ptBlocks); }
@@ -6888,14 +6892,14 @@ const App = (function(){
     else if(route==="album"){ if(NO_MEDIA) viewHome(v); else viewAlbum(v); }
     else if(route==="game"){
       const g = games.find(x=>x.id===r.slice(5));
-      if(!g || (g.wip && !isAdmin)){ go("home"); return; }
+      if(!g || ((g.wip || g.owner) && !isAdmin)){ go("home"); return; }
       if(famHides(g)){ toast("家人版的默契大考驗還在做，敬請期待～"); go("home"); return; }
       v.innerHTML = `<div class="gtop"><button class="btn sub" id="bBack">◀ 回小窩</button><span class="gname">${esc(g.id==="pet" && isSolo() ? "我的貓" : g.name)}</span>${pawCallable(g) ? `<button class="pawCall" id="bPaw" aria-label="呼叫 ta">${PAW_SVG}<em>呼叫</em></button>` : ""}</div><div id="gArea"></div>`;
       $("bBack").addEventListener("click", ()=>go("games"));
       if($("bPaw")) $("bPaw").addEventListener("click", ()=>pawCall(g));
       curGame = g; lastGame = r;
       const fAll = famAllOn(g.id);
-      if(famAllOk(g.id)){ $("gArea").insertAdjacentHTML("beforebegin", `<div class="famAllSw"><button data-fa="0" class="${fAll ? "" : "on"}">${g.id === "fishing" ? "自己釣" : `跟 ${esc((partner()||{}).name || "家人")} 兩個人`}</button><button data-fa="1" class="${fAll ? "on" : ""}">全家一起玩</button></div>`);
+      if(famAllOk(g.id) && !FAM_ONLY.includes(g.id)){ $("gArea").insertAdjacentHTML("beforebegin", `<div class="famAllSw"><button data-fa="0" class="${fAll ? "" : "on"}">${g.id === "fishing" ? "自己釣" : `跟 ${esc((partner()||{}).name || "家人")} 兩個人`}</button><button data-fa="1" class="${fAll ? "on" : ""}">全家一起玩</button></div>`);
         v.querySelectorAll("[data-fa]").forEach(b => b.addEventListener("click", () => { if((b.dataset.fa === "1") === fAll) return; SFX.tap(); try{ sessionStorage.setItem("mw_famAll_" + g.id, b.dataset.fa); }catch(e){} render(); })); }
       finvWatch(); if(finvCan(g)){ $("gArea").insertAdjacentHTML("beforebegin", `<button class="finvBtn" id="bFinv">${icon("chat")}<span>在聊天室邀請家人一起玩</span></button>`); $("bFinv").addEventListener("click", () => finvSend(g)); }
       g.mount($("gArea"), fAll ? famAllCtx(g.id) : ctx); qsGameStart(g);
@@ -6995,6 +6999,7 @@ const App = (function(){
     B.on("msg", addMessage);
     if(B._h && B._h.rx) B.on("rx", p => { if(!p || !p.m || p.u === me.uid) return; const o = MRX[p.m] = MRX[p.m] || {}; if(p.r) o[p.u] = p.r; else delete o[p.u]; if(chatVisible()) drawList(false, true); });
     B.on("bc", p=>{ if(p && p.from !== me.uid && (!p.to || p.to === me.uid)) bcSubs.slice().forEach(h=>{ try{ h(p); }catch(e){} }); });
+    if(B._h && B._h.sg) B.on("sg", p => SGH.slice().forEach(h => { try{ h(p); }catch(e){} }));
     setInterval(() => { if(liteGate("flp", 30000)) famLivePoll(); }, 15000); setTimeout(famLivePoll, 3000); finvWatch();
     document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") famLivePoll(); });
     // 全家一起玩：誰在場、遊戲廣播

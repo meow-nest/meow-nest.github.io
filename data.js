@@ -12,7 +12,7 @@
       realtime: { params: { eventsPerSecond: 10 } },
     });
     const B = { kind: "supabase", uid: null, coupleId: null, code: null, _ch: null,
-      _h: { msg: [], state: [], members: [], presence: [], status: [], bc: [], rx: [] } };
+      _h: { msg: [], state: [], members: [], presence: [], status: [], bc: [], rx: [], sg: [] } };
 
     // 12/12：以前只要 getSession 拿不到登入（例如伺服器剛好卡住、換新憑證失敗），就直接開一個新的匿名帳號
     // → 使用者「突然被登出、資料都不見」。現在手機裡有存過登入時：先重試換新憑證，伺服器忙就報錯讓他重新整理，
@@ -327,7 +327,8 @@
             else B.getState(p.g).then(d => { if (d) B._h.state.forEach(h => h(p.g, d.version, d.state)); }).catch(() => {});   // 更新 96：存檔太大只說第幾版，自己讀
           }
           else if (p.t === "mem") B._h.members.forEach(h => h());
-          else if (p.t === "rx" && p.m) B._h.rx.forEach(h => h(p)); });
+          else if (p.t === "rx" && p.m) B._h.rx.forEach(h => h(p));
+          else if (p.t === "sg" && p.g) B._h.sg.forEach(h => h(p)); });   // 12/23 秘密遊戲（update_131）：只說有更新，內容自己用 RPC 拿
       } else {
         ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: f }, p => B._h.msg.forEach(h => h(p.new)));
         ch.on("postgres_changes", { event: "*", schema: "public", table: "game_state", filter: f }, p => { const r = p.new; if (r && r.game) B._h.state.forEach(h => h(r.game, r.version, r.state)); });
@@ -359,7 +360,8 @@
       const ch = sb.channel("party-" + id, { config: { private: true, presence: { key: B.uid } } });
       if (B._rtDb) {
         ch.on("broadcast", { event: "db" }, m => { const p = m && m.payload; if (!p) return;
-          if (p.t === "st") { if (p.s !== undefined) h.state(p.v, p.s); else h.members(); } else if (p.t === "mem") h.members(); });
+          if (p.t === "st") { if (p.s !== undefined) h.state(p.v, p.s); else h.members(); } else if (p.t === "mem") h.members();
+          else if (p.t === "sg" && p.g) B._h.sg.forEach(f => f(Object.assign({ room: id }, p))); });
       } else {
         ch.on("postgres_changes", { event: "UPDATE", schema: "public", table: "party_rooms", filter: `id=eq.${id}` }, p => { const r = p.new; if (r) h.state(r.version, r.state); });
         ch.on("postgres_changes", { event: "*", schema: "public", table: "party_members", filter: `room_id=eq.${id}` }, () => h.members());
@@ -420,7 +422,7 @@
   // ---------------- Mock (tests only) ----------------
   function MockBackend(){
     const call = (op, args) => window.__mock(op, args || {});
-    const B = { kind: "mock", uid: null, coupleId: null, code: null, _h: { msg: [], state: [], members: [], presence: [], status: [], bc: [], rx: [] } };
+    const B = { kind: "mock", uid: null, coupleId: null, code: null, _h: { msg: [], state: [], members: [], presence: [], status: [], bc: [], rx: [], sg: [] } };
     window.__mockEvent = (ev) => {
       if (ev.coupleId !== B.coupleId) return;
       if (ev.t === "msg") B._h.msg.forEach(h => h(ev.row));
@@ -429,6 +431,7 @@
       if (ev.t === "presence") B._h.presence.forEach(h => h(ev.list));
       if (ev.t === "bc" && ev.from !== B.uid) B._h.bc.forEach(h => h(ev.payload));
       if (ev.t === "rx") B._h.rx.forEach(h => h(ev));
+      if (ev.t === "sg") B._h.sg.forEach(h => h(ev));
     };
     B.bcast = (payload) => { call("bc", { cid: B.coupleId, uid: B.uid, payload }); };
     B.lobbyConnect = (h) => { window.__lobby = h; };   // 測試：用 window.__lobby("w", {...}) 假裝伺服器發飄屏
@@ -511,7 +514,7 @@
     B.partyClose = () => { if (B._party) call("pclose", { id: B._party.id, uid: B.uid }); B._party = null; };
     B.partyBcast = (payload) => { if (B._party) call("pbc", { id: B._party.id, uid: B.uid, payload }); };
     window.__partyEvent = (ev) => { const P = B._party; if (!P || ev.id !== P.id) return;
-      if (ev.t === "state") P.h.state(ev.version, ev.state); if (ev.t === "members") P.h.members(); if (ev.t === "presence") P.h.presence(ev.list); if (ev.t === "bc" && ev.from !== B.uid) P.h.bc(ev.payload); };
+      if (ev.t === "state") P.h.state(ev.version, ev.state); if (ev.t === "members") P.h.members(); if (ev.t === "presence") P.h.presence(ev.list); if (ev.t === "bc" && ev.from !== B.uid) P.h.bc(ev.payload); if (ev.t === "sg") B._h.sg.forEach(h => h(Object.assign({ room: P.id }, ev))); };
     return B;
   }
 
