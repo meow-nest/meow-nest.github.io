@@ -110,10 +110,16 @@ function play(opts){
       const cp = R.pos + CATZ, over = cp - R.seg.len;
       R.seg = newSeg(false); R.pos = Math.max(0, over) + .85 - CATZ; R.turnT = 0; R.turnDir = dir==="L" ? -1 : 1; snd("select");
     }
+    // 12/23 臼罪回報（iPad Chrome）滑了沒反應：快速一滑常常在移動到 26px 之前就放開了 → 門檻改 16px，
+    // 放開／被取消時還沒算到的也補算（滑超過 8px 就算）；觸控事件擋掉，iPad 才不會把滑動當成捲動而取消
+    const swipeAt = (x, y, min) => { if(swiped) return; const dx = x - sx, dy = y - sy; if(Math.max(Math.abs(dx), Math.abs(dy)) < min) return;
+      swiped = true; input(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "L" : "R") : (dy < 0 ? "U" : "D")); };
     cv.addEventListener("pointerdown", e=>{ sx = e.clientX; sy = e.clientY; swiped = false; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
-    cv.addEventListener("pointermove", e=>{ if(swiped) return; const dx = e.clientX - sx, dy = e.clientY - sy; if(Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
-      swiped = true; input(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "L" : "R") : (dy < 0 ? "U" : "D")); });
-    cv.addEventListener("pointerup", ()=>{ swiped = true; });
+    cv.addEventListener("pointermove", e=>{ if(swiped) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for(const c of (evs.length ? evs : [e])) swipeAt(c.clientX, c.clientY, 16); });
+    cv.addEventListener("pointerup", e=>{ swipeAt(e.clientX, e.clientY, 8); swiped = true; });
+    cv.addEventListener("pointercancel", e=>{ swipeAt(e.clientX, e.clientY, 8); swiped = true; });
+    ["touchstart", "touchmove"].forEach(t => cv.addEventListener(t, e => { if(e.cancelable) e.preventDefault(); }, { passive:false }));
+    if(window.__mock) window.__raDbg = () => R && { lane:R.lane, jump:R.jump, slide:R.slide, dead:R.dead };
     const key = e => { const m = { ArrowLeft:"L", ArrowRight:"R", ArrowUp:"U", ArrowDown:"D", a:"L", d:"R", w:"U", s:"D", " ":"U" }[e.key]; if(m){ e.preventDefault(); input(m); } };
     window.addEventListener("keydown", key); window.addEventListener("resize", size);
 
