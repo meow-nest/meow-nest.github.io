@@ -3299,7 +3299,7 @@ const App = (function(){
     const body = $("admBody"); if(!body) return;
     let st, fb, us = null;
     let on = null;
-    try{ [st, fb, us, on] = await Promise.all([B.adminStats(), B.adminFeedback(admTab==="all"), B.adminUsers ? B.adminUsers().catch(e=>{ console.error(e); return null; }) : null, B.adminOnline ? B.adminOnline().catch(()=>null) : null]); }
+    try{ [st, fb, us, on] = await Promise.all([B.adminStats(), B.adminFeedback(admTab==="all" || admTab==="sug"), B.adminUsers ? B.adminUsers().catch(e=>{ console.error(e); return null; }) : null, B.adminOnline ? B.adminOnline().catch(()=>null) : null]); }
     catch(e){ console.error(e); if(!quiet) body.innerHTML = `<div class="box k" style="text-align:center">讀不到資料 🥺<br>${/admin_|function/i.test(String(e.message||e)) ? "資料庫還沒加上站長後台的設定（更新 11）" : "請檢查網路再按更新"}</div>`; return; }
     if(!$("admBody")) return;
     // 每分鐘的自動更新：資料沒變就不重畫；正在打字／點開回覆框／鍵盤開著也先不重畫（不然打到一半會被洗掉）
@@ -3313,7 +3313,9 @@ const App = (function(){
       admLastKey = k;
     } else admLastKey = JSON.stringify([st, fb, us, on]);
     const keepY = window.scrollY;
-    const fbAll = fb || []; fb = admTab==="new" ? fbAll.filter(f=>!f.done && !f.wip) : admTab==="wip" ? fbAll.filter(f=>!f.done && f.wip) : admTab==="bug" ? fbAll.filter(f=>!f.done && isBugFb(f)) : fbAll;
+    const fbAll0 = fb || [], fbSug = fbAll0.filter(fbIsSug), fbAll = fbAll0.filter(f => !fbIsSug(f));
+    // 12/23 站長：先不要自動回覆（fbAutoSug 留著沒用）
+    fb = admTab==="sug" ? fbSug : admTab==="new" ? fbAll.filter(f=>!f.done && !f.wip) : admTab==="wip" ? fbAll.filter(f=>!f.done && f.wip) : admTab==="bug" ? fbAll.filter(f=>!f.done && isBugFb(f)) : fbAll;
     const nBug = fbAll.filter(f=>!f.done && isBugFb(f)).length;
     const at = $("admAt"); if(at) at.textContent = "更新於 " + new Date().toLocaleTimeString("zh-TW", { hour:"2-digit", minute:"2-digit" });
     const M = st.modes || {}, max = st.max || 0, dbMB = (st.db||0)/1048576, dbCap = +st.db_limit_mb || 76800, dbPct = Math.min(1, dbMB/dbCap), nUse = st.active != null ? st.active : st.total, cPct = max ? Math.min(1, nUse/max) : 0;
@@ -3325,10 +3327,11 @@ const App = (function(){
         ${tile(st.active7, st.people_based ? "這 7 天上線的人" : "這 7 天有動靜的小窩")}${tile(st.new7, "這 7 天新開")}${tile(st.msgs7, "這 7 天訊息")}</div>
       <div class="box admBox admFold ${admOpen("notice", false) || admPg !== "home" ? "open" : ""}" data-pg="notice" data-fold="notice" id="admNotice"><h3 class="admFH">📢 緊急公告／省電模式<small>讀取中…</small><i class="admArr">▾</i></h3><div class="admFB"></div></div>
       <div class="box admBox" data-pg="fb"><h3>📮 回報信箱 ${st.unread ? `<span class="admBadge">${st.unread}</span>` : ""}</h3>
-        <div class="admTabs"><button data-t="new" class="${admTab==="new"?"on":""}">未處理${fbAll.filter(f=>!f.done&&!f.wip).length ? ` ${fbAll.filter(f=>!f.done&&!f.wip).length}` : ""}</button><button data-t="wip" class="${admTab==="wip"?"on":""}">處理中${fbAll.filter(f=>!f.done&&f.wip).length ? ` ${fbAll.filter(f=>!f.done&&f.wip).length}` : ""}</button><button data-t="bug" class="bugTab ${admTab==="bug"?"on":""}">六日回報${nBug ? ` ${nBug}` : ""}</button><button data-t="all" class="${admTab==="all"?"on":""}">全部</button></div>
-        ${(()=>{ const n = fbAll.filter(fbNeed).length; return n ? `<div class="fbSum">${icon("mail")}有 <b>${n}</b> 則在等你回覆</div>` : ""; })()}
+        <div class="admTabs"><button data-t="new" class="${admTab==="new"?"on":""}">未處理${fbAll.filter(f=>!f.done&&!f.wip).length ? ` ${fbAll.filter(f=>!f.done&&!f.wip).length}` : ""}</button><button data-t="wip" class="${admTab==="wip"?"on":""}">處理中${fbAll.filter(f=>!f.done&&f.wip).length ? ` ${fbAll.filter(f=>!f.done&&f.wip).length}` : ""}</button><button data-t="bug" class="bugTab ${admTab==="bug"?"on":""}">六日回報${nBug ? ` ${nBug}` : ""}</button><button data-t="all" class="${admTab==="all"?"on":""}">全部</button><button data-t="sug" class="sugTab ${admTab==="sug"?"on":""}">建議箱</button></div>
+        ${admTab==="sug" ? `<div class="fbSugHint">${icon("star")}這裡是系統判斷「建議／想要新東西」的回報，先放這裡，想看再看就好 🐾<br><small>分錯了可以點進去按「移回收件匣」</small></div>` : ""}
+        ${(()=>{ const n = admTab === "sug" ? 0 : fbAll.filter(fbNeed).length; return n ? `<div class="fbSum">${icon("mail")}有 <b>${n}</b> 則在等你回覆</div>` : ""; })()}
         <div class="admFb fbList">${(fb||[]).length ? fb.slice().sort((a,b)=> (fbNeed(b)-fbNeed(a)) || (new Date(b.last_at||b.created_at) - new Date(a.last_at||a.created_at))).reduce((g, f) => { const k = fbKey(f), x = g.find(y => y.k === k); x ? x.l.push(f) : g.push({ k, l:[f] }); return g; }, []).map(g => g.l.length > 1 ? fbGroupHtml(g) : fbRowHtml(g.l[0])).join("")
-          : `<div class="k" style="text-align:center;padding:10px">${admTab==="new" ? "目前沒有未處理的回報 🐾" : admTab==="wip" ? "目前沒有處理中的回報" : admTab==="bug" ? "目前沒有還沒修的六日回報 🐾" : "還沒有人傳回報"}</div>`}</div></div>
+          : `<div class="k" style="text-align:center;padding:10px">${admTab==="new" ? "目前沒有未處理的回報 🐾" : admTab==="wip" ? "目前沒有處理中的回報" : admTab==="bug" ? "目前沒有還沒修的六日回報 🐾" : admTab==="sug" ? "建議箱是空的 🐾" : "還沒有人傳回報"}</div>`}</div></div>
       <div class="box admBox admFold open" data-pg="nests" data-fold="modes"><h3 class="admFH">小窩模式<small>${st.waiting ? `${st.waiting} 個在等人` : ""}</small><i class="admArr">▾</i></h3><div class="admFB">${["couple","bestie","bro","family","solo"].map(modeRow).join("")}
         ${st.waiting ? `<div class="k admNote">有 ${st.waiting} 個雙人小窩還在等另一個人加入</div>` : ""}</div></div>
       <div class="box admBox admFold open" data-pg="nests" data-fold="usage"><h3 class="admFH">用量<small>${Math.round(cPct*100)}%</small><i class="admArr">▾</i></h3><div class="admFB">
@@ -3462,7 +3465,31 @@ const App = (function(){
   }
 
   // ---- 站長回報信箱（12/12 改版）：列表一則一行，點開才看整段對話、在下面回覆 ----
-  const fbNeed = f => { const th = fbThread(f), last = th[th.length - 1]; return !f.done && last && last.by === "u" && !last.r; };   // 最後一句是對方說的＝在等你回
+  // 12/23 站長：建議／想要新東西的回報自動分到「建議箱」＋自動回覆，不算進「等你回」；分不出來的當成問題留著
+  const SUG_FROM = Date.parse("2026-12-23T09:00:00Z");   // 這之後傳來的建議才自動回覆（以前的只收進建議箱）
+  const SUG_REPLY = "謝謝你的建議！站長收到了，會慢慢參考，不一定每個都能做到，請見諒 🐱";
+  const SUG_RE = /建議|希望|想要|可以加|能加|加一個|多一個|多加|新增|增加|推出|出一個|許願|期待|要是有|如果有|想玩|可不可以|能不能|可以做|做一個|有沒有可能|可以有|能有/;
+  const BUGW_RE = /bug|壞|不能|無法|沒辦法|沒反應|卡住|卡卡|很卡|好卡|閃退|當掉|錯誤|跑掉|不見|消失|傳不出|送不出|打不開|進不去|看不到|失敗|怪怪|奇怪|異常|黑屏|白屏|一直跳|沒聲音|登出|掉了|不會動|修|故障|按不到|點不到|顯示不|轉圈|載入|扣|沒收到|收不到|重複|爛/i;
+  const fbKindOv = () => { try{ return JSON.parse(localStorage.getItem("mw_fbKind") || "{}") || {}; }catch(e){ return {}; } };
+  function fbIsSug(f){
+    const ov = fbKindOv()[f.id]; if(ov) return ov === "sug";
+    if(isBugFb(f)) return false;
+    const t = String((fbThread(f)[0] || {}).body || f.body || "");
+    if(/^【/.test(t)) return false;   // 配對檢舉等系統格式
+    return SUG_RE.test(t) && !BUGW_RE.test(t.replace(/能不能|可不可以|行不行|會不會/g, ""));
+  }
+  let sugBusy = false;
+  async function fbAutoSug(list){
+    if(sugBusy) return; sugBusy = true;
+    let done; try{ done = JSON.parse(localStorage.getItem("mw_fbAuto") || "[]"); }catch(e){ done = []; }
+    try{ for(const f of list){
+      if(!fbIsSug(f) || f.done || done.includes(f.id)) continue;
+      if(!(Date.parse(f.created_at) >= SUG_FROM)) continue;
+      if(fbThread(f).some(m => m.by === "a")) continue;
+      try{ await B.adminReply(f.id, SUG_REPLY); f.done = true; done.push(f.id); }catch(e){ console.error(e); break; }
+    } }finally{ sugBusy = false; try{ localStorage.setItem("mw_fbAuto", JSON.stringify(done.slice(-300))); }catch(e){} }
+  }
+  const fbNeed = f => { const th = fbThread(f), last = th[th.length - 1]; return !f.done && last && last.by === "u" && !last.r && !fbIsSug(f); };   // 最後一句是對方說的＝在等你回（建議箱的不算）
   const fbCatOf = f => { const s = String(f.code || "") + (f.name || ""); let h = 0; for(const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return COLORS.filter(c => c !== "off")[Math.abs(h) % 5]; };
   const fbParts = f => ({ tag: isBugFb(f) ? "六日回報" : "", text: bugStrip(String((fbThread(f)[0] || {}).body || f.body || "")).trim() });
   const fbKey = f => (f.code || "") + "|" + (f.name || "");   // 同一個小窩、同一個暱稱＝同一個人
@@ -3498,7 +3525,18 @@ const App = (function(){
       <span class="fbMid"><span class="fbNm"><b>${esc(f.name || "（沒有暱稱）")}</b>${isBugFb(f) ? `<em class="fbS bug">六日回報</em>` : ""}${st}</span><small>${esc(prev)}</small></span>
       <span class="fbRt"><i>${agoTxt(f.last_at || f.created_at)}</i>${need ? `<span class="fbWait">等你回</span>` : th.length > 1 ? `<span class="fbCnt">${th.length} 則</span>` : ""}</span></button>`;
   }
-  const FB_TPL = ["收到了，謝謝你的回報！站長週末會來修 🐾", "已經修好了，重新整理（或重開 App）看看～", "可以再多說一點嗎？例如在哪個畫面、按了什麼之後發生的？", "這個問題我記下來了，修好會再跟你說", "謝謝你的建議！我會想想怎麼加進去 🐱"];
+  // 12/23 快捷回覆：分情境，點了填進回覆框（已經有字就接在後面）
+  const FB_QR = [
+    { k:"ack", n:"收到了", l:["收到了，謝謝你的回報！站長週末會來修 🐾", "收到～謝謝你特地告訴我！我會找時間看看", "謝謝回報！我先記下來，有進度會再跟你說", "收到了！這幾天比較忙，可能要晚一點才能處理，謝謝你的耐心 🐱"] },
+    { k:"ask", n:"問清楚", l:["可以再多說一點嗎？例如在哪個畫面、按了什麼之後發生的？", "請問是在哪個遊戲（或哪一頁）發生的呢？", "請問你是用手機還是電腦？用什麼瀏覽器呢？", "這個問題是每次都會發生，還是偶爾才會？", "可以描述一下當時畫面上看到什麼嗎？"] },
+    { k:"try", n:"先試試", l:["可以先重新整理（或把 App 關掉重開）看看嗎？", "可以先離開遊戲，再進來一次看看嗎？", "有可能是網路不穩，換個網路再試一次看看～", "如果還是不行，可以換 Chrome 或 Safari 開開看", "資料都存在伺服器上，重新整理不會不見，可以放心 🐾"] },
+    { k:"wip", n:"處理中", l:["找到原因了，正在修！修好會再跟你說 🔧", "這個我這邊也看到了，週末會修好 🐾", "這個比較複雜，可能要多花一點時間，謝謝你的耐心", "這個問題我記下來了，修好會再跟你說"] },
+    { k:"fix", n:"修好了", l:["已經修好了，重新整理（或重開 App）看看～", "修好囉！更新之後再試一次，還有問題隨時跟我說 🐱", "謝謝你的回報，多虧你才找到這個問題 🐾"] },
+    { k:"sug", n:"建議", l:["謝謝你的建議！我會想想怎麼加進去 🐱", "謝謝你的建議！站長收到了，會慢慢參考，不一定每個都能做到，請見諒 🐱", "這個想法很可愛！先記下來，有機會再做 🐾", "這個目前比較難做到，不過謝謝你的想法～", "這個功能其實已經有囉！在「」可以找到"] },
+    { k:"acct", n:"帳號資料", l:["你的資料都還在，不用擔心！", "可以告訴我你的小窩邀請碼和暱稱嗎？我幫你查查看", "換手機可以用「設定 → 換手機 → 連結另一台裝置」把小窩帶過去", "也可以在設定綁定 Google，之後換手機用 Google 登入就能回來"] },
+    { k:"bye", n:"謝謝結尾", l:["謝謝你喜歡喵喵小窩！🐱", "有任何問題隨時跟我說喔～", "祝你們玩得開心 🐾", "謝謝你的支持，站長會繼續努力的！"] },
+  ];
+  let fbQrK = "", fbQrId = null;
   async function fbOpen(id, list, back){
     let f = (list || []).find(x => x.id === id); if(!f) return; const orig = f;
     document.querySelectorAll(".fbSheet").forEach(x => x.remove());
@@ -3510,11 +3548,12 @@ const App = (function(){
       const th = fbThread(f), pp = fbParts(f), cat = fbCatOf(f), txt = keepTxt != null ? keepTxt : "";
       o.innerHTML = `<div class="fbsTop"><button class="fbsBack" data-x>‹ ${back ? "返回" : "回信箱"}</button><div class="fbsWho">${sprite(cat, "happy")}<span><b>${esc(f.name || "（沒有暱稱）")}</b><span class="cpy" data-c="${esc(f.code || "")}">${esc(f.code || "")}</span></span></div><button class="fbsCopy" data-cpall>複製回報</button></div>
         <div class="fbsSt"><button data-s="new" class="${!f.done && !f.wip ? "on" : ""}">新的</button><button data-s="wip" class="${!f.done && f.wip ? "on wip" : ""}">🔧 處理中</button><button data-s="done" class="${f.done ? "on done" : ""}">✓ 已處理</button></div>
+        <div class="fbsKind">${fbIsSug(f) ? `<span>📦 這則在建議箱</span><button data-kind="bug">移回收件匣</button>` : `<button data-kind="sug">這是建議，放進建議箱</button>`}</div>
         ${f.alive === false ? `<div class="fbsWarn">這個小窩已經刪除了，對方收不到回覆</div>` : ""}
         <div class="fbsTh">${th.map((t, i) => { const a = t.by === "a", body = i === 0 ? pp.text : bugStrip(t.body).trim();
           const can = !a && f.thread && f.thread.length;
           return `<div class="fbM ${a ? "a" : "u"}${t.r ? " hasRx" : ""}" data-i="${i}"${can ? ` data-rx="1"` : ""}>${a ? "" : `<span class="fbMav">${sprite(cat, "happy")}</span>`}<div class="fbMb">${i === 0 && pp.tag ? `<em class="fbS bug">${esc(pp.tag)}</em>` : ""}${fbAutoBody(t) ? "" : `<div class="fbMt">${esc(body)}</div>`}${fbFilesHtml(t)}<i>${a ? "你・" : ""}${agoTxt(t.at)}</i>${fbRxBadge(t)}</div>${can ? fbRxAdd : ""}</div>`; }).join("")}</div>
-        <div class="fbsRe"><div class="fbTpl">${FB_TPL.map((t, i) => `<button data-t="${i}">${esc(t.length > 14 ? t.slice(0, 13) + "…" : t)}</button>`).join("")}</div>
+        <div class="fbsRe"><div class="fbQr"><div class="fbQrH">⚡ 快捷回覆<small>點一句就會填進回覆框</small></div><div class="fbQrC">${FB_QR.map(c => `<button data-qc="${c.k}">${c.n}</button>`).join("")}</div><div class="fbQrL"></div></div>
           <textarea maxlength="500" rows="3" placeholder="${f.alive === false ? "這個小窩已經刪除了" : "回覆給 " + esc(f.name || "對方") + "，對方的手機會收到通知"}"></textarea>
           <div class="fbAtAdm"></div>
           <div class="fbsAct"><label class="fbChk"><input type="checkbox" ${doneAfter ? "checked" : ""}> 送出後標成已處理</label><button class="btn" data-send>送出回覆</button></div>
@@ -3528,7 +3567,15 @@ const App = (function(){
         const txt = `${f.name || "（沒有暱稱）"}（${f.code || "沒有邀請碼"}）\n${t[0] || ""}` + (t.length > 1 ? "\n\n— 後來的對話 —\n" + t.slice(1).join("\n") : "");
         toast(await copyText(txt) ? "整則回報複製好了" : "沒辦法自動複製"); };
       o.querySelector(".fbChk input").onchange = e => { doneAfter = e.target.checked; };
-      o.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { SFX.tap(); const t = FB_TPL[+b.dataset.t]; ta.value = ta.value.trim() ? ta.value.trim() + "\n" + t : t; ta.dispatchEvent(new Event("input")); });
+      o.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => { SFX.tap(); const ov = fbKindOv(); ov[f.id] = b.dataset.kind; const ks = Object.keys(ov); if(ks.length > 400) delete ov[ks[0]];
+        try{ localStorage.setItem("mw_fbKind", JSON.stringify(ov)); }catch(e){} toast(b.dataset.kind === "sug" ? "放進建議箱了 📦" : "移回收件匣了"); paint(ta.value); });
+      { const qrPaint = () => { const c = FB_QR.find(x => x.k === fbQrK) || FB_QR[0];
+          o.querySelectorAll("[data-qc]").forEach(b => b.classList.toggle("on", b.dataset.qc === c.k));
+          o.querySelector(".fbQrL").innerHTML = c.l.map((t, i) => `<button data-qt="${i}">${esc(t)}</button>`).join("");
+          o.querySelectorAll("[data-qt]").forEach(b => b.onclick = () => { SFX.tap(); const t = c.l[+b.dataset.qt]; ta.value = ta.value.trim() ? ta.value.trim() + "\n" + t : t; ta.dispatchEvent(new Event("input")); b.classList.add("used"); }); };
+        if(fbQrId !== f.id){ fbQrId = f.id; fbQrK = fbIsSug(f) ? "sug" : "ack"; }
+        o.querySelectorAll("[data-qc]").forEach(b => b.onclick = () => { SFX.tap(); fbQrK = b.dataset.qc; qrPaint(); });
+        qrPaint(); }
       o.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => { const k = b.dataset.s; SFX.tap();
         try{ if(k === "done"){ if(!f.done) await B.adminFeedbackSet(f.id, true, false); }
           else { if(f.done) await B.adminFeedbackSet(f.id, false, false); await B.adminFeedbackWip(f.id, k === "wip"); }
