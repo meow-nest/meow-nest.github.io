@@ -10,7 +10,7 @@ const BREEDS = [
   { k:"shiba", n:"橘橘", d:"活潑的橘色小狗，最喜歡跳跳" },
   { k:"jack",  n:"奶油", d:"白白軟軟，咖啡色的大耳朵" },
   { k:"dach",  n:"黑豆", d:"黑黑亮亮，黃色的小眉毛" },
-];
+].concat(window.DogBreeds ? window.DogBreeds.list.map(b => ({ k: b.k, n: b.n, d: b.d, vp: b.vp })) : []);   // 12/24：更多品種（dog_breeds.js）
 // 性格（12/24 站長要求：可以選活潑還是文靜）。idle＝多久做一次動作、voice＝多久自己叫一次、w＝動作比例、eng/joy/hun＝掉得快慢
 const PERS = {
   act:  { b:{zoom:.14,walk:.16,tail:.12,spin:.12,hop:.1,happy:.1,paw:.06,sniff:.08,scratch:.04,bowl:.04,window:.04}, n:"活潑", d:"精力旺盛，愛跳愛叫，要常常陪牠玩", ic:"sun",   idle:[1600,3200], voice:[8000,18000],  w:{bob:.15,look:.1,paw:.25,happy:.3,jump:.2}, eng:1.3, joy:1.2, hun:1.1, say:["汪汪！來玩嘛！","我好有精神！","丟球丟球！"] },
@@ -70,7 +70,7 @@ IC.jerky = ["..OOOO......",".ONNNNOO....","ONnNNNNNOO..","ONNNnNNNNNO.",".OONNNn
 // ---------- 畫狗：每一格先畫成小畫布 ----------
 const CH = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const cache = {};
-function setOf(k){ if(cache[k]) return cache[k]; const S = ART()[k]; if(!S) return null;
+function setOf(k){ if(cache[k]) return cache[k]; const S = ART()[k] || (window.DogBreeds && window.DogBreeds.make(k)); if(!S) return null;
   const rgb = S.pal.map(h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]);
   const fr = S.f.map(rows => { const c = document.createElement("canvas"); c.width = S.w; c.height = S.h; const g = c.getContext("2d"); const im = g.createImageData(S.w, S.h);
     const ext = []; let top = S.h, bot = 0; const m = new Uint8Array(S.w*S.h);
@@ -171,7 +171,7 @@ App.registerGame({
     const soundOn = () => SFX.on !== false;
     // 小狗的叫聲（12/23：WebAudio 合成，像真的小狗：汪汪、嗚嗚撒嬌、哈哈喘氣、打呼）
     const VP = { shiba:1, jack:1.08, dach:0.92 };   // 各品種的音高
-    const vm = () => { const d = dog(); return (d ? VP[d.b] || 1 : 1) * (d && stage(d) === "pp" ? 1.06 : 0.9); };
+    const vm = () => { const d = dog(); return (d ? VP[d.b] || (BREEDS.find(b => b.k === d.b) || {}).vp || 1 : 1) * (d && stage(d) === "pp" ? 1.06 : 0.9); };
     const vout = c => { if(!vout.n || vout.n.context !== c){ const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; const g = c.createGain(); g.gain.value = 0.85; comp.connect(g); g.connect(c.destination); vout.n = comp; } return vout.n; };
     function noiseBuf(c){ if(noiseBuf.b && noiseBuf.b.sampleRate === c.sampleRate) return noiseBuf.b; const len = c.sampleRate, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); for(let i=0;i<len;i++) d[i] = Math.random()*2-1; return noiseBuf.b = b; }
     // 真的狗叫錄音（sounds/dog/，站長給的音檔剪成一聲一聲）：用播放速度變音高，配合品種、大小、心情
@@ -370,7 +370,7 @@ App.registerGame({
         cache[key] = c; }
       g.drawImage(c, x0, y0, c.width*k, c.height*k); }
     const NK = { shiba_ad:13, shiba_pp:12, jack_ad:12, jack_pp:12, dach_ad:13, dach_pp:13 };
-    function neck(g, F, x0, y0, k, N, set){ const ny = F.head + (NK[setKey(dog())] || 12), W = set.S.w; if(ny < 0 || ny >= set.S.h) return;
+    function neck(g, F, x0, y0, k, N, set){ const ny = F.head + (NK[setKey(dog())] || set.S.nk || 12), W = set.S.w; if(ny < 0 || ny >= set.S.h) return;
       // 只算身體那一段（不要連尾巴一起包）
       let cx = Math.round(F.hx); if(!F.m[ny*W+cx]) return; let a = cx, b = cx; while(a > 0 && F.m[ny*W+a-1]) a--; while(b < W-1 && F.m[ny*W+b+1]) b++;
       a += 1; b -= 1; if(b - a < 4) return;
@@ -448,7 +448,7 @@ App.registerGame({
       const M = [["hun","肚子","bone"],["cln","乾淨","soap"],["eng","精神","moon"],["joy","開心","heart"]];
       el.querySelector("#dgMeters").innerHTML = M.map(([k,n,ic])=>{ const v = Math.round(s[k]); return `<div class="dgM ${v<30?"low":""}"><span class="dgMi">${ico(ic)}</span><span class="dgMb"><i style="width:${v}%"></i></span><span class="dgMn">${n}</span></div>`; }).join("");
       const L = el.querySelector("#dgLog");
-      const AN = { pers:"改了性格", feed:"餵過飯", bath:"洗過澡", sleep:"哄睡過", wake:"叫醒過", play:"陪玩過", wear:"換過衣服", adopt:"把牠帶回家", pet:"摸過牠" };
+      const AN = { breed:"換了品種", pers:"改了性格", feed:"餵過飯", bath:"洗過澡", sleep:"哄睡過", wake:"叫醒過", play:"陪玩過", wear:"換過衣服", adopt:"把牠帶回家", pet:"摸過牠" };
       if(L) L.innerHTML = ro() ? `${esc(viewName())} 的小狗・只能看看喔` : "";
     }
     const ago = t => { const m = Math.floor((now()-t)/6e4); return m < 1 ? "剛剛" : m < 60 ? `${m} 分鐘前` : `${Math.floor(m/60)} 小時前`; };
@@ -709,20 +709,38 @@ App.registerGame({
       o.addEventListener("click", e => { if(e.target === o) end(null); }); }); }
     async function changePers(){ if(ro()) return; const d = dog(); const p = await pickPers(d.p, `${d.n} 是什麼性格？`); if(!p || p === d.p) return; await commit("pers", dd => { dd.p = p; }); paintTop(); idleT = 0; selfT = now() + 1500; say(PERS[p].say[0]); }
     function more(){ const o = document.createElement("div"); o.className = "careModal dgSheetM";
-      o.innerHTML = `<div class="cmBox"><h3>${esc(dog().n)}</h3><p class="dgHow">・摸頭、摸肚子、按腳腳都有不同反應，手指在牠身上滑來滑去是摸摸<br>・按「說話」對牠講話，牠會用小狗的聲音學你<br>・肚子餓、髒了、想睡、不開心的時候頭上會冒泡泡<br>・出生 3 天就會長大<br>・每個人各自養一隻，上面可以切換去看家人的小狗（只能看看，不能幫忙照顧）</p><div class="dgRow">${ro() ? "" : `<button class="dgBtn ghost" data-pers>`}${ro() ? "" : `改性格（現在：${(PERS[dog().p]||PERS.act).n}）</button>`}<button class="dgBtn" data-x>知道了</button></div></div>`;
-      document.body.appendChild(o); o.addEventListener("click", e => { if(e.target === o || e.target.closest("[data-x]")) o.remove(); else if(e.target.closest("[data-pers]")){ o.remove(); changePers(); } }); }
+      o.innerHTML = `<div class="cmBox"><h3>${esc(dog().n)}</h3><p class="dgHow">・摸頭、摸肚子、按腳腳都有不同反應，手指在牠身上滑來滑去是摸摸<br>・按「說話」對牠講話，牠會用小狗的聲音學你<br>・肚子餓、髒了、想睡、不開心的時候頭上會冒泡泡<br>・出生 3 天就會長大<br>・每個人各自養一隻，上面可以切換去看家人的小狗（只能看看，不能幫忙照顧）</p>${ro() ? "" : `<div class="dgRow"><button class="dgBtn ghost" data-breed>換品種（現在：${esc((BREEDS.find(b => b.k === dog().b) || BREEDS[0]).n)}）</button></div><div class="dgRow"><button class="dgBtn ghost" data-pers>改性格（現在：${(PERS[dog().p]||PERS.act).n}）</button></div>`}<div class="dgRow"><button class="dgBtn" data-x>知道了</button></div></div>`;
+      document.body.appendChild(o); o.addEventListener("click", e => { if(e.target === o || e.target.closest("[data-x]")) o.remove(); else if(e.target.closest("[data-pers]")){ o.remove(); changePers(); } else if(e.target.closest("[data-breed]")){ o.remove(); changeBreed(); } }); }
 
     // ---------- 領養中心 ----------
     let adoptRaf = 0, iAdopted = false;
-    function adoptView(){ mode = "adopt"; let sel = 0;
-      el.innerHTML = `${whoBar()}<div class="dgAdopt"><div class="dgAdH">${icoSvg(IC.bone)}<b>小狗領養中心</b></div><p class="dgAdP">選一隻小狗帶回小窩，大家一起照顧牠</p>
-        <div class="dgBreeds">${BREEDS.map((b,i)=>`<button class="dgBreed ${i===sel?"on":""}" data-i="${i}"><canvas width="22" height="30"></canvas><b>${b.n}</b><small>${b.d}</small></button>`).join("")}</div>
-        <button class="dgBtn big" id="dgAdoptGo">帶牠回家</button><div class="dgNoRec">之後會有更多小狗喔</div></div>`;
-      const cvs = [...el.querySelectorAll(".dgBreed canvas")];
-      const draw = () => { if(!alive || mode !== "adopt") return; adoptRaf = requestAnimationFrame(draw); const t = now();
-        cvs.forEach((c,i) => { const set = setOf(BREEDS[i].k + "_pp"); if(!set) return; c.width = set.S.w; c.height = set.S.h; const g = c.getContext("2d"); const f = i === sel ? set.S.c.happy : set.S.c.bob; const fi = f[Math.floor(t/TICK + i*3) % f.length]; g.clearRect(0,0,c.width,c.height); g.drawImage(set.fr[fi].c, 0, 0); }); };
-      draw(); bindWho();
-      el.querySelectorAll(".dgBreed").forEach(b => b.addEventListener("click", () => { sel = +b.dataset.i; SFX.select && SFX.select(); bark(1, true); el.querySelectorAll(".dgBreed").forEach(x => x.classList.toggle("on", x === b)); }));
+    // 品種清單（12/24：很多品種，小卡片＋下面寫介紹）。stage＝pp／ad；回傳 { html, bind(root, onPick) }
+    const BH = 36;   // 卡片的畫布高度（多的格子留在上面，腳都對齊下面）
+    function breedGrid(sel, stage){ stage = stage || "pp";
+      const html = `<div class="dgBreeds">${BREEDS.map((b,i)=>`<button class="dgBreed ${i===sel?"on":""}" data-i="${i}"><canvas width="22" height="${BH}"></canvas><b>${esc(b.n)}</b></button>`).join("")}</div><div class="dgBrInfo" id="dgBrInfo"></div>`;
+      function bind(root, onPick){ const cvs = [...root.querySelectorAll(".dgBreed canvas")]; let raf2 = 0, lastT = 0;
+        const info = () => { const b = BREEDS[sel], e = root.querySelector("#dgBrInfo"); if(e) e.innerHTML = `<b>${esc(b.n)}</b>${esc(b.d)}`; };
+        const draw = () => { if(!alive || !cvs.length || !cvs[0].isConnected){ cancelAnimationFrame(raf2); return; } raf2 = requestAnimationFrame(draw); const t = now(); if(t - lastT < TICK) return; lastT = t;
+          cvs.forEach((c,i) => { const r = c.getBoundingClientRect(); if(r.bottom < 0 || r.top > innerHeight + 50) return; const set = setOf(BREEDS[i].k + "_" + stage); if(!set) return; const g = c.getContext("2d"); const f = i === sel ? set.S.c.happy : set.S.c.bob; const fi = f[Math.floor(t/TICK + i*3) % f.length]; g.clearRect(0,0,c.width,c.height); g.drawImage(set.fr[fi].c, 0, BH - set.S.h); }); };
+        draw(); info();
+        root.querySelectorAll(".dgBreed").forEach(b => b.addEventListener("click", () => { sel = +b.dataset.i; SFX.select && SFX.select(); const vb = BREEDS[sel].vp || VP[BREEDS[sel].k] || 1; smp("bark", vb * 1.06, 0.8); root.querySelectorAll(".dgBreed").forEach(x => x.classList.toggle("on", x === b)); info(); onPick && onPick(sel); }));
+        return () => cancelAnimationFrame(raf2); }
+      return { html, bind }; }
+    // 換品種（12/24 站長：隨時免費換，名字、性格、年紀、衣服都留著）
+    function changeBreed(){ if(ro() || !dog()) return; const d = dog(); let sel = Math.max(0, BREEDS.findIndex(b => b.k === d.b));
+      const G = breedGrid(sel, stage(d)); const o = document.createElement("div"); o.className = "careModal dgSheetM dgBrM";
+      o.innerHTML = `<div class="cmBox"><h3>幫 ${esc(d.n)} 換品種</h3><p class="dgHow">名字、性格、年紀和衣服都會留著，隨時都可以再換</p><div class="dgBrScroll">${G.html}</div><div class="dgRow"><button class="dgBtn ghost" data-x>先不要</button><button class="dgBtn" data-ok>換成這隻</button></div></div>`;
+      document.body.appendChild(o); const stop = G.bind(o, i => { sel = i; });
+      const on = o.querySelector(".dgBreed.on"); if(on) on.scrollIntoView({ block: "center" });
+      const close = () => { stop(); o.remove(); };
+      o.addEventListener("click", async e => { if(e.target === o || e.target.closest("[data-x]")) close();
+        else if(e.target.closest("[data-ok]")){ const k = BREEDS[sel].k; close(); if(k === dog().b) return; clip = null; await commit("breed", dd => { dd.b = k; }); paintTop(); play("happy"); bark(2, true); say(`我變成${BREEDS[sel].n}了！`); } }); }
+
+    function adoptView(){ mode = "adopt"; let sel = 0; const G = breedGrid(sel, "pp");
+      el.innerHTML = `${whoBar()}<div class="dgAdopt"><div class="dgAdH">${icoSvg(IC.bone)}<b>小狗領養中心</b></div><p class="dgAdP">選一隻小狗帶回家（之後也可以隨時換品種）</p>
+        ${G.html.replace('<div class="dgBrInfo"', '<div class="dgAdFoot"><div class="dgBrInfo"')}
+        <button class="dgBtn big" id="dgAdoptGo">帶牠回家</button></div></div>`;
+      G.bind(el, i => { sel = i; }); bindWho();
       el.querySelector("#dgAdoptGo").addEventListener("click", async () => { const B = BREEDS[sel]; const pp = await pickPers("act", "牠是什麼性格？"); if(!pp) return; const v = await ctx.askText("幫牠取個名字", B.n, 8); if(v == null) return; const n = String(v).trim().slice(0,8) || B.n;
         iAdopted = true; const ns = await ctx.update(dkey(me8()), st => { st = norm(st ? clone(st) : null); if(st.d) return undefined; const t = now(); st.d = { b: B.k, n, born: t, t, s: { hun: 80, cln: 90, eng: 90, joy: 85 }, zz: 0, p: pp, w: {}, by: me8() }; st.log = [{ u: me8(), a: "adopt", t }]; return st; });
         if(ns){ S0 = STS[me8()] = norm(clone(ns)); }

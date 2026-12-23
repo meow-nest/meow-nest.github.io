@@ -7355,10 +7355,10 @@ body.dockKb .fbQrBtn{display:none}
 .dgAdH{display:flex;align-items:center;justify-content:center;gap:8px;font-size:21px}
 .dgAdH svg{width:34px!important;height:20px!important}
 .dgAdP{text-align:center;font-size:14px;color:#8a6a58;margin:6px 0 12px}
-.dgBreeds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.dgBreed{background:#fffaf2;border:3px solid #5a3b2e;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:3px 3px 0 #e8c9b4}
-.dgBreed canvas{width:66px;height:90px;image-rendering:pixelated;object-fit:contain}
-.dgBreed b{font-size:16px}
+.dgBreeds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.dgBreed{background:#fffaf2;border:3px solid #5a3b2e;padding:5px 2px 6px;color:#5a3b2e;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:3px 3px 0 #e8c9b4}
+.dgBreed canvas{width:44px;height:72px;image-rendering:pixelated}
+.dgBreed b{font-size:12px;line-height:1.2;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .dgBreed small{font-size:11px;color:#8a6a58;line-height:1.35;min-height:30px}
 .dgBreed.on{background:#ffe0ea;border-color:#e56f92;transform:translateY(-3px)}
 body.dgOn #fab,body.dgOn .stkFab{display:none!important}
@@ -7444,3 +7444,12 @@ body.dgOn #fab,body.dgOn .stkFab{display:none!important}
 .nwBanT small{font-size:12px;color:var(--muted)}
 .nwBan em{font-style:normal;color:var(--pinkT)}
 .nwBan .nDot{top:-6px;right:-6px}
+
+/* 12/24 很多品種：下面的介紹、換品種視窗 */
+.dgBrInfo{margin:10px 0 12px;background:#fff;border:3px dashed #e8c9b4;padding:8px 10px;font-size:14px;color:#8a6a58;text-align:center;min-height:42px}
+.dgBrInfo b{color:#5a3b2e;font-size:16px;margin-right:6px}
+.dgBrM .cmBox{max-height:calc(88dvh / var(--z,1));display:flex;flex-direction:column}
+.dgBrScroll{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:4px 2px}
+.dgBrM .dgBrInfo{position:sticky;bottom:0;margin-bottom:0}
+.dgAdFoot{position:sticky;bottom:0;background:#fff4f6;padding:2px 0 10px;margin-top:4px;box-shadow:0 -6px 8px -6px rgba(90,59,46,.25)}
+.dgAdFoot .dgBrInfo{margin:6px 0 8px}
