@@ -1,5 +1,5 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ */
-// 聲音畫畫（12/23 試玩版，owner:true＝只有站長小窩看得到）
+// 聲音畫畫（12/23 開放給大家）
 // 用聲音的高低當畫筆：小貓自己從左往右走，唱高往上、唱低往下，不出聲就不畫。描得越貼路線分數越高。只是稍微玩一下的小玩具：沒有收集、沒有解鎖、沒有獎勵（12/23 站長決定）。
 // 三種場景給使用者選（st.th）：night 星空夜晚／grass 草地追毛線／score 樂譜上散步。舞台是 LW×LH 的像素畫布再放大。
 // 麥克風只在手機上當下分析音高，不錄音、不存檔、不上傳。
@@ -121,7 +121,7 @@ const TH_K = ["night", "grass", "score"];
 
 App.registerGame({
   id: "voicedraw",
-  owner: true,
+  added: "2026-12-23",
   name: "聲音畫畫",
   desc: "用聲音的高低當畫筆，描出圖案",
   solo: true,
@@ -285,6 +285,10 @@ App.registerGame({
         const p = readPitch();
         let y = null;
         if(p.f){ let d = semi(p.f) - st.c0; while(d > 18) d -= 12; while(d < -18) d += 12; y = Math.max(-1.15, Math.min(1.15, -d / R)); }
+        // 取最近 3 次的中間值：剛出聲、八度判錯的那一下不會畫出一條直線
+        if(y !== null){ (run.raw = run.raw || []).push(y); if(run.raw.length > 3) run.raw.shift(); } else run.raw = [];
+        if(y !== null && run.raw.length < 2) y = null;   // 剛出聲的第一下先不畫
+        if(y !== null){ const r = run.raw.slice().sort((a, b) => a - b); y = r[(r.length - 1) >> 1]; }
         if(y !== null) run.y = run.y === null ? y : run.y + (y - run.y) * 0.35;
         const on = y !== null, yv = run.y ?? 0, yl = yOf(yv, LH);
         const tgt = L.f ? L.f(x) : null, err = tgt === null ? 0 : Math.abs(yv - tgt);

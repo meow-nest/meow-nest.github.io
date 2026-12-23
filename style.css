@@ -7288,3 +7288,10 @@ body.dockKb .fbQrBtn{display:none}
 .vdPickB button.on{background:#ffe1e7;border-color:#e56f92;color:#d35d7b;box-shadow:3px 3px 0 #e56f92}
 .vdPick .vdBtns{width:100%;flex-wrap:nowrap}.vdPick .vdBtns .btn{flex:1}
 .vdChip{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 更新紀錄紅點（12/23：更新不跳視窗，改成紅點） */
+.nDot{position:absolute;top:-5px;right:-5px;width:12px;height:12px;background:#e5484d;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.15);pointer-events:none;z-index:3}
+#bNews,.setHd{position:relative}
+.nwItem{position:relative}.nwItem.nwNew{border-color:#e56f92;box-shadow:inset 0 0 0 1px #e56f92}
+.nwNewT{position:absolute;top:6px;right:8px;background:#e5484d;color:#fff;font-size:11px;padding:1px 6px;line-height:1.4}
+.nwNew .nwHd i{margin-right:44px}
+.setHd>.nDot{top:50%;right:30px;margin-top:-6px}

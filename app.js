@@ -5000,7 +5000,7 @@ const App = (function(){
     if(!live) return "";
     return `<div class="svGift nwGift" data-gk="${esc(n.gift)}">${sprite(n.gift,"wave")}<div><b>限定「${esc(CNAME[n.gift]||"")}」送給你！</b><small class="nwGs">正在送到你的小窩…</small></div></div><button class="btn sub nwWear hidden" data-wear="${esc(n.gift)}" style="width:100%;margin:-4px 0 4px">馬上換上</button>`;
   }
-  function newsHtml(n){ return `<div class="nwItem"><div class="nwHd"><span class="nwI">${icon(n.icon||"star")}</span><b>${esc(n.title)}</b><i>${esc(n.date||"")}</i></div><ul>${n.items.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>${giftHtml(n)}</div>`; }
+  function newsHtml(n, isNew){ return `<div class="nwItem${isNew ? " nwNew" : ""}">${isNew ? `<span class="nwNewT">NEW</span>` : ""}<div class="nwHd"><span class="nwI">${icon(n.icon||"star")}</span><b>${esc(n.title)}</b><i>${esc(n.date||"")}</i></div><ul>${n.items.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>${giftHtml(n)}</div>`; }
   function newsGifts(o){
     o.querySelectorAll(".nwGift").forEach(async box=>{
       const k = box.dataset.gk, ok = await giftClaim(k), sm = box.querySelector(".nwGs"), w = o.querySelector(`[data-wear="${k}"]`);
@@ -5015,17 +5015,27 @@ const App = (function(){
     if(!fresh.length) return;
     const shown = all ? fresh : fresh.slice(0, 3), more = fresh.length - shown.length;
     const o = modal(`<div class="nwTop">${sprite(me.cat||"orange","wave")}<div><h3>${all ? "📢 更新紀錄" : "🆕 喵的小窩更新了！"}</h3><div class="k" style="margin:0">${all ? "最新的在最上面" : "這次多了這些新東西～"}</div></div></div>
-      <div class="nwList">${shown.map(newsHtml).join("")}</div>
+      <div class="nwList">${shown.map(n => newsHtml(n, all && !seen.has(n.id))).join("")}</div>
       ${more>0 ? `<button class="btn sub" id="nwAll" style="width:100%;margin-bottom:8px">還有 ${more} 則，看全部</button>` : ""}
       <button class="btn" id="nwOk" style="width:100%">${all ? "關閉" : "知道了 💗"}</button>`, "newsModal");
-    markNews(); SFX.select(); newsGifts(o);
+    markNews(); newsDot(); SFX.select(); newsGifts(o);
     o.querySelector("#nwOk").addEventListener("click", ()=>o.remove());
     const a = o.querySelector("#nwAll"); if(a) a.addEventListener("click", ()=>{ o.remove(); showNews(true); });
   }
+  // 12/23 站長：更新不再跳視窗，只在「設定」和「更新紀錄」上放紅點，點進去看過就消失
+  const newsUnseen = () => { const sn = newsSeen(); if(sn === null) return 0; const seen = new Set(sn); return newsLog().filter(n => !seen.has(n.id)).length; };
+  function newsDot(){
+    const on = newsUnseen() > 0;
+    [document.querySelector('#nav [data-go="settings"]'), document.getElementById("bNews"), document.querySelector('.setHd[data-t="其他"]')].forEach(el => {
+      if(!el) return; let d = el.querySelector(":scope > .nDot");
+      if(on && !d){ d = document.createElement("i"); d.className = "nDot"; el.appendChild(d); }
+      if(!on && d) d.remove();
+    });
+  }
   function maybeNews(justCreated){
-    if(newsSeen()===null && justCreated){ markNews(); return; }   // brand-new member: nothing is "new" to them
+    if(newsSeen()===null){ markNews(); newsDot(); return; }   // 新加入（或手機紀錄被清掉）：全部當作看過，不要一次冒一堆紅點
     giftRetry();
-    showNews(false);
+    newsDot();
   }
   // ---- mood ----
   function moodPicker(){
@@ -6738,6 +6748,7 @@ const App = (function(){
     gLoad().then(gSetPaint).catch(() => {});
     $("bReload").addEventListener("click", ()=>location.reload());
     $("bNews").addEventListener("click", ()=>{ SFX.tap(); showNews(true); });
+    setTimeout(newsDot, 0);
     setTimeout(()=>collapseSettings(v), 0);
     $("mSet").querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click", async ()=>{ const m=b.dataset.m; if(m===roomMode) return;
       if(roomMode==="family" && members.length > 2){ SFX.miss(); toast(`家裡有 ${members.length} 個人，其他模式最多 2 個人，所以不能換喔`); return; }
