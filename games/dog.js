@@ -214,7 +214,7 @@ App.registerGame({
     let clip = null, ci = 0, cT = 0, idleT = now() + 3000, fx = [], suds = [], ball = null, talkLv = 0, faceHold = 0, holdF = -1, eatT = 0, shake = 0;
     function play(name, opt){ const st = setOf(setKey(dog())); if(!st) return; const f = st.S.c[name]; if(!Array.isArray(f)) return; clip = { name, f, loop: opt && opt.loop, done: opt && opt.done, t0: now() }; ci = 0; cT = now(); }
     // 走來走去、轉圈圈、追尾巴…（12/24 站長：動作要豐富多元一點）
-    const pos = { x: CX, tx: CX, sp: 0.6, face: 1, hop: 0 };
+    const pos = { x: CX, tx: CX, sp: 0.6, face: -1, hop: 0 };   // face：往哪邊走（-1 左、1 右）。圖本來尾巴在右邊，所以往右走要翻面讓尾巴在後面
     let beh = null, faceT = 0;
     const XMIN = 30, XMAX = 130;
     function goTo(x, sp){ pos.tx = Math.max(XMIN, Math.min(XMAX, x)); pos.sp = sp || 0.6; }
@@ -234,14 +234,14 @@ App.registerGame({
         default: play(k); beh = null; }
     }
     function stepMove(){ const t = now(), d = pos.tx - pos.x;
-      if(Math.abs(d) > 0.6){ pos.x += Math.sign(d) * Math.min(Math.abs(d), pos.sp); pos.face = Math.sign(d); pos.hop = Math.floor(t / (pos.sp > 1.5 ? 70 : 140)) % 2; return true; }
+      if(Math.abs(d) > 0.6){ pos.x += Math.sign(d) * Math.min(Math.abs(d), pos.sp); pos.face = Math.sign(d); pos.hop = Math.floor(t / (pos.sp > 1.5 ? 70 : 140)) % 2; pos.mv = t; return true; } if(!beh && pos.face > 0 && t - (pos.mv||0) > 1500) pos.face = -1;   // 停下來一下就轉回正面（尾巴在右邊）
       pos.x = pos.tx; pos.hop = 0; return false; }
     function stepBeh(){ if(!beh) return; const t = now(), b = beh, k = b.k;
       const arrived = Math.abs(pos.tx - pos.x) <= 0.6;
       if(k === "zoom"){ if(arrived){ if(b.back){ b.back = false; goTo(CX + (Math.random()-.5)*30, 2.2); } else { play("happy"); pant(4); beh = null; } } return; }
       if(k === "window"){ if(arrived && !b.at){ b.at = t; pos.face = -1; play("look"); if(Math.random() < .4) say(pick(["外面有什麼？","有小鳥！","（看著窗外）"])); } if(b.at && t - b.at > 2400){ beh = null; } return; }
       if(k === "bowl"){ if(arrived && !b.at){ b.at = t; pos.face = 1; play("look"); const s = stats(dog()); if(s.hun < 60){ whine(false, true); say(pick(["碗空空的…","肚子餓了～"])); } else say(pick(["（聞聞碗）","還有一點點"])); } if(b.at && t - b.at > 2000) beh = null; return; }
-      if(k === "beg"){ if(arrived && !b.at){ b.at = t; pos.face = 1; play("paw", { loop: true }); whine(false, true); say(pick(["摸摸我～","陪我玩嘛","看我看我！"])); } if(b.at && t - b.at > 1800){ clip = null; beh = null; } return; }
+      if(k === "beg"){ if(arrived && !b.at){ b.at = t; pos.face = -1; play("paw", { loop: true }); whine(false, true); say(pick(["摸摸我～","陪我玩嘛","看我看我！"])); } if(b.at && t - b.at > 1800){ clip = null; beh = null; } return; }
       if(k === "walk" || k === "sniff"){ if(arrived){ if(k === "sniff" && !b.at){ b.at = t; play("look"); } if(!b.at || t - b.at > 900) beh = null; } return; }
       if(k === "tail" || k === "spin"){ if(t > faceT){ pos.face = -pos.face; faceT = t + (k === "tail" ? 160 : 120); if(k === "tail") pos.x += pos.face * 1.5; } if(t > b.end){ clip = null; beh = null; if(k === "tail") say(pick(["抓不到…","（頭暈）"])); } return; }
       if(k === "scratch"){ shake = Math.max(shake, t + 60); if(t > b.end) beh = null; return; }
@@ -301,10 +301,10 @@ App.registerGame({
     let geo = null;
     let comp = null;
     function drawDog(g){ const d = dog(), set = setOf(setKey(d)); if(!set) return; const k = stage(d) === "ad" ? 4 : 3;
-      if(!stats(d).zz && mode === "home"){ stepMove(); stepBeh(); } else if(mode !== "home"){ pos.x = pos.tx = CX; beh = null; } else { beh = null; pos.hop = 0; pos.x += (CX - pos.x) * 0.2; pos.tx = CX; }
+      if(!stats(d).zz && mode === "home"){ stepMove(); stepBeh(); } else if(mode !== "home"){ pos.x = pos.tx = CX; pos.face = -1; beh = null; } else { beh = null; pos.hop = 0; pos.face = -1; pos.x += (CX - pos.x) * 0.2; pos.tx = CX; }
       const fi = frameIdx(set), SW = set.S.w, SH = set.S.h;
       const { F, hp, PX, PY, cw, chh } = buildComp(d, set, fi);
-      const W = SW*k, H = SH*k, flip = pos.face < 0;
+      const W = SW*k, H = SH*k, flip = pos.face > 0;
       let x0 = Math.round(pos.x - W/2), y0 = BASE - H - pos.hop*k;
       if(shake > now()) x0 += (Math.floor(now()/50)%2 ? 2 : -2);
       const lift = Math.max(0, set.still - F.top) + pos.hop;
@@ -420,7 +420,7 @@ App.registerGame({
       const order = [me8()].concat(ms.filter(u => u !== me8()));
       return `<div class="dgWho">${order.map(u => `<button class="dgWhoB ${u===view?"on":""}" data-who="${u}"><span>${mini(u)}</span><b>${u === me8() ? "我的" : esc(nameBy(u))}</b></button>`).join("")}</div>`; }
     function bindWho(){ el.querySelectorAll("[data-who]").forEach(b => b.addEventListener("click", () => switchTo(b.dataset.who))); }
-    function switchTo(u){ if(u === view) return; flushJoy(); if(mode === "talk") micOff(); view = u; S0 = STS[u] || { v:1 }; clip = null; ball = null; suds = []; fx = []; pos.x = pos.tx = CX; beh = null; SFX.select && SFX.select(); render(); }
+    function switchTo(u){ if(u === view) return; flushJoy(); if(mode === "talk") micOff(); view = u; S0 = STS[u] || { v:1 }; clip = null; ball = null; suds = []; fx = []; pos.x = pos.tx = CX; pos.face = -1; beh = null; SFX.select && SFX.select(); render(); }
     function shell(){
       el.innerHTML = `${whoBar()}<div class="dgTop"><button class="dgName" id="dgName"></button><span class="dgAge" id="dgAge"></span><button class="dgMore" id="dgMore">⋯</button></div>
         <div class="dgMeters" id="dgMeters"></div>
