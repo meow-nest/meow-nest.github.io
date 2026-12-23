@@ -32,6 +32,7 @@ const IC = {
   heart:["..OO.OO..",".OPPOPPO.","OPHPPPPPO","OPPPPPPPO",".OPPPPPO.","..OPPPO..","...OPO...","....O...."],
   drop:["...O...","..OLO..",".OLLLO.","OLHLLLO","OLLLLLO",".OLLLO.","..OOO.."],
   sun:["....O....",".O.OYO.O.","..OYYYO..",".OYYYYYO.","OYYYYYYYO",".OYYYYYO.","..OYYYO..",".O.OYO.O.","....O...."],
+  pen:["......OO",".....OYO","....OYYO","...OYYO.","..OYYO..",".OPYO...","OKPO....","OOO....."],
   x:["O.....O",".O...O.","..O.O..","...O...","..O.O..",".O...O.","O.....O"],
 };
 const ico = (k, pal) => icoSvg(IC[k], pal);
@@ -64,17 +65,30 @@ const cache = {};
 function setOf(k){ if(cache[k]) return cache[k]; const S = ART()[k]; if(!S) return null;
   const rgb = S.pal.map(h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]);
   const fr = S.f.map(rows => { const c = document.createElement("canvas"); c.width = S.w; c.height = S.h; const g = c.getContext("2d"); const im = g.createImageData(S.w, S.h);
-    const ext = []; let top = S.h, bot = 0;
-    rows.forEach((r,y)=>{ let a = -1, b = -1; for(let x=0;x<r.length;x++){ const i = CH.indexOf(r[x]); if(i<0) continue; const o = (y*S.w+x)*4, p = rgb[i]; im.data[o]=p[0]; im.data[o+1]=p[1]; im.data[o+2]=p[2]; im.data[o+3]=255; if(a<0) a = x; b = x; } ext.push(a<0 ? null : [a,b]); if(a>=0 && y<top) top = y; if(a>=0) bot = y; });
+    const ext = []; let top = S.h, bot = 0; const m = new Uint8Array(S.w*S.h);
+    rows.forEach((r,y)=>{ let a = -1, b = -1; for(let x=0;x<r.length;x++){ const i = CH.indexOf(r[x]); if(i<0) continue; const o = (y*S.w+x)*4, p = rgb[i]; im.data[o]=p[0]; im.data[o+1]=p[1]; im.data[o+2]=p[2]; im.data[o+3]=255; m[y*S.w+x] = 1; if(a<0) a = x; b = x; } ext.push(a<0 ? null : [a,b]); if(a>=0 && y<top) top = y; if(a>=0) bot = y; });
     g.putImageData(im, 0, 0);
     let hx = 0, n = 0; for(let y=top+3;y<top+7;y++){ const e = ext[y]; if(e){ hx += (e[0]+e[1])/2; n++; } } hx = n ? hx/n : S.w/2;
-    return { c, ext, top, bot, hx }; });
+    return { c, ext, top, bot, hx, m }; });
   const o = fr[S.c.open]; fr.forEach(f => { f.head = Math.max(f.top, o.top - (o.bot - f.bot)); });   // 頭頂（耳朵翹起來不算）
   return cache[k] = { S, fr, still: o.top };
 }
 function hatCanvas(k){ const key = "hat_"+k; if(cache[key]) return cache[key]; const h = HATS[k]; const w = Math.max(...h.r.map(r=>r.length));
   const c = document.createElement("canvas"); c.width = w; c.height = h.r.length; const g = c.getContext("2d");
   h.r.forEach((r,y)=>{ for(let x=0;x<r.length;x++){ const col = ICP[r[x]]; if(col){ g.fillStyle = col; g.fillRect(x,y,1,1); } } });
+  return cache[key] = c; }
+
+// 自己設計：16 色（0～f），. ＝透明
+const DPAL = ["#ffffff","#fff1d6","#f59aa6","#e56f92","#e5484d","#f39a4a","#ffd24a","#9ad98a","#4fae6a","#7fc4ff","#4f7fd6","#a98ad8","#9a6440","#a8a0a0","#3e3946","#1d1a22"];
+const HW = 16, HH = 12, MAXD = 8;
+function okDes(x){ if(!x || typeof x !== "object") return null; const k = x.k === "h" ? "h" : x.k === "c" ? "c" : null; if(!k) return null;
+  const w = k === "h" ? HW : Math.min(24, Math.max(1, +x.w|0)), h = k === "h" ? HH : Math.min(32, Math.max(1, +x.h|0));
+  const p = String(x.p||""); if(p.length !== w*h || /[^0-9a-f.]/.test(p)) return null;
+  return { id: String(x.id||"").replace(/[^a-z0-9]/g,"").slice(0,8) || "d0", k, n: String(x.n||"").slice(0,8), w, h, p }; }
+function customHat(des){ const key = "uh_"+des.id+des.p; if(cache[key]) return cache[key]; let x0 = HW, x1 = -1, y0 = HH, y1 = -1;
+  for(let y=0;y<HH;y++) for(let x=0;x<HW;x++) if(des.p[y*HW+x] !== "."){ x0 = Math.min(x0,x); x1 = Math.max(x1,x); y0 = Math.min(y0,y); y1 = Math.max(y1,y); }
+  if(x1 < 0) return null; const c = document.createElement("canvas"); c.width = x1-x0+1; c.height = y1-y0+1; const g = c.getContext("2d");
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const ch = des.p[y*HW+x]; if(ch !== "."){ g.fillStyle = DPAL[parseInt(ch,16)]; g.fillRect(x-x0, y-y0, 1, 1); } }
   return cache[key] = c; }
 
 App.registerGame({
@@ -86,7 +100,7 @@ App.registerGame({
   icon: () => icoSvg(IC.bone),
   mount(el, ctx){
     const { esc, SFX } = ctx;
-    el.classList.add("dgRoot");
+    el.classList.add("dgRoot"); document.body.classList.add("dgOn");
     let alive = true, S0 = null, mode = "home", raf = 0, subs = [], pend = 0, pendT = 0, lastDraw = 0;
     const me8 = () => String(ctx.me.uid||"").slice(0,8);
     const now = () => Date.now();
@@ -98,7 +112,10 @@ App.registerGame({
     function norm(st){ if(!st || typeof st !== "object") return { v:1 }; const d = st.d; if(d && typeof d === "object"){
         if(!BREEDS.some(b=>b.k===d.b)) d.b = "shiba"; d.n = String(d.n||"小狗").slice(0,10); d.born = +d.born || now(); d.t = +d.t || now();
         d.s = d.s && typeof d.s === "object" ? d.s : {}; for(const k of ["hun","cln","eng","joy"]){ const v = +d.s[k]; d.s[k] = isFinite(v) ? Math.max(0, Math.min(100, v)) : 80; }
-        d.zz = d.zz ? 1 : 0; d.w = d.w && typeof d.w === "object" ? d.w : {}; if(!HATS[d.w.h]) delete d.w.h; if(!NECKS[d.w.n]) delete d.w.n;
+        d.zz = d.zz ? 1 : 0; d.ds = (Array.isArray(d.ds) ? d.ds : []).map(okDes).filter(Boolean).slice(0, MAXD);
+        d.w = d.w && typeof d.w === "object" ? d.w : {}; const hasD = (id, k) => d.ds.some(x => x.id === id && x.k === k);
+        if(!(HATS[d.w.h] || (/^u:/.test(d.w.h||"") && hasD(d.w.h.slice(2), "h")))) delete d.w.h; if(!NECKS[d.w.n]) delete d.w.n; if(!hasD(d.w.c, "c")) delete d.w.c;
+        const ho = d.w.ho; if(ho && typeof ho === "object"){ d.w.ho = { x: Math.max(-10, Math.min(10, +ho.x|0)), y: Math.max(-10, Math.min(10, +ho.y|0)), f: ho.f ? 1 : 0 }; } else delete d.w.ho;
         st.log = Array.isArray(st.log) ? st.log.filter(x=>x && typeof x.a === "string").slice(-12) : [];
       } else delete st.d;
       return st; }
@@ -195,12 +212,25 @@ App.registerGame({
       geo = { x0, y0, k, W, H, top: y0 + F.top*k, hx: x0 + F.hx*k, F };
       // 衣服
       const w = d.w || {};
+      if(w.c){ const des = (d.ds||[]).find(x => x.id === w.c && x.k === "c"); if(des) clothes(g, set, fi, F, x0, y0, k, des); }
       if(w.n) neck(g, F, x0, y0, k, NECKS[w.n], set);
-      if(w.h){ const hc = hatCanvas(w.h), h = HATS[w.h]; const hx = x0 + Math.round((F.hx + (h.dx||0)) - hc.width/2)*k, hy = y0 + (F.head + (h.dy||0) - hc.height)*k; g.drawImage(hc, hx, hy, hc.width*k, hc.height*k); }
+      const hp = hatPos(d, F); if(hp){ const X = x0 + hp.x*k, Y = y0 + hp.y*k, Wp = hp.c.width*k, Hp = hp.c.height*k; g.save(); if(hp.f){ g.translate(X + Wp, Y); g.scale(-1, 1); g.drawImage(hp.c, 0, 0, Wp, Hp); } else g.drawImage(hp.c, X, Y, Wp, Hp); g.restore(); geo.hat = { x: X, y: Y, w: Wp, h: Hp }; } else geo.hat = null;
     }
+    function hatPos(d, F){ const w = d.w || {}; if(!w.h) return null; let c, dx = 0, dy = 3;
+      if(w.h.startsWith("u:")){ const des = (d.ds||[]).find(x => x.id === w.h.slice(2) && x.k === "h"); if(!des) return null; c = customHat(des); if(!c) return null; }
+      else { const h = HATS[w.h]; if(!h) return null; c = hatCanvas(w.h); dx = h.dx||0; dy = h.dy||0; }
+      const o = w.ho || {}; return { c, x: Math.round(F.hx + dx - c.width/2) + (o.x||0), y: F.head + dy - c.height + (o.y||0), f: o.f }; }
+    // 自己畫的衣服：畫在小狗身上（照張眼那一格的位置畫的），其他動作照腳的高度移動、只畫在小狗身上
+    function clothes(g, set, fi, F, x0, y0, k, des){ const key = "cl_"+des.id+des.p+"_"+setKey(dog())+"_"+fi; let c = cache[key];
+      if(!c){ const O = set.fr[set.S.c.open], W = set.S.w, H = set.S.h, sy = (H - des.h) + (F.bot - O.bot); c = document.createElement("canvas"); c.width = W; c.height = H; const cg = c.getContext("2d");
+        for(let y=0;y<des.h;y++) for(let x=0;x<Math.min(W, des.w);x++){ const ch = des.p[y*des.w+x]; if(ch === ".") continue; const ty = y + sy; if(ty < 0 || ty >= H || !F.m[ty*W+x]) continue; cg.fillStyle = DPAL[parseInt(ch,16)]; cg.fillRect(x, ty, 1, 1); }
+        cache[key] = c; }
+      g.drawImage(c, x0, y0, c.width*k, c.height*k); }
     const NK = { shiba_ad:13, shiba_pp:12, jack_ad:12, jack_pp:12, dach_ad:13, dach_pp:13 };
-    function neck(g, F, x0, y0, k, N, set){ const ny = F.head + (NK[setKey(dog())] || 12); const e = F.ext[ny]; if(!e) return;
-      const a = e[0]+1, b = e[1]-1; if(set.S.c && b - a < 4) return;
+    function neck(g, F, x0, y0, k, N, set){ const ny = F.head + (NK[setKey(dog())] || 12), W = set.S.w; if(ny < 0 || ny >= set.S.h) return;
+      // 只算身體那一段（不要連尾巴一起包）
+      let cx = Math.round(F.hx); if(!F.m[ny*W+cx]) return; let a = cx, b = cx; while(a > 0 && F.m[ny*W+a-1]) a--; while(b < W-1 && F.m[ny*W+b+1]) b++;
+      a += 1; b -= 1; if(b - a < 4) return;
       const R = (x,y,w,h,c)=>{ g.fillStyle = c; g.fillRect(x0+x*k, y0+y*k, w*k, h*k); };
       R(a, ny, b-a+1, 2, N.c); R(a, ny+1, b-a+1, 1, N.d);
       const mid = Math.round((a+b)/2);
@@ -287,11 +317,14 @@ App.registerGame({
     function zone(p){ if(!geo) return null; const F = geo.F, ry = Math.floor((p.y - geo.y0)/geo.k), rx = (p.x - geo.x0)/geo.k; const e = F.ext[ry]; if(!e || rx < e[0]-1 || rx > e[1]+1) return null;
       const rel = (ry - F.top) / (geo.H/geo.k - F.top); return rel < .45 ? "head" : rel < .82 ? "belly" : "feet"; }
     function bindStage(){ let down = null, moved = 0, last = null, rubT = 0;
-      cv.addEventListener("pointerdown", e => { const p = toRoom(e); down = { p, t: now(), z: zone(p) }; moved = 0; last = p; if(mode === "bath") scrub(p); });
+      let drag = null;
+      cv.addEventListener("pointerdown", e => { const p = toRoom(e); down = { p, t: now(), z: zone(p) }; moved = 0; last = p; if(mode === "bath") scrub(p);
+        const h = geo && geo.hat; if(mode === "wear" && h && p.x > h.x-4 && p.x < h.x+h.w+4 && p.y > h.y-4 && p.y < h.y+h.h+4){ const o = Object.assign({ x:0, y:0, f:0 }, dog().w.ho); drag = { p, o }; try{ cv.setPointerCapture(e.pointerId); }catch(x){} } });
       cv.addEventListener("pointermove", e => { if(!down) return; const p = toRoom(e); moved += Math.hypot(p.x-last.x, p.y-last.y); last = p;
+        if(drag){ const k = geo.k, d = dog(); d.w = Object.assign({}, d.w); d.w.ho = { x: Math.max(-10, Math.min(10, drag.o.x + Math.round((p.x - drag.p.x)/k))), y: Math.max(-10, Math.min(10, drag.o.y + Math.round((p.y - drag.p.y)/k))), f: drag.o.f }; return; }
         if(mode === "bath"){ scrub(p); return; }
         if(mode === "home" && zone(p) && moved > 14 && now() - rubT > 220){ rubT = now(); rub(p); } });
-      const up = e => { if(!down) return; const d = down; down = null; if(moved > 10) return; tapAt(d.p, d.z); };
+      const up = e => { if(!down) return; const d = down; down = null; if(drag){ drag = null; if(moved > 2) saveHo(); return; } if(moved > 10) return; tapAt(d.p, d.z); };
       cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", () => { down = null; });
     }
     function tapAt(p, z){ const s = stats(dog());
@@ -372,17 +405,97 @@ App.registerGame({
     function stk(){ const e = el.querySelector("#dgStk"); if(e) e.textContent = `連續接到 ${streak} 次`; }
     async function endBall(){ const n = best; setMode("home"); if(n > 0){ await commit("play", d => { d.s.joy += Math.min(20, 4 + n*2); d.s.eng -= Math.min(15, 3 + n); }); say("好好玩！"); } best = 0; }
 
-    // ---------- 換裝 ----------
-    function openWear(){ setMode("wear"); const w = dog().w || {};
-      const hb = Object.entries(HATS).map(([k,h])=>`<button class="dgW ${w.h===k?"on":""}" data-h="${k}"><span>${icoSvg(h.r)}</span><b>${h.n}</b></button>`).join("");
-      const nb = Object.entries(NECKS).map(([k,n])=>`<button class="dgW ${w.n===k?"on":""}" data-n="${k}"><span class="dgSw" style="background:${n.c};box-shadow:inset 0 -4px 0 ${n.d}"></span><b>${n.n}</b></button>`).join("");
-      el.querySelector("#dgTray").innerHTML = `<div class="dgTrayH">頭上</div><div class="dgWs"><button class="dgW ${!w.h?"on":""}" data-h=""><span>${ico("x")}</span><b>不戴</b></button>${hb}</div>
-        <div class="dgTrayH">脖子</div><div class="dgWs"><button class="dgW ${!w.n?"on":""}" data-n=""><span>${ico("x")}</span><b>不戴</b></button>${nb}</div>`;
-      el.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => wear("h", b.dataset.h)));
-      el.querySelectorAll("[data-n]").forEach(b => b.addEventListener("click", () => wear("n", b.dataset.n))); }
-    async function wear(k, v){ SFX.select && SFX.select(); const d = dog(); d.w = Object.assign({}, d.w); if(v) d.w[k] = v; else delete d.w[k]; play("happy"); addFx("star", geo.hx, geo.top);
-      el.querySelectorAll(`[data-${k}]`).forEach(b => b.classList.toggle("on", b.dataset[k] === v));
-      await commit("wear", dd => { dd.w = Object.assign({}, dd.w); if(v) dd.w[k] = v; else delete dd.w[k]; }); }
+    // ---------- 換裝（12/23：可以自己畫衣服、頭飾，頭飾可以移位置、翻面）----------
+    function openWear(){ setMode("wear"); paintWear(); }
+    function desThumb(des){ if(des.k === "h"){ let r = ""; for(let y=0;y<HH;y++) for(let x=0;x<HW;x++){ const ch = des.p[y*HW+x]; if(ch !== ".") r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${DPAL[parseInt(ch,16)]}"/>`; } return `<svg viewBox="0 0 ${HW} ${HH}" shape-rendering="crispEdges" style="width:100%;height:100%">${r}</svg>`; }
+      const set = setOf(setKey(dog())); if(!set) return ""; const S = set.S, O = set.fr[S.c.open], sy = S.h - des.h; let r = "";
+      S.f[S.c.open].forEach((row,y)=>{ for(let x=0;x<row.length;x++){ const i = CH.indexOf(row[x]); if(i < 0) continue; const yy = y - sy, ch = yy >= 0 && yy < des.h && x < des.w ? des.p[yy*des.w+x] : "."; r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${ch !== "." ? DPAL[parseInt(ch,16)] : S.pal[i]}"/>`; } });
+      return `<svg viewBox="0 0 ${S.w} ${S.h}" shape-rendering="crispEdges" style="width:100%;height:100%">${r}</svg>`; }
+    function paintWear(){ const d = dog(), w = d.w || {}, ds = d.ds || [];
+      const myC = ds.filter(x => x.k === "c"), myH = ds.filter(x => x.k === "h");
+      const card = (attr, on, art, name, edit) => `<div class="dgWc"><button class="dgW ${on?"on":""}" ${attr}><span>${art}</span><b>${esc(name)}</b></button>${edit ? `<button class="dgEdit" data-ed="${edit}">改</button>` : ""}</div>`;
+      const hb = Object.entries(HATS).map(([k,h]) => card(`data-h="${k}"`, w.h===k, icoSvg(h.r), h.n)).join("") + myH.map(x => card(`data-h="u:${x.id}"`, w.h===`u:${x.id}`, desThumb(x), x.n || "我的頭飾", x.id)).join("");
+      const cb = myC.map(x => card(`data-c="${x.id}"`, w.c===x.id, desThumb(x), x.n || "我的衣服", x.id)).join("");
+      const nb = Object.entries(NECKS).map(([k,n]) => card(`data-n="${k}"`, w.n===k, `<span class="dgSw" style="background:${n.c};box-shadow:inset 0 -4px 0 ${n.d}"></span>`, n.n)).join("");
+      const full = ds.length >= MAXD;
+      el.querySelector("#dgTray").innerHTML = `
+        <div class="dgTrayH">頭上 <small>${w.h ? "可以直接在小狗身上拖頭飾" : ""}</small></div>
+        <div class="dgWs">${card(`data-h=""`, !w.h, ico("x"), "不戴")}${hb}<div class="dgWc"><button class="dgW add" data-new="h" ${full?"disabled":""}><span>${ico("pen")}</span><b>自己畫</b></button></div></div>
+        ${w.h ? `<div class="dgAdj"><button data-mv="-1,0">◀</button><button data-mv="0,-1">▲</button><button data-mv="0,1">▼</button><button data-mv="1,0">▶</button><button data-mv="flip">翻面</button><button data-mv="reset">放回去</button></div>` : ""}
+        <div class="dgTrayH">衣服</div>
+        <div class="dgWs">${card(`data-c=""`, !w.c, ico("x"), "不穿")}${cb}<div class="dgWc"><button class="dgW add" data-new="c" ${full?"disabled":""}><span>${ico("pen")}</span><b>自己畫</b></button></div></div>
+        <div class="dgTrayH">脖子</div>
+        <div class="dgWs">${card(`data-n=""`, !w.n, ico("x"), "不戴")}${nb}</div>
+        ${full ? `<div class="dgNoRec">自己畫的最多 ${MAXD} 件，按「改」可以刪掉舊的</div>` : ""}`;
+      const T = el.querySelector("#dgTray");
+      T.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => wear("h", b.dataset.h)));
+      T.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => wear("c", b.dataset.c)));
+      T.querySelectorAll("[data-n]").forEach(b => b.addEventListener("click", () => wear("n", b.dataset.n)));
+      T.querySelectorAll("[data-new]").forEach(b => b.addEventListener("click", () => designer(b.dataset.new)));
+      T.querySelectorAll("[data-ed]").forEach(b => b.addEventListener("click", () => { const x = (dog().ds||[]).find(y => y.id === b.dataset.ed); if(x) designer(x.k, x); }));
+      T.querySelectorAll("[data-mv]").forEach(b => b.addEventListener("click", () => nudge(b.dataset.mv)));
+    }
+    async function wear(k, v){ SFX.select && SFX.select(); const d = dog(); d.w = Object.assign({}, d.w); if(v) d.w[k] = v; else delete d.w[k]; if(k === "h") delete d.w.ho; play("happy"); if(geo) addFx("star", geo.hx, geo.top);
+      paintWear();
+      await commit("wear", dd => { dd.w = Object.assign({}, dd.w); if(v) dd.w[k] = v; else delete dd.w[k]; if(k === "h") delete dd.w.ho; }); }
+    let hoT = 0;
+    function nudge(a){ const d = dog(); d.w = Object.assign({}, d.w); const o = Object.assign({ x:0, y:0, f:0 }, d.w.ho);
+      if(a === "flip") o.f = o.f ? 0 : 1; else if(a === "reset"){ o.x = 0; o.y = 0; o.f = 0; } else { const [dx, dy] = a.split(",").map(Number); o.x = Math.max(-10, Math.min(10, o.x + dx)); o.y = Math.max(-10, Math.min(10, o.y + dy)); }
+      d.w.ho = o; SFX.tap && SFX.tap(); saveHo(); }
+    function saveHo(){ clearTimeout(hoT); hoT = setTimeout(() => { const o = Object.assign({}, dog().w.ho); commit(null, dd => { dd.w = Object.assign({}, dd.w); dd.w.ho = o; }); }, 700); }
+
+    // 畫畫板：衣服直接畫在小狗身上；頭飾畫在 16×12 的格子裡
+    function designer(kind, des){ const d = dog(), set = setOf(setKey(d)); if(!set) return; const S = set.S, O = set.fr[S.c.open];
+      const W = kind === "c" ? S.w : HW, H = kind === "c" ? S.h : HH;
+      let p = Array(W*H).fill(".");
+      if(des){ const sy = kind === "c" ? H - des.h : 0; for(let y=0;y<des.h;y++) for(let x=0;x<Math.min(W, des.w);x++){ const yy = y + sy; if(yy >= 0 && yy < H) p[yy*W+x] = des.p[y*des.w+x]; } }
+      const can = i => kind === "h" || O.m[i];
+      let col = kind === "c" ? 4 : 2, tool = "pen", undo = [], name = des ? des.n : "";
+      const o = document.createElement("div"); o.className = "dgEd";
+      o.innerHTML = `<div class="dgEdIn"><div class="dgEdTop"><b>${kind === "c" ? "設計衣服" : "設計頭飾"}</b><button class="dgEdX" data-x>✕</button></div>
+        <div class="dgEdHint">${kind === "c" ? "直接畫在小狗身上，只會畫到牠身上的地方" : "畫一個戴在頭上的東西，畫好可以在小狗身上移位置"}</div>
+        <div class="dgEdBoard"><canvas id="dgEdCv"></canvas>${kind === "h" ? `<canvas id="dgEdPv"></canvas>` : ""}</div>
+        <div class="dgEdTools">${[["pen","筆"],["era","橡皮擦"],["fill","油漆桶"]].map(([k,n])=>`<button data-t="${k}" class="${tool===k?"on":""}">${n}</button>`).join("")}<button data-u>復原</button><button data-clr>清空</button></div>
+        <div class="dgEdPal">${DPAL.map((c,i)=>`<button data-c="${i}" class="${i===col?"on":""}" style="background:${c}"></button>`).join("")}</div>
+        <div class="dgEdBtm">${des ? `<button class="dgBtn ghost" data-del>刪掉</button>` : ""}<button class="dgBtn ghost" data-name>${name ? esc(name) : "取名字"}</button><button class="dgBtn" data-save>${des ? "存起來" : "存起來並穿上"}</button></div></div>`;
+      document.body.appendChild(o); document.body.classList.add("dgEdOn");
+      const cv2 = o.querySelector("#dgEdCv"), g = cv2.getContext("2d"), pv = o.querySelector("#dgEdPv");
+      const cs = Math.max(8, Math.floor(Math.min(320 / W, 300 / H))); cv2.width = W*cs; cv2.height = H*cs;
+      const colAt = i => { if(p[i] !== ".") return DPAL[parseInt(p[i],16)]; if(kind === "c"){ const y = Math.floor(i/W), x = i%W, ch = S.f[S.c.open][y][x], k = CH.indexOf(ch); if(k >= 0) return S.pal[k]; } return null; };
+      function draw(){ g.clearRect(0,0,cv2.width,cv2.height);
+        for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i = y*W+x, c = colAt(i); if(c){ g.fillStyle = c; g.fillRect(x*cs, y*cs, cs, cs); }
+          else { g.fillStyle = (x+y)%2 ? "#fbeff2" : "#fff8fa"; g.fillRect(x*cs, y*cs, cs, cs); } }
+        g.strokeStyle = "rgba(90,59,46,.12)"; g.lineWidth = 1; for(let x=0;x<=W;x++){ g.beginPath(); g.moveTo(x*cs+.5,0); g.lineTo(x*cs+.5,H*cs); g.stroke(); } for(let y=0;y<=H;y++){ g.beginPath(); g.moveTo(0,y*cs+.5); g.lineTo(W*cs,y*cs+.5); g.stroke(); }
+        if(pv) drawPv(); }
+      function drawPv(){ // 頭飾預覽：戴在小狗頭上
+        const k = 3; pv.width = S.w*k; pv.height = (S.h+6)*k; const pg = pv.getContext("2d"); pg.imageSmoothingEnabled = false; pg.clearRect(0,0,pv.width,pv.height);
+        pg.drawImage(O.c, 0, 6*k, S.w*k, S.h*k); const tmp = { id:"pv", p: p.join("") }; delete cache["uh_pv"+tmp.p]; const c = customHat(tmp); delete cache["uh_pv"+tmp.p];
+        if(c) pg.drawImage(c, (Math.round(O.hx - c.width/2))*k, (6 + O.head + 3 - c.height)*k, c.width*k, c.height*k); }
+      function cellOf(e){ const r = cv2.getBoundingClientRect(); const x = Math.floor((e.clientX - r.left) / r.width * W), y = Math.floor((e.clientY - r.top) / r.height * H); return x >= 0 && y >= 0 && x < W && y < H ? y*W+x : -1; }
+      function fill(i){ const base = colAt(i), nv = col.toString(16); const st = [i], seen = new Set();
+        while(st.length){ const j = st.pop(); if(seen.has(j) || !can(j) || colAt(j) !== base) continue; seen.add(j); p[j] = nv; const x = j%W, y = Math.floor(j/W); if(x>0) st.push(j-1); if(x<W-1) st.push(j+1); if(y>0) st.push(j-W); if(y<H-1) st.push(j+W); } }
+      function put(i){ if(i < 0 || !can(i)) return; if(tool === "fill"){ fill(i); return; } p[i] = tool === "era" ? "." : col.toString(16); }
+      let painting = false;
+      cv2.addEventListener("pointerdown", e => { e.preventDefault(); undo.push(p.join("")); if(undo.length > 40) undo.shift(); painting = true; try{ cv2.setPointerCapture(e.pointerId); }catch(x){} put(cellOf(e)); draw(); });
+      cv2.addEventListener("pointermove", e => { if(!painting || tool === "fill") return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; evs.forEach(ev => put(cellOf(ev))); draw(); });
+      const stop = () => { painting = false; }; cv2.addEventListener("pointerup", stop); cv2.addEventListener("pointercancel", stop);
+      o.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { tool = b.dataset.t; o.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); }));
+      o.querySelectorAll(".dgEdPal [data-c]").forEach(b => b.addEventListener("click", () => { col = +b.dataset.c; if(tool === "era") { tool = "pen"; o.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x.dataset.t === "pen")); } o.querySelectorAll(".dgEdPal [data-c]").forEach(x => x.classList.toggle("on", x === b)); }));
+      o.querySelector("[data-u]").addEventListener("click", () => { if(undo.length){ p = undo.pop().split(""); draw(); } });
+      o.querySelector("[data-clr]").addEventListener("click", () => { undo.push(p.join("")); p = Array(W*H).fill("."); draw(); });
+      const close = () => { o.remove(); document.body.classList.remove("dgEdOn"); if(mode === "wear") paintWear(); };
+      o.querySelector("[data-x]").addEventListener("click", close);
+      o.querySelector("[data-name]").addEventListener("click", async e => { const v = await ctx.askText("幫它取名字", name || (kind === "c" ? "我的衣服" : "我的頭飾"), 8); if(v == null) return; name = String(v).trim().slice(0,8); e.target.textContent = name || "取名字"; });
+      const del = o.querySelector("[data-del]"); if(del){ let arm = 0; del.addEventListener("click", async () => { if(!arm){ arm = 1; del.textContent = "再按一次刪掉"; setTimeout(()=>{ arm = 0; del.textContent = "刪掉"; }, 3000); return; }
+        const id = des.id; const ns = await commit("wear", dd => { dd.ds = (dd.ds||[]).filter(x => x.id !== id); dd.w = Object.assign({}, dd.w); if(dd.w.c === id) delete dd.w.c; if(dd.w.h === "u:"+id){ delete dd.w.h; delete dd.w.ho; } }); if(ns){ ctx.toast("刪掉了"); close(); } }); }
+      o.querySelector("[data-save]").addEventListener("click", async () => { const str = p.join(""); if(!/[0-9a-f]/.test(str)){ ctx.toast("還沒畫東西喔"); return; }
+        // 衣服只存有畫到的那幾行（從最上面有畫的那行到最下面），對齊腳底
+        let rec; if(kind === "c"){ let top = H; for(let i=0;i<str.length;i++) if(str[i] !== "."){ top = Math.floor(i/W); break; } rec = { k:"c", w: W, h: H - top, p: str.slice(top*W) }; } else rec = { k:"h", w: HW, h: HH, p: str };
+        rec.n = name || (kind === "c" ? "我的衣服" : "我的頭飾"); rec.id = des ? des.id : Math.random().toString(36).slice(2, 8);
+        const ns = await commit("wear", dd => { dd.ds = Array.isArray(dd.ds) ? dd.ds.slice() : []; const i = dd.ds.findIndex(x => x.id === rec.id); if(i >= 0) dd.ds[i] = rec; else { if(dd.ds.length >= MAXD) return false; dd.ds.push(rec); }
+          dd.w = Object.assign({}, dd.w); if(!des){ if(kind === "c") dd.w.c = rec.id; else { dd.w.h = "u:" + rec.id; delete dd.w.ho; } } });
+        if(ns){ close(); play("happy"); bark(1, true); say(kind === "c" ? "新衣服！好看嗎？" : "新頭飾！"); } else ctx.toast("沒有存到，再試一次"); });
+      draw(); }
 
     // ---------- 學你說話 ----------
     const talk = { st: "off", stream: null, src: null, proc: null, sink: null, pre: [], chunks: [], sil: 0, nf: 0.01, len: 0, an: null, buf: null };
@@ -458,8 +571,8 @@ App.registerGame({
       const cur = await ctx.getState("dog").catch(()=>null); S0 = norm(cur ? clone(cur.state) : null); render();
       subs.push(ctx.onState("dog", st => { const had = !!dog(); S0 = norm(clone(st||{})); if(!had && dog() && mode === "adopt" && !iAdopted){ cancelAnimationFrame(adoptRaf); homeView(); ctx.toast(`家人領養了 ${dog().n}！`); } else if(dog() && mode !== "adopt"){ paintTop(); if(mode === "home") paintBar(); } }));
     })();
-    if(ctx.__mockDbg !== false && window.__mock) window.__dog = { get S(){ return S0; }, stats: () => dog() && stats(dog()), play, mode: () => mode, act, say, age: ms => { S0.d.born -= ms; }, ball: () => ball, geo: () => geo, jump: jumpCatch, set: (k,v) => { S0.d.s[k] = v; S0.d.t = now(); }, talk: () => talk.st, born: ms => commit(null, d => { d.born -= ms; }), breed: (b, ad) => commit(null, d => { d.b = b; d.born = ad ? now() - 4*864e5 : now(); }), view: () => homeView() };
-    this._cleanup = () => { alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(adoptRaf); clearInterval(timer); micOff(); flushJoy(); subs.forEach(u => u && u()); document.removeEventListener("visibilitychange", onVis); el.classList.remove("dgRoot", "dgBath"); };
+    if(ctx.__mockDbg !== false && window.__mock) window.__dog = { get S(){ return S0; }, stats: () => dog() && stats(dog()), play, mode: () => mode, act, say, age: ms => { S0.d.born -= ms; }, ball: () => ball, geo: () => geo, jump: jumpCatch, set: (k,v) => { S0.d.s[k] = v; S0.d.t = now(); }, talk: () => talk.st, born: ms => commit(null, d => { d.born -= ms; }), breed: (b, ad) => commit(null, d => { d.b = b; d.born = ad ? now() - 4*864e5 : now(); }), view: () => homeView(), designer, nudge };
+    this._cleanup = () => { alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(adoptRaf); clearInterval(timer); micOff(); flushJoy(); subs.forEach(u => u && u()); document.removeEventListener("visibilitychange", onVis); el.classList.remove("dgRoot", "dgBath"); document.body.classList.remove("dgOn", "dgEdOn"); document.querySelectorAll(".dgEd").forEach(x => x.remove()); };
   },
   unmount(){ if(this._cleanup) this._cleanup(); },
 });
