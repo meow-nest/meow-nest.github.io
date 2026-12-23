@@ -7093,3 +7093,17 @@ body.wfOn #fab{display:none!important}
 .dwNews:not([style]) p{--d:1.25s}
 @keyframes dwPlate{from{opacity:0;transform:scale(1.8) rotate(-4deg)}to{opacity:1;transform:none}}
 .dwBox .tap{display:block;font-size:10.5px;opacity:.55;margin-top:8px}
+/* 12/23 下面選單多「連線」：左右各一組，寵物機一直在正中間 */
+#nav .nvG{flex:1 1 0;min-width:0;display:flex;gap:inherit;justify-content:center}
+#nav .nvG:first-child{justify-content:flex-end}
+#nav .nvG:last-child{justify-content:flex-start}
+#nav .nvG button{flex:1;min-width:0}
+@media (max-width:430px){
+  #nav{gap:5px;padding-left:5px;padding-right:5px}
+  #nav .nvG button{flex-direction:column;gap:1px;padding:3px 1px 2px;font-size:11.5px;line-height:1.1;white-space:nowrap}
+  #nav .nvG .ni svg{width:18px;height:18px}
+  #nav .navEgg{flex-basis:62px}
+  #nav b{top:-8px;right:-4px}
+}
+/* 12/23 站長：「連線」只放在單人小窩（單人沒有聊天，連線補聊天的位置） */
+body:not(.solo):not(.admsolo) #nav [data-go=party]{display:none!important}

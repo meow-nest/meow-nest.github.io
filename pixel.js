@@ -405,6 +405,18 @@ ICON.bigpaw = [
 ".OFFPPPFFO.",
 "..OOOOOOO..",
 ];
+ICON.duo = [   // 12/23 單人小窩下面選單「連線」：兩隻貓頭
+".O...O......",
+"OKO.OKO.....",
+"OKKKKKO.....",
+"OKEKEKO...O.",
+"OKKWKKOO.OBO",
+"OKKKKKOBBBBO",
+".OOOOOBEBEBO",
+".....OBBWBBO",
+".....OBBBBBO",
+"......OOOOO.",
+];
 ICON.sq = ["OO","OO"];
 ICON.spark = [".O.","OOO",".O."];
 
