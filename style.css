@@ -7453,3 +7453,8 @@ body.dgOn #fab,body.dgOn .stkFab{display:none!important}
 .dgBrM .dgBrInfo{position:sticky;bottom:0;margin-bottom:0}
 .dgAdFoot{position:sticky;bottom:0;background:#fff4f6;padding:2px 0 10px;margin-top:4px;box-shadow:0 -6px 8px -6px rgba(90,59,46,.25)}
 .dgAdFoot .dgBrInfo{margin:6px 0 8px}
+/* 12/24 佈置房間：牆上的東西可以移、拿掉、自己畫 */
+.dgRoomB{background:#fff0f4;border:3px solid #5a3b2e;height:34px;padding:0 8px;display:flex;align-items:center;gap:4px;box-shadow:3px 3px 0 #e8c9b4;color:#5a3b2e;flex-shrink:0}
+.dgRoomB svg{width:18px!important;height:16px!important}
+.dgRoomB b{font-size:13px;font-weight:normal;white-space:nowrap}
+.dgW span canvas{max-width:100%;max-height:100%;image-rendering:pixelated}

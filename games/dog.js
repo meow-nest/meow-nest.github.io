@@ -42,6 +42,7 @@ const IC = {
   sun:["....O....",".O.OYO.O.","..OYYYO..",".OYYYYYO.","OYYYYYYYO",".OYYYYYO.","..OYYYO..",".O.OYO.O.","....O...."],
   pen:["......OO",".....OYO","....OYYO","...OYYO.","..OYYO..",".OPYO...","OKPO....","OOO....."],
   x:["O.....O",".O...O.","..O.O..","...O...","..O.O..",".O...O.","O.....O"],
+  frame:["....O....","...O.O...","OOOOOOOOO","OLLLLLLLO","OLHLLGGLO","OLLLGGGGO","OLGGGGGGO","OOOOOOOOO"],
 };
 const ico = (k, pal) => icoSvg(IC[k], pal);
 
@@ -97,9 +98,18 @@ function hatCanvas(k){ const key = "hat_"+k; if(cache[key]) return cache[key]; c
 
 // 自己設計：16 色（0～f），. ＝透明
 const DPAL = ["#ffffff","#fff1d6","#f59aa6","#e56f92","#e5484d","#f39a4a","#ffd24a","#9ad98a","#4fae6a","#7fc4ff","#4f7fd6","#a98ad8","#9a6440","#a8a0a0","#3e3946","#1d1a22"];
-const HW = 16, HH = 12, MAXD = 6;   // 自己畫的：每個人各自最多 6 件（存在各自的 game_state "dogds:uid前8碼"）
-function okDes(x){ if(!x || typeof x !== "object") return null; const k = x.k === "h" ? "h" : x.k === "c" ? "c" : null; if(!k) return null;
-  const w = k === "h" ? HW : Math.min(24, Math.max(1, +x.w|0)), h = k === "h" ? HH : Math.min(32, Math.max(1, +x.h|0));
+const HW = 16, HH = 12, MAXD = 6, WW = 32, WH = 24, MAXW = 6;   // 12/24：牆壁裝飾自己畫 32×24，每人最多 6 件（跟衣服頭飾分開算）
+const WALL = { win:{ n:"窗戶", w:58, h:50, d:[8,10], on:1 }, pic:{ n:"貓掌畫", w:34, h:28, d:[104,22], on:1 }, clock:{ n:"時鐘", w:21, h:21, d:[136,58], on:0 }, shelf:{ n:"小架子", w:32, h:20, d:[100,68], on:0 } };
+const WALL_Y = 100;   // 牆壁的下面（再下面是踢腳板和地板）
+const isCH = x => x.k !== "w";
+// 牆上的東西（12/24 站長：牆上的東西都可以移、拿掉、自己畫）：d.rm = { b:{ 內建的 key: [x,y] 或 0＝拿掉（沒寫＝照預設） }, a:[[自己畫的 id, x, y]] }
+function rmOf(d){ const r = d && d.rm && typeof d.rm === "object" ? d.rm : {}, b = {};
+  for(const k in WALL){ const v = r.b && r.b[k], w = WALL[k]; if(v === 0) b[k] = 0; else if(Array.isArray(v) && v.length === 2) b[k] = [Math.max(0, Math.min(LW - w.w, +v[0]|0)), Math.max(0, Math.min(WALL_Y - w.h, +v[1]|0))]; }
+  const a = (Array.isArray(r.a) ? r.a : []).filter(x => Array.isArray(x) && /^[a-z0-9]{1,8}$/.test(String(x[0]))).slice(0, MAXW).map(x => [String(x[0]), Math.max(0, Math.min(LW - WW, +x[1]|0)), Math.max(0, Math.min(WALL_Y - WH, +x[2]|0))]);
+  return { b, a }; }
+const wpos = (r, k) => r.b[k] === 0 ? null : (r.b[k] || (WALL[k].on ? WALL[k].d : null));   // 自己畫的：每個人各自最多 6 件（存在各自的 game_state "dogds:uid前8碼"）
+function okDes(x){ if(!x || typeof x !== "object") return null; const k = x.k === "h" ? "h" : x.k === "c" ? "c" : x.k === "w" ? "w" : null; if(!k) return null;
+  const w = k === "h" ? HW : k === "w" ? WW : Math.min(24, Math.max(1, +x.w|0)), h = k === "h" ? HH : k === "w" ? WH : Math.min(32, Math.max(1, +x.h|0));
   const p = String(x.p||""); if(p.length !== w*h || /[^0-9a-f.]/.test(p)) return null;
   return { id: String(x.id||"").replace(/[^a-z0-9]/g,"").slice(0,8) || "d0", k, n: String(x.n||"").slice(0,8), w, h, p }; }
 function customHat(des){ const key = "uh_"+des.id+des.p; if(cache[key]) return cache[key]; let x0 = HW, x1 = -1, y0 = HH, y1 = -1;
@@ -132,6 +142,7 @@ App.registerGame({
         d.zz = d.zz ? 1 : 0; if(!PERS[d.p]) d.p = "act"; d.ds = (Array.isArray(d.ds) ? d.ds : []).map(okDes).filter(Boolean);   // 舊版（12/23）存在這裡的，開了會搬到自己的那份
         d.w = d.w && typeof d.w === "object" ? d.w : {};
         if(!(HATS[d.w.h] || /^u:[a-z0-9]{1,8}$/.test(d.w.h||""))) delete d.w.h; if(!NECKS[d.w.n]) delete d.w.n; if(d.w.c != null && !/^[a-z0-9]{1,8}$/.test(String(d.w.c))) delete d.w.c;
+        d.rm = rmOf(d);
         const ho = d.w.ho; if(ho && typeof ho === "object"){ d.w.ho = { x: Math.max(-10, Math.min(10, +ho.x|0)), y: Math.max(-10, Math.min(10, +ho.y|0)), f: ho.f ? 1 : 0, r: Math.max(-60, Math.min(60, Math.round((+ho.r||0)/15)*15)) }; } else delete d.w.ho;
         st.log = Array.isArray(st.log) ? st.log.filter(x=>x && typeof x.a === "string").slice(-12) : [];
       } else delete st.d;
@@ -280,15 +291,7 @@ App.registerGame({
       g.fillStyle = "#ffe9ee"; g.fillRect(0,0,LW,LH);
       g.fillStyle = "#fff4f6"; for(let x=4;x<LW;x+=12) g.fillRect(x,0,5,104);
       g.fillStyle = "#f6cdd8"; g.fillRect(0,96,LW,12); g.fillStyle = "#e3a9b8"; g.fillRect(0,95,LW,2); g.fillRect(0,107,LW,1);
-      // 窗
-      g.fillStyle = OL; g.fillRect(14,14,46,42); g.fillStyle = night ? "#2f2a5c" : dusk ? "#ffbe93" : "#bfe6ff"; g.fillRect(17,17,40,36);
-      if(night){ g.fillStyle = "#fff3b0"; [[22,22],[44,20],[50,34],[28,40],[38,28]].forEach(([x,y])=>g.fillRect(x,y,1,1)); g.fillStyle = "#ffe48a"; g.fillRect(44,24,5,5); g.fillStyle = "#2f2a5c"; g.fillRect(46,23,4,4); }
-      else { g.fillStyle = "#fff"; g.fillRect(22,26,9,3); g.fillRect(24,24,5,2); g.fillRect(42,36,10,3); g.fillRect(44,34,5,2); if(dusk){ g.fillStyle = "#ff8a5c"; g.fillRect(36,44,8,6); } }
-      g.fillStyle = OL; g.fillRect(36,17,2,36); g.fillRect(17,34,40,2);
-      g.fillStyle = "#f59aa6"; g.fillRect(10,12,6,48); g.fillRect(58,12,6,48); g.fillStyle = "#e56f92"; for(let y=14;y<60;y+=4){ g.fillRect(12,y,1,2); g.fillRect(60,y,1,2); }
-      g.fillStyle = OL; g.fillRect(8,10,58,3);
-      // 牆上的畫
-      g.fillStyle = OL; g.fillRect(104,22,34,28); g.fillStyle = "#fffaf2"; g.fillRect(106,24,30,24); g.fillStyle = "#f59aa6"; [[118,32,6,5],[112,29,3,3],[117,27,3,3],[122,27,3,3],[127,29,3,3]].forEach(r=>g.fillRect(...r));
+      drawWall(g, s, night, dusk);
       // 地板
       g.fillStyle = "#e9bc8c"; g.fillRect(0,108,LW,LH-108);
       g.fillStyle = "#d29a68"; for(let y=114;y<LH;y+=8){ g.fillRect(0,y,LW,1); for(let x=((y/8)%2)*20; x<LW; x+=40) g.fillRect(x,y-7,1,7); }
@@ -303,6 +306,70 @@ App.registerGame({
       const full = s && s.hun > 40; g.fillStyle = OL; g.fillRect(132,126,22,8); g.fillStyle = "#e56f92"; g.fillRect(133,127,20,6); g.fillStyle = "#f59aa6"; g.fillRect(133,127,20,2);
       if(full){ g.fillStyle = "#9a6440"; g.fillRect(135,124,16,3); g.fillStyle = "#c98a5a"; [[137,123],[141,123],[145,123],[148,124]].forEach(([x,y])=>g.fillRect(x,y,2,1)); }
     }
+    // ---------- 牆上的東西 ----------
+    function drawItem(g, k, ox, oy, night, dusk){ g.save(); g.translate(ox, oy);
+      if(k === "win"){ g.translate(-8, -10);
+        g.fillStyle = OL; g.fillRect(14,14,46,42); g.fillStyle = night ? "#2f2a5c" : dusk ? "#ffbe93" : "#bfe6ff"; g.fillRect(17,17,40,36);
+        if(night){ g.fillStyle = "#fff3b0"; [[22,22],[44,20],[50,34],[28,40],[38,28]].forEach(([x,y])=>g.fillRect(x,y,1,1)); g.fillStyle = "#ffe48a"; g.fillRect(44,24,5,5); g.fillStyle = "#2f2a5c"; g.fillRect(46,23,4,4); }
+        else { g.fillStyle = "#fff"; g.fillRect(22,26,9,3); g.fillRect(24,24,5,2); g.fillRect(42,36,10,3); g.fillRect(44,34,5,2); if(dusk){ g.fillStyle = "#ff8a5c"; g.fillRect(36,44,8,6); } }
+        g.fillStyle = OL; g.fillRect(36,17,2,36); g.fillRect(17,34,40,2);
+        g.fillStyle = "#f59aa6"; g.fillRect(10,12,6,48); g.fillRect(58,12,6,48); g.fillStyle = "#e56f92"; for(let y=14;y<60;y+=4){ g.fillRect(12,y,1,2); g.fillRect(60,y,1,2); }
+        g.fillStyle = OL; g.fillRect(8,10,58,3); }
+      else if(k === "pic"){ g.translate(-104, -22);
+        g.fillStyle = OL; g.fillRect(104,22,34,28); g.fillStyle = "#fffaf2"; g.fillRect(106,24,30,24); g.fillStyle = "#f59aa6"; [[118,32,6,5],[112,29,3,3],[117,27,3,3],[122,27,3,3],[127,29,3,3]].forEach(r=>g.fillRect(...r)); }
+      else if(k === "clock"){ g.fillStyle = OL; ell(g, 10, 10, 10, 10); g.fillStyle = "#ffd24a"; ell(g, 10, 10, 9, 9); g.fillStyle = "#fffaf2"; ell(g, 10, 10, 7, 7);
+        g.fillStyle = "#e56f92"; [[10,3],[17,10],[10,17],[3,10]].forEach(([x,y]) => g.fillRect(x, y, 1, 1));
+        const t = new Date(now() + 8*3600e3), hh = (t.getUTCHours() % 12) + t.getUTCMinutes()/60, mm = t.getUTCMinutes();
+        const hand = (a, len, c) => { g.fillStyle = c; for(let i=0;i<=len;i+=0.5) g.fillRect(Math.round(10 + Math.sin(a)*i), Math.round(10 - Math.cos(a)*i), 1, 1); };
+        hand(mm/60*Math.PI*2, 6, "#9a6440"); hand(hh/12*Math.PI*2, 4, OL); g.fillStyle = OL; g.fillRect(10, 10, 1, 1); }
+      else if(k === "shelf"){ g.fillStyle = OL; g.fillRect(0, 14, 32, 4); g.fillStyle = "#c98a5a"; g.fillRect(1, 15, 30, 2); g.fillStyle = OL; g.fillRect(4, 18, 2, 2); g.fillRect(26, 18, 2, 2);
+        g.fillStyle = OL; g.fillRect(3, 7, 10, 7); g.fillStyle = "#e56f92"; g.fillRect(4, 8, 8, 6); g.fillStyle = "#5fbf7f"; g.fillRect(5, 3, 2, 4); g.fillRect(8, 1, 2, 6); g.fillRect(10, 4, 2, 3); g.fillStyle = "#3f9c5f"; g.fillRect(8, 1, 1, 6);
+        g.fillStyle = OL; g.fillRect(17, 3, 5, 11); g.fillRect(22, 5, 5, 9); g.fillStyle = "#7fc4ff"; g.fillRect(18, 4, 3, 10); g.fillStyle = "#ffd24a"; g.fillRect(23, 6, 3, 8); g.fillStyle = "#fffaf2"; g.fillRect(18, 7, 3, 1); g.fillRect(23, 9, 3, 1); }
+      g.restore(); }
+    function wallArt(des){ const key = "wa_" + des.id + des.p; if(cache[key]) return cache[key]; const c = document.createElement("canvas"); c.width = WW; c.height = WH; const g = c.getContext("2d");
+      for(let i=0;i<des.p.length;i++){ const ch = des.p[i]; if(ch === ".") continue; g.fillStyle = DPAL[parseInt(ch,16)]; g.fillRect(i%WW, Math.floor(i/WW), 1, 1); } return cache[key] = c; }
+    const artOf = id => (DS[view] || []).find(x => x.id === id && x.k === "w") || findDes(id, "w");
+    // 牆上現在有的東西（畫的順序＝後面的在上面）
+    function wallItems(d){ const r = rmOf(d), out = [];
+      for(const k in WALL){ const ps = wpos(r, k); if(ps) out.push({ t:"b", k, x: ps[0], y: ps[1], w: WALL[k].w, h: WALL[k].h }); }
+      r.a.forEach(([id, x, y]) => { const des = artOf(id); if(des) out.push({ t:"a", k: id, x, y, w: WW, h: WH, des }); });
+      return out; }
+    let rdrag = null;
+    function drawWall(g, s, night, dusk){ const items = wallItems(dog());
+      items.forEach(it => { if(it.t === "b") drawItem(g, it.k, it.x, it.y, night, dusk); else g.drawImage(wallArt(it.des), it.x, it.y); });
+      if(mode === "room") items.forEach(it => { const sel = rdrag && rdrag.k === it.k; g.fillStyle = sel ? "#e56f92" : "rgba(229,111,146,.75)";
+        for(let x=it.x-1; x<=it.x+it.w; x++) if(sel || (x+it.y) % 3 === 0){ g.fillRect(x, it.y-1, 1, 1); g.fillRect(x, it.y+it.h, 1, 1); }
+        for(let y=it.y-1; y<=it.y+it.h; y++) if(sel || (y+it.x) % 3 === 0){ g.fillRect(it.x-1, y, 1, 1); g.fillRect(it.x+it.w, y, 1, 1); } }); }
+    function freeSpot(d){ const items = wallItems(d), C = [[64,40],[16,64],[112,60],[100,8],[20,8],[64,64],[8,40],[124,30]];
+      for(const [x,y] of C){ if(!items.some(it => x < it.x+it.w && x+WW > it.x && y < it.y+it.h && y+WH > it.y)) return [x, y]; } return [64, 40]; }
+    function itemAt(p){ const items = wallItems(dog()); for(let i=items.length-1;i>=0;i--){ const it = items[i]; if(p.x >= it.x-2 && p.x <= it.x+it.w+2 && p.y >= it.y-2 && p.y <= it.y+it.h+2) return it; } return null; }
+    function setItemPos(it, x, y){ const d = dog(), r = rmOf(d); x = Math.round(Math.max(0, Math.min(LW - it.w, x))); y = Math.round(Math.max(0, Math.min(WALL_Y - it.h, y)));
+      if(it.t === "b") r.b[it.k] = [x, y]; else { const e = r.a.find(z => z[0] === it.k); if(e){ e[1] = x; e[2] = y; } } d.rm = r; }
+    let rmT = 0;
+    function saveRoom(){ clearTimeout(rmT); rmT = setTimeout(() => { const r = clone(rmOf(dog())); commit(null, dd => { dd.rm = r; }); }, 500); }
+    function openRoom(){ if(ro() || !dog()) return; if(mode === "room"){ setMode("home"); return; } setMode("room"); paintRoom(); say("可以直接拖動牆上的東西喔", 2400); }
+    function paintRoom(){ const T = el.querySelector("#dgTray"); if(!T || mode !== "room") return; const d = dog(), r = rmOf(d), arts = myDs().filter(x => x.k === "w"), full = arts.length >= MAXW;
+      const card = (attr, on, art, name, extra) => `<div class="dgWc"><button class="dgW ${on?"on":""}" ${attr}><span>${art}</span><b>${esc(name)}</b><small class="dgBy">${on ? "掛著" : "沒掛"}</small></button>${extra||""}</div>`;
+      const bc = Object.entries(WALL).map(([k,w]) => card(`data-wb="${k}"`, !!wpos(r,k), `<canvas data-wv="${k}" width="${w.w}" height="${w.h}"></canvas>`, w.n)).join("");
+      const ac = arts.map(x => card(`data-wa="${x.id}"`, r.a.some(y => y[0] === x.id), desThumb(x), x.n || "裝飾", `<button class="dgEdit" data-ed="${x.id}">改</button><button class="dgDel" data-del="${x.id}" aria-label="刪掉">✕</button>`)).join("");
+      T.innerHTML = `<div class="dgTrayH">牆上的東西 <small>點一下＝掛上去／拿下來，在房間裡直接拖動換位置</small></div>
+        <div class="dgWs">${bc}</div>
+        <div class="dgTrayH">自己畫的裝飾</div>
+        <div class="dgWs">${ac}<div class="dgWc"><button class="dgW add" data-new="w" ${full?"disabled":""}><span>${ico("pen")}</span><b>自己畫</b></button></div></div>
+        <div class="dgCnt ${full?"full":""}">你畫的裝飾：${arts.length} / ${MAXW} 件${full ? "・滿了，按 ✕ 刪掉舊的才能再畫" : ""}</div>
+        <div class="dgRow"><button class="dgBtn ghost" data-reset>牆上恢復原本的樣子</button><button class="dgBtn" data-done>好了</button></div>`;
+      const h = twH(), night = h >= 19 || h < 6, dusk = h >= 17 && h < 19;
+      T.querySelectorAll("canvas[data-wv]").forEach(c => { const g = c.getContext("2d"); drawItem(g, c.dataset.wv, 0, 0, night, dusk); });
+      const upd = async fn => { SFX.select && SFX.select(); const ns = await commit("room", dd => { const rr = rmOf(dd); fn(rr, dd); dd.rm = rr; }); paintRoom(); return ns; };
+      T.querySelectorAll("[data-wb]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.wb; upd(rr => { if(wpos(rr, k)) rr.b[k] = 0; else rr.b[k] = WALL[k].d.slice(); }); }));
+      T.querySelectorAll("[data-wa]").forEach(b => b.addEventListener("click", () => { const id = b.dataset.wa; upd((rr, dd) => { if(rr.a.some(y => y[0] === id)) rr.a = rr.a.filter(y => y[0] !== id); else { const sp = freeSpot(dd); rr.a.push([id, sp[0], sp[1]]); } }); }));
+      T.querySelectorAll("[data-new]").forEach(b => b.addEventListener("click", () => designer("w")));
+      T.querySelectorAll("[data-ed]").forEach(b => b.addEventListener("click", () => { const x = myDs().find(y => y.id === b.dataset.ed); if(x) designer("w", x); }));
+      T.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => { const id = b.dataset.del;
+        if(!b.classList.contains("arm")){ T.querySelectorAll(".dgDel.arm").forEach(x => { x.classList.remove("arm"); x.textContent = "✕"; }); b.classList.add("arm"); b.textContent = "刪？"; setTimeout(() => { if(b.isConnected){ b.classList.remove("arm"); b.textContent = "✕"; } }, 3000); return; }
+        const ns = await delDes(id); if(ns){ ctx.toast("刪掉了"); paintRoom(); } }));
+      T.querySelector("[data-reset]").addEventListener("click", () => upd(rr => { rr.b = {}; }));
+      T.querySelector("[data-done]").addEventListener("click", () => setMode("home")); }
     function ell(g, cx, cy, rx, ry){ for(let y=-ry;y<=ry;y++){ const w = Math.round(rx*Math.sqrt(1-(y*y)/(ry*ry))); g.fillRect(cx-w, cy+y, w*2, 1); } }
     function pix(g, rows, x, y, k){ k = k||1; rows.forEach((r,j)=>{ for(let i=0;i<r.length;i++){ const c = ICP[r[i]]; if(c){ g.fillStyle = c; g.fillRect(Math.round(x+i*k), Math.round(y+j*k), k, k); } } }); }
 
@@ -341,10 +408,10 @@ App.registerGame({
     const myDs = () => DS[me8()] || [];
     const allDs = () => Object.entries(DS).flatMap(([u, l]) => l.map(x => Object.assign({ u }, x)));
     const findDes = (id, k) => allDs().find(x => x.id === id && x.k === k);
-    const okList = st => (st && Array.isArray(st.l) ? st.l : []).map(okDes).filter(Boolean).slice(0, MAXD);
+    const okList = st => { const l = (st && Array.isArray(st.l) ? st.l : []).map(okDes).filter(Boolean); return l.filter(isCH).slice(0, MAXD).concat(l.filter(x => !isCH(x)).slice(0, MAXW)); };
     async function dsLoad(){ const ms = ctx.allMembers ? ctx.allMembers() : [{ uid: ctx.me.uid }];
       await Promise.all(ms.map(async m => { const u = String(m.uid).slice(0,8); try{ const r = await ctx.getState(dsKey(u)); DS[u] = okList(r && r.state); }catch(e){ DS[u] = DS[u] || []; }
-        subs.push(ctx.onState(dsKey(u), st => { DS[u] = okList(st); if(mode === "wear") paintWear(); })); }));
+        subs.push(ctx.onState(dsKey(u), st => { DS[u] = okList(st); if(mode === "wear") paintWear(); if(mode === "room") paintRoom(); })); }));
       // 舊版存在小狗存檔裡的設計，搬到自己那份
       const myd = STS[me8()] && STS[me8()].d, old = myd && myd.ds; if(old && old.length){ const mv = old.slice(0, MAXD); const ns = await ctx.update(dsKey(me8()), st => { const l = okList(st); mv.forEach(x => { if(l.length < MAXD && !l.some(y => y.id === x.id)) l.push(x); }); return { l }; });
         if(ns){ DS[me8()] = okList(ns); await commit(null, dd => { dd.ds = []; }); } } }
@@ -416,7 +483,7 @@ App.registerGame({
       drawFx(g2); moodFx(s); drawBubble(g2, s); selfVoice(s);
       darkA += ((s.zz ? 0.62 : 0) - darkA) * 0.12; if(darkA < 0.01) darkA = 0;
       if(darkA > 0){ g2.fillStyle = `rgba(18,14,48,${darkA.toFixed(3)})`; g2.fillRect(0,0,LW,LH);
-        g2.fillStyle = `rgba(200,210,255,${(darkA*0.3).toFixed(3)})`; g2.fillRect(17,17,40,36);   // 窗戶的月光
+        const wp = wpos(rmOf(dog()), "win"); if(wp){ g2.fillStyle = `rgba(200,210,255,${(darkA*0.3).toFixed(3)})`; g2.fillRect(wp[0]+9, wp[1]+7, 40, 36); }   // 窗戶的月光
         if(s.zz){ drawFx(g2); if(geo){ const t = now(); const Zg = (x, y, n) => { g2.fillRect(x, y, n, 1); g2.fillRect(x, y+n-1, n, 1); for(let i=1;i<n-1;i++) g2.fillRect(x+n-1-i, y+i, 1, 1); };
           const Z = (x, y, n, a) => { g2.fillStyle = `rgba(40,30,90,${a})`; [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dx,dy]) => Zg(x+dx, y+dy, n)); g2.fillStyle = `rgba(236,232,255,${a})`; Zg(x, y, n); };
           for(let i=0;i<3;i++){ const ph = ((t/2400) + i/3) % 1, n = 6 + i, x = geo.hx + 10 + i*8 + Math.sin(ph*6)*2, y = geo.top - 4 - ph*26 - i*4, a = Math.min(1, Math.sin(ph*Math.PI)*1.6); if(a > 0.05) Z(Math.round(x), Math.round(y), n, a.toFixed(2)); } } } }
@@ -431,7 +498,7 @@ App.registerGame({
     function bindWho(){ el.querySelectorAll("[data-who]").forEach(b => b.addEventListener("click", () => switchTo(b.dataset.who))); }
     function switchTo(u){ if(u === view) return; flushJoy(); if(mode === "talk") micOff(); view = u; S0 = STS[u] || { v:1 }; clip = null; ball = null; suds = []; fx = []; pos.x = pos.tx = CX; pos.face = -1; beh = null; SFX.select && SFX.select(); render(); }
     function shell(){
-      el.innerHTML = `${whoBar()}<div class="dgTop"><button class="dgName" id="dgName"></button><span class="dgAge" id="dgAge"></span><button class="dgMore" id="dgMore">⋯</button></div>
+      el.innerHTML = `${whoBar()}<div class="dgTop"><button class="dgName" id="dgName"></button><span class="dgAge" id="dgAge"></span>${ro() ? "" : `<button class="dgRoomB" id="dgRoomB">${ico("frame")}<b>佈置</b></button>`}<button class="dgMore" id="dgMore">⋯</button></div>
         <div class="dgMeters" id="dgMeters"></div>
         <div class="dgStage" id="dgStage"><canvas id="dgCv" width="${LW}" height="${LH}"></canvas><div class="dgSay" id="dgSay"></div><div class="dgLog" id="dgLog"></div></div>
         <div class="dgTray" id="dgTray"></div>
@@ -440,6 +507,7 @@ App.registerGame({
       bindStage();
       el.querySelector("#dgName").addEventListener("click", rename);
       el.querySelector("#dgMore").addEventListener("click", more);
+      const rb = el.querySelector("#dgRoomB"); if(rb) rb.addEventListener("click", () => { SFX.tap && SFX.tap(); openRoom(); });
       bindWho(); paintTop(); paintBar(); }
     function say(t, ms){ const b = el.querySelector("#dgSay"); if(!b) return; b.textContent = t; b.classList.add("on"); clearTimeout(say._t); say._t = setTimeout(()=>b.classList.remove("on"), ms||1800); }
     function paintTop(){ const d = dog(); if(!d || !el.querySelector("#dgName")) return; const s = stats(d), days = Math.floor((now()-d.born)/864e5)+1;
@@ -448,7 +516,7 @@ App.registerGame({
       const M = [["hun","肚子","bone"],["cln","乾淨","soap"],["eng","精神","moon"],["joy","開心","heart"]];
       el.querySelector("#dgMeters").innerHTML = M.map(([k,n,ic])=>{ const v = Math.round(s[k]); return `<div class="dgM ${v<30?"low":""}"><span class="dgMi">${ico(ic)}</span><span class="dgMb"><i style="width:${v}%"></i></span><span class="dgMn">${n}</span></div>`; }).join("");
       const L = el.querySelector("#dgLog");
-      const AN = { breed:"換了品種", pers:"改了性格", feed:"餵過飯", bath:"洗過澡", sleep:"哄睡過", wake:"叫醒過", play:"陪玩過", wear:"換過衣服", adopt:"把牠帶回家", pet:"摸過牠" };
+      const AN = { room:"佈置了房間", breed:"換了品種", pers:"改了性格", feed:"餵過飯", bath:"洗過澡", sleep:"哄睡過", wake:"叫醒過", play:"陪玩過", wear:"換過衣服", adopt:"把牠帶回家", pet:"摸過牠" };
       if(L) L.innerHTML = ro() ? `${esc(viewName())} 的小狗・只能看看喔` : "";
     }
     const ago = t => { const m = Math.floor((now()-t)/6e4); return m < 1 ? "剛剛" : m < 60 ? `${m} 分鐘前` : `${Math.floor(m/60)} 小時前`; };
@@ -475,13 +543,15 @@ App.registerGame({
     function bindStage(){ let down = null, moved = 0, last = null, rubT = 0;
       let drag = null;
       cv.addEventListener("pointerdown", e => { const p = toRoom(e); down = { p, t: now(), z: zone(p) }; moved = 0; last = p; if(mode === "bath") scrub(p);
+        if(mode === "room" && !ro()){ const it = itemAt(p); if(it){ rdrag = { k: it.k, it, dx: p.x - it.x, dy: p.y - it.y }; try{ cv.setPointerCapture(e.pointerId); }catch(x){} } return; }
         const h = geo && geo.hat; if(mode === "wear" && h && p.x > h.x-4 && p.x < h.x+h.w+4 && p.y > h.y-4 && p.y < h.y+h.h+4){ const o = Object.assign({ x:0, y:0, f:0 }, dog().w.ho); drag = { p, o }; try{ cv.setPointerCapture(e.pointerId); }catch(x){} } });
       cv.addEventListener("pointermove", e => { if(!down) return; const p = toRoom(e); moved += Math.hypot(p.x-last.x, p.y-last.y); last = p;
+        if(rdrag){ setItemPos(rdrag.it, p.x - rdrag.dx, p.y - rdrag.dy); return; }
         if(drag){ const k = geo.k, d = dog(); d.w = Object.assign({}, d.w); d.w.ho = { x: Math.max(-10, Math.min(10, drag.o.x + Math.round((p.x - drag.p.x)/k) * (geo.flip ? -1 : 1))), y: Math.max(-10, Math.min(10, drag.o.y + Math.round((p.y - drag.p.y)/k))), f: drag.o.f, r: drag.o.r || 0 }; return; }
         if(mode === "bath"){ scrub(p); return; }
         if(mode === "home" && zone(p) && moved > 14 && now() - rubT > 220){ rubT = now(); rub(p); } });
-      const up = e => { if(!down) return; const d = down; down = null; if(drag){ drag = null; if(moved > 2) saveHo(); return; } if(moved > 10) return; tapAt(d.p, d.z); };
-      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", () => { down = null; });
+      const up = e => { if(!down) return; const d = down; down = null; if(rdrag){ rdrag = null; if(moved > 1) saveRoom(); return; } if(mode === "room") return; if(drag){ drag = null; if(moved > 2) saveHo(); return; } if(moved > 10) return; tapAt(d.p, d.z); };
+      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", () => { down = null; if(rdrag){ rdrag = null; saveRoom(); } });
     }
     function tapAt(p, z){ if(z && beh){ beh = null; pos.tx = pos.x; } const s = stats(dog()); if(ro()){ if(z){ play("look"); say(pick(["（歪頭看你）","你是誰呀？","汪？"])); } return; }
       if(mode === "ball"){ jumpCatch(); return; }
@@ -564,11 +634,12 @@ App.registerGame({
 
     // ---------- 換裝（12/23：可以自己畫衣服、頭飾，頭飾可以移位置、翻面）----------
     function openWear(){ setMode("wear"); paintWear(); }
-    function desThumb(des){ if(des.k === "h"){ let r = ""; for(let y=0;y<HH;y++) for(let x=0;x<HW;x++){ const ch = des.p[y*HW+x]; if(ch !== ".") r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${DPAL[parseInt(ch,16)]}"/>`; } return `<svg viewBox="0 0 ${HW} ${HH}" shape-rendering="crispEdges" style="width:100%;height:100%">${r}</svg>`; }
+    function desThumb(des){ if(des.k === "w"){ let r = ""; for(let y=0;y<WH;y++) for(let x=0;x<WW;x++){ const ch = des.p[y*WW+x]; if(ch !== ".") r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${DPAL[parseInt(ch,16)]}"/>`; } return `<svg viewBox="0 0 ${WW} ${WH}" shape-rendering="crispEdges" style="width:100%;height:100%">${r}</svg>`; }
+      if(des.k === "h"){ let r = ""; for(let y=0;y<HH;y++) for(let x=0;x<HW;x++){ const ch = des.p[y*HW+x]; if(ch !== ".") r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${DPAL[parseInt(ch,16)]}"/>`; } return `<svg viewBox="0 0 ${HW} ${HH}" shape-rendering="crispEdges" style="width:100%;height:100%">${r}</svg>`; }
       const set = setOf(setKey(dog())); if(!set) return ""; const S = set.S, O = set.fr[S.c.open], sy = S.h - des.h; let r = "";
       S.f[S.c.open].forEach((row,y)=>{ for(let x=0;x<row.length;x++){ const i = CH.indexOf(row[x]); if(i < 0) continue; const yy = y - sy, ch = yy >= 0 && yy < des.h && x < des.w ? des.p[yy*des.w+x] : "."; r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${ch !== "." ? DPAL[parseInt(ch,16)] : S.pal[i]}"/>`; } });
       return `<svg viewBox="0 0 ${S.w} ${S.h}" shape-rendering="crispEdges" style="width:100%;height:100%">${r}</svg>`; }
-    function paintWear(){ const d = dog(), w = d.w || {}, me = me8(), ds = allDs().filter(x => x.u === me), mine = myDs();
+    function paintWear(){ const d = dog(), w = d.w || {}, me = me8(), ds = allDs().filter(x => x.u === me), mine = myDs().filter(isCH);
       const myC = ds.filter(x => x.k === "c"), myH = ds.filter(x => x.k === "h");
       const own = x => x.u === me, who = x => own(x) ? "" : nameBy(x.u);
       const card = (attr, on, art, name, edit, by) => `<div class="dgWc"><button class="dgW ${on?"on":""}" ${attr}><span>${art}</span><b>${esc(name)}</b>${by ? `<small class="dgBy">${esc(by)} 畫的</small>` : ""}</button>${edit ? `<button class="dgEdit" data-ed="${edit}">改</button><button class="dgDel" data-del="${edit}" aria-label="刪掉">✕</button>` : ""}</div>`;
@@ -600,6 +671,7 @@ App.registerGame({
       paintWear();
       await commit("wear", dd => { dd.w = Object.assign({}, dd.w); if(v) dd.w[k] = v; else delete dd.w[k]; if(k === "h") delete dd.w.ho; }); }
     async function delDes(id){ const ns = await dsSave(l => { const i = l.findIndex(x => x.id === id); if(i < 0) return false; l.splice(i, 1); }); if(!ns) return null;
+      if((rmOf(dog()).a || []).some(x => x[0] === id)) await commit(null, dd => { const r = rmOf(dd); r.a = r.a.filter(x => x[0] !== id); dd.rm = r; });
       const w = dog().w || {}; if(w.c === id || w.h === "u:"+id) await commit("wear", dd => { dd.w = Object.assign({}, dd.w); if(dd.w.c === id) delete dd.w.c; if(dd.w.h === "u:"+id){ delete dd.w.h; delete dd.w.ho; } });
       return ns; }
     let hoT = 0;
@@ -609,19 +681,20 @@ App.registerGame({
     function saveHo(){ clearTimeout(hoT); hoT = setTimeout(() => { const o = Object.assign({}, dog().w.ho); commit(null, dd => { dd.w = Object.assign({}, dd.w); dd.w.ho = o; }); }, 700); }
 
     // 畫畫板：衣服直接畫在小狗身上；頭飾畫在 16×12 的格子裡
-    function designer(kind, des){ if(!des && myDs().length >= MAXD){ ctx.toast(`你已經畫了 ${MAXD} 件，先刪掉一件才能再畫`); return; } const d = dog(), set = setOf(setKey(d)); if(!set) return; const S = set.S, O = set.fr[S.c.open];
-      const W = kind === "c" ? S.w : HW, H = kind === "c" ? S.h : HH;
+    function designer(kind, des){ const lim = kind === "w" ? MAXW : MAXD, grp = x => (x.k === "w") === (kind === "w");
+      if(!des && myDs().filter(grp).length >= lim){ ctx.toast(`你已經畫了 ${lim} 件，先刪掉一件才能再畫`); return; } const d = dog(), set = setOf(setKey(d)); if(!set) return; const S = set.S, O = set.fr[S.c.open];
+      const W = kind === "c" ? S.w : kind === "w" ? WW : HW, H = kind === "c" ? S.h : kind === "w" ? WH : HH;
       let p = Array(W*H).fill(".");
       if(des){ const sy = kind === "c" ? H - des.h : 0; for(let y=0;y<des.h;y++) for(let x=0;x<Math.min(W, des.w);x++){ const yy = y + sy; if(yy >= 0 && yy < H) p[yy*W+x] = des.p[y*des.w+x]; } }
-      const can = i => kind === "h" || O.m[i];
+      const can = i => kind !== "c" || O.m[i];
       let col = kind === "c" ? 4 : 2, tool = "pen", undo = [], name = des ? des.n : "";
       const o = document.createElement("div"); o.className = "dgEd";
-      o.innerHTML = `<div class="dgEdIn"><div class="dgEdTop"><b>${kind === "c" ? "設計衣服" : "設計頭飾"}</b><button class="dgEdX" data-x>✕</button></div>
-        <div class="dgEdHint">${kind === "c" ? "直接畫在小狗身上，只會畫到牠身上的地方" : "畫一個戴在頭上的東西，畫好可以在小狗身上移位置"}</div>
+      o.innerHTML = `<div class="dgEdIn"><div class="dgEdTop"><b>${kind === "c" ? "設計衣服" : kind === "w" ? "畫牆壁裝飾" : "設計頭飾"}</b><button class="dgEdX" data-x>✕</button></div>
+        <div class="dgEdHint">${kind === "c" ? "直接畫在小狗身上，只會畫到牠身上的地方" : kind === "w" ? "畫一個掛在牆上的東西：畫、海報、時鐘、名牌都可以，畫好可以在牆上拖來拖去" : "畫一個戴在頭上的東西，畫好可以在小狗身上移位置"}</div>
         <div class="dgEdBoard"><canvas id="dgEdCv"></canvas>${kind === "h" ? `<canvas id="dgEdPv"></canvas>` : ""}</div>
         <div class="dgEdTools">${[["pen","筆"],["era","橡皮擦"],["fill","油漆桶"]].map(([k,n])=>`<button data-t="${k}" class="${tool===k?"on":""}">${n}</button>`).join("")}<button data-u>復原</button><button data-clr>清空</button></div>
         <div class="dgEdPal">${DPAL.map((c,i)=>`<button data-c="${i}" class="${i===col?"on":""}" style="background:${c}"></button>`).join("")}</div>
-        <div class="dgEdBtm">${des ? `<button class="dgBtn ghost" data-del>刪掉</button>` : ""}<button class="dgBtn ghost" data-name>${name ? esc(name) : "取名字"}</button><button class="dgBtn" data-save>${des ? "存起來" : "存起來並穿上"}</button></div></div>`;
+        <div class="dgEdBtm">${des ? `<button class="dgBtn ghost" data-del>刪掉</button>` : ""}<button class="dgBtn ghost" data-name>${name ? esc(name) : "取名字"}</button><button class="dgBtn" data-save>${des ? "存起來" : kind === "w" ? "存起來並掛上去" : "存起來並穿上"}</button></div></div>`;
       document.body.appendChild(o); document.body.classList.add("dgEdOn");
       const cv2 = o.querySelector("#dgEdCv"), g = cv2.getContext("2d"), pv = o.querySelector("#dgEdPv");
       const cs = Math.max(8, Math.floor(Math.min(320 / W, 300 / H))); cv2.width = W*cs; cv2.height = H*cs;
@@ -647,16 +720,18 @@ App.registerGame({
       o.querySelectorAll(".dgEdPal [data-c]").forEach(b => b.addEventListener("click", () => { col = +b.dataset.c; if(tool === "era") { tool = "pen"; o.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x.dataset.t === "pen")); } o.querySelectorAll(".dgEdPal [data-c]").forEach(x => x.classList.toggle("on", x === b)); }));
       o.querySelector("[data-u]").addEventListener("click", () => { if(undo.length){ p = undo.pop().split(""); draw(); } });
       o.querySelector("[data-clr]").addEventListener("click", () => { undo.push(p.join("")); p = Array(W*H).fill("."); draw(); });
-      const close = () => { o.remove(); document.body.classList.remove("dgEdOn"); if(mode === "wear") paintWear(); };
+      const close = () => { o.remove(); document.body.classList.remove("dgEdOn"); if(mode === "wear") paintWear(); if(mode === "room") paintRoom(); };
       o.querySelector("[data-x]").addEventListener("click", close);
-      o.querySelector("[data-name]").addEventListener("click", async e => { const v = await ctx.askText("幫它取名字", name || (kind === "c" ? "我的衣服" : "我的頭飾"), 8); if(v == null) return; name = String(v).trim().slice(0,8); e.target.textContent = name || "取名字"; });
+      o.querySelector("[data-name]").addEventListener("click", async e => { const v = await ctx.askText("幫它取名字", name || (kind === "c" ? "我的衣服" : kind === "w" ? "我的裝飾" : "我的頭飾"), 8); if(v == null) return; name = String(v).trim().slice(0,8); e.target.textContent = name || "取名字"; });
       const del = o.querySelector("[data-del]"); if(del){ let arm = 0; del.addEventListener("click", async () => { if(!arm){ arm = 1; del.textContent = "再按一次刪掉"; setTimeout(()=>{ arm = 0; del.textContent = "刪掉"; }, 3000); return; }
         const ns = await delDes(des.id); if(ns){ ctx.toast("刪掉了"); close(); } }); }
       o.querySelector("[data-save]").addEventListener("click", async () => { const str = p.join(""); if(!/[0-9a-f]/.test(str)){ ctx.toast("還沒畫東西喔"); return; }
         // 衣服只存有畫到的那幾行（從最上面有畫的那行到最下面），對齊腳底
-        let rec; if(kind === "c"){ let top = H; for(let i=0;i<str.length;i++) if(str[i] !== "."){ top = Math.floor(i/W); break; } rec = { k:"c", w: W, h: H - top, p: str.slice(top*W) }; } else rec = { k:"h", w: HW, h: HH, p: str };
-        rec.n = name || (kind === "c" ? "我的衣服" : "我的頭飾"); rec.id = des ? des.id : Math.random().toString(36).slice(2, 8);
-        let ns = await dsSave(l => { const i = l.findIndex(x => x.id === rec.id); if(i >= 0) l[i] = rec; else { if(l.length >= MAXD) return false; l.push(rec); } });
+        let rec; if(kind === "c"){ let top = H; for(let i=0;i<str.length;i++) if(str[i] !== "."){ top = Math.floor(i/W); break; } rec = { k:"c", w: W, h: H - top, p: str.slice(top*W) }; } else if(kind === "w") rec = { k:"w", w: WW, h: WH, p: str }; else rec = { k:"h", w: HW, h: HH, p: str };
+        rec.n = name || (kind === "c" ? "我的衣服" : kind === "w" ? "我的裝飾" : "我的頭飾"); rec.id = des ? des.id : Math.random().toString(36).slice(2, 8);
+        let ns = await dsSave(l => { const i = l.findIndex(x => x.id === rec.id); if(i >= 0) l[i] = rec; else { if(l.filter(grp).length >= lim) return false; l.push(rec); } });
+        if(kind === "w"){ delete cache["wa_"+rec.id]; if(ns && !des) ns = await commit("room", dd => { const r = rmOf(dd); const sp = freeSpot(dd); r.a.push([rec.id, sp[0], sp[1]]); dd.rm = r; });
+          if(ns){ close(); play("happy"); bark(1, true); say(des ? "改好了！" : "掛上去了！好看嗎？"); } else ctx.toast("沒有存到，再試一次"); return; }
         if(ns && !des) ns = await commit("wear", dd => { dd.w = Object.assign({}, dd.w); if(kind === "c") dd.w.c = rec.id; else { dd.w.h = "u:" + rec.id; delete dd.w.ho; } });
         if(ns){ close(); play("happy"); bark(1, true); say(kind === "c" ? "新衣服！好看嗎？" : "新頭飾！"); } else ctx.toast("沒有存到，再試一次"); });
       draw(); }
