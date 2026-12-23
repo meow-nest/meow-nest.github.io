@@ -110,9 +110,9 @@ function customHat(des){ const key = "uh_"+des.id+des.p; if(cache[key]) return c
 
 App.registerGame({
   id: "dog",
-  owner: true,
+  added: "2026-12-24",
   name: "領養小狗",
-  desc: "大家一起養一隻會學你說話的小狗",
+  desc: "領養一隻自己的小狗，牠會學你說話",
   solo: true,
   icon: () => icoSvg(IC.bone),
   mount(el, ctx){
