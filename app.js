@@ -3699,7 +3699,7 @@ const App = (function(){
         <div class="fbsTh">${th.map((t, i) => { const a = t.by === "a", body = i === 0 ? pp.text : bugStrip(t.body).trim();
           const can = !a && f.thread && f.thread.length;
           return `<div class="fbM ${a ? "a" : "u"}${t.r ? " hasRx" : ""}" data-i="${i}"${can ? ` data-rx="1"` : ""}>${a ? "" : `<span class="fbMav">${sprite(cat, "happy")}</span>`}<div class="fbMb">${i === 0 && pp.tag ? `<em class="fbS bug">${esc(pp.tag)}</em>` : ""}${fbAutoBody(t) ? "" : `<div class="fbMt">${esc(body)}</div>`}${fbFilesHtml(t)}<i>${a ? "你・" : ""}${agoTxt(t.at)}</i>${fbRxBadge(t)}</div>${can ? fbRxAdd : ""}</div>`; }).join("")}</div>
-        <div class="fbsRe"><div class="fbQr"><div class="fbQrH">⚡ 快捷回覆<small>點一句就會填進回覆框</small></div><div class="fbQrC">${FB_QR.map(c => `<button data-qc="${c.k}">${c.n}</button>`).join("")}</div><div class="fbQrL"></div></div>
+        <div class="fbsRe"><button class="fbQrBtn" data-qr>⚡ 快捷回覆</button>
           <textarea maxlength="500" rows="3" placeholder="${f.alive === false ? "這個小窩已經刪除了" : "回覆給 " + esc(f.name || "對方") + "，對方的手機會收到通知"}"></textarea>
           <div class="fbAtAdm"></div>
           <div class="fbsAct"><label class="fbChk"><input type="checkbox" ${doneAfter ? "checked" : ""}> 送出後標成已處理</label><button class="btn" data-send>送出回覆</button></div>
@@ -3715,13 +3715,20 @@ const App = (function(){
       o.querySelector(".fbChk input").onchange = e => { doneAfter = e.target.checked; };
       o.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => { SFX.tap(); const ov = fbKindOv(); ov[f.id] = b.dataset.kind; const ks = Object.keys(ov); if(ks.length > 400) delete ov[ks[0]];
         try{ localStorage.setItem("mw_fbKind", JSON.stringify(ov)); }catch(e){} toast(b.dataset.kind === "sug" ? "放進建議箱了 📦" : "移回收件匣了"); paint(ta.value); });
-      { const qrPaint = () => { const c = FB_QR.find(x => x.k === fbQrK) || FB_QR[0];
-          o.querySelectorAll("[data-qc]").forEach(b => b.classList.toggle("on", b.dataset.qc === c.k));
-          o.querySelector(".fbQrL").innerHTML = c.l.map((t, i) => `<button data-qt="${i}">${esc(t)}</button>`).join("");
-          o.querySelectorAll("[data-qt]").forEach(b => b.onclick = () => { SFX.tap(); const t = c.l[+b.dataset.qt]; ta.value = ta.value.trim() ? ta.value.trim() + "\n" + t : t; ta.dispatchEvent(new Event("input")); b.classList.add("used"); }); };
-        if(fbQrId !== f.id){ fbQrId = f.id; fbQrK = fbIsSug(f) ? "sug" : "ack"; }
-        o.querySelectorAll("[data-qc]").forEach(b => b.onclick = () => { SFX.tap(); fbQrK = b.dataset.qc; qrPaint(); });
-        qrPaint(); }
+      // 快捷回覆：平常收成一顆按鈕，按了才從下面跳出來，選一句就關掉（12/23 站長說擋到訊息）
+      if(fbQrId !== f.id){ fbQrId = f.id; fbQrK = fbIsSug(f) ? "sug" : "ack"; }
+      o.querySelector("[data-qr]").onclick = () => { SFX.tap();
+        const pop = document.createElement("div"); pop.className = "fbQrPop";
+        pop.innerHTML = `<div class="fbQr"><div class="fbQrH">⚡ 快捷回覆<small>點一句就會填進回覆框</small><button class="fbQrX" data-qx>✕</button></div><div class="fbQrC">${FB_QR.map(c => `<button data-qc="${c.k}">${c.n}</button>`).join("")}</div><div class="fbQrL"></div></div>`;
+        const shut = () => pop.remove();
+        const qrPaint = () => { const c = FB_QR.find(x => x.k === fbQrK) || FB_QR[0];
+          pop.querySelectorAll("[data-qc]").forEach(b => b.classList.toggle("on", b.dataset.qc === c.k));
+          pop.querySelector(".fbQrL").innerHTML = c.l.map((t, i) => `<button data-qt="${i}">${esc(t)}</button>`).join("");
+          pop.querySelectorAll("[data-qt]").forEach(b => b.onclick = () => { SFX.tap(); const t = c.l[+b.dataset.qt]; ta.value = ta.value.trim() ? ta.value.trim() + "\n" + t : t; ta.dispatchEvent(new Event("input")); shut(); toast("填進回覆框了，看一下再送出 🐾"); }); };
+        pop.querySelectorAll("[data-qc]").forEach(b => b.onclick = () => { SFX.tap(); fbQrK = b.dataset.qc; qrPaint(); });
+        pop.querySelector("[data-qx]").onclick = () => { SFX.tap(); shut(); };
+        pop.addEventListener("click", e => { if(e.target === pop) shut(); });
+        qrPaint(); document.body.appendChild(pop); };
       o.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => { const k = b.dataset.s; SFX.tap();
         try{ if(k === "done"){ if(!f.done) await B.adminFeedbackSet(f.id, true, false); }
           else { if(f.done) await B.adminFeedbackSet(f.id, false, false); await B.adminFeedbackWip(f.id, k === "wip"); }

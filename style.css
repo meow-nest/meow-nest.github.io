@@ -7155,7 +7155,7 @@ body[data-theme="night"] .ptRoomBox .ptHead b{color:#ffd66a}
 .fbQrL button{font:inherit;font-size:14.5px;line-height:1.45;text-align:left;padding:9px 12px;border:2px solid #5a3b2e;background:#fff;color:#4a2e1e;box-shadow:2px 2px 0 rgba(0,0,0,.18);cursor:pointer;min-height:44px}
 .fbQrL button:active{transform:translate(2px,2px);box-shadow:none}
 .fbQrL button.used{background:#eaf7e4}
-body.dockKb .fbsRe .fbQr{display:none}
+
 .fbQrC{flex-wrap:wrap;overflow:visible}
 .fbQrC button{font-size:13.5px;padding:5px 10px}
 /* 12/23 站長的桌寵 */
@@ -7200,3 +7200,14 @@ body.dockKb .fbsRe .fbQr{display:none}
 #dpet.run .dpCat{animation:dpBob .16s steps(2) infinite}
 #dpet.beg .dpCat{animation:dpBeg .9s ease-in-out infinite}
 @keyframes dpBeg{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-3px)}}
+/* 快捷回覆改成跳出來的（12/23） */
+.fbQrBtn{font:inherit;font-size:14px;padding:6px 12px;margin:0 0 8px;border:2px solid #5a3b2e;background:#fff8e2;color:#4a2e1e;box-shadow:2px 2px 0 rgba(0,0,0,.18);cursor:pointer}
+.fbQrBtn:active{transform:translate(2px,2px);box-shadow:none}
+body.dockKb .fbQrBtn{display:none}
+.fbQrPop{position:fixed;inset:0;z-index:210;background:rgba(40,20,20,.35);display:flex;align-items:flex-end;justify-content:center}
+.fbQrPop .fbQr{width:100%;max-width:560px;margin:0;border-bottom:0;max-height:calc(75dvh / var(--z,1));display:flex;flex-direction:column;animation:fbQrUp .2s ease-out}
+@keyframes fbQrUp{from{transform:translateY(40px);opacity:0}}
+.fbQrPop .fbQrH{flex:none}.fbQrPop .fbQrC{flex:none}
+.fbQrX{margin-left:auto;font:inherit;font-size:14px;border:2px solid #5a3b2e;background:#fff;color:#4a2e1e;padding:2px 9px;cursor:pointer}
+.fbQrPop .fbQrL{max-height:none;flex:1;min-height:0}
+.fbQrL button{flex:none;height:auto}
