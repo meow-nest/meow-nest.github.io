@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ */
 // 遊戲：誰偷了小魚乾（喵喵版狼人殺，12/23）
 // 規則、身分、晚上的行動、投票都在伺服器（update_132，secret_games），這裡只負責畫面：wolf_start／view／act／say／leave／report。
 // 有變化會廣播 {t:"sg", g:"wolf", id, v}；白天有人講話會廣播 {t:"sg", g:"wolf", id, say}。晚上的行動不廣播，偷吃貓晚上要自己每 2 秒問一次。

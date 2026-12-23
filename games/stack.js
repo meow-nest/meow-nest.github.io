@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：疊貓貓
 // 你的貓站在塔頂，睡成吐司形的貓咪會從左邊或右邊滑過來。
 // 點一下跳起來，剛好落在牠身上就疊高一層；落在正中間是「完美」，分數加倍還會翻跟斗。

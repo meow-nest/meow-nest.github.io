@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：你畫我猜（合作）。一個人選題目畫畫，另一個人用注音鍵盤猜；答對兩個人一起得分，還會幫我們的貓賺小魚乾。
 // 同步方式：畫完一筆（手指離開）就把這一筆寫進 game_state，對方那邊會把這一筆「畫出來」的動畫重播。
 (function(){
@@ -485,7 +485,7 @@ App.registerGame({
       o.textAlign = "right"; o.font = `${Math.round(15*k)}px "Cubic11", sans-serif`; o.fillStyle = "#b0607a";
       o.fillText(`${ctx.nameOf(s.drawer)} 畫的`, out.width - pad, head/2);
       const d = new Date(), ds = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
-      o.textAlign = "center"; o.fillStyle = "#8f7365"; o.fillText(`喵喵小窩・${ds}`, out.width/2, head + c0.height + foot/2 + pad/3);
+      o.textAlign = "center"; o.fillStyle = "#8f7365"; o.fillText(`喵的小窩・${ds}`, out.width/2, head + c0.height + foot/2 + pad/3);
       const name = `你畫我猜_${(s.word||"圖").replace(/[\\/:*?"<>|]/g,"")}_${d.getMonth()+1}${String(d.getDate()).padStart(2,"0")}.png`;
       out.toBlob(async blob => {
         if(!blob){ ctx.toast("存不下來，再試一次"); return; }

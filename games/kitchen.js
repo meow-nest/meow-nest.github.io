@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：喵喵廚房（兩個人各用手機，一起在同一間廚房做菜出餐）
 // 一隻貓的手機當「主廚」(players()[0])：負責整間廚房的狀態，另一隻貓把動作傳過去。兩隻貓的位置都即時互傳。
 (function(){

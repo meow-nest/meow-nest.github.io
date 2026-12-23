@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：3D 夾娃娃機（新款，原本的喵喵夾娃娃機保留）
 // 真的 3D 機台和立體布偶（WebGL）。玩法跟原本一樣：投幣、30 秒內用十字鍵對準、下爪。
 // 有自己的蒐集櫃和蒐集冊（跟原本那台分開算），蒐集冊裡的娃娃會轉圈圈給你看。

@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：喵喵暗棋（台灣翻翻棋）
 // 32 顆貓頭棋子全部蓋著。輪到你可以「翻一顆」或「走一步／吃子」。第一個翻開的顏色就是你的隊伍。
 // 大小：帥(貓王) > 仕 > 相 > 俥 > 傌 > 炮 > 兵(小奶貓)，一樣大可以互吃，小奶貓可以吃貓王、貓王不能吃小奶貓。

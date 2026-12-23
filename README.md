@@ -1,4 +1,4 @@
-# 喵喵小窩 🐾
+# 喵的小窩 🐾
 
 兩個人專用的小遊戲合輯＋聊天室，是一個手機網頁 App（PWA），可以加到主畫面使用。
 有「情侶模式」、「閨蜜模式」、「兄弟模式」，還有一個人也能玩的「單人模式」，全部都是像素貓咪風格。
@@ -22,7 +22,7 @@
 
 ## 作者
 
-喵喵小窩由 [jeanlike-catanddog](https://github.com/jeanlike-catanddog) 企劃、設計和營運，程式是跟 AI（Claude）一起寫的。
+喵的小窩由 [jeanlike-catanddog](https://github.com/jeanlike-catanddog) 企劃、設計和營運，程式是跟 AI（Claude）一起寫的。
 
 後期找了男友 [YouCheng0617](https://github.com/YouCheng0617) 一起合作，2026/12/8 起網站的主機和後端（伺服器、資料庫）由他負責架設和維護。
 

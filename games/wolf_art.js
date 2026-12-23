@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 誰偷了小魚乾（喵喵狼人殺）的圖：專屬貓貓 FC（毛色×花紋×脖子×頭上）、角色造型、道具、出局的樣子、夜晚／白天的村莊（12/23）
 (function(){
 const PX = (rows, pal, cls) => { const w = Math.max(...rows.map(r => r.length)), h = rows.length; let r = "";

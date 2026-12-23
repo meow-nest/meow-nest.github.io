@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 喵喵電子寵物的 4 個品種（糰子貓 Mochi2、大眼Q貓 Chibi2、吐司貓 LoafO、星星貓 Star2），12/20 站長一隻一隻定案的像素圖，用程式畫。
 // 表情：normal happy laugh love star wink tongue shy smug hungry sleepy sleep surprised sweat dizzy sad cry sulky angry sick
 // 糰子貓精修：三種細節版本給站長選

@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：貓貓的一生（單人）
 // 選一隻貓、取名字、選出身，每長大一歲遇到一件事，做選擇會改變「健康、快樂、聰明、人緣」。
 // 健康變 0 或年紀大了就會回到喵星。比誰的貓活得最久（全站排行榜，更新 82）。
@@ -671,7 +671,7 @@ App.registerGame({
       if(a.tal.length){ o.fillStyle = "#9a6a1a"; o.font = F(18); o.fillText("天賦：" + a.tal.join("、"), Wd / 2, y); y += 40; }
       if(a.hi.length){ o.fillStyle = O; o.font = F(20); o.fillText("喵生大事記", Wd / 2, y); y += 34; o.textAlign = "left"; o.font = F(17);
         a.hi.forEach(h => { o.fillStyle = "#ff6f91"; o.fillText(`${h.a} 歲`, P + 30, y); o.fillStyle = O; o.fillText(h.t, P + 110, y); y += 34; }); }
-      const d = new Date(); o.textAlign = "center"; o.fillStyle = "#b8a894"; o.font = F(16); o.fillText(`喵喵小窩・貓貓的一生・${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, Wd / 2, Hh - 40);
+      const d = new Date(); o.textAlign = "center"; o.fillStyle = "#b8a894"; o.font = F(16); o.fillText(`喵的小窩・貓貓的一生・${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, Wd / 2, Hh - 40);
       cv.toBlob(blob => { if(!blob){ ctx.toast("存不下來，再試一次"); return; }
         const url = URL.createObjectURL(blob), l = document.createElement("a"); l.href = url; l.download = `貓貓的一生_${a.n.replace(/[\\/:*?"<>|]/g, "")}.png`;
         document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); ctx.toast("存好了！在手機的「下載」資料夾裡", 3500); }, "image/png");

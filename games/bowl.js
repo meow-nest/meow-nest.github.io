@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 咪的小碗：跟對面的對手貓輪流掀碗（像桌遊對決，沒有任何武器、酒精、賭注）。
 // 每一輪桌上擺幾個碗，先公布「幾個小魚乾、幾個狗狗玩偶」，蓋起來洗牌。輪到你時選一個碗：自己掀，或推給對面掀。
 //   自己掀到小魚乾＝吃掉、再輪你一次；推給對面時掀到玩偶＝對面少一個貓爪；其他情況換人。誰的貓爪先用完誰輸。

@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：捏捏喵（舒壓小玩具，沒有分數、不記錄任何東西）
 // 用網站本來的像素貓（Pix.sprite），把每一格像素放到「會變形的網格」上畫：
 // 按下去會扁、拉會被拉長、放開會彈回來；一直按著會呼嚕呼嚕融化；貓的表情跟著變。

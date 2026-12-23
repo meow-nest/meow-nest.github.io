@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：喵喵西洋棋（兩個人輪流下，不用同時在線）
 // 完整規則：將軍、王車易位、吃過路兵、升變、將死、逼和、50 步、三次重複、子力不足和棋。
 // 白方是白貓隊、黑方是黑貓隊；每顆棋子是一隻貓，右下角的小章標出是哪一種棋。

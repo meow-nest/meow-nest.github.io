@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：喵喵撞球（8 號球，兩個人輪流打，不用同時在線）
 // 球都是圓滾滾的貓頭：1~7 是「素色貓」、9~15 是「條紋貓」、8 號是小黑貓、母球是白貓。
 // 在球桌上拖曳瞄準，下面的逗貓棒往右拉決定力道，放開就打出去。

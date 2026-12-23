@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：喵喵大逃亡（三條跑道的 3D 無限跑酷）
 // 偷吃了狗狗的零食，被可愛的狗狗追！左右滑換跑道、到路口往箭頭方向滑轉彎、上滑跳、下滑滑過去。撿到的小魚乾每 2 條換 1 個貓幣（養貓用）
 (function(){

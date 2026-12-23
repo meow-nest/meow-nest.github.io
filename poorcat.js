@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 乞丐貓（站長送大家的禮物）：12 種顏色 pc1～pc12，三套造型會輪流換裝
 // 圖是 tools/poorcat_gen.html 用畫的方式產生的像素（換造型、換表情時重新產生，見 tools/poorcat_build.py）
 (function(){

@@ -1,6 +1,6 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
-// 喵喵小窩 service worker：負責跳通知、點通知打開 App
-const CACHE = "meow-pub-v482";
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+// 喵的小窩 service worker：負責跳通知、點通知打開 App
+const CACHE = "meow-pub-v483";
 const SHELL = ["./", "index.html"];   // 其他檔案用到時才存（帶版本號，存在 ASSET 裡，更新時沒改到的不用重新下載）
 const ASSET = "meow-pub-assets";
 
@@ -35,7 +35,7 @@ async function diag(fn) {
 
 self.addEventListener("push", e => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "喵喵小窩", body: e.data ? e.data.text() : "" }; }
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "喵的小窩", body: e.data ? e.data.text() : "" }; }
   e.waitUntil((async () => {
     await diag(o => ({ recv: Date.now(), shown: 0, err: "", n: (o.n || 0) + 1 }));
     // always show it: iPhone/Chrome may cancel the subscription if a push shows nothing.
@@ -45,7 +45,7 @@ self.addEventListener("push", e => {
     const love = /我愛你|愛你|愛妳|想你|❤|💗|💕/.test(body) && (kind === "text" || kind === "sticker");
     const ICON = { text:1, sticker:1, image:1, voice:1, letter:1, poke:1, game:1, status:1, greet:1, album:1, truce:1, makeup:1 };
     const DECO = { memo:"⏰", text:"💬", sticker:"🐾", image:"📷", voice:"🎤", letter:"💌", poke:"👉", status:"📋", greet:/🌙/.test(body)?"🌙":"☀️", album:"📷", truce:"🏳️", makeup:"🤝", pin:"📌", game:"" };
-    let title = d.title || "喵喵小窩";
+    let title = d.title || "喵的小窩";
     if (kind !== "game") { const who = title.replace(/\s*🐾$/, ""); title = `${who} ${love ? "💗" : (DECO[kind] || "🐾")}`; }
     const VIB = { poke:[90,60,90,60,160], voice:[120,60,120], letter:[60,40,60,40,200] };
     try { await self.registration.showNotification(title, {

@@ -1,4 +1,4 @@
-/*! 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
+/*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 喵喵電子寵物（12/20）：蛋形寵物機＋經典三顆按鈕（A 換圖示、B 確定、C 取消）
 // 每個人自己一隻，照真的時間長大（蛋 → 小小貓 → 小貓 → 大貓），沒照顧會生病、離家出走（找得回來，不會死）
 // 大貓可以到「配對廣場」跟別的小窩的貓配對，兩邊各得到一顆蛋（後端 update_122：mpet_*）

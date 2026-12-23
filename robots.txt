@@ -1,4 +1,4 @@
-# 喵喵小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved.
+# 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved.
 # 本站內容不授權用於 AI 訓練。Content on this site may not be used to train AI models.
 
 User-agent: GPTBot
