@@ -4212,6 +4212,7 @@ const App = (function(){
     document.querySelectorAll("[data-pm]").forEach(b => { let t = b.querySelector(".ptWB"); const c = by[b.dataset.pm] || 0;
       if(!c){ if(t) t.remove(); return; } if(!t){ t = document.createElement("i"); t.className = "ptWB"; b.appendChild(t); } t.textContent = `${c} 人在等`; });
     if(n) n.textContent = xs && xs.length ? `${xs.length} 位` : "";
+    { const dn = $("ptDoorN"); if(dn){ dn.textContent = xs && xs.length ? `${xs.length} 位在等` : ""; dn.hidden = !(xs && xs.length); } }
     if(PT.wErr === "db"){ L.innerHTML = `<div class="k" style="text-align:center;padding:6px">資料庫還沒加上這個功能（更新 69）</div>`; return; }
     if(!xs){ return; }
     if(!xs.length){ L.innerHTML = PT.room ? `<div class="ptWaitE">${sprite("white", "sleep")}<span>現在只有你在等～<br>別人打開配對就會看到你喔</span></div>` : `<div class="ptWaitE">${sprite(me.cat || "orange", "sleep")}<span>現在沒有人在等～<br>按下面的遊戲開始找，別人就會看到你喔</span></div>`; return; }
@@ -4384,25 +4385,37 @@ const App = (function(){
     if(!R){
       ptUnmount();
       const pend = (()=>{ try{ return localStorage.getItem("mw_ptJoin") || ""; }catch(e){ return ""; } })();
-      const matchBox = `<div class="box ptBox ptMatchBox"><div class="ptHead">${sprite(me.cat || "orange", "happy")}<p><b>找陌生的喵友一起玩</b><br>隨機配對其他小窩的人</p></div>
+      // 12/23 站長選 B：第一頁只問「想跟誰一起玩」，三個大門（隨機配對／開房間／輸入房間碼），選了才看遊戲
+      const step = PT.step === "match" || PT.step === "room" ? PT.step : "";
+      const gameCard = (id, k, sub) => { const g = ptGame(id); if(!g || (g.owner && !isAdmin)) return ""; return `<button class="gcard" data-${k}="${id}"><span class="gi">${window.GameArt && GameArt[id] ? `<span class="ga">${GameArt[id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span><span class="gd">${sub(id)}</span></button>`; };
+      const backBtn = `<button class="btn sub ptBackS" id="ptBackS">◀ 換一種玩法</button>`;
+      const codeBox = `<div class="ptJoin ptCodeIn"><input id="ptCode" maxlength="6" placeholder="6 碼房間碼" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(pend)}"><button class="btn" id="ptGo">加入</button></div>`;
+      if(step === "match") a.innerHTML = `${backBtn}<div class="box ptBox ptMatchBox"><div class="ptHead">${sprite(me.cat || "orange", "happy")}<p><b>隨機配對喵友</b><br>系統幫你找其他小窩的人一起玩</p></div>
         <h3 class="ptH ptWaitH">現在在等連線的喵友<small id="ptWaitN"></small></h3><div class="ptWaitL" id="ptWaitL"><div class="k" style="text-align:center;padding:6px">看看有誰在等…</div></div>
         <h3 class="ptH">或是選一個遊戲開始找</h3>
-        <div class="ptGames">${MATCH_GAMES.map(id => { const g = ptGame(id); if(!g) return ""; return `<button class="gcard" data-pm="${id}"><span class="gi">${window.GameArt && GameArt[id] ? `<span class="ga">${GameArt[id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span><span class="gd">隨機配對</span></button>`; }).join("")}</div>
+        <div class="ptGames">${MATCH_GAMES.map(id => gameCard(id, "pm", () => "隨機配對")).join("")}</div>
         <div class="k ptNote">喵友只看得到你的貓咪和「喵友」編號，看不到你的暱稱<br>不能打字聊天，只能用固定的短句・遇到怪怪的人可以按「檢舉」</div>
         <button class="btn sub ptBlkB" id="ptBlk" style="width:100%">我檢舉過的喵友</button></div>`;
-      a.innerHTML = `${matchBox}<div class="box ptBox"><div class="ptHead">${sprite(me.cat || "orange", "wave")}<p>開一間房間，把<b>房間碼</b>傳給其他小窩的朋友，<br>就能一起玩了！</p></div>
+      else if(step === "room") a.innerHTML = `${backBtn}<div class="box ptBox ptRoomBox"><div class="ptHead">${sprite(me.cat || "orange", "wave")}<p><b>開房間找朋友</b><br>選一個遊戲開房間，再把<b>房間碼</b>傳給朋友</p></div>
         ${PT.err ? `<div class="k ptErrT">${esc(PT.err)}</div>` : ""}
-        <h3 class="ptH">開房間</h3><div class="ptGames">${PARTY_GAMES.map(id => { const g = ptGame(id); if(!g || (g.owner && !isAdmin)) return ""; return `<button class="gcard" data-pc="${id}"><span class="gi">${window.GameArt && GameArt[id] ? `<span class="ga">${GameArt[id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span><span class="gd">開一間房間</span></button>`; }).join("")}</div>
-        <h3 class="ptH">有朋友的房間碼？</h3><div class="ptJoin"><input id="ptCode" maxlength="6" placeholder="6 碼房間碼" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(pend)}"><button class="btn" id="ptGo">加入</button></div>
-        <div class="k ptNote">誰偷了小魚乾最多 10 人、你畫我猜和別吃那顆喵最多 6 人、其他 2 人・房間碼只給想一起玩的朋友・一天沒玩房間會自動關掉</div></div>`;
+        <div class="ptGames">${PARTY_GAMES.map(id => gameCard(id, "pc", id => ({ wolf:"3～10 人", draw:"2～6 人", poison:"2～6 人" })[id] || "2 人")).join("")}</div>
+        <div class="k ptNote">房間碼只給想一起玩的朋友・一天沒玩房間會自動關掉</div></div>`;
+      else a.innerHTML = `<div class="ptHi">${sprite(me.cat || "orange", "wave")}<b>想跟誰一起玩？</b></div>
+        ${PT.err ? `<div class="k ptErrT">${esc(PT.err)}</div>` : ""}
+        <button class="ptDoor m" data-step="match"><span class="ptDN" id="ptDoorN"></span><span class="pic"><i>${sprite(me.cat || "orange", "happy")}</i><i>${sprite("gray", "surprised")}</i></span><span class="t"><b>隨機配對喵友</b><span>不認識的人也可以！<br>匿名・只能用短句聊天</span></span><em>▶</em></button>
+        <button class="ptDoor r" data-step="room"><span class="pic"><i>${sprite(me.cat || "orange", "love")}</i><i>${sprite("white", "love")}</i></span><span class="t"><b>開房間找朋友</b><span>選一個遊戲開房間，<br>把房間碼傳給朋友</span></span><em>▶</em></button>
+        <div class="ptDoor j"><span class="pic"><i>${sprite("white", "happy")}</i></span><span class="t"><b>朋友給了我房間碼</b><span>輸入 6 碼就能加入</span></span>${codeBox}</div>
+        <div class="ptWaitL" id="ptWaitL" style="display:none"></div>`;
+      a.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click", () => { SFX.tap(); PT.step = b.dataset.step; PT.err = ""; ptPaint(); try{ window.scrollTo(0, 0); }catch(e){} }));
+      { const bk = a.querySelector("#ptBackS"); if(bk) bk.addEventListener("click", () => { SFX.tap(); PT.step = ""; ptPaint(); }); }
       a.querySelectorAll("[data-pc]").forEach(b => b.addEventListener("click", () => ptCreate(b.dataset.pc)));
       a.querySelectorAll("[data-pm]").forEach(b => b.addEventListener("click", () => ptMatch(b.dataset.pm)));
       { const bb = a.querySelector("#ptBlk"); if(bb) bb.addEventListener("click", ptBlocks); }
       ptWaitPaint(); PT.wtRoom = null; ptWaitTick();
       const inp = a.querySelector("#ptCode");
-      inp.addEventListener("input", () => { const v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); if(v !== inp.value) inp.value = v; });
-      inp.addEventListener("keydown", e => { if(e.key === "Enter") ptJoin(inp.value); });
-      a.querySelector("#ptGo").addEventListener("click", () => ptJoin(inp.value));
+      if(inp){ inp.addEventListener("input", () => { const v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); if(v !== inp.value) inp.value = v; });
+        inp.addEventListener("keydown", e => { if(e.key === "Enter") ptJoin(inp.value); });
+        a.querySelector("#ptGo").addEventListener("click", () => ptJoin(inp.value)); }
       if(pend && !PT.busy && !PT.autoTried){ PT.autoTried = true; ptJoin(pend); }
       else if(PT.pendMeet && !PT.busy){ const rm = PT.pendMeet; PT.pendMeet = null; ptMeet(rm); }   // 從飄屏按「一起玩」過來
       return;

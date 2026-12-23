@@ -7107,3 +7107,21 @@ body.wfOn #fab{display:none!important}
 }
 /* 12/23 站長：「連線」只放在單人小窩（單人沒有聊天，連線補聊天的位置） */
 body:not(.solo):not(.admsolo) #nav [data-go=party]{display:none!important}
+/* 12/23 連線畫面 B 款：三個大門 */
+.ptHi{display:flex;align-items:center;gap:10px;margin:2px 4px 12px}.ptHi svg{width:56px;height:56px}.ptHi b{font-weight:400;font-size:22px}
+.ptDoor{position:relative;display:flex;align-items:center;gap:12px;width:100%;font:inherit;color:#4a2e1e;text-align:left;border:3px solid var(--line);padding:14px 12px;margin-bottom:14px;box-shadow:5px 5px 0 var(--shadow);cursor:pointer}
+.ptDoor:active{transform:translate(2px,2px);box-shadow:3px 3px 0 var(--shadow)}
+.ptDoor .pic{position:relative;width:86px;height:58px;flex:none}.ptDoor .pic i{position:absolute;bottom:0;left:0;width:54px}.ptDoor .pic i+i{left:32px}.ptDoor .pic svg{width:54px;height:54px;display:block}
+.ptDoor .t{flex:1;min-width:0}.ptDoor .t b{display:block;font-weight:400;font-size:20px;margin-bottom:3px}.ptDoor .t span{font-size:13px;line-height:1.5;opacity:.85}
+.ptDoor em{font-style:normal;font-size:22px}
+.ptDoor.m{background:linear-gradient(#ffe9ef,#ffd3de)}.ptDoor.m b{color:#c4405e}
+.ptDoor.r{background:linear-gradient(#fff6d6,#ffe9a8)}.ptDoor.r b{color:#a8631a}
+.ptDoor.j{background:linear-gradient(#e3f3ff,#c9e5fb);flex-wrap:wrap;cursor:default}.ptDoor.j:active{transform:none;box-shadow:5px 5px 0 var(--shadow)}.ptDoor.j b{color:#2e6fa6}.ptDoor.j .pic{width:56px}
+.ptDoor .ptCodeIn{width:100%;margin-top:6px}
+.ptDoor .ptCodeIn input{flex:1;min-width:0;font-size:18px;letter-spacing:4px;text-align:center;background:#fff!important;color:#4a2e1e!important}
+.ptDN{position:absolute;right:-6px;top:-12px;background:var(--pink);color:var(--onPink);border:3px solid var(--line);font-size:12px;padding:2px 8px}
+.ptDN[hidden],.ptDN:empty{display:none}
+.ptBackS{margin:0 0 10px;padding:6px 12px;font-size:14px}
+body[data-theme="night"] .ptMatchBox{background:var(--card)}
+.ptRoomBox .ptHead b{color:#a8631a;font-weight:400;font-size:17px}
+body[data-theme="night"] .ptRoomBox .ptHead b{color:#ffd66a}
