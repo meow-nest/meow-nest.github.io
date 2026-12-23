@@ -3489,6 +3489,125 @@ const App = (function(){
       try{ await B.adminReply(f.id, SUG_REPLY); f.done = true; done.push(f.id); }catch(e){ console.error(e); break; }
     } }finally{ sugBusy = false; try{ localStorage.setItem("mw_fbAuto", JSON.stringify(done.slice(-300))); }catch(e){} }
   }
+  // ===== 12/23 站長的桌寵：只有站長小窩看得到，每一頁都在（遊戲裡、鍵盤打開時躲起來）=====
+  const DP_LINES = ["今天也辛苦了 🐾", "你做的小窩好多人喜歡喔", "累了就休息一下，網站不會跑掉的", "站長最棒了！", "不用每個意見都放在心上喔，慢慢來就好", "喵～我在這裡陪你", "做不完的明天再做也沒關係", "記得對自己好一點 🐱", "你已經做得很好了", "深呼吸～放輕鬆", "有你在，大家才有這個小窩", "今天也要開開心心的喔"];
+  const DP_PET = ["呼嚕呼嚕～", "再摸一下嘛", "喵！", "好舒服～", "最喜歡站長了 💕", "嘿嘿"];
+  const DP = { el:null, st:null, x:0, y:0, dir:1, mode:"sit", t:0, raf:0, last:0, tx:0, need:-1, bubT:0, busy:false, hideUntil:0 };
+  const dpLoad = () => { try{ return Object.assign({ c:"orange", n:"小窩喵", talk:2, x:null, y:null }, JSON.parse(localStorage.getItem("mw_dpet") || "{}")); }catch(e){ return { c:"orange", n:"小窩喵", talk:2 }; } };
+  const dpSave = () => { try{ localStorage.setItem("mw_dpet", JSON.stringify(DP.st)); }catch(e){} };
+  const dpCats = () => [...new Set(COLORS.concat(Pix.SPECIAL || []))].filter(c => c !== "off");
+  const dpTP = () => { const d = new Date(Date.now() + 8*3600e3); return { h: d.getUTCHours(), m: d.getUTCMinutes(), wd: d.getUTCDay(), day: d.toISOString().slice(0, 10) }; };
+  function dpInit(){
+    if(DP.el || !isAdmin) return;
+    DP.st = dpLoad();
+    const el = document.createElement("div"); el.id = "dpet"; el.innerHTML = `<div class="dpBub" hidden></div><div class="dpCat"></div><div class="dpName"></div>`;
+    document.body.appendChild(el); DP.el = el;
+    const W = () => innerWidth, H = () => innerHeight;
+    DP.x = DP.st.x != null ? Math.min(DP.st.x, W() - 70) : W() - 90; DP.y = DP.st.y != null ? Math.min(DP.st.y, H() - 160) : 96;
+    dpPose("normal"); dpPlace(); dpName();
+    // 點一下＝摸摸；按住拖＝搬家；長按不動＝設定
+    let sx = 0, sy = 0, ox = 0, oy = 0, moved = false, lp = 0, down = false;
+    const cat = el.querySelector(".dpCat");
+    cat.addEventListener("pointerdown", e => { e.stopPropagation(); down = true; moved = false; sx = e.clientX; sy = e.clientY; ox = DP.x; oy = DP.y; try{ cat.setPointerCapture(e.pointerId); }catch(_){}
+      clearTimeout(lp); lp = setTimeout(() => { if(down && !moved){ down = false; dpSettings(); } }, 650); });
+    cat.addEventListener("pointermove", e => { if(!down) return; const dx = e.clientX - sx, dy = e.clientY - sy; if(!moved && Math.hypot(dx, dy) < 8) return;
+      if(!moved){ moved = true; clearTimeout(lp); DP.mode = "drag"; dpPose("surprised"); el.classList.add("drag"); }
+      DP.x = Math.max(0, Math.min(W() - 64, ox + dx)); DP.y = Math.max(60, Math.min(H() - 120, oy - dy)); dpPlace(); });
+    const up = () => { if(!down) return; down = false; clearTimeout(lp); el.classList.remove("drag");
+      if(moved){ DP.st.x = Math.round(DP.x); DP.st.y = Math.round(DP.y); dpSave(); DP.mode = "sit"; dpPose("happy"); dpNext(2500); }
+      else dpPetMe(); };
+    cat.addEventListener("pointerup", up); cat.addEventListener("pointercancel", up);
+    el.querySelector(".dpBub").addEventListener("click", e => { e.stopPropagation(); const a = DP.bubAct; dpBubble(""); if(a) a(); });
+    window.addEventListener("resize", () => { DP.x = Math.min(DP.x, W() - 64); DP.y = Math.min(DP.y, H() - 120); dpPlace(); });
+    document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") dpCheckFb(); });
+    window.addEventListener("hashchange", () => setTimeout(dpPlace, 50));
+    dpNext(1500); setInterval(dpTick, 60e3); setTimeout(() => { dpCheckFb(); dpTick(); }, 4000); setInterval(dpCheckFb, 5 * 60e3);
+    DP.since = Date.now();
+    if(window.__mock) window.__dp = { fb: () => { DP.need = -1; return dpCheckFb(); }, tick: dpTick, st: () => DP };
+  }
+  const dpSpr = (c, k) => { const hat = DP.st && DP.st.hat; return hat === "xm" && !(Pix.isQn && Pix.isQn(c)) && !(Pix.isMd && Pix.isMd(c)) && !(Pix.isTy && Pix.isTy(c)) ? xmHatIn(sprite(c, k, { xm: 1 }), c, k) : sprite(c, k); };
+  function dpPose(k){ if(!DP.el) return; const c = DP.el.querySelector(".dpCat"); c.innerHTML = dpSpr(DP.st.c, k); c.dataset.k = k; }
+  function dpName(){ if(DP.el) DP.el.querySelector(".dpName").textContent = DP.st.n || ""; }
+  function dpPlace(){ if(!DP.el) return; DP.el.style.left = DP.x + "px"; DP.el.style.bottom = (route === "chat" ? Math.max(DP.y, 150) : DP.y) + "px"; /* 聊天頁別擋到輸入框 */ DP.el.classList.toggle("flip", DP.dir < 0); }
+  function dpHidden(){ return !DP.el || Date.now() < DP.hideUntil || document.body.classList.contains("ingame") || document.body.classList.contains("dockKb") || document.body.classList.contains("kbd"); }
+  function dpNext(ms){ clearTimeout(DP.t); DP.t = setTimeout(dpAct, ms); }
+  function dpAct(){
+    if(!DP.el) return; DP.el.hidden = dpHidden(); if(DP.el.hidden){ dpNext(4000); return; }
+    if(DP.mode === "drag") return;
+    const r = Math.random(), h = dpTP().h, night = h >= 23 || h < 6;
+    DP.el.classList.remove("stretch", "zz");
+    if(r < (night ? .45 : .2)){ DP.mode = "sleep"; dpPose(Math.random() < .5 ? "loaf" : "curl"); DP.el.classList.add("zz"); dpNext(15000 + Math.random() * 20000); return; }
+    if(r < .32){ DP.mode = "stretch"; dpPose("loaf"); DP.el.classList.add("stretch"); setTimeout(() => { if(DP.mode === "stretch"){ DP.el.classList.remove("stretch"); dpPose("happy"); } }, 1600); dpNext(3500); return; }
+    if(r < .7){ // 走一段
+      DP.mode = "walk"; dpPose(Math.random() < .5 ? "normal" : "happy"); DP.el.classList.add("walk");
+      DP.tx = Math.max(6, Math.min(innerWidth - 70, DP.x + (Math.random() < .5 ? -1 : 1) * (60 + Math.random() * 160)));
+      DP.dir = DP.tx < DP.x ? -1 : 1; dpPlace(); DP.last = performance.now(); cancelAnimationFrame(DP.raf); DP.raf = requestAnimationFrame(dpWalk); return; }
+    DP.mode = "sit"; dpPose(["normal", "happy", "wave"][Math.floor(Math.random() * 3)]);
+    if(DP.st.talk && Math.random() < [0, .15, .3, .5][DP.st.talk]) dpBubble(DP_LINES[Math.floor(Math.random() * DP_LINES.length)]);
+    dpNext(5000 + Math.random() * 7000);
+  }
+  function dpWalk(t){
+    if(DP.mode !== "walk" || !DP.el) return;
+    const dt = Math.min(.1, (t - DP.last) / 1000); DP.last = t;
+    DP.x += DP.dir * 34 * dt; dpPlace();
+    if((DP.dir > 0 && DP.x >= DP.tx) || (DP.dir < 0 && DP.x <= DP.tx)){ DP.el.classList.remove("walk"); DP.mode = "sit"; dpPose("normal"); DP.st.x = Math.round(DP.x); dpSave(); dpNext(2500 + Math.random() * 4000); return; }
+    DP.raf = requestAnimationFrame(dpWalk);
+  }
+  function dpBubble(txt, act){
+    if(!DP.el) return; const b = DP.el.querySelector(".dpBub"); clearTimeout(DP.bubT); DP.bubAct = act || null;
+    if(!txt){ b.hidden = true; return; }
+    b.innerHTML = esc(txt) + (act ? ` <u>去看 ▶</u>` : ""); b.classList.toggle("act", !!act); b.hidden = false;
+    b.style.left = "50%"; b.style.marginLeft = "0px"; const r = b.getBoundingClientRect(), pad = 8;
+    let sh = 0; if(r.right > innerWidth - pad) sh = innerWidth - pad - r.right; else if(r.left < pad) sh = pad - r.left;
+    b.style.marginLeft = sh + "px"; b.style.setProperty("--dpTail", sh + "px");
+    DP.bubT = setTimeout(() => { b.hidden = true; DP.bubAct = null; }, act ? 12000 : 6000);
+  }
+  function dpPetMe(){
+    if(!DP.el) return; SFX.tap && SFX.tap(); DP.mode = "pet"; cancelAnimationFrame(DP.raf); DP.el.classList.remove("walk", "stretch", "zz");
+    dpPose("love"); DP.el.classList.remove("hop"); void DP.el.offsetWidth; DP.el.classList.add("hop");
+    for(let i = 0; i < 4; i++){ const h = document.createElement("i"); h.className = "dpHeart"; h.style.left = (14 + Math.random() * 36) + "px"; h.style.animationDelay = (i * .12) + "s"; DP.el.appendChild(h); setTimeout(() => h.remove(), 1400); }
+    dpBubble(Math.random() < .5 ? DP_PET[Math.floor(Math.random() * DP_PET.length)] : DP_LINES[Math.floor(Math.random() * DP_LINES.length)]);
+    DP.mode = "sit"; dpNext(3500);
+  }
+  async function dpCheckFb(){
+    if(!DP.el || document.visibilityState !== "visible" || !B.adminFeedback) return;
+    try{ const l = await B.adminFeedback(false); const n = (l || []).filter(fbNeed).length;
+      if(n > 0 && n !== DP.need && !dpHidden()) dpBubble(`有 ${n} 則回報在等你回`, () => { admGo("fb"); go("home"); });
+      DP.need = n; }catch(e){}
+  }
+  function dpTick(){
+    if(!DP.el || dpHidden() || document.visibilityState !== "visible") return;
+    const { h, m, wd, day } = dpTP(), mm = h * 60 + m;
+    const slots = [[7*60, 10*60, "am", "早安～記得吃早餐喔 🍞"], [12*60, 13*60+30, "noon", "午餐時間到了，先去吃飯吧"], [15*60, 16*60, "tea", "喝口水、站起來動一動～"], [18*60, 19*60+30, "eve", "晚餐時間！吃飽才有力氣 🐾"], [22*60+30, 24*60, "late", "很晚了，準備休息了喔"], [0, 4*60, "night", "這麼晚還沒睡…快去睡覺啦 🌙"]];
+    let said; try{ said = JSON.parse(localStorage.getItem("mw_dpSaid") || "{}"); }catch(e){ said = {}; }
+    if(said.d !== day) said = { d: day };
+    let line = "";
+    for(const [a, b, k, t] of slots) if(mm >= a && mm < b && !said[k]){ said[k] = 1; line = t; break; }
+    if(!line && (wd === 0 || wd === 6) && h >= 10 && !said.wk){ said.wk = 1; line = "今天是修 bug 日～但也別太累喔"; }
+    if(!line && DP.since && Date.now() - DP.since > 50 * 60e3){ DP.since = Date.now(); line = "看螢幕好久了，讓眼睛休息一下吧 👀"; }
+    try{ localStorage.setItem("mw_dpSaid", JSON.stringify(said)); }catch(e){}
+    if(line){ DP.mode = "sit"; cancelAnimationFrame(DP.raf); DP.el.classList.remove("walk", "zz", "stretch"); dpPose("wave"); dpBubble(line); dpNext(6000); }
+  }
+  function dpSettings(){
+    if(!DP.el) return; SFX.tap && SFX.tap();
+    const o = document.createElement("div"); o.className = "careModal dpSet";
+    const paint = () => { o.innerHTML = `<div class="cmBox"><h3>我的桌寵</h3>
+      <div class="dpSetPrev">${dpSpr(DP.st.c, "happy")}<b>${esc(DP.st.n || "")}</b></div>
+      <label class="dpL">名字</label><input id="dpN" maxlength="8" value="${esc(DP.st.n || "")}" placeholder="幫牠取名字">
+      <label class="dpL">選一隻貓</label><div class="dpGrid">${dpCats().map(c => `<button data-c="${c}" class="${c === DP.st.c ? "on" : ""}" title="${esc(CNAME[c] || c)}">${sprite(c, "normal")}</button>`).join("")}</div>
+      <label class="dpL">帽子</label><div class="dpTalk">${[["", "不戴"], ["xm", "聖誕帽"]].map(([k, t]) => `<button data-h="${k}" class="${(DP.st.hat || "") === k ? "on" : ""}">${t}</button>`).join("")}</div>
+      <label class="dpL">說話</label><div class="dpTalk">${["安靜", "偶爾", "常常", "很多"].map((t, i) => `<button data-t="${i}" class="${(DP.st.talk|0) === i ? "on" : ""}">${t}</button>`).join("")}</div>
+      <div class="dpBtns"><button class="btn sub" data-hide>先收起來 1 小時</button><button class="btn" data-ok>好了</button></div></div>`;
+      o.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { SFX.tap(); DP.st.c = b.dataset.c; DP.st.n = o.querySelector("#dpN").value.trim() || DP.st.n; dpSave(); dpPose("happy"); paint(); });
+      o.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { SFX.tap(); DP.st.hat = b.dataset.h; DP.st.n = o.querySelector("#dpN").value.trim() || DP.st.n; dpSave(); dpPose("happy"); paint(); });
+      o.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { SFX.tap(); DP.st.talk = +b.dataset.t; DP.st.n = o.querySelector("#dpN").value.trim() || DP.st.n; dpSave(); paint(); });
+      o.querySelector("[data-ok]").onclick = () => { DP.st.n = o.querySelector("#dpN").value.trim().slice(0, 8) || "小窩喵"; dpSave(); dpName(); o.remove(); dpBubble(`我是${DP.st.n}，請多指教 🐾`); };
+      o.querySelector("[data-hide]").onclick = () => { DP.hideUntil = Date.now() + 3600e3; DP.el.hidden = true; o.remove(); toast("桌寵去睡午覺了，1 小時後回來 🐾"); };
+    };
+    const shut = () => { o.remove(); document.body.classList.remove("dpSetOn"); };
+    const rm = o.remove.bind(o); o.remove = () => { rm(); document.body.classList.remove("dpSetOn"); };
+    paint(); o.addEventListener("click", e => { if(e.target === o) shut(); }); document.body.appendChild(o); document.body.classList.add("dpSetOn");
+  }
   const fbNeed = f => { const th = fbThread(f), last = th[th.length - 1]; return !f.done && last && last.by === "u" && !last.r && !fbIsSug(f); };   // 最後一句是對方說的＝在等你回（建議箱的不算）
   const fbCatOf = f => { const s = String(f.code || "") + (f.name || ""); let h = 0; for(const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return COLORS.filter(c => c !== "off")[Math.abs(h) % 5]; };
   const fbParts = f => ({ tag: isBugFb(f) ? "六日回報" : "", text: bugStrip(String((fbThread(f)[0] || {}).body || f.body || "")).trim() });
@@ -7110,7 +7229,7 @@ const App = (function(){
     try{ const q = await B.quotaMB(); if(q) albumLimit = q*1e6; }catch(e){}
     setTimeout(loadSite, 5000); setInterval(loadSite, 6*3600e3);
     if(B.touch){ B.touch(); setInterval(()=>B.touch(), 3*3600e3); }
-    B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); if(!$("admFab")){ const af = document.createElement("button"); af.id = "admFab"; af.innerHTML = icon("wrench") + "後台"; af.addEventListener("click", () => { SFX.tap(); lastGame = null; go("home"); }); document.body.appendChild(af); } xmasApply(); renderBadge(); if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
+    B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); try{ dpInit(); }catch(e){ console.error(e); } if(!$("admFab")){ const af = document.createElement("button"); af.id = "admFab"; af.innerHTML = icon("wrench") + "後台"; af.addEventListener("click", () => { SFX.tap(); lastGame = null; go("home"); }); document.body.appendChild(af); } xmasApply(); renderBadge(); if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
       const hb = document.querySelector('#nav [data-go="home"]'); if(hb) hb.lastChild.textContent = "後台"; if($("niHome")) $("niHome").innerHTML = icon("wrench");
       if(route==="home") render(); }).catch(()=>{});
     try{ const rm = await getState("room"); roomMode = validMode(rm && rm.state && rm.state.mode); roomWing = rm && rm.state && rm.state.wing === "devil" ? "devil" : "angel"; roomWc = validWc(rm && rm.state && rm.state.wc); roomDc = validDc(rm && rm.state && rm.state.dc); roomTl = validTl(rm && rm.state && rm.state.tl); }catch(e){}

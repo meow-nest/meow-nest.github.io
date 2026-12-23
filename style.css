@@ -7158,3 +7158,42 @@ body[data-theme="night"] .ptRoomBox .ptHead b{color:#ffd66a}
 body.dockKb .fbsRe .fbQr{display:none}
 .fbQrC{flex-wrap:wrap;overflow:visible}
 .fbQrC button{font-size:13.5px;padding:5px 10px}
+/* 12/23 站長的桌寵 */
+#dpet{position:fixed;z-index:125;width:64px;height:64px;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:none}
+#dpet[hidden],body.ingame #dpet,body.dockKb #dpet,body.dpSetOn #dpet{display:none!important}
+#dpet .dpCat{position:absolute;inset:0;pointer-events:auto;cursor:grab;filter:drop-shadow(0 3px 0 rgba(60,30,20,.25));transform-origin:50% 100%}
+#dpet .dpCat svg{width:64px;height:64px;display:block;image-rendering:pixelated}
+#dpet.flip .dpCat svg{transform:scaleX(-1)}
+#dpet.drag .dpCat{cursor:grabbing;transform:scale(1.12) rotate(-6deg)}
+#dpet.walk .dpCat{animation:dpBob .32s steps(2) infinite}
+@keyframes dpBob{50%{transform:translateY(-3px)}}
+#dpet.stretch .dpCat{animation:dpStretch 1.6s ease-in-out}
+@keyframes dpStretch{0%,100%{transform:none}35%,60%{transform:scaleX(1.28) scaleY(.82)}}
+#dpet.hop .dpCat{animation:dpHop .5s ease-out}
+@keyframes dpHop{40%{transform:translateY(-14px) scale(1.06)}70%{transform:translateY(0) scale(1.08,.94)}}
+#dpet.zz::after{content:"z z";position:absolute;right:-8px;top:-6px;font-size:13px;color:#6b7bd6;letter-spacing:2px;animation:dpZ 2s ease-in-out infinite;pointer-events:none}
+@keyframes dpZ{0%,100%{opacity:.3;transform:translateY(2px)}50%{opacity:1;transform:translateY(-4px)}}
+#dpet .dpName{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);font-size:10.5px;white-space:nowrap;padding:0 5px;background:#fff8ec;color:#5a3b2e;border:2px solid #5a3b2e;opacity:0;transition:opacity .2s;pointer-events:none}
+#dpet:hover .dpName,#dpet.hop .dpName{opacity:1}
+#dpet .dpBub{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(220px, calc(80vw / var(--z,1)));padding:7px 10px;background:#fffaf0;color:#4a2e1e;border:3px solid #5a3b2e;box-shadow:3px 3px 0 rgba(0,0,0,.2);font-size:13.5px;line-height:1.45;pointer-events:auto;animation:dpBubIn .25s ease-out}
+#dpet .dpBub::after{content:"";position:absolute;left:calc(50% - var(--dpTail,0px));bottom:-9px;margin-left:-6px;border:6px solid transparent;border-top-color:#5a3b2e;border-bottom:0}
+#dpet .dpBub.act{background:#ffeef2;cursor:pointer}
+#dpet .dpBub u{text-decoration:none;color:#c4405e;white-space:nowrap}
+#dpet.flip .dpBub{transform:translateX(-50%)}
+@keyframes dpBubIn{from{opacity:0;transform:translate(-50%,6px)}}
+#dpet .dpHeart{position:absolute;bottom:52px;width:10px;height:9px;background:#ff6f91;clip-path:polygon(50% 100%,0 40%,10% 10%,30% 0,50% 18%,70% 0,90% 10%,100% 40%);animation:dpHeart 1.3s ease-out forwards;pointer-events:none}
+@keyframes dpHeart{from{opacity:1;transform:translateY(0) scale(.6)}to{opacity:0;transform:translateY(-46px) scale(1.2)}}
+.dpSet .cmBox{max-height:calc(88dvh / var(--z,1));overflow-y:auto}
+.dpSetPrev{display:flex;flex-direction:column;align-items:center;margin:4px 0 8px}
+.dpSetPrev svg{width:84px;height:84px}
+.dpSetPrev b{font-weight:400;font-size:17px}
+.dpL{display:block;font-size:13px;opacity:.75;margin:10px 0 5px}
+.dpSet input{width:100%;font:inherit;font-size:16px;padding:7px 10px;border:3px solid var(--line);background:#fff;color:#4a2e1e}
+.dpGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;max-height:calc(30dvh / var(--z,1));overflow-y:auto;padding:2px}
+.dpGrid button{border:2px solid var(--line);background:var(--card);padding:2px;aspect-ratio:1;cursor:pointer}
+.dpGrid button svg{width:100%;height:100%}
+.dpGrid button.on{background:var(--pink);box-shadow:inset 0 0 0 2px #fff}
+.dpTalk{display:flex;gap:6px}
+.dpTalk button{flex:1;font:inherit;font-size:13.5px;padding:6px 0;border:2px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
+.dpTalk button.on{background:var(--pink);color:var(--onPink)}
+.dpBtns{display:flex;gap:8px;margin-top:14px}.dpBtns .btn{flex:1}
