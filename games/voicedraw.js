@@ -155,7 +155,7 @@ App.registerGame({
 
     // ===== 選關 =====
     function menu(){
-      mode = "menu"; cancelAnimationFrame(raf);
+      mode = "menu"; cancelAnimationFrame(raf); stopMic();
       const th = T();
       el.innerHTML = `<div class="vdHero" style="border-color:${th.frame}"><div class="vdHeroIn"><div class="vdHeroC">${Pix.sprite(catC, "love")}</div>
           <div><h3>聲音畫畫</h3><p>唱高小貓就往上、唱低往下<br>沿著路線把小魚乾吃光！</p></div></div></div>
@@ -287,7 +287,7 @@ App.registerGame({
     }
 
     function finish(){
-      mode = "end";
+      mode = "end"; stopMic();
       const { i, L } = run;
       let score = 100, paws = 3;
       if(L.f){
@@ -390,9 +390,12 @@ App.registerGame({
       };
     }
 
+    // 切到背景（滑掉、鎖螢幕、切 App）就馬上關麥克風，回來停在選關
+    const onVis = () => { if(document.hidden && (mode === "play" || mode === "cal")){ stopMic(); menu(); } };
+    document.addEventListener("visibilitychange", onVis);
     menu();
     if(window.__mock) window.__vd = { st:() => st, play, calibrate, menu, run:() => run, mode:() => mode, card:makeCard };
-    stopFn = () => { alive = false; cancelAnimationFrame(raf); stopMic(); try{ run && run.cardOv && run.cardOv.remove(); }catch(e){} try{ ac && ac.close(); }catch(e){} };
+    stopFn = () => { alive = false; document.removeEventListener("visibilitychange", onVis); cancelAnimationFrame(raf); stopMic(); try{ run && run.cardOv && run.cardOv.remove(); }catch(e){} try{ ac && ac.close(); }catch(e){} };
   },
   unmount(){ stopFn && stopFn(); stopFn = null; },
 });
