@@ -113,7 +113,7 @@ const ERR = { not_member:"不在這個小窩或房間裡", bad_players:"人數�
   eaten:"這顆已經被吃掉了", bad_n:"選的糖不對", out:"你已經出局了", ended:"這局結束了" };
 
 App.registerGame({
-  id: "poison", owner: true,   // 12/23 先給站長小窩試玩，開放給大家時拿掉 owner
+  id: "poison",   // 12/23 開放給大家
   added: "2026-12-23",
   name: "別吃那顆喵！",
   desc: "每個人偷偷下毒，輪流吃糖，吃到毒就出局！",
