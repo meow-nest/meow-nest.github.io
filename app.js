@@ -6847,7 +6847,7 @@ const App = (function(){
       <div class="box set hidden" id="gSet"><h2>Google 帳號</h2><div id="gSetIn"></div></div>${moveBox()}
       ${lockBox()}
       ${privacyBox()}
-      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bLang" data-noi18n>${(window.I18N&&I18N.lang==="en") ? "🌐 Language: English" : "🌐 語言：中文"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
+      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bLangPv">選語言預覽</button>` : ""}${isAdmin ? `<button class="btn sub" id="bLang" data-noi18n>${(window.I18N&&I18N.lang==="en") ? "🌐 Language: English" : "🌐 語言：中文"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
         <div class="fbRow"><button class="btn sub" id="bFeedback">📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}</button><div class="k">遇到 bug、有建議，或想請站長幫忙，都可以寫給站長。</div></div>
         <div class="delNest">${isFam() && members.length > 2 ? `<button class="btn sub" id="bDelNest">離開這個家</button><div class="k">只有你會離開，家裡其他人的聊天和紀錄都會留著。家裡人數多的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，${isFam() ? "家裡的人" : "兩個人"}都會看不到，刪了就救不回來。</div>`}</div>
         </div>`;
@@ -6901,6 +6901,7 @@ const App = (function(){
     const bxb=$("bXmBgm"); if(bxb) bxb.addEventListener("click", ()=>{ SFX.tap(); xmBgmToggle(); });
     const bsn=$("bSnow"); if(bsn) bsn.addEventListener("click", e=>{ const on = store.get("mw_snow")==="0"; store.set("mw_snow", on?"1":"0"); e.target.textContent = on?"下雪 開":"下雪 關"; SFX.tap(); xmasApply(); });
     const bxp=$("bXmPrev"); if(bxp) bxp.addEventListener("click", ()=>{ store.set("mw_xmasPrev", store.get("mw_xmasPrev")==="1"?"0":"1"); SFX.tap(); xmasApply(); render(); });
+    const blp=$("bLangPv"); if(blp) blp.addEventListener("click", ()=>{ SFX.tap(); langPick(null, true); });
     const blg=$("bLang"); if(blg) blg.addEventListener("click", ()=>{ const en = !(window.I18N&&I18N.lang==="en"); store.set("mw_lang", en?"en":"zh"); SFX.tap(); toast(en ? "Switching to English…（測試中，只有站長小窩看得到）" : "換回中文…"); setTimeout(()=>location.reload(), 600); });
     const btp=$("bTyPrev"); if(btp) btp.addEventListener("click", ()=>{ store.set("mw_tyPrev", store.get("mw_tyPrev")==="1"?"0":"1"); SFX.tap(); render(); toast(store.get("mw_tyPrev")==="1" ? "首頁會出現湯圓卡，可以一直重包（只有站長看得到）" : "湯圓預覽關了"); });
     const bqp=$("bQsPrev"); if(bqp) bqp.addEventListener("click", ()=>{ store.set("mw_qsPrev", store.get("mw_qsPrev")==="1"?"0":"1"); SFX.tap(); render(); toast(store.get("mw_qsPrev")==="1" ? "首頁會出現任務卡（只有站長看得到）" : "任務卡預覽關了"); });
@@ -7367,7 +7368,28 @@ const App = (function(){
     });
     o.addEventListener("click", e => { if(e.target === o) o.remove(); });
   }
+  // ---- 第一次來先選語言（12/24）：LANG_OPEN 打開前只有站長「選語言預覽」看得到；只問新來的人、沒選過的 ----
+  const LANG_OPEN = false;
+  const LANGS = [["zh", "中文", "繁體中文", "歡迎來到喵的小窩"], ["en", "English", "English", "Welcome to Meow Nest"]];
+  function langAsk(){ try{ return LANG_OPEN && !localStorage.getItem("mw_lang"); }catch(e){ return false; } }
+  function langPick(done, preview){
+    const guess = /^zh/i.test(navigator.language || "") ? "zh" : "en";
+    let sel = guess; try{ if(localStorage.getItem("mw_lang")) sel = (window.I18N && I18N.lang) || guess; }catch(e){}
+    const o = document.createElement("div"); o.className = "lgPick"; o.setAttribute("data-noi18n", "");
+    const cat = c => sprite(c, "happy");
+    const paint = () => { o.innerHTML = `<div class="lgBox"><div class="lgCats"><span>${cat("orange")}</span><span>${cat("white")}</span></div>
+      <h2>選一個語言<small>Choose your language</small></h2>
+      <div class="lgList">${LANGS.map(([k, n, sub, hi]) => `<button data-lg="${k}" class="${sel === k ? "on" : ""}"><b>${n}</b><small>${hi}</small></button>`).join("")}</div>
+      <button class="btn lgGo" id="lgGo">${sel === "en" ? "Continue" : "就是這個"}</button>
+      <p class="lgTip">${sel === "en" ? "You can change it anytime in Settings." : "之後可以在設定裡換"}</p></div>`;
+      o.querySelectorAll("[data-lg]").forEach(b => b.onclick = () => { sel = b.dataset.lg; SFX.tap(); paint(); });
+      o.querySelector("#lgGo").onclick = () => { SFX.tap(); const cur = (window.I18N && I18N.lang) || "zh"; try{ if(!preview || sel !== cur) localStorage.setItem("mw_lang", sel); }catch(e){}
+        if(sel !== cur){ o.querySelector("#lgGo").textContent = "…"; setTimeout(() => location.reload(), 300); return; }
+        o.remove(); done && done(); }; };
+    paint(); document.body.appendChild(o);
+  }
   function onboarding(prefCode, errMsg){
+    if(langAsk()) return langPick(() => onboarding(prefCode, errMsg));
     $("nav").classList.add("hidden"); $("top").classList.add("hidden");
     let pick = me.cat||"orange";
     const v=$("view");
