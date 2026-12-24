@@ -10,6 +10,7 @@ const App = (function(){
 
   let B = null;
   const me = { uid:null, name: store.get("mw_name")||"", cat: store.get("mw_cat")||"" };
+  try{ if(window.I18N && I18N.keep) I18N.keep(me.name); }catch(e){}
   let members = [], online = new Set(), messages = [], route = "home", connected = false;
   const games = [];
   const stateCache = {}, stateSubs = {};

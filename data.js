@@ -518,8 +518,17 @@
     return B;
   }
 
+  // 12/24 多語言：從伺服器拿到的暱稱、名字記下來，翻譯時不要動（站長：暱稱永遠照原本的字）
+  function keepNames(B){
+    const K = window.I18N && I18N.keepIn; if (!K) return B;
+    const wrap = k => { const f = B[k]; if (typeof f !== "function") return;
+      B[k] = async function(){ const r = await f.apply(this, arguments); try{ K(r); }catch(e){} return r; }; };
+    ["rpc","members","messages","getState","liveGames","partyMine","partyMembers","adminFeedback","myFeedback"].forEach(wrap);
+    const on = B.on; if (typeof on === "function") B.on = (what, h) => on(what, function(){ try{ for (const a of arguments) K(a); }catch(e){} return h.apply(this, arguments); });
+    return B;
+  }
   window.makeBackend = function(cfg){
-    if (window.__mock) return MockBackend();
-    return SupabaseBackend(cfg);
+    if (window.__mock) return keepNames(MockBackend());
+    return keepNames(SupabaseBackend(cfg));
   };
 })();

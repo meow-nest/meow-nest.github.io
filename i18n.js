@@ -15,9 +15,9 @@
   document.documentElement.lang = { en:"en", ja:"ja", ko:"ko", zhs:"zh-Hans" }[lang] || "zh-Hant";
   // 選到的語言才下載語言檔（版本號由 bump.py 更新）
   const F = {
-    en: '<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script>',
-    ja: '<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ja.js?v=59f2907e"><\/script><script src="lang/push_ja.js?v=e64cdcaa"><\/script>',
-    ko: '<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ko.js?v=2a2cd86b"><\/script><script src="lang/push_ko.js?v=8effa5b9"><\/script>',
+    en: '<script src="lang/en.js?v=5a177de5"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script>',
+    ja: '<script src="lang/en.js?v=5a177de5"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ja.js?v=abeb5faa"><\/script><script src="lang/push_ja.js?v=e64cdcaa"><\/script>',
+    ko: '<script src="lang/en.js?v=5a177de5"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ko.js?v=68fd44eb"><\/script><script src="lang/push_ko.js?v=8effa5b9"><\/script>',
     zhs: '<script src="lang/zhs.js?v=cd376f21"><\/script>' };
   if (F[lang]) document.write(F[lang]);
   // 通知（sw.js）讀不到 localStorage，把語言也存一份到 Cache
@@ -52,8 +52,19 @@
     return out;
   }
   I.t2s = t2s;
+  // 暱稱、別人取的名字：不翻、不轉簡體（data.js 從伺服器拿到時記下來）
+  const KEEP = new Set(); let UI_CTX = false;   // 選單、標題裡一定是介面文字，暱稱剛好一樣也照翻
+  const KEY_RE = /^(name|names|nm|n|pname|nick|who|by_name|from_name|partner_name|a_name|b_name)$/i;
+  I.keep = v => { if (typeof v === "string") { const t = v.trim(); if (t && t.length <= 24 && CJK.test(t)) KEEP.add(t); } };
+  I.keepIn = (o) => { if (!I.on || !o) return; let c = 0;
+    (function w(x, d){ if (!x || d > 6 || ++c > 4000) return;
+      if (Array.isArray(x)) { for (const y of x) w(y, d + 1); return; }
+      if (typeof x !== "object") return;
+      for (const k in x) { const v = x[k]; if (typeof v === "string") { if (KEY_RE.test(k)) I.keep(v); } else if (v && typeof v === "object") w(v, d + 1); }
+    })(o, 0); };
   function tr(s) {
     if (!I.on || !s || !CJK.test(s)) return null;
+    if (KEEP.size && !UI_CTX && KEEP.has(s.trim())) return null;
     if (I.hans) { const r = t2s(s); return r === s ? null : r; }
     prep();
     const t = s.trim(); if (!t) return null;
@@ -117,7 +128,7 @@
     if (one && pe.dataset.zh != null && pe.dataset.zhN !== String(nid(n))) delete pe.dataset.zh;
     if (!v || !CJK.test(v)) return;
     if (skip(pe)) return;
-    const r = tr(v); if (r != null && r !== v) {
+    UI_CTX = !!(pe && pe.closest && pe.closest("#nav,.setHd,.gTabs,h1,h2,h3,.cmBox>b,.btn")); const r = tr(v); UI_CTX = false; if (r != null && r !== v) {
       // 原本的中文留在 data-zh，程式要判斷的時候用 I18N.zh(元素)
       if (one) { pe.dataset.zh = v.trim(); pe.dataset.zhN = String(nid(n)); }
       OUT.set(n, r); n.nodeValue = r;
