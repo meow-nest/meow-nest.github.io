@@ -103,9 +103,13 @@ const WALL = { win:{ n:"窗戶", w:58, h:50, d:[8,10], on:1 }, pic:{ n:"貓掌�
 const WALL_Y = 100;   // 牆壁的下面（再下面是踢腳板和地板）
 const isCH = x => x.k !== "w";
 // 牆上的東西（12/24 站長：牆上的東西都可以移、拿掉、自己畫）：d.rm = { b:{ 內建的 key: [x,y] 或 0＝拿掉（沒寫＝照預設） }, a:[[自己畫的 id, x, y]] }
+const SCS = [0.5, 0.75, 1, 1.5, 2];   // 12/24：牆上的東西可以放大縮小
+function fitSc(v, w, h){ let sc = SCS.includes(+v) ? +v : 1; while(sc > 0.5 && (w*sc > LW || h*sc > WALL_Y)) sc = SCS[SCS.indexOf(sc) - 1]; return sc; }
 function rmOf(d){ const r = d && d.rm && typeof d.rm === "object" ? d.rm : {}, b = {};
-  for(const k in WALL){ const v = r.b && r.b[k], w = WALL[k]; if(v === 0) b[k] = 0; else if(Array.isArray(v) && v.length === 2) b[k] = [Math.max(0, Math.min(LW - w.w, +v[0]|0)), Math.max(0, Math.min(WALL_Y - w.h, +v[1]|0))]; }
-  const a = (Array.isArray(r.a) ? r.a : []).filter(x => Array.isArray(x) && /^[a-z0-9]{1,8}$/.test(String(x[0]))).slice(0, MAXW).map(x => [String(x[0]), Math.max(0, Math.min(LW - WW, +x[1]|0)), Math.max(0, Math.min(WALL_Y - WH, +x[2]|0))]);
+  for(const k in WALL){ const v = r.b && r.b[k], w = WALL[k]; if(v === 0) b[k] = 0; else if(Array.isArray(v) && (v.length === 2 || v.length === 3)){ const sc = fitSc(v[2], w.w, w.h);
+    b[k] = [Math.max(0, Math.min(LW - Math.round(w.w*sc), +v[0]|0)), Math.max(0, Math.min(WALL_Y - Math.round(w.h*sc), +v[1]|0))]; if(sc !== 1) b[k].push(sc); } }
+  const a = (Array.isArray(r.a) ? r.a : []).filter(x => Array.isArray(x) && /^[a-z0-9]{1,8}$/.test(String(x[0]))).slice(0, MAXW).map(x => { const sc = fitSc(x[3], WW, WH);
+    const e = [String(x[0]), Math.max(0, Math.min(LW - Math.round(WW*sc), +x[1]|0)), Math.max(0, Math.min(WALL_Y - Math.round(WH*sc), +x[2]|0))]; if(sc !== 1) e.push(sc); return e; });
   return { b, a }; }
 const wpos = (r, k) => r.b[k] === 0 ? null : (r.b[k] || (WALL[k].on ? WALL[k].d : null));   // 自己畫的：每個人各自最多 6 件（存在各自的 game_state "dogds:uid前8碼"）
 function okDes(x){ if(!x || typeof x !== "object") return null; const k = x.k === "h" ? "h" : x.k === "c" ? "c" : x.k === "w" ? "w" : null; if(!k) return null;
@@ -117,6 +121,30 @@ function customHat(des){ const key = "uh_"+des.id+des.p; if(cache[key]) return c
   if(x1 < 0) return null; const c = document.createElement("canvas"); c.width = x1-x0+1; c.height = y1-y0+1; const g = c.getContext("2d");
   for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const ch = des.p[y*HW+x]; if(ch !== "."){ g.fillStyle = DPAL[parseInt(ch,16)]; g.fillRect(x-x0, y-y0, 1, 1); } }
   return cache[key] = c; }
+
+// 12/24：頭飾轉角度用 RotSprite 簡化版（Scale2x 放大 8 倍 → 轉 → 每格取最多的顏色），以前直接用畫布轉，旁邊會多出幾格、形狀會壞掉
+const SX2 = 3;   // Scale2x 放大 3 次（8 倍）再轉，邊比較平順
+function rotSprite(c, deg, ok){ ok = ok || 1;
+  const w = c.width, h = c.height, sd = c.getContext("2d").getImageData(0, 0, w, h).data;
+  let W = w, H = h, a = new Uint32Array(w*h); for(let i=0;i<w*h;i++){ const o = i*4; a[i] = sd[o+3] < 128 ? 0 : ((sd[o]<<24)|(sd[o+1]<<16)|(sd[o+2]<<8)|255)>>>0; }
+  for(let s=0;s<SX2;s++){ const b = new Uint32Array(W*H*4), W2 = W*2;
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const P = a[y*W+x], A = y>0 ? a[(y-1)*W+x] : P, B = x<W-1 ? a[y*W+x+1] : P, C = x>0 ? a[y*W+x-1] : P, D = y<H-1 ? a[(y+1)*W+x] : P;
+      let e0 = P, e1 = P, e2 = P, e3 = P; if(A !== D && C !== B){ if(C === A) e0 = C; if(A === B) e1 = B; if(D === C) e2 = C; if(B === D) e3 = D; }
+      const o = (y*2)*W2 + x*2; b[o] = e0; b[o+1] = e1; b[o+W2] = e2; b[o+W2+1] = e3; }
+    a = b; W *= 2; H *= 2; }
+  const K = 1 << SX2, cx = Math.floor(w/2), R = Math.ceil(Math.hypot(Math.max(cx, w-cx), h)) + 1, S = R*2*ok, out = document.createElement("canvas"); out.width = S; out.height = S;
+  const g = out.getContext("2d"), od = g.createImageData(S, S), r = -deg*Math.PI/180, ca = Math.cos(r), sa = Math.sin(r);
+  for(let y=0;y<S;y++) for(let x=0;x<S;x++){ const cnt = new Map(); let best = 0, bc = 0;
+    for(let j=0;j<4;j++) for(let i=0;i<4;i++){ const dx = (x + (i+.5)/4)/ok - R, dy = (y + (j+.5)/4)/ok - R;
+      const sx = Math.floor((dx*ca - dy*sa + cx)*K), sy = Math.floor((dx*sa + dy*ca + h)*K);
+      const v = (sx < 0 || sy < 0 || sx >= W || sy >= H) ? 0 : a[sy*W+sx]; const n = (cnt.get(v)||0) + 1; cnt.set(v, n); if(n > best){ best = n; bc = v; } }
+    if(bc){ const o = (y*S+x)*4; od.data[o] = bc>>>24; od.data[o+1] = (bc>>>16)&255; od.data[o+2] = (bc>>>8)&255; od.data[o+3] = 255; } }
+  g.putImageData(od, 0, 0); return { c: out, R, cx };   // 支點（帽子底部、第 cx 格）在 (R, R)
+}
+const rotC = new WeakMap();
+function hatRot(c, deg, f, ok){ let m = rotC.get(c); if(!m){ m = {}; rotC.set(c, m); } const key = deg + "_" + (f ? 1 : 0) + "_" + ok; if(m[key]) return m[key];
+  let src = c; if(f){ src = document.createElement("canvas"); src.width = c.width; src.height = c.height; const g = src.getContext("2d"); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); }
+  return m[key] = rotSprite(src, deg, ok); }
 
 App.registerGame({
   id: "dog",
@@ -331,20 +359,35 @@ App.registerGame({
     const artOf = id => (DS[view] || []).find(x => x.id === id && x.k === "w") || findDes(id, "w");
     // 牆上現在有的東西（畫的順序＝後面的在上面）
     function wallItems(d){ const r = rmOf(d), out = [];
-      for(const k in WALL){ const ps = wpos(r, k); if(ps) out.push({ t:"b", k, x: ps[0], y: ps[1], w: WALL[k].w, h: WALL[k].h }); }
-      r.a.forEach(([id, x, y]) => { const des = artOf(id); if(des) out.push({ t:"a", k: id, x, y, w: WW, h: WH, des }); });
+      for(const k in WALL){ const ps = wpos(r, k); if(ps){ const sc = ps[2] || 1; out.push({ t:"b", k, x: ps[0], y: ps[1], sc, w: Math.round(WALL[k].w*sc), h: Math.round(WALL[k].h*sc) }); } }
+      r.a.forEach(([id, x, y, sc]) => { const des = artOf(id); sc = sc || 1; if(des) out.push({ t:"a", k: id, x, y, sc, w: Math.round(WW*sc), h: Math.round(WH*sc), des }); });
       return out; }
-    let rdrag = null;
+    let rdrag = null, rsel = null;
+    const icv = {};
+    function itemCv(k, night, dusk){ const key = k + (night ? "n" : dusk ? "d" : "") + (k === "clock" ? Math.floor(now()/60e3) : ""); if(icv[k] && icv[k].key === key) return icv[k].c;
+      const c = (icv[k] && icv[k].c) || document.createElement("canvas"); c.width = WALL[k].w; c.height = WALL[k].h; drawItem(c.getContext("2d"), k, 0, 0, night, dusk); icv[k] = { key, c }; return c; }
     function drawWall(g, s, night, dusk){ const items = wallItems(dog());
-      items.forEach(it => { if(it.t === "b") drawItem(g, it.k, it.x, it.y, night, dusk); else g.drawImage(wallArt(it.des), it.x, it.y); });
-      if(mode === "room") items.forEach(it => { const sel = rdrag && rdrag.k === it.k; g.fillStyle = sel ? "#e56f92" : "rgba(229,111,146,.75)";
+      items.forEach(it => { if(it.t === "b"){ if(it.sc === 1) drawItem(g, it.k, it.x, it.y, night, dusk); else g.drawImage(itemCv(it.k, night, dusk), it.x, it.y, it.w, it.h); } else g.drawImage(wallArt(it.des), it.x, it.y, it.w, it.h); });
+      if(mode === "room") items.forEach(it => { const sel = (rdrag && rdrag.k === it.k) || rsel === it.k; g.fillStyle = sel ? "#e56f92" : "rgba(229,111,146,.75)";
         for(let x=it.x-1; x<=it.x+it.w; x++) if(sel || (x+it.y) % 3 === 0){ g.fillRect(x, it.y-1, 1, 1); g.fillRect(x, it.y+it.h, 1, 1); }
         for(let y=it.y-1; y<=it.y+it.h; y++) if(sel || (y+it.x) % 3 === 0){ g.fillRect(it.x-1, y, 1, 1); g.fillRect(it.x+it.w, y, 1, 1); } }); }
     function freeSpot(d){ const items = wallItems(d), C = [[64,40],[16,64],[112,60],[100,8],[20,8],[64,64],[8,40],[124,30]];
       for(const [x,y] of C){ if(!items.some(it => x < it.x+it.w && x+WW > it.x && y < it.y+it.h && y+WH > it.y)) return [x, y]; } return [64, 40]; }
     function itemAt(p){ const items = wallItems(dog()); for(let i=items.length-1;i>=0;i--){ const it = items[i]; if(p.x >= it.x-2 && p.x <= it.x+it.w+2 && p.y >= it.y-2 && p.y <= it.y+it.h+2) return it; } return null; }
     function setItemPos(it, x, y){ const d = dog(), r = rmOf(d); x = Math.round(Math.max(0, Math.min(LW - it.w, x))); y = Math.round(Math.max(0, Math.min(WALL_Y - it.h, y)));
-      if(it.t === "b") r.b[it.k] = [x, y]; else { const e = r.a.find(z => z[0] === it.k); if(e){ e[1] = x; e[2] = y; } } d.rm = r; }
+      if(it.t === "b") r.b[it.k] = it.sc !== 1 ? [x, y, it.sc] : [x, y]; else { const e = r.a.find(z => z[0] === it.k); if(e){ e[1] = x; e[2] = y; } } d.rm = r; }
+    // 放大縮小（中心不動）
+    function setItemSc(k, dir){ const it = wallItems(dog()).find(z => z.k === k); if(!it) return; const bw = it.t === "b" ? WALL[k].w : WW, bh = it.t === "b" ? WALL[k].h : WH;
+      const i = SCS.indexOf(it.sc), ns = SCS[Math.max(0, Math.min(SCS.length - 1, i + dir))]; if(ns === it.sc || fitSc(ns, bw, bh) !== ns){ SFX.tap && SFX.tap(); say(dir > 0 ? "不能再大了" : "不能再小了", 1400); return; }
+      const d = dog(), r = rmOf(d), cx = it.x + it.w/2, cy = it.y + it.h/2, nw = Math.round(bw*ns), nh = Math.round(bh*ns);
+      const x = Math.round(Math.max(0, Math.min(LW - nw, cx - nw/2))), y = Math.round(Math.max(0, Math.min(WALL_Y - nh, cy - nh/2)));
+      if(it.t === "b") r.b[k] = ns !== 1 ? [x, y, ns] : [x, y]; else { const e = r.a.find(z => z[0] === k); if(e){ e[1] = x; e[2] = y; if(ns !== 1) e[3] = ns; else e.length = 3; } }
+      d.rm = r; SFX.select && SFX.select(); saveRoom(); paintSz(); }
+    const itName = k => WALL[k] ? WALL[k].n : ((artOf(k) || {}).n || "裝飾");
+    function paintSz(){ const z = el.querySelector("#dgSz"); if(!z) return; const it = rsel && wallItems(dog()).find(x => x.k === rsel);
+      if(!it){ rsel = null; z.innerHTML = `<span class="dgSzT">點一下牆上的東西，就可以調大小</span>`; return; }
+      z.innerHTML = `<span class="dgSzT"><b>${esc(itName(it.k))}</b> 大小</span><button data-sz="-1" ${it.sc <= SCS[0] ? "disabled" : ""} aria-label="縮小">－</button><span class="dgSzN">${Math.round(it.sc*100)}%</span><button data-sz="1" ${it.sc >= SCS[SCS.length-1] ? "disabled" : ""} aria-label="放大">＋</button>`;
+      z.querySelectorAll("[data-sz]").forEach(b => b.addEventListener("click", () => setItemSc(rsel, +b.dataset.sz))); }
     let rmT = 0;
     function saveRoom(){ clearTimeout(rmT); rmT = setTimeout(() => { const r = clone(rmOf(dog())); commit(null, dd => { dd.rm = r; }); }, 500); }
     function openRoom(){ if(ro() || !dog()) return; if(mode === "room"){ setMode("home"); return; } setMode("room"); paintRoom(); say("可以直接拖動牆上的東西喔", 2400); }
@@ -352,7 +395,7 @@ App.registerGame({
       const card = (attr, on, art, name, extra) => `<div class="dgWc"><button class="dgW ${on?"on":""}" ${attr}><span>${art}</span><b>${esc(name)}</b><small class="dgBy">${on ? "掛著" : "沒掛"}</small></button>${extra||""}</div>`;
       const bc = Object.entries(WALL).map(([k,w]) => card(`data-wb="${k}"`, !!wpos(r,k), `<canvas data-wv="${k}" width="${w.w}" height="${w.h}"></canvas>`, w.n)).join("");
       const ac = arts.map(x => card(`data-wa="${x.id}"`, r.a.some(y => y[0] === x.id), desThumb(x), x.n || "裝飾", `<button class="dgEdit" data-ed="${x.id}">改</button><button class="dgDel" data-del="${x.id}" aria-label="刪掉">✕</button>`)).join("");
-      T.innerHTML = `<div class="dgTrayH">牆上的東西 <small>點一下＝掛上去／拿下來，在房間裡直接拖動換位置</small></div>
+      T.innerHTML = `<div class="dgSz" id="dgSz"></div><div class="dgTrayH">牆上的東西 <small>點一下＝掛上去／拿下來，在房間裡直接拖動換位置</small></div>
         <div class="dgWs">${bc}</div>
         <div class="dgTrayH">自己畫的裝飾</div>
         <div class="dgWs">${ac}<div class="dgWc"><button class="dgW add" data-new="w" ${full?"disabled":""}><span>${ico("pen")}</span><b>自己畫</b></button></div></div>
@@ -369,7 +412,7 @@ App.registerGame({
         if(!b.classList.contains("arm")){ T.querySelectorAll(".dgDel.arm").forEach(x => { x.classList.remove("arm"); x.textContent = "✕"; }); b.classList.add("arm"); b.textContent = "刪？"; setTimeout(() => { if(b.isConnected){ b.classList.remove("arm"); b.textContent = "✕"; } }, 3000); return; }
         const ns = await delDes(id); if(ns){ ctx.toast("刪掉了"); paintRoom(); } }));
       T.querySelector("[data-reset]").addEventListener("click", () => upd(rr => { rr.b = {}; }));
-      T.querySelector("[data-done]").addEventListener("click", () => setMode("home")); }
+      T.querySelector("[data-done]").addEventListener("click", () => setMode("home")); paintSz(); }
     function ell(g, cx, cy, rx, ry){ for(let y=-ry;y<=ry;y++){ const w = Math.round(rx*Math.sqrt(1-(y*y)/(ry*ry))); g.fillRect(cx-w, cy+y, w*2, 1); } }
     function pix(g, rows, x, y, k){ k = k||1; rows.forEach((r,j)=>{ for(let i=0;i<r.length;i++){ const c = ICP[r[i]]; if(c){ g.fillStyle = c; g.fillRect(Math.round(x+i*k), Math.round(y+j*k), k, k); } } }); }
 
@@ -386,7 +429,9 @@ App.registerGame({
       const lift = Math.max(0, set.still - F.top) + pos.hop;
       g.fillStyle = "rgba(120,60,70,.18)"; ell(g, Math.round(pos.x), BASE, Math.max(10, 26 - lift*k/2), 3);
       g.save(); if(flip){ g.translate(x0 + W/2, 0); g.scale(-1, 1); g.translate(-(x0 + W/2), 0); }
-      g.drawImage(comp, x0 - PX*k, y0 - PY*k, cw*k, chh*k); g.restore();
+      g.drawImage(comp, x0 - PX*k, y0 - PY*k, cw*k, chh*k);
+      if(hp && hp.r){ const q = hatRot(hp.c, hp.r, hp.f, k); g.drawImage(q.c, x0 + (hp.x + q.cx - q.R)*k, y0 + (hp.y + hp.c.height - q.R)*k); }
+      g.restore();
       geo = { x0, y0, k, W, H, top: y0 + F.top*k, hx: flip ? x0 + (SW - F.hx)*k : x0 + F.hx*k, F, flip, sw: SW };
       geo.hat = hp ? { x: flip ? x0 + (SW - (hp.x + hp.c.width))*k : x0 + hp.x*k, y: y0 + hp.y*k, w: hp.c.width*k, h: hp.c.height*k } : null;
     }
@@ -400,7 +445,8 @@ App.registerGame({
       if(w.c){ const des = findDes(w.c, "c"); if(des) clothes(cg, set, fi, F, PX, PY, 1, des); }
       if(w.n) neck(cg, F, PX, PY, 1, NECKS[w.n], set);
       const hp = hatPos(d, F);
-      if(hp){ const r = (hp.r||0) * Math.PI/180; cg.save(); cg.translate(PX + hp.x + hp.c.width/2, PY + hp.y + hp.c.height); if(r) cg.rotate(r); if(hp.f) cg.scale(-1, 1); cg.drawImage(hp.c, -hp.c.width/2, -hp.c.height); cg.restore(); }
+      if(hp){ if(hp.r){ /* 歪的頭飾畫在大畫布上（比較細，不會變形），見 draw */ }
+        else { cg.save(); cg.translate(PX + hp.x + hp.c.width/2, PY + hp.y + hp.c.height); if(hp.f) cg.scale(-1, 1); cg.drawImage(hp.c, -hp.c.width/2, -hp.c.height); cg.restore(); } }
       return { F, hp, PX, PY, cw, chh, cc }; }
     // 自己畫的衣服、頭飾：每個人各自一份 dogds:uid8
     const DS = {};   // uid8 → [設計]
@@ -483,7 +529,7 @@ App.registerGame({
       drawFx(g2); moodFx(s); drawBubble(g2, s); selfVoice(s);
       darkA += ((s.zz ? 0.62 : 0) - darkA) * 0.12; if(darkA < 0.01) darkA = 0;
       if(darkA > 0){ g2.fillStyle = `rgba(18,14,48,${darkA.toFixed(3)})`; g2.fillRect(0,0,LW,LH);
-        const wp = wpos(rmOf(dog()), "win"); if(wp){ g2.fillStyle = `rgba(200,210,255,${(darkA*0.3).toFixed(3)})`; g2.fillRect(wp[0]+9, wp[1]+7, 40, 36); }   // 窗戶的月光
+        const wp = wpos(rmOf(dog()), "win"); if(wp){ g2.fillStyle = `rgba(200,210,255,${(darkA*0.3).toFixed(3)})`; const ws = wp[2] || 1; g2.fillRect(wp[0]+Math.round(9*ws), wp[1]+Math.round(7*ws), Math.round(40*ws), Math.round(36*ws)); }   // 窗戶的月光
         if(s.zz){ drawFx(g2); if(geo){ const t = now(); const Zg = (x, y, n) => { g2.fillRect(x, y, n, 1); g2.fillRect(x, y+n-1, n, 1); for(let i=1;i<n-1;i++) g2.fillRect(x+n-1-i, y+i, 1, 1); };
           const Z = (x, y, n, a) => { g2.fillStyle = `rgba(40,30,90,${a})`; [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dx,dy]) => Zg(x+dx, y+dy, n)); g2.fillStyle = `rgba(236,232,255,${a})`; Zg(x, y, n); };
           for(let i=0;i<3;i++){ const ph = ((t/2400) + i/3) % 1, n = 6 + i, x = geo.hx + 10 + i*8 + Math.sin(ph*6)*2, y = geo.top - 4 - ph*26 - i*4, a = Math.min(1, Math.sin(ph*Math.PI)*1.6); if(a > 0.05) Z(Math.round(x), Math.round(y), n, a.toFixed(2)); } } } }
@@ -543,7 +589,7 @@ App.registerGame({
     function bindStage(){ let down = null, moved = 0, last = null, rubT = 0;
       let drag = null;
       cv.addEventListener("pointerdown", e => { const p = toRoom(e); down = { p, t: now(), z: zone(p) }; moved = 0; last = p; if(mode === "bath") scrub(p);
-        if(mode === "room" && !ro()){ const it = itemAt(p); if(it){ rdrag = { k: it.k, it, dx: p.x - it.x, dy: p.y - it.y }; try{ cv.setPointerCapture(e.pointerId); }catch(x){} } return; }
+        if(mode === "room" && !ro()){ const it = itemAt(p); if(it){ rdrag = { k: it.k, it, dx: p.x - it.x, dy: p.y - it.y }; if(rsel !== it.k){ rsel = it.k; paintSz(); } try{ cv.setPointerCapture(e.pointerId); }catch(x){} } return; }
         const h = geo && geo.hat; if(mode === "wear" && h && p.x > h.x-4 && p.x < h.x+h.w+4 && p.y > h.y-4 && p.y < h.y+h.h+4){ const o = Object.assign({ x:0, y:0, f:0 }, dog().w.ho); drag = { p, o }; try{ cv.setPointerCapture(e.pointerId); }catch(x){} } });
       cv.addEventListener("pointermove", e => { if(!down) return; const p = toRoom(e); moved += Math.hypot(p.x-last.x, p.y-last.y); last = p;
         if(rdrag){ setItemPos(rdrag.it, p.x - rdrag.dx, p.y - rdrag.dy); return; }
@@ -697,7 +743,7 @@ App.registerGame({
         <div class="dgEdBtm">${des ? `<button class="dgBtn ghost" data-del>刪掉</button>` : ""}<button class="dgBtn ghost" data-name>${name ? esc(name) : "取名字"}</button><button class="dgBtn" data-save>${des ? "存起來" : kind === "w" ? "存起來並掛上去" : "存起來並穿上"}</button></div></div>`;
       document.body.appendChild(o); document.body.classList.add("dgEdOn");
       const cv2 = o.querySelector("#dgEdCv"), g = cv2.getContext("2d"), pv = o.querySelector("#dgEdPv");
-      const cs = Math.max(8, Math.floor(Math.min(320 / W, 300 / H))); cv2.width = W*cs; cv2.height = H*cs;
+      const avail = Math.min(436, innerWidth - 30) - (pv ? 76 : 0) - 6, cs = Math.max(8, Math.floor(Math.min(320 / W, avail / W, 300 / H))); cv2.width = W*cs; cv2.height = H*cs;   // 12/24：放得下預覽，不會被擠出去
       const colAt = i => { if(p[i] !== ".") return DPAL[parseInt(p[i],16)]; if(kind === "c"){ const y = Math.floor(i/W), x = i%W, ch = S.f[S.c.open][y][x], k = CH.indexOf(ch); if(k >= 0) return S.pal[k]; } return null; };
       function draw(){ g.clearRect(0,0,cv2.width,cv2.height);
         for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i = y*W+x, c = colAt(i); if(c){ g.fillStyle = c; g.fillRect(x*cs, y*cs, cs, cs); }
@@ -713,8 +759,12 @@ App.registerGame({
         while(st.length){ const j = st.pop(); if(seen.has(j) || !can(j) || colAt(j) !== base) continue; seen.add(j); p[j] = nv; const x = j%W, y = Math.floor(j/W); if(x>0) st.push(j-1); if(x<W-1) st.push(j+1); if(y>0) st.push(j-W); if(y<H-1) st.push(j+W); } }
       function put(i){ if(i < 0 || !can(i)) return; if(tool === "fill"){ fill(i); return; } p[i] = tool === "era" ? "." : col.toString(16); }
       let painting = false;
-      cv2.addEventListener("pointerdown", e => { e.preventDefault(); undo.push(p.join("")); if(undo.length > 40) undo.shift(); painting = true; try{ cv2.setPointerCapture(e.pointerId); }catch(x){} put(cellOf(e)); draw(); });
-      cv2.addEventListener("pointermove", e => { if(!painting || tool === "fill") return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; evs.forEach(ev => put(cellOf(ev))); draw(); });
+      // 12/24：手指點一下會輕微滑動，以前會多畫到旁邊的格子 → 要移動超過半格才開始算「畫線」
+      let d0 = null, slid = false;
+      cv2.addEventListener("pointerdown", e => { e.preventDefault(); if(painting) return; undo.push(p.join("")); if(undo.length > 40) undo.shift(); painting = true; d0 = { x: e.clientX, y: e.clientY }; slid = false; try{ cv2.setPointerCapture(e.pointerId); }catch(x){} put(cellOf(e)); draw(); });
+      cv2.addEventListener("pointermove", e => { if(!painting || tool === "fill") return;
+        if(!slid){ const cw = cv2.getBoundingClientRect().width / W; if(Math.hypot(e.clientX - d0.x, e.clientY - d0.y) < cw * 0.6) return; slid = true; }
+        const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; (evs.length ? evs : [e]).forEach(ev => put(cellOf(ev))); draw(); });
       const stop = () => { painting = false; }; cv2.addEventListener("pointerup", stop); cv2.addEventListener("pointercancel", stop);
       o.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { tool = b.dataset.t; o.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); }));
       o.querySelectorAll(".dgEdPal [data-c]").forEach(b => b.addEventListener("click", () => { col = +b.dataset.c; if(tool === "era") { tool = "pen"; o.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x.dataset.t === "pen")); } o.querySelectorAll(".dgEdPal [data-c]").forEach(x => x.classList.toggle("on", x === b)); }));
