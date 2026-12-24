@@ -12,7 +12,7 @@
   const I = window.I18N = { lang, on: lang !== "zh" };
   document.documentElement.lang = lang === "en" ? "en" : "zh-Hant";
   // 選到的語言才下載語言檔（版本號由 bump.py 更新）
-  if (I.on) document.write('<script src="lang/en.js?v=9db09a44"><\/script><script src="lang/push_en.js?v=2ddd2b71"><\/script>');
+  if (I.on) document.write('<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=2ddd2b71"><\/script>');
   // 通知（sw.js）讀不到 localStorage，把語言也存一份到 Cache
   try { if (self.caches) caches.open("meow-pub-assets").then(c => c.put("__lang", new Response(lang))).catch(() => {}); } catch (e) {}
 
@@ -25,11 +25,12 @@
     for (const k in d) {
       if (k.indexOf("{") < 0) { exact.set(k, d[k]); continue; }
       const names = [];
-      const src = k.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{(\w+)\}/g, (_, n) => { names.push(n); return "(.+?)"; });
+      // {#n}＝只能是數字；{n}＝名字之類（最多 16 字、不含句讀，免得吃掉整句）
+      const src = k.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{(#?)(\w+)\}/g, (_, h, n) => { names.push(n); return h ? "([0-9][0-9,.]*)" : "([^：:・，,。！？!?「」]{1,16}?)"; });
       pats.push({ re: new RegExp("^" + src + "$"), names, to: d[k] });
     }
   }
-  function fill(s, p) { return p ? String(s).replace(/\{(\w+)\}/g, (m, n) => (n in p ? p[n] : m)) : s; }
+  function fill(s, p) { return p ? String(s).replace(/\{#?(\w+)\}/g, (m, n) => (n in p ? p[n] : m)) : s; }
   // 翻一句；找不到就回原本的
   function tr(s) {
     if (!I.on || !s || !CJK.test(s)) return null;

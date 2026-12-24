@@ -4910,7 +4910,7 @@ const App = (function(){
     "ffd6de","f58fb0","e24a4a","b02a3a","ffb37a","f2c23a","fff2b8","cdeedd","3f9a5c","2f6b45","bfe7ff","8fc4e8","4f7fd6","3d4f8f","d4bff0","7a4fd0"];
   function wtColorSheet(cur, done){
     const o = modal(`<div class="wtCs"><h3>選一個顏色</h3><div class="wtCsG">${WT_SW.map(h => `<button data-h="${h}" class="${h === cur ? "on" : ""}" style="background:#${h}" aria-label="#${h}"></button>`).join("")}</div>
-      <label class="wtCsMore">更多顏色 <input type="color" value="#${/^[0-9a-f]{6}$/.test(cur || "") ? cur : "ffffff"}"></label><button class="btn sub" id="wtCsX">取消</button></div>`, "wtModal");
+      <label class="wtCsMore"><span class="wtCsRb"></span>更多顏色（自己調）<input type="color" value="#${/^[0-9a-f]{6}$/.test(cur || "") ? cur : "ffffff"}"></label><button class="btn sub" id="wtCsX">取消</button></div>`, "wtModal");
     o.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => { o.remove(); done(b.dataset.h); }));
     o.querySelector("input[type=color]").addEventListener("change", e => { const v = String(e.target.value || "").replace("#", "").toLowerCase(); if(/^[0-9a-f]{6}$/.test(v)){ o.remove(); done(v); } });
     o.querySelector("#wtCsX").addEventListener("click", () => o.remove()); }
