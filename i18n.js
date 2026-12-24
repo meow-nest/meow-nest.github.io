@@ -15,11 +15,11 @@
   document.documentElement.lang = { en:"en", ja:"ja", ko:"ko", zhs:"zh-Hans", yue:"zh-HK" }[lang] || "zh-Hant";
   // 選到的語言才下載語言檔（版本號由 bump.py 更新）
   const F = {
-    en: '<script src="lang/en.js?v=c3c76066"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script>',
-    ja: '<script src="lang/en.js?v=c3c76066"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ja.js?v=4e3381d4"><\/script><script src="lang/push_ja.js?v=e64cdcaa"><\/script>',
-    ko: '<script src="lang/en.js?v=c3c76066"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ko.js?v=e3369079"><\/script><script src="lang/push_ko.js?v=8effa5b9"><\/script>',
+    en: '<script src="lang/en.js?v=b4c4232c"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script>',
+    ja: '<script src="lang/en.js?v=b4c4232c"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ja.js?v=df5496b0"><\/script><script src="lang/push_ja.js?v=e64cdcaa"><\/script>',
+    ko: '<script src="lang/en.js?v=b4c4232c"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ko.js?v=553defa9"><\/script><script src="lang/push_ko.js?v=8effa5b9"><\/script>',
     zhs: '<script src="lang/zhs.js?v=cd376f21"><\/script>',
-    yue: '<script src="lang/yue.js?v=b63e467e"><\/script>' };
+    yue: '<script src="lang/yue.js?v=65281128"><\/script>' };
   if (F[lang]) document.write(F[lang]);
   // 通知（sw.js）讀不到 localStorage，把語言也存一份到 Cache
   try { if (self.caches) caches.open("meow-pub-assets").then(c => c.put("__lang", new Response(lang))).catch(() => {}); } catch (e) {}
