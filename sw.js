@@ -1,6 +1,6 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 喵的小窩 service worker：負責跳通知、點通知打開 App
-const CACHE = "meow-pub-v512";
+const CACHE = "meow-pub-v513";
 const SHELL = ["./", "index.html"];   // 其他檔案用到時才存（帶版本號，存在 ASSET 裡，更新時沒改到的不用重新下載）
 const ASSET = "meow-pub-assets";
 
@@ -35,9 +35,9 @@ async function diag(fn) {
 
 const CAT_RE = /^(orange|white|calico|black|gray|off|star|pj|bd[1-9]|pc([1-9]|1[0-2])|qn[1-6]|md[1-5]|ty([1-9]|10))$/;   // 加新的貓要一起加（還要重跑 tools/notif）
 // 12/24 通知大圖（Android 才看得到）：背景 icons/nb/*.png，送出的人的貓在這裡畫上去
-// cx／by＝貓的中間、腳底，h＝貓大概多高（720x360 的座標）
-const NB = { poke:{f:"surprised",cx:240,by:324,h:264}, letter:{f:"love",cx:186,by:348,h:276}, am:{f:"happy",cx:180,by:300,h:240},
-  pm:{f:"sleep",cx:180,by:288,h:228}, memo:null, game:{f:"happy",cx:204,by:300,h:228} };
+// cx／by＝貓的中間、腳底，h／w＝貓最多多高、多寬（720x360 的座標；小貓圖已經切掉透明邊）
+const NB = { poke:{f:"surprised",cx:240,by:318,h:250,w:300}, letter:{f:"love",cx:186,by:336,h:260,w:300}, am:{f:"happy",cx:180,by:292,h:230,w:300},
+  pm:{f:"curl",cx:204,by:280,h:150,w:210}, memo:null, game:{f:"happy",cx:204,by:292,h:220,w:300} };
 async function nbImage(k, cat){
   try {
     if (!(k in NB) || typeof OffscreenCanvas === "undefined" || /iPhone|iPad|iPod/.test(navigator.userAgent)) return "";   // iPhone 不會顯示大圖
@@ -46,7 +46,7 @@ async function nbImage(k, cat){
     g.drawImage(await bmp(`icons/nb/${k}.png?v=1`), 0, 0);
     const a = NB[k];
     if (a && CAT_RE.test(cat || "")) {
-      const s = await bmp(`icons/cs/${a.f}/${cat}.png?v=1`), z = Math.max(1, Math.round(a.h / s.height));
+      const s = await bmp(`icons/cs/${a.f}/${cat}.png?v=1`), z = Math.max(1, Math.round(Math.min(a.h / s.height, a.w / s.width)));
       g.imageSmoothingEnabled = false;
       g.drawImage(s, Math.round(a.cx - s.width * z / 2), a.by - s.height * z, s.width * z, s.height * z);
     }
