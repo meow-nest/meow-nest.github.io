@@ -880,12 +880,14 @@ const App = (function(){
     const frontKey = g => gAge(g) < 3*86400e3 ? String(g.added) : "";
     gl.sort((a,b)=>frontKey(b).localeCompare(frontKey(a)));
     const isNewG = g => gAge(g) < 14*86400e3;
+    // 12/25 多語言：內容是中文的遊戲（題庫、詞庫、故事、新聞），外文介面在卡片上標「中文」
+    const zhOnlyG = g => { const L = window.I18N; return !!(L && L.on && !L.hans && !L.yue && { moqi:1, draw:1, meld:1, catlife:1, stock:1 }[g.id]); };
     if(waitingTa) gl.sort((a,b)=>(canAlone(b)?1:0)-(canAlone(a)?1:0));
     // 置頂（每個人存在自己的手機）：照置頂的先後排在最前面
     const pins = gPins(); gl.sort((a,b)=>{ const x = pins.indexOf(a.id), y = pins.indexOf(b.id); return (x<0?1e9:x) - (y<0?1e9:y); });
     const gCard = (g, sm) => g.wip && !isAdmin ? `<div class="gcard soon wip" data-wip="1"><span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span><span class="gd">🚧 待開發中</span></div>`
       : sm ? `<button class="gRc" data-g="${g.id}"><span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span></button>`
-      : `<button class="gcard${waitingTa && !canAlone(g) ? " needTa" : ""}${pins.includes(g.id) ? " pinned" : ""}" data-g="${g.id}">${pins.includes(g.id) || pinEdit ? `<span class="gPin">${pins.includes(g.id) ? "置頂" : "＋置頂"}</span>` : ""}<span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span>${isNewG(g) ? `<span class="gNew">NEW</span>` : ""}<span class="gn">${esc(g.name)}</span><span class="gd">${esc(g.desc)}</span>${waitingTa && !canAlone(g) ? `<span class="gb gWait">等 ta 加入</span>` : g.wip?`<span class="gb">🚧 測試中</span>`:g.badge&&g.badge()?`<span class="gb">${esc(g.badge())}</span>`:""}</button>`;
+      : `<button class="gcard${waitingTa && !canAlone(g) ? " needTa" : ""}${pins.includes(g.id) ? " pinned" : ""}" data-g="${g.id}">${pins.includes(g.id) || pinEdit ? `<span class="gPin">${pins.includes(g.id) ? "置頂" : "＋置頂"}</span>` : ""}<span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span>${isNewG(g) ? `<span class="gNew">NEW</span>` : ""}${zhOnlyG(g) ? `<span class="gZh">中文</span>` : ""}<span class="gn">${esc(g.name)}</span><span class="gd">${esc(g.desc)}</span>${waitingTa && !canAlone(g) ? `<span class="gb gWait">等 ta 加入</span>` : g.wip?`<span class="gb">🚧 測試中</span>`:g.badge&&g.badge()?`<span class="gb">${esc(g.badge())}</span>`:""}</button>`;
     const tabs = G_TABS.filter(([k]) => k === "all" || gl.some(g => gCatOf(g) === k));
     if(!tabs.some(([k]) => k === gTab)) gTab = "all";
     const gPanel = () => {

@@ -7129,5 +7129,7 @@ window.I18N_EN = {
   "白頭偕老": "Growing old together",
   "英雄貓": "Hero cat",
   "意外": "Accident",
-  "提早回喵星": "Early return to Cat Star"
+  "提早回喵星": "Early return to Cat Star",
+  "更新": "Refresh",
+  "白灰斑貓": "Gray & white cat"
 };

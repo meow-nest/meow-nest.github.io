@@ -7578,3 +7578,5 @@ body.wtOn #toast{z-index:200}
 /* 12/24 多語言：外文的翅膀名字比較長，允許換行 */
 html:not([lang="zh-Hant"]):not([lang="zh-Hans"]) .wcPick.g3 b{white-space:normal;text-align:center;line-height:1.2;font-size:11px;padding:0 2px}
 html[lang="ja"] .gTab,html[lang="ko"] .gTab{padding:6px 8px;font-size:13px}
+/* 12/25 多語言：內容是中文的遊戲標「中文」 */
+.gcard .gZh{position:absolute;top:-3px;left:-3px;font-size:10px;line-height:1;padding:3px 5px;background:#e3f3ff;color:#245a86;border:2px solid var(--line);z-index:1}
