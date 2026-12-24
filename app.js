@@ -1089,8 +1089,27 @@ const App = (function(){
   function renderBadge(){ const n=unread(); for(const id of ["badge","fabBadge"]){ const b=$(id); if(!b) continue; b.textContent=n>99?"99+":n; b.classList.toggle("hidden", n===0); } }
   // ---------- chat sheet (chat without leaving a game) ----------
   let sheetOpen = false, lastGame = null;
-  function chatVisible(){ return route==="chat" || sheetOpen; }
+  function chatVisible(){ return route==="chat" || sheetOpen || !!$("deskChat"); }
+
+  // 12/25 電腦橫螢幕：左邊主畫面、右邊一直開著聊天室（手機、窄螢幕、單人小窩照舊）
+  const DESK_MIN = 900;
+  function deskWant(){ return innerWidth >= DESK_MIN && innerWidth / innerHeight >= 1.15 && !isSolo() && !!B.coupleId && !!partner() && route !== "chat" && !$("onboard"); }
+  function deskDrop(){ const p = $("deskChat"); if(p){ p.remove(); kb = null; document.body.classList.remove("kbd"); } document.body.classList.remove("desk"); }
+  function deskBot(){ const nav = $("nav"); if(!nav || nav.classList.contains("hidden")) return 12; const r = nav.getBoundingClientRect(); if(!r.height || getComputedStyle(nav).display === "none") return 12; return Math.max(12, innerHeight - r.top + (document.body.classList.contains("xmas") ? 18 : 8) + 30); }
+  function deskSync(){
+    if(!deskWant()){ deskDrop(); return; }
+    document.body.classList.add("desk"); document.body.style.setProperty("--deskBot", deskBot() + "px");
+    let p = $("deskChat");
+    if(!p){ if(sheetOpen) closeSheet(); const pp = partner();
+      p = document.createElement("aside"); p.id = "deskChat"; p.className = "deskChat";
+      p.innerHTML = `<div class="dcHd"><span class="dcC">${sprite(pp ? pp.cat : "white", "happy")}</span><b>${esc(pp ? (isFam() ? "全家聊天室" : pp.name) : "聊天")}</b><button class="btn sub" id="dcFull" title="打開完整的聊天室（搜尋、通話）">完整聊天室 ▸</button></div><div class="sheetBody" id="deskBody"></div>`;
+      document.body.appendChild(p); kb = null;
+      p.querySelector("#dcFull").addEventListener("click", () => { SFX.tap(); go("chat"); });
+      viewChat($("deskBody")); }
+  }
+  addEventListener("resize", () => setTimeout(deskSync, 80));
   function openSheet(){
+    if($("deskChat")){ const t = $("txt"); if(t) t.focus(); return; }
     if(sheetOpen) return;
     sheetOpen = true; kb = null;
     const sh = document.createElement("div"); sh.id="sheet"; sh.className="sheet";
@@ -7363,6 +7382,7 @@ const App = (function(){
     ptLeaveView();
     if(curGame && curGame.unmount){ try{ curGame.unmount(); }catch(e){} } curGame=null; famAllLeave(); closeSheet(); kb=null; document.body.classList.remove("kbd"); const ofab=$("fab"); if(ofab) ofab.remove(); stkClose(true); Object.keys(RS).forEach(k=>{ RS[k].un && RS[k].un(); delete RS[k]; }); rqBar(null);
     route = r.startsWith("game-") ? "game" : r;
+    if(route === "chat") deskDrop(); setTimeout(deskSync, 0);
     if(route !== "watch") setTimeout(() => famBanPaint(famBanLast), 0);
     setTimeout(lobbyPaint, 0);
     document.body.classList.toggle("admsolo", isAdmin && isSolo());

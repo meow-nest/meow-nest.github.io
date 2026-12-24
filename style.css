@@ -7660,3 +7660,16 @@ html:not([lang="zh-Hant"]) .mqLv>span:first-child{min-width:0;max-width:100%}
 .ttl.sm .tlv{font-size:11px}
 html:not([lang="zh-Hant"]) .hTile i{overflow-wrap:anywhere}
 @media (max-width:360px){ html:not([lang^="zh"]) .hTile i{display:none} html:not([lang^="zh"]) .hTile b{font-size:12.5px;line-height:1.15;overflow-wrap:anywhere} }
+
+/* ===== 12/25 電腦橫螢幕：左邊主畫面＋右邊聊天室 ===== */
+body.desk #app{margin-left:calc(50% - 452px);margin-right:auto}
+.deskChat{position:fixed;z-index:20;top:12px;bottom:var(--deskBot,110px);left:calc(50% + 24px);width:428px;display:flex;flex-direction:column;background:var(--card);border:3px solid var(--line);box-shadow:5px 5px 0 var(--shadow);overflow:hidden}
+.deskChat .dcHd{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:3px solid var(--line);background:var(--pink)}
+.deskChat .dcHd .dcC svg{width:34px;height:34px;display:block}
+.deskChat .dcHd b{flex:1;font-weight:400;font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deskChat .dcHd .btn{font-size:12px;padding:4px 10px;min-height:30px}
+.deskChat .sheetBody{flex:1;min-height:0;display:flex}
+.deskChat .chat{border:none;box-shadow:none;margin:0}
+body.desk #fab{display:none!important}
+body.xmas .deskChat{border-color:var(--xg,#2f6b4a);box-shadow:5px 5px 0 var(--xr,#c8424a)}
+body.xmas .deskChat .dcHd{background:#fdf3e4}
