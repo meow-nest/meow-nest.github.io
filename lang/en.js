@@ -7132,5 +7132,9 @@ window.I18N_EN = {
   "提早回喵星": "Early return to Cat Star",
   "更新": "Refresh",
   "白灰斑貓": "Gray & white cat",
-  "你們兩個一起養，用小魚乾餵牠、摸摸牠，牠會慢慢長大～": "Raise it together. Feed it fish and pet it, and it will slowly grow~"
+  "你們兩個一起養，用小魚乾餵牠、摸摸牠，牠會慢慢長大～": "Raise it together. Feed it fish and pet it, and it will slowly grow~",
+  "喵的小窩會說好多種語言了！": "Meow Nest speaks many languages now!",
+  "設定 → 其他 → 🌐 語言：繁中、简中、廣東話、English、日本語、한국어": "Settings → More → 🌐 Language: 繁中, 简中, 廣東話, English, 日本語, 한국어",
+  "通知和聊天室的系統訊息也會跟著換": "Notifications and chat system messages switch too",
+  "暱稱一律照原本的字；有些遊戲題目還是中文，卡片上會標「中文」": "Nicknames always stay as written; some game content is still in Chinese and marked \"Chinese\" on its card"
 };
