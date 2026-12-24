@@ -9,16 +9,17 @@
 // 中文模式完全不做事。
 (function () {
   let lang = "zh";
-  const OK = { zh:1, en:1, ja:1, ko:1, zhs:1 };
+  const OK = { zh:1, en:1, ja:1, ko:1, zhs:1, yue:1 };
   try { const v = localStorage.getItem("mw_lang"); if (OK[v]) lang = v; } catch (e) {}
-  const I = window.I18N = { lang, on: lang !== "zh", hans: lang === "zhs" };
-  document.documentElement.lang = { en:"en", ja:"ja", ko:"ko", zhs:"zh-Hans" }[lang] || "zh-Hant";
+  const I = window.I18N = { lang, on: lang !== "zh", hans: lang === "zhs", yue: lang === "yue" };
+  document.documentElement.lang = { en:"en", ja:"ja", ko:"ko", zhs:"zh-Hans", yue:"zh-HK" }[lang] || "zh-Hant";
   // 選到的語言才下載語言檔（版本號由 bump.py 更新）
   const F = {
     en: '<script src="lang/en.js?v=5a177de5"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script>',
     ja: '<script src="lang/en.js?v=5a177de5"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ja.js?v=abeb5faa"><\/script><script src="lang/push_ja.js?v=e64cdcaa"><\/script>',
     ko: '<script src="lang/en.js?v=5a177de5"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ko.js?v=68fd44eb"><\/script><script src="lang/push_ko.js?v=8effa5b9"><\/script>',
-    zhs: '<script src="lang/zhs.js?v=cd376f21"><\/script>' };
+    zhs: '<script src="lang/zhs.js?v=cd376f21"><\/script>',
+    yue: '<script src="lang/yue.js?v=0"><\/script>' };
   if (F[lang]) document.write(F[lang]);
   // 通知（sw.js）讀不到 localStorage，把語言也存一份到 Cache
   try { if (self.caches) caches.open("meow-pub-assets").then(c => c.put("__lang", new Response(lang))).catch(() => {}); } catch (e) {}
@@ -28,7 +29,8 @@
   function prep() {
     if (exact) return;
     exact = new Map(); pats = [];
-    const d = Object.assign({}, I.on && window.I18N_EN, lang === "ja" && window.I18N_JA, lang === "ko" && window.I18N_KO);
+    // 廣東話只用自己的字典（沒有的句子照繁體中文，不會跑出英文）
+    const d = I.yue ? Object.assign({}, window.I18N_YUE) : Object.assign({}, I.on && window.I18N_EN, lang === "ja" && window.I18N_JA, lang === "ko" && window.I18N_KO);
     for (const k in d) {
       if (k.indexOf("{") < 0) { exact.set(k, d[k]); continue; }
       const names = [];
@@ -137,7 +139,7 @@
   function doEl(el) {
     if (!el || (el.closest && el.closest(NO_AT))) return;
     // 站名「喵<i>的</i><b>小窩</b>」拆成好幾段，整個換
-    if (!I.hans && el.classList && el.classList.contains("ttlDe")) {
+    if (!I.hans && !I.yue && el.classList && el.classList.contains("ttlDe")) {
       const a = el.previousSibling, b = el.nextElementSibling;
       if (a && a.nodeType === 3 && a.nodeValue === "喵") a.nodeValue = "Meow";
       el.textContent = " "; if (b && b.tagName === "B" && b.textContent === "小窩") b.textContent = "Nest";

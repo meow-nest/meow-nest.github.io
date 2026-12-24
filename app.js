@@ -7371,11 +7371,11 @@ const App = (function(){
   }
   // ---- 第一次來先選語言（12/24）：LANG_OPEN 打開前只有站長「選語言預覽」看得到；只問新來的人、沒選過的 ----
   const LANG_OPEN = false;
-  const LANGS = [["zh", "繁體中文", "", "歡迎來到喵的小窩"], ["zhs", "简体中文", "", "欢迎来到喵的小窝"], ["en", "English", "", "Welcome to Meow Nest"], ["ja", "日本語", "", "Meow Nest へようこそ"], ["ko", "한국어", "", "Meow Nest에 오신 걸 환영해요"]];
-  const LGO = { zh:["就是這個","之後可以在設定裡換"], zhs:["就是这个","之后可以在设置里换"], en:["Continue","You can change it anytime in Settings."], ja:["これにする","あとで設定から変えられます"], ko:["이걸로 할게요","나중에 설정에서 바꿀 수 있어요"] };
+  const LANGS = [["zh", "繁體中文", "", "歡迎來到喵的小窩"], ["zhs", "简体中文", "", "欢迎来到喵的小窝"], ["yue", "廣東話", "", "歡迎嚟到喵的小窩"], ["en", "English", "", "Welcome to Meow Nest"], ["ja", "日本語", "", "Meow Nest へようこそ"], ["ko", "한국어", "", "Meow Nest에 오신 걸 환영해요"]];
+  const LGO = { zh:["就是這個","之後可以在設定裡換"], zhs:["就是这个","之后可以在设置里换"], yue:["就揀呢個","之後可以喺設定度改"], en:["Continue","You can change it anytime in Settings."], ja:["これにする","あとで設定から変えられます"], ko:["이걸로 할게요","나중에 설정에서 바꿀 수 있어요"] };
   function langAsk(){ try{ return LANG_OPEN && !localStorage.getItem("mw_lang"); }catch(e){ return false; } }
   function langPick(done, preview){
-    const nl = String(navigator.language || ""); const guess = /^zh[-_](cn|sg|hans)/i.test(nl) ? "zhs" : /^zh/i.test(nl) ? "zh" : /^ja/i.test(nl) ? "ja" : /^ko/i.test(nl) ? "ko" : "en";
+    const nl = String(navigator.language || ""); const guess = /^zh[-_](cn|sg|hans)/i.test(nl) ? "zhs" : /^(yue|zh[-_](hk|mo))/i.test(nl) ? "yue" : /^zh/i.test(nl) ? "zh" : /^ja/i.test(nl) ? "ja" : /^ko/i.test(nl) ? "ko" : "en";
     let sel = guess; try{ if(localStorage.getItem("mw_lang")) sel = (window.I18N && I18N.lang) || guess; }catch(e){}
     const o = document.createElement("div"); o.className = "lgPick"; o.setAttribute("data-noi18n", "");
     const cat = c => sprite(c, "happy");
