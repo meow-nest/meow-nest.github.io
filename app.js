@@ -1198,6 +1198,38 @@ const App = (function(){
     return `<div class="msg ${mine?"me":""} ${m.kind==="poke"?"poke":""} ${who?"named":""}${rxh ? " hasRx" : ""}">${mine?"":av}${who}<span class="bubW">${bub}${rxh}<button class="mMore" aria-label="訊息選項" title="訊息選項（也可以按右鍵）">⋯</button></span><span class="tm">${read?`<span class="rd">${read}</span>`:""}${hhmm(m.created_at)}</span></div>`;
   }
   let kb = null;
+
+  // 12/25 RWD：遊戲裡的聊天圓鈕可以拖到不擋東西的地方（記在這支手機）
+  function fabDrag(fab){
+    const K = "mw_fabPos";
+    const put = (x, y) => { const w = innerWidth, h = innerHeight, r = fab.getBoundingClientRect(), s = r.width || 48;
+      x = Math.max(4, Math.min(w - s - 4, x)); y = Math.max(60, Math.min(h - s - 8, y));
+      fab.style.left = x + "px"; fab.style.top = y + "px"; fab.style.right = "auto"; fab.style.bottom = "auto"; };
+    try{ const p = JSON.parse(localStorage.getItem(K) || "null"); if(p && isFinite(p.x) && isFinite(p.y)) requestAnimationFrame(() => put(p.x * innerWidth, p.y * innerHeight)); }catch(e){}
+    let st = null;
+    fab.addEventListener("pointerdown", e => { const r = fab.getBoundingClientRect(); st = { x: e.clientX, y: e.clientY, ox: r.left, oy: r.top, moved: false }; fab._drag = false; try{ fab.setPointerCapture(e.pointerId); }catch(_){} });
+    fab.addEventListener("pointermove", e => { if(!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if(!st.moved && Math.hypot(dx, dy) < 8) return; st.moved = true; fab.classList.add("dragging"); put(st.ox + dx, st.oy + dy); });
+    const end = () => { if(!st) return; if(st.moved){ fab._drag = true; setTimeout(() => { fab._drag = false; }, 60);
+        const r = fab.getBoundingClientRect(), x = r.left + r.width / 2 < innerWidth / 2 ? 8 : innerWidth - r.width - 8; put(x, r.top);
+        try{ localStorage.setItem(K, JSON.stringify({ x: x / innerWidth, y: r.top / innerHeight })); }catch(_){} }
+      fab.classList.remove("dragging"); st = null; };
+    fab.addEventListener("pointerup", end); fab.addEventListener("pointercancel", end);
+  }
+  // 12/25 RWD：聊天框高度照畫面算，輸入框不會被下面的選單、積雪、寵物機的蛋蓋住
+  function chatFit(){
+    const c = document.querySelector("#view > .chat"); if(!c || route !== "chat" || document.body.classList.contains("kbd") || document.body.classList.contains("dockKb")) { if(c) { c.classList.remove("fitH"); c.style.height = ""; } return; }
+    const nav = $("nav"); let bottom = innerHeight;
+    if(nav && !nav.classList.contains("hidden") && getComputedStyle(nav).display !== "none"){
+      bottom = nav.getBoundingClientRect().top;
+      const egg = nav.querySelector(".navEgg"); if(egg && egg.offsetParent){ const er = egg.getBoundingClientRect(); bottom = Math.min(bottom - (document.body.classList.contains("xmas") ? 14 : 0), er.top + er.height * .35); }
+      else if(document.body.classList.contains("xmas")) bottom -= 14;
+    }
+    const top = c.getBoundingClientRect().top + (scrollY || 0) - (scrollY || 0), h = Math.floor(bottom - c.getBoundingClientRect().top - 8);
+    if(h > 120){ c.classList.add("fitH"); c.style.height = h + "px"; }
+  }
+  addEventListener("resize", () => setTimeout(chatFit, 60));
+  { let kbWas = null; new MutationObserver(() => { const k = document.body.classList.contains("kbd") || document.body.classList.contains("dockKb"); if(k !== kbWas){ kbWas = k; setTimeout(chatFit, 30); } }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
   function viewChat(v){
     { let tt = $("topTools"); if(!tt){ tt = document.createElement("div"); tt.id = "topTools"; $("top").appendChild(tt); }
       tt.innerHTML = v.id==="view" ? `<div class="tl"><button class="ctB find" id="bSearch" title="搜尋訊息">${icon("search")}<span>搜尋</span></button>${others().length ? `<button class="ctB sched" id="bSched" title="定時訊息">${icon("hourglass")}<span>定時</span></button>` : ""}</div><div class="tr"><button class="ctB voice" id="bCallA" title="語音通話">${icon("phone")}<span>語音</span></button><button class="ctB video" id="bCallV" title="視訊通話">${icon("vcam")}<span>視訊</span></button></div>` : ""; }
@@ -7336,11 +7368,12 @@ const App = (function(){
     document.body.classList.toggle("admsolo", isAdmin && isSolo());
     document.body.classList.toggle("compact", !onNest()); document.body.classList.toggle("onHome", onNest()); setTimeout(() => XBGM.sync(), 0);
     document.body.classList.toggle("ingame", route==="game");
-    document.body.classList.toggle("onPet", route==="pet");   // 12/21 站長：寵物機頁不要上面的小窩（#top）
+    document.body.classList.toggle("onPet", route==="pet");
+    document.body.classList.toggle("onChat", route==="chat");   // 12/21 站長：寵物機頁不要上面的小窩（#top）
     document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.go===route || (route==="game"&&b.dataset.go==="games") || (route==="watch"&&b.dataset.go==="party")));
     const v=$("view");
     if(route==="chat" && isSolo()){ route = "home"; viewHome(v); }
-    else if(route==="chat") viewChat(v);
+    else if(route==="chat"){ viewChat(v); setTimeout(chatFit, 60); setTimeout(chatFit, 600); }
     else if(route==="settings"){ viewSettings(v); newsDot(); }
     else if(route==="party") viewParty(v);
     else if(route==="watch"){ const fb = $("famBan"); if(fb) fb.remove(); viewWatch(v); }
@@ -7361,7 +7394,7 @@ const App = (function(){
         v.querySelectorAll("[data-fa]").forEach(b => b.addEventListener("click", () => { if((b.dataset.fa === "1") === fAll) return; SFX.tap(); try{ sessionStorage.setItem("mw_famAll_" + g.id, b.dataset.fa); }catch(e){} render(); })); }
       finvWatch(); if(finvCan(g)){ $("gArea").insertAdjacentHTML("beforebegin", `<button class="finvBtn" id="bFinv">${icon("chat")}<span>在聊天室邀請家人一起玩</span></button>`); $("bFinv").addEventListener("click", () => finvSend(g)); }
       g.mount($("gArea"), fAll ? famAllCtx(g.id) : ctx); qsGameStart(g);
-      const fab=document.createElement("button"); fab.id="fab"; fab.className="fab"; fab.innerHTML=`${icon("chat")}<b id="fabBadge" class="hidden">0</b>`; fab.addEventListener("click", openSheet); document.body.appendChild(fab); if(!curGame || curGame.id !== "notes") stkFab();
+      const fab=document.createElement("button"); fab.id="fab"; fab.className="fab"; fab.innerHTML=`${icon("chat")}<b id="fabBadge" class="hidden">0</b>`; fab.addEventListener("click", e => { if(fab._drag){ e.preventDefault(); return; } openSheet(); }); document.body.appendChild(fab); fabDrag(fab); if(!curGame || curGame.id !== "notes") stkFab();
     } else if(route==="pet"){ // 12/20 電子寵物：下面選單中間的「寵物機」，獨立一頁（不是遊戲列表裡的遊戲）
       const g = games.find(x => x.id === "mpet"); if(!g){ go("home"); return; }
       v.innerHTML = `<div id="gArea" class="petPage"></div>`; curGame = g; g.mount($("gArea"), ctx);

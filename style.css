@@ -7605,3 +7605,58 @@ html:not([lang^="zh"]) .skTabs button{font-size:12.5px;overflow-wrap:anywhere}
 .wcPick.ttlLg button{flex:0 0 auto;width:auto;padding:6px 12px}
 /* 12/25 贊助提醒：便利貼券寄到信箱 */
 .payNote.payWait{margin-top:6px;padding:8px 10px;border:2px dashed #e2b866;background:#fff8e6;color:#6b4a2b;border-radius:6px;line-height:1.55}
+
+/* ===== 12/25 RWD 回報修正 ===== */
+/* 1. 簽到卡：名字很長也不會跑出卡片 */
+.hStat.cmp .box.ckCard{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"c t" "c p" "l l" "s s";overflow:hidden}
+.hStat.cmp .ckT{min-width:0;overflow-wrap:anywhere}.hStat.cmp .ckT small{line-height:1.3;font-size:11px}
+.hStat.cmp .ckLab{flex-wrap:nowrap;white-space:nowrap;justify-content:flex-start;min-width:0;font-size:11px}
+.hStat.cmp .ckLab b,.hStat.cmp .ckLab i{min-width:0;max-width:50%;overflow:hidden;text-overflow:ellipsis}
+.hStat.cmp .ckPaws{min-width:0;flex-wrap:nowrap}.hStat.cmp .ckPaws span{flex:0 1 22px;min-width:16px;height:auto;aspect-ratio:1}
+.hStat.cmp .ckS{font-size:11px;min-width:0}
+@media (max-width:380px){ .hStat.cmp .ckLab,.hStat.cmp .ckS{font-size:11px} .hStat.cmp .fishCard .fcN{font-size:10.5px} .hStat.cmp .fishCard .fcT{font-size:11px} }
+/* 4. 聊天圓鈕：小一點，可以拖到別的地方 */
+.fab{touch-action:none}
+body.ingame .fab{width:48px;height:48px;padding:9px;opacity:.92}
+.fab.dragging{animation:none;opacity:.8}
+/* 5. 遊戲頁上面的貓縮成一條細的 */
+body.ingame #top .duo{align-items:center;gap:10px}
+body.ingame #top .who{display:flex;align-items:center;gap:4px;width:auto;max-width:42%;text-align:left}
+body.ingame #top .who svg{width:36px;height:36px}
+body.ingame #top .nm{font-size:12px;margin:0;min-width:0}
+body.ingame #top .st{display:none}
+body.ingame #top .mid{padding:0}body.ingame #top .mid svg{width:16px;height:16px}
+body.ingame #top .who .famN{display:none}
+/* 6. 320 寬：默契的按鈕、別亂碰的世界、聊天上面的按鈕 */
+.mqBtns{display:flex;gap:6px;flex-shrink:0}.mqBtns .mqRk{white-space:nowrap}
+@media (max-width:360px){
+  .mqLv{flex-wrap:wrap;gap:6px}.mqBtns .mqRk{padding:4px 7px;font-size:12px}
+  .nbWT b{font-size:11px;white-space:normal;line-height:1.15;overflow-wrap:anywhere;text-align:center}
+  #topTools .ctB span{display:none}#topTools .ctB{padding:4px}
+  body.ingame #top .nm{display:none}
+  body.compact #top .who{width:68px}body.compact #top .who svg{width:56px;height:56px}
+}
+/* 9. 英文等外文：默契、首頁小格子 */
+html:not([lang="zh-Hant"]) .mqLv{flex-wrap:wrap}
+html:not([lang="zh-Hant"]) .mqLv>span:first-child{min-width:0;max-width:100%}
+/* 2、3. 聊天：輸入框不要被下面的選單、積雪、蛋蓋住（高度由 app.js chatFit 算） */
+.chat.fitH{min-height:0}
+@media (orientation:landscape) and (max-height:500px){ body.onChat #top{display:none} }
+/* 7. 字不要小於 11px */
+.ckS,.fishCard .fcT,.hStat.cmp .fishCard .fcT{font-size:11px}
+.fishCard .fcN,.hStat.cmp .fishCard .fcN,.fishCard .fcN b{font-size:11px}
+.chC u{font-size:11px}
+.bsGrid .lb{font-size:11px}
+.bwC small{font-size:11.5px}
+.tlv{font-size:11px}
+.skLim{font-size:11px}
+/* 8. 按鈕至少 32px 高，比較好按 */
+.ntTabs button{min-height:32px}
+.paSug button{min-height:32px;padding:4px 12px}
+.zqLink{min-height:32px;padding:6px 12px}
+.mqRk,.skHelp,.fsQuit,.bwMus{min-height:30px}
+.bw .bwC small,.bwC.empty small{font-size:11.5px}
+.mpBtn span{font-size:11px}
+.ttl.sm .tlv{font-size:11px}
+html:not([lang="zh-Hant"]) .hTile i{overflow-wrap:anywhere}
+@media (max-width:360px){ html:not([lang^="zh"]) .hTile i{display:none} html:not([lang^="zh"]) .hTile b{font-size:12.5px;line-height:1.15;overflow-wrap:anywhere} }
