@@ -7567,7 +7567,7 @@ body.wtOn #toast{z-index:200}
 .lgCats svg{width:100%;height:100%}
 @keyframes lgBob{50%{transform:translateY(-6px)}}
 .lgBox h2{margin:4px 0 14px;font-size:22px;letter-spacing:1px}.lgBox h2 small{display:block;font-size:13px;color:#a47f74;letter-spacing:0;margin-top:2px}
-.lgList{display:grid;gap:10px}
+.lgList{display:grid;gap:8px;max-height:calc(52vh / var(--z,1));overflow:auto;padding:4px}
 .lgList button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:2px 8px;padding:12px 14px;border:2.5px solid #d9bfb4;border-radius:14px;background:#fff;color:#4a3a36;cursor:pointer;transition:transform .12s}
 .lgList button b{font-size:19px}.lgList button small{grid-column:1;font-size:12px;color:#a08a83}
 .lgList button i{grid-row:1/3;grid-column:2;font-style:normal;font-size:11px;color:#c08a9a;max-width:110px;text-align:right}

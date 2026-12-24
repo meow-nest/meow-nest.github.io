@@ -1,21 +1,24 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 喵的小窩 service worker：負責跳通知、點通知打開 App
-const CACHE = "meow-pub-v519";
+const CACHE = "meow-pub-v520";
 const SHELL = ["./", "index.html"];   // 其他檔案用到時才存（帶版本號，存在 ASSET 裡，更新時沒改到的不用重新下載）
 const ASSET = "meow-pub-assets";
 // 英文通知（12/24）：語言存在 Cache 的 __lang（i18n.js 寫的），句子在 lang/push_en.js。讀不到就照中文
-try { importScripts("lang/push_en.js?v=2ddd2b71"); } catch (_) {}
+try { importScripts("lang/push_en.js?v=6bd64525", "lang/push_ja.js?v=e64cdcaa", "lang/push_ko.js?v=8effa5b9"); } catch (_) { try { importScripts("lang/push_en.js?v=6bd64525"); } catch (_) {} }
 async function pushLang() { try { const r = await (await caches.open(ASSET)).match("__lang"); return r ? (await r.text()).trim() : "zh"; } catch (_) { return "zh"; } }
 // 照收的人的語言改標題、內文；出任何錯都回原本的
-function pushEn(d, kind, body, title) {
-  const P = self.I18N_PUSH; if (!P) return null;
+// ja／ko 沒有的句子用英文
+function pushPack(lang) { const A = self.I18N_PUSHES || {}, b = A.en || self.I18N_PUSH; if (!b) return null; const x = A[lang]; if (!x || x === b) return b;
+  const m = k => Object.assign({}, b[k], x[k]); return { i: m("i"), kind: m("kind"), s: m("s"), act: m("act"), name: m("name"), g: m("g") }; }
+function pushEn(d, kind, body, title, lang) {
+  const P = pushPack(lang || "en"); if (!P) return null;
   let b = null;
   if (typeof d.i === "string" && P.i[d.i]) {
     const p = (d.p && typeof d.p === "object") ? d.p : {}; let ok = true;
     b = P.i[d.i].replace(/\{(\w+)\}/g, (_, k) => { if (!(k in p)) { ok = false; return ""; } let v = String(p[k]); if (k === "t" && v.length > 120) v = v.slice(0, 120) + "…"; if (k === "g") v = (P.g || {})[v] || v; return v; });
     if (!ok) b = null;
   }
-  if (b == null && P.kind[kind] && kind !== "text") b = (kind === "sticker" && d.s && P.s[d.s]) || P.kind[kind];
+  if (b == null && P.kind[kind] && kind !== "text") { const who = String(d.n || title.replace(/\s*\S*$/, "") || ""); b = ((kind === "sticker" && d.s && P.s[d.s]) || P.kind[kind]).replace(/\{n\}/g, who); }
   let t = title; for (const k in P.name) t = t.split(k).join(P.name[k]);
   return { body: b == null ? body : b, title: t };
 }
@@ -89,7 +92,7 @@ self.addEventListener("push", e => {
     let title = d.title || "喵的小窩";
     if (kind !== "game") { const who = title.replace(/\s*🐾$/, ""); title = `${who} ${love ? "💗" : (DECO[kind] || "🐾")}`; }
     let showBody = body, acts = ACTS[kind] || [];
-    try { if (await pushLang() === "en") { const r = pushEn(d, kind, body, title); if (r) { showBody = r.body; title = r.title; acts = acts.map(([a, t]) => [a, (self.I18N_PUSH.act || {})[t] || t]); } } } catch (_) {}
+    try { const lg = await pushLang(); if (lg === "en" || lg === "ja" || lg === "ko") { const r = pushEn(d, kind, body, title, lg); const P = pushPack(lg); if (r) { showBody = r.body; title = r.title; acts = acts.map(([a, t]) => [a, ((P && P.act) || {})[t] || t]); } } } catch (_) {}
     const cat = String(d.cat || "");
     const img = await nbImage(kind === "greet" ? (/🌙/.test(body) ? "pm" : "am") : kind, cat);
     const VIB = { poke:[90,60,90,60,160], voice:[120,60,120], letter:[60,40,60,40,200] };

@@ -1,7 +1,8 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 有代碼的訊息、通知用的英文（App 和 sw.js 都會載入，要很小）。
 // i：訊息代碼（後端 docs/translate.md 7-4），{n} 這種是參數。代碼上線後不要改意思，要改就加新的。
-self.I18N_PUSH = {
+self.I18N_PUSHES = self.I18N_PUSHES || {};
+self.I18N_PUSH = self.I18N_PUSHES.en = {
   i: {
     "truce.end": "🏳️ Cool-down is over. Ready to talk? 💗",
     "truce.end_go": "🏳️ Cool-down is over. Go talk to them 💗",

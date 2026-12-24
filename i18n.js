@@ -1,5 +1,6 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
-// 多語言（12/24 起）。語言跟著每支手機（localStorage mw_lang：zh／en），預設中文。
+// 多語言（12/24 起）。語言跟著每支手機（localStorage mw_lang：zh／en／ja／ko／zhs），預設中文。
+// zhs＝簡體：不用字典，畫面上的中文直接繁轉簡（lang/zhs.js）。ja／ko 字典沒有的句子先用英文，英文也沒有才留中文。
 // 做法：程式照舊寫中文，畫面出現的字如果在語言檔（lang/en.js 的 I18N_EN）裡，就自動換成那個語言。
 //   - 整句一樣才換（前後空白不算）。有數字、名字的句子用 {n}、{x} 這種寫法，例如 "有 {n} 則新的更新": "{n} new updates"。
 //   - 換的時間是畫面畫好之後（microtask），所以程式自己在同一段裡讀到的還是中文，不會壞。
@@ -8,11 +9,17 @@
 // 中文模式完全不做事。
 (function () {
   let lang = "zh";
-  try { const v = localStorage.getItem("mw_lang"); if (v === "en") lang = v; } catch (e) {}
-  const I = window.I18N = { lang, on: lang !== "zh" };
-  document.documentElement.lang = lang === "en" ? "en" : "zh-Hant";
+  const OK = { zh:1, en:1, ja:1, ko:1, zhs:1 };
+  try { const v = localStorage.getItem("mw_lang"); if (OK[v]) lang = v; } catch (e) {}
+  const I = window.I18N = { lang, on: lang !== "zh", hans: lang === "zhs" };
+  document.documentElement.lang = { en:"en", ja:"ja", ko:"ko", zhs:"zh-Hans" }[lang] || "zh-Hant";
   // 選到的語言才下載語言檔（版本號由 bump.py 更新）
-  if (I.on) document.write('<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=2ddd2b71"><\/script>');
+  const F = {
+    en: '<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script>',
+    ja: '<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ja.js?v=d746c455"><\/script><script src="lang/push_ja.js?v=e64cdcaa"><\/script>',
+    ko: '<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ko.js?v=2959d038"><\/script><script src="lang/push_ko.js?v=8effa5b9"><\/script>',
+    zhs: '<script src="lang/zhs.js?v=cd376f21"><\/script>' };
+  if (F[lang]) document.write(F[lang]);
   // 通知（sw.js）讀不到 localStorage，把語言也存一份到 Cache
   try { if (self.caches) caches.open("meow-pub-assets").then(c => c.put("__lang", new Response(lang))).catch(() => {}); } catch (e) {}
 
@@ -21,7 +28,7 @@
   function prep() {
     if (exact) return;
     exact = new Map(); pats = [];
-    const d = (I.on && window.I18N_EN) || {};
+    const d = Object.assign({}, I.on && window.I18N_EN, lang === "ja" && window.I18N_JA, lang === "ko" && window.I18N_KO);
     for (const k in d) {
       if (k.indexOf("{") < 0) { exact.set(k, d[k]); continue; }
       const names = [];
@@ -32,8 +39,22 @@
   }
   function fill(s, p) { return p ? String(s).replace(/\{#?(\w+)\}/g, (m, n) => (n in p ? p[n] : m)) : s; }
   // 翻一句；找不到就回原本的
+  // 簡體：先換長的詞再換字
+  let T2 = null, T2MAX = 1;
+  function t2s(s) {
+    if (!T2) { T2 = window.I18N_T2S || {}; for (const k in T2) if (k.length > T2MAX) T2MAX = k.length; }
+    let out = "", i = 0;
+    while (i < s.length) {
+      let hit = 0;
+      for (let L = Math.min(T2MAX, s.length - i); L > 1; L--) { const w = s.substr(i, L); if (T2[w] !== undefined) { out += T2[w]; i += L; hit = 1; break; } }
+      if (!hit) { const c = s[i]; out += T2[c] !== undefined ? T2[c] : c; i++; }
+    }
+    return out;
+  }
+  I.t2s = t2s;
   function tr(s) {
     if (!I.on || !s || !CJK.test(s)) return null;
+    if (I.hans) { const r = t2s(s); return r === s ? null : r; }
     prep();
     const t = s.trim(); if (!t) return null;
     let r = exact.get(t);
@@ -46,17 +67,21 @@
   }
   // 有代碼的訊息（docs/translate.md 7-1：只有這些種類看 media 裡的 i、p）→ 翻好的文字；沒有就回 null
   const CODE_K = { game:1, truce:1, makeup:1, status:1, call:1, memo:1, ping:1, pin:1, greet:1, album:1, watch:1 };
+  // 這個語言的通知／訊息句子（ja、ko 沒有的句子用英文）
+  I.push = () => { const A = self.I18N_PUSHES || {}, b = A.en || self.I18N_PUSH; if (!b || lang === "zh" || lang === "zhs") return null; const x = A[lang]; if (!x || x === b) return b;
+    return { i: Object.assign({}, b.i, x.i), kind: Object.assign({}, b.kind, x.kind), s: Object.assign({}, b.s, x.s), act: Object.assign({}, b.act, x.act), name: Object.assign({}, b.name, x.name), g: Object.assign({}, b.g, x.g) }; };
   I.msg = function (m, gameName) {
-    if (!I.on || !m || !CODE_K[m.kind] || !self.I18N_PUSH) return null;
+    const P = I.push();
+    if (!I.on || !m || !CODE_K[m.kind] || !P) return null;
     let o; try { o = JSON.parse(m.media || ""); } catch (e) { return null; }
     if (!o || typeof o.i !== "string") return null;
-    const t = self.I18N_PUSH.i[o.i]; if (!t) return null;
+    const t = P.i[o.i]; if (!t) return null;
     const p = (o.p && typeof o.p === "object") ? o.p : {};
     let ok = true;
     const r = t.replace(/\{(\w+)\}/g, (_, k) => {
       if (!(k in p)) { ok = false; return ""; }
       const v = String(p[k]);
-      return k === "g" ? ((self.I18N_PUSH.g || {})[v] || (gameName && gameName(v)) || v) : v;
+      return k === "g" ? ((P.g || {})[v] || (gameName && gameName(v)) || v) : v;
     });
     return ok ? r : null;
   };
@@ -84,7 +109,7 @@
   function doEl(el) {
     if (!el || (el.closest && el.closest(NO_AT))) return;
     // 站名「喵<i>的</i><b>小窩</b>」拆成好幾段，整個換
-    if (el.classList && el.classList.contains("ttlDe")) {
+    if (!I.hans && el.classList && el.classList.contains("ttlDe")) {
       const a = el.previousSibling, b = el.nextElementSibling;
       if (a && a.nodeType === 3 && a.nodeValue === "喵") a.nodeValue = "Meow";
       el.textContent = " "; if (b && b.tagName === "B" && b.textContent === "小窩") b.textContent = "Nest";
