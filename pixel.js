@@ -326,7 +326,7 @@ function mdSprite(c, kind){ const d = window.MAID_DATA && window.MAID_DATA[c]; i
   return pix(d.r.map((r, y) => f[y] || r), d.p, {pad: 2}); }
 const SPECIAL = ["star","pj"].concat(BD_IDS, PC_IDS, QN_IDS, MD_IDS, TY_IDS);   // 特別的貓：要完成條件才能選（例如填問卷）
 const PC_YS = [["#efe3d3","#d7c3a8"],["#ffc68c","#f0a060"],["#c9ccd8","#a3a7b9"],["#ffffff","#e4e0ea"],["#a8775e","#8a5e48"],["#4a4452","#37323e"],["#e8c9a0","#b98d5c"],["#ffd6c8","#f4aa96"],["#fff0b0","#efd36c"],["#cdeedd","#9fd5bc"],["#d2e6fb","#9fc4ec"],["#e2d8f6","#bcaee6"]];
-const palOf = c => isTy(c) ? tyPal(c) : isMd(c) ? palOf(MD_BASE[c]) : c==="off" ? Object.assign({}, PAL.white, OFF_PAL) : isQn(c) ? qnPal(c) : isPc(c) ? Object.assign({}, PAL.orange, {O:'#4a3428', Y: PC_YS[+c.slice(2)-1][0], S: PC_YS[+c.slice(2)-1][1], D: PC_YS[+c.slice(2)-1][1], M:'#4a3428'}) : isBd(c) ? bdPal(c) : c==="white" ? Object.assign({},PAL.white,{S:'#a9a4b6',D:'#a9a4b6'}) : PAL[c];
+const palOf = c => isWt(c) ? (typeof Winter !== "undefined" ? Winter.palOf(c) : PAL.orange) : isTy(c) ? tyPal(c) : isMd(c) ? palOf(MD_BASE[c]) : c==="off" ? Object.assign({}, PAL.white, OFF_PAL) : isQn(c) ? qnPal(c) : isPc(c) ? Object.assign({}, PAL.orange, {O:'#4a3428', Y: PC_YS[+c.slice(2)-1][0], S: PC_YS[+c.slice(2)-1][1], D: PC_YS[+c.slice(2)-1][1], M:'#4a3428'}) : isBd(c) ? bdPal(c) : c==="white" ? Object.assign({},PAL.white,{S:'#a9a4b6',D:'#a9a4b6'}) : PAL[c];
 function baseSit(c, face){
   let r = setEyes(c==="black"||c==="calico" ? plain(sit) : sit, face);
   if(c==="white"||c==="calico") r = calicoize(r);
@@ -355,7 +355,9 @@ function offSprite(kind, opts){
   if(vb.length === 4 && (kind === "loaf" || kind === "curl")){ dx = vb[0] + vb[2] - 25 - 1; dy = vb[1] + 0.5 + 1; }
   return sv.replace('</svg>', offWifi(dx, dy) + '</svg>');
 }
+const isWt = c => /^wt[0-9a-f]{8}-[0-9a-z]{1,5}$/.test(c || "");   // 冬季喵喵（winter.js，自己畫的）
 function sprite(c, kind, opts){
+  if(isWt(c)) return typeof Winter !== "undefined" ? Winter.svg(c, kind, opts) : sprite("orange", kind, opts);
   if(c === "off"){ const k2 = "off" + kind + (opts&&opts.soft?'s':'') + (opts&&opts.plain?'p':''); return cache[k2] || (cache[k2] = offSprite(kind, opts)); }
   c = COLORS.includes(c) || SPECIAL.includes(c) ? c : "orange";
   const xm = !!(opts && opts.xm);
@@ -466,7 +468,7 @@ ICON.cup = ["O.....O","OWWWWWO","OKKKKKO","OKWKKKO",".OKKKO.","..OKO..","...O...
 ICON.horn = ["........OO","......OOKO","....OOYYKO","OOOOYYYYKO","OKKYYYYYKO","OOOOYYYYKO","....OOYYKO","......OOKO","........OO"];
 ICON.snow = ["....O....",".O..O..O.","..O.O.O..","...OOO...","OOOOOOOOO","...OOO...","..O.O.O..",".O..O..O.","....O...."];   // 雪花（任務卡）
 ICON.yarn = ["..OOOOO..",".OKKWKKO.","OKWKKWKKO","OKKWKKWKO","OWKKWKKKO","OKWKKWKWO",".OKKWKKO.","..OOOOOO.","......OOO"];   // 毛線球
-const Pix = { COLORS, CNAME, SPECIAL, sprite, icon, palOf, BD_IDS, BD_COL, isBd, PC_IDS, PC_N, isPc, QN_IDS, QN_COL, isQn, MD_IDS, isMd, TY_IDS, TY_COL, isTy };
+const Pix = { COLORS, CNAME, SPECIAL, sprite, icon, palOf, isWt, BD_IDS, BD_COL, isBd, PC_IDS, PC_N, isPc, QN_IDS, QN_COL, isQn, MD_IDS, isMd, TY_IDS, TY_COL, isTy };
 // 扳手（六日修 bug 回報區）
 ICON.wrench = [
 "......OOO.",

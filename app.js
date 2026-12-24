@@ -275,7 +275,7 @@ const App = (function(){
     lvHearts: () => { const s = stateCache.moqi && stateCache.moqi.state; return s ? (s.hearts || 0) : 0; }, getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, updErr: () => updErr, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("games") };
   ctx.rawGetState = getState; ctx.rawOnState = onState;
   // 只補還沒問過的（設定頁問過就不再問伺服器）
-  ctx.myCats = async () => { try{ await Promise.all([MDG.ld ? 0 : mdgLoad(), SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad(), QS.ok ? 0 : qsLoad(), TY.ok ? 0 : tyLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
+  ctx.myCats = async () => { try{ await Promise.all([MDG.ld ? 0 : mdgLoad(), SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad(), QS.ok ? 0 : qsLoad(), TY.ok ? 0 : tyLoad(), WT.ok ? 0 : wtLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
   // 用自己的名字在聊天室說一句話（例如轉盤結果「傳給 ta」）；成功回傳 true
   ctx.say = async text => { try{ const row = await B.send(String(text).slice(0, 500), "text", me.name, me.cat); addMessage(row); return true; }catch(e){ return false; } };
   ctx.allMembers = () => members.map(m => ({ uid: m.user_id, name: m.name, cat: m.cat }));   // 全部成員（家人模式也是全家，記帳分帳用）
@@ -904,10 +904,10 @@ const App = (function(){
     const gArt = g => window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon();
     const gSeen = !!store.get("mw_gSeen"), gNew = gl.find(isNewG);
     // 12/20 首頁整理（A 版）：「來玩遊戲」卡拿掉（下面有遊戲按鈕）；聖誕樹、冬日任務、六日修 bug 放進同一格「活動」左右滑
-    html = html.replace('<div class="hTiles" id="hTiles">', () => `<div class="hSec">活動<span id="hActN"></span></div><div class="hAct" id="hAct" data-noswipe><div class="hActS" id="tyCardW"></div><div class="hActS">${xmCardHtml()}</div><div class="hActS" id="qsCardW"></div><div class="hActS">${bugCardHtml()}</div></div><div class="hActDots" id="hActDots"></div><div class="hSec">小工具</div><div class="hTiles" id="hTiles">`);
+    html = html.replace('<div class="hTiles" id="hTiles">', () => `<div class="hSec">活動<span id="hActN"></span></div><div class="hAct" id="hAct" data-noswipe><div class="hActS" id="wtCardW"></div><div class="hActS" id="tyCardW"></div><div class="hActS">${xmCardHtml()}</div><div class="hActS" id="qsCardW"></div><div class="hActS">${bugCardHtml()}</div></div><div class="hActDots" id="hActDots"></div><div class="hSec">小工具</div><div class="hTiles" id="hTiles">`);
     hMode = route === "games" ? "games" : "home";
     v.innerHTML = homePagesHtml(html, gamesHtml + gNote);
-    xmCardBind(); qsCardRefresh(); tyCardRefresh(); bugCardBind(); iaHomeBind(); hActBind();
+    xmCardBind(); qsCardRefresh(); tyCardRefresh(); wtCardRefresh(); bugCardBind(); iaHomeBind(); hActBind();
     renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
     const bfh=$("bFbH"); if(bfh) bfh.addEventListener("click", ()=>askFeedback());
     const gpBind = () => {
@@ -2310,7 +2310,7 @@ const App = (function(){
     return svg.replace("<svg ", '<svg style="overflow:visible" ').replace(/<\/svg>\s*$/, g + "</svg>");
   }
   // 小窩最上面、家人那排、聖誕樹旁邊的貓用這個：聖誕節期間戴聖誕帽
-  function xmSprite(c, kind, opts){ if(!xmOn() || (Pix.isQn && Pix.isQn(c)) || (Pix.isMd && Pix.isMd(c)) || (Pix.isTy && Pix.isTy(c))) return sprite(c, kind, opts);   // 雪之女王喵已經戴皇冠了，不戴聖誕帽
+  function xmSprite(c, kind, opts){ if(!xmOn() || (Pix.isQn && Pix.isQn(c)) || (Pix.isMd && Pix.isMd(c)) || (Pix.isTy && Pix.isTy(c)) || Pix.isWt(c)) return sprite(c, kind, opts);   // 雪之女王喵已經戴皇冠了，不戴聖誕帽
     return xmHatIn(sprite(c, kind, Object.assign({}, opts, { xm: 1 })), c, kind); }
   if(window.__mock) window.__xmSprite = (c, k, o) => xmSprite(c, k, o);
   const xmLive = c => xmOn() ? { xm: true, wrap: (svg, f) => xmHatIn(svg, c, f) } : {};
@@ -3554,7 +3554,7 @@ const App = (function(){
     DP.since = Date.now();
     if(window.__mock) window.__dp = { beg: (x, y) => { DP.begNext = 0; DP.lastTap = Date.now() - 11 * 60e3; const r = Math.random; Math.random = () => 0; try{ dpSeeTap({ clientX: x, clientY: y, target: document.body }); } finally { Math.random = r; } }, fb: () => { DP.need = -1; return dpCheckFb(); }, tick: dpTick, st: () => DP };
   }
-  const dpSpr = (c, k) => { const hat = DP.st && DP.st.hat; return hat === "xm" && !(Pix.isQn && Pix.isQn(c)) && !(Pix.isMd && Pix.isMd(c)) && !(Pix.isTy && Pix.isTy(c)) ? xmHatIn(sprite(c, k, { xm: 1 }), c, k) : sprite(c, k); };
+  const dpSpr = (c, k) => { const hat = DP.st && DP.st.hat; return hat === "xm" && !(Pix.isQn && Pix.isQn(c)) && !(Pix.isMd && Pix.isMd(c)) && !(Pix.isTy && Pix.isTy(c)) && !Pix.isWt(c) ? xmHatIn(sprite(c, k, { xm: 1 }), c, k) : sprite(c, k); };
   function dpPose(k){ if(!DP.el) return; const c = DP.el.querySelector(".dpCat"); c.innerHTML = dpSpr(DP.st.c, k); c.dataset.k = k; }
   function dpName(){ if(DP.el) DP.el.querySelector(".dpName").textContent = DP.st.n || ""; }
   function dpPlace(){ if(!DP.el) return; DP.el.style.left = DP.x + "px"; DP.el.style.bottom = (route === "chat" ? Math.max(DP.y, 150) : DP.y) + "px"; /* 聊天頁別擋到輸入框 */ DP.el.classList.toggle("flip", DP.dir < 0); }
@@ -4729,6 +4729,7 @@ const App = (function(){
     if(QS.got) Pix.QN_IDS.forEach(c => out.push(c));
     if(TY.all) Pix.TY_IDS.forEach(c => out.push(c)); else if(TY.c) out.push("ty" + TY.c);   // 冬至湯圓小貓（update_126）
     if(isAdmin || MDG.ok) Pix.MD_IDS.forEach(c => out.push(c));   // 女僕貓：站長小窩＋站長送的家人小窩（update_121）
+    if(wtCan() && WT.id) out.push(WT.id);   // 冬季喵喵（update_137）
     if(MDG.vip) Pix.SPECIAL.forEach(c => out.push(c));   // VIP 小窩：全部限定貓（以後的新貓加進 Pix.SPECIAL 就會有）
     if(me.cat) out.push(me.cat);
     return [...new Set(out)];
@@ -4868,6 +4869,143 @@ const App = (function(){
       bindX(); SFX.select && SFX.select();
       $("tyWear2").addEventListener("click", async e => { const b = e.currentTarget; b.disabled = true; if(await wearCat(id)){ toast("換上湯圓小貓了！"); stop(); o.remove(); } else b.disabled = false; }); }
     if(TY.c && !tyPrev()) mine(); else step1();
+  }
+  // ---------- 冬季喵喵（12/25～2/28，update_137，winter.js）：打開就能領，毛色和圍巾自己畫 ----------
+  // 後端還沒跑（wt_me 不存在）時 WT.ok = false，畫面上什麼都不顯示
+  const WT = { ok:false, on:false, got:false, all:false, v:0, d:"", id:"" };
+  const wtCan = () => WT.ok && (WT.got || WT.all);
+  async function wtLoad(){ try{ const r = await B.rpc("wt_me"); if(r && typeof r === "object" && "got" in r){
+      WT.ok = true; WT.on = !!r.on; WT.got = !!r.got; WT.all = !!r.all; WT.v = +r.v || 0; WT.d = String(r.d || "");
+      WT.id = Pix.isWt(r.id) ? r.id : "";
+      const d = Winter.decode(WT.d), m = Winter.RE.exec(WT.id); if(d && m) Winter.put(m[1], d); } }catch(e){ WT.ok = false; } return WT; }
+  Winter.setLoader(async ids => { try{ return await B.rpc("wt_get", { p_ids: ids }); }catch(e){ return null; } });
+  window.addEventListener("wtload", () => { lastHdr = ""; try{ renderHeader(); }catch(e){} if(route === "settings" && $("pk") && !document.querySelector(".wtStudio")) try{ render(); }catch(e){} });
+  const wtDefSvg = k => Winter.draw(Winter.DEF, k || "normal");
+  function wtCardRefresh(){ const w = $("wtCardW"); if(!w) return;
+    if(!WT.ok || !(WT.on || WT.all)){ w.innerHTML = ""; return; }
+    const mine = wtCan() && WT.d;
+    w.innerHTML = `<button class="box wtCard" id="wtCard"><span class="wtCc">${mine ? sprite(WT.id, "happy") : wtDefSvg("happy")}</span>
+      <span class="wtCx"><b>冬季喵喵</b><i>${mine ? "點一下再改改圍巾和毛色" : wtCan() ? "領到了！來畫你的冬季喵喵" : "圍著圍巾、吸著鼻涕的冬天小貓"}</i><small>12/25～2/28 限定・領了一直都能用</small></span></button>`;
+    $("wtCard").addEventListener("click", () => { SFX.tap(); wtOpen(); }); }
+  async function wtBoot(){ await wtLoad(); wtCardRefresh(); }
+  async function wtOpen(){
+    if(!WT.ok) await wtLoad();
+    if(!WT.ok){ toast("冬季喵喵準備中，等一下再來看看～"); return; }
+    if(wtCan()) return wtStudio();
+    if(!WT.on){ toast("冬季喵喵活動已經結束了"); return; }
+    const o = modal(`<div class="wtGift"><div class="wtSnow"></div><div class="wtGBig">${wtDefSvg("happy")}</div>
+      <h3>冬季喵喵來了！</h3><p>圍著圍巾、臉頰凍得紅紅的，還一直吸鼻涕。<br>毛色和圍巾都可以自己畫。</p>
+      <button class="btn mint" id="wtGet">領取冬季喵喵</button><div class="k">12/25～2/28 打開小窩就能領，領了以後一直都能用。</div></div>`, "wtModal");
+    o.querySelector("#wtGet").addEventListener("click", async e => { const b = e.currentTarget; b.disabled = true; SFX.select && SFX.select();
+      let r = null; try{ r = await B.rpc("wt_claim"); }catch(err){}
+      if(r && r.ok){ WT.got = true; WT.id = Pix.isWt(r.id) ? r.id : WT.id; wtCardRefresh(); o.remove(); toast(`${wtDefSvg("love")} 冬季喵喵送到你的小窩了！`); wtStudio(); return; }
+      b.disabled = false; toast(r && r.error === "closed" ? "冬季喵喵活動已經結束了" : "領取沒有成功，請再試一次"); }); }
+  // 顏色選單（自己畫的時候用）
+  const WT_SW = ["ffffff","f4f1ea","e8e2d8","c9c3bb","8f8a86","4f4b4d","2b2730","000000","fff1df","f6dcc0","f2b06a","d98546","a86a3c","6b4224","3e3434","5a3b2e",
+    "ffd6de","f58fb0","e24a4a","b02a3a","ffb37a","f2c23a","fff2b8","cdeedd","3f9a5c","2f6b45","bfe7ff","8fc4e8","4f7fd6","3d4f8f","d4bff0","7a4fd0"];
+  function wtColorSheet(cur, done){
+    const o = modal(`<div class="wtCs"><h3>選一個顏色</h3><div class="wtCsG">${WT_SW.map(h => `<button data-h="${h}" class="${h === cur ? "on" : ""}" style="background:#${h}" aria-label="#${h}"></button>`).join("")}</div>
+      <label class="wtCsMore">更多顏色 <input type="color" value="#${/^[0-9a-f]{6}$/.test(cur || "") ? cur : "ffffff"}"></label><button class="btn sub" id="wtCsX">取消</button></div>`, "wtModal");
+    o.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => { o.remove(); done(b.dataset.h); }));
+    o.querySelector("input[type=color]").addEventListener("change", e => { const v = String(e.target.value || "").replace("#", "").toLowerCase(); if(/^[0-9a-f]{6}$/.test(v)){ o.remove(); done(v); } });
+    o.querySelector("#wtCsX").addEventListener("click", () => o.remove()); }
+  function wtStudio(){
+    let d = Winter.decode(WT.d) || JSON.parse(JSON.stringify(Winter.DEF)); d = JSON.parse(JSON.stringify(d));
+    let tab = "coat", tool = "pen", sel = d.coat[0] || 0, undo = [], busy = false, dirty = false;
+    const C = Winter.CELLS, CI = {}; C.forEach(([x, y], i) => CI[x + "," + y] = i);
+    const o = document.createElement("div"); o.className = "wtStudio"; document.body.appendChild(o); document.body.classList.add("wtOn");
+    const mk = document.createElement("div"); mk.className = "careModal wtMark"; mk.style.display = "none"; document.body.appendChild(mk);   // 開著的時候別的彈窗（禮物、問卷）先不要跳
+    const close = () => { o.remove(); mk.remove(); document.body.classList.remove("wtOn"); };
+    const push = () => { undo.push(JSON.stringify(d)); if(undo.length > 40) undo.shift(); dirty = true; };
+    // 調色盤：用到的顏色才留（最多 16 個）
+    function compact(){ const used = new Set(d.coat.concat(d.band, d.tail)); if(used.size === d.pal.length) return;
+      const map = {}, pal = []; d.pal.forEach((h, i) => { if(used.has(i) || i === sel){ map[i] = pal.length; pal.push(h); } });
+      const m = a => a.map(i => map[i] ?? 0); d.coat = m(d.coat); d.band = m(d.band); d.tail = m(d.tail); sel = map[sel] ?? 0; d.pal = pal; }
+    function addColor(h){ let i = d.pal.indexOf(h); if(i >= 0) return i; if(d.pal.length >= Winter.MAXP) compact(); if(d.pal.length >= Winter.MAXP){ toast(`最多 ${Winter.MAXP} 個顏色，先把沒用到的顏色換掉`); return -1; } d.pal.push(h); return d.pal.length - 1; }
+    const HTML = () => `<div class="wtTop"><button class="wtX" id="wtClose" aria-label="關閉">✕</button><b>冬季喵喵工作室</b><button class="wtUndo" id="wtUndo">復原</button></div>
+      <div class="wtPrev"><div class="wtBig" id="wtBig"></div><div class="wtPoses" id="wtPoses"></div></div>
+      <div class="wtTabs">${[["coat","毛色"],["scarf","圍巾"],["style","樣式"]].map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${n}</button>`).join("")}</div>
+      <div class="wtBody" id="wtBody"></div>
+      <div class="wtFoot"><button class="btn sub" id="wtSave">存起來</button><button class="btn mint" id="wtWear">存起來並換上</button></div>`;
+    o.innerHTML = HTML();
+    function prev(){ $("wtBig").innerHTML = Winter.draw(d, "normal"); $("wtPoses").innerHTML = ["happy","wave","cry","loaf","curl"].map(k => `<span>${Winter.draw(d, k)}</span>`).join(""); }
+    function palHtml(){ return `<div class="wtPal">${d.pal.map((h, i) => `<button data-p="${i}" class="${i === sel ? "on" : ""}" style="background:#${h}" aria-label="顏色 ${i + 1}"></button>`).join("")}<button class="wtAdd" id="wtAdd" aria-label="加一個顏色">＋</button></div>
+      <div class="wtTools">${[["pen","筆"],["fill","油漆桶"],["pick","吸管"]].map(([k, n]) => `<button data-tool="${k}" class="${tool === k ? "on" : ""}">${n}</button>`).join("")}<button id="wtRe">換掉這個顏色</button></div>`; }
+    // 毛色畫布：坐著的貓，外框、眼睛、鼻子不能畫
+    function coatColors(){ const pf = Winter.palFor(d), base = setEyes(sit, "normal"), out = [];
+      for(let y = 0; y < base.length; y++){ const row = []; for(let x = 0; x < 21; x++){ const c = base[y][x] || ".", i = CI[x + "," + y];
+          if(i !== undefined && "YSDW".includes(c)) row.push("#" + d.pal[d.coat[i]]);
+          else if("YSDW".includes(c)){ let xx = x - 1; while(xx >= 0 && CI[xx + "," + y] === undefined) xx--; row.push("#" + d.pal[d.coat[xx >= 0 ? CI[xx + "," + y] : 0]]); }
+          else if(c === "B") row.push(pf.R); else row.push(c === "." ? null : pf[c] || null); } out.push(row); } return out; }
+    let cv = null, cs = 14, geo = null;
+    function body(){ const b = $("wtBody");
+      if(tab === "style"){ const ch = (key, opts) => `<div class="wtOpt">${opts.map(([v, n]) => `<button data-o="${key}" data-v="${v}" class="${d.o[key] === v ? "on" : ""}">${n}</button>`).join("")}</div>`;
+        b.innerHTML = `<div class="wtSL">圍巾粗細</div>${ch("t", [[0,"細"],[1,"一般"],[2,"厚"]])}<div class="wtSL">垂下來</div>${ch("h", [[0,"沒有"],[1,"左邊"],[2,"右邊"],[3,"兩邊"]])}
+          <div class="wtSL">垂下來的長度</div>${ch("l", [[0,"短"],[1,"長"]])}<div class="wtSL">拉高包住嘴巴</div>${ch("m", [[0,"不要"],[1,"包住"]])}
+          <div class="k">包住嘴巴的時候看不到鼻水，也不會吸鼻涕喔。</div>`;
+        b.querySelectorAll("[data-o]").forEach(x => x.addEventListener("click", () => { SFX.tap(); push(); d.o[x.dataset.o] = +x.dataset.v; body(); prev(); })); return; }
+      const coat = tab === "coat";
+      b.innerHTML = (coat ? `<div class="wtTpl">${Object.entries(Winter.COATS).map(([k, n]) => `<button data-coat="${k}">${sprite(k, "normal")}<i>${n}</i></button>`).join("")}</div>`
+          : `<div class="wtTpl sc">${Winter.SCARVES.map((s, i) => `<button data-sc="${i}"><span style="background:linear-gradient(90deg,#${s[0]} 60%,#${s[1]} 60%)"></span></button>`).join("")}${[["直條",0],["橫條",1],["格子",2]].map(([n, k]) => `<button data-pat="${k}" class="pat">${n}</button>`).join("")}</div>`)
+        + palHtml() + `<div class="wtCvW"><canvas id="wtCv"></canvas></div>` + (coat ? `<div class="k">外框、眼睛、鼻子是固定的，其他都可以畫。</div>` : `<div class="k">上面是繞在脖子上的，下面是垂下來的那條。比較淡的格子是目前的樣式用不到的。</div>`);
+      cv = $("wtCv"); const maxW = Math.min(330, (window.innerWidth || 360) - 40);
+      if(coat){ cs = Math.floor(maxW / 21); geo = { w: 21, h: 20 }; } else { cs = Math.floor(maxW / Winter.BW); geo = { w: Winter.BW, h: Winter.BH + 1 + Winter.TH }; }
+      const dpr = window.devicePixelRatio || 1; cv.width = geo.w * cs * dpr; cv.height = geo.h * cs * dpr; cv.style.width = geo.w * cs + "px"; cv.style.height = geo.h * cs + "px";
+      paint(); bindTools(); }
+    // 圍巾畫布：上面 17×5，下面中間 3×5
+    const TX = Math.floor((Winter.BW - Winter.TW) / 2);
+    function scarfAt(x, y){ if(y < Winter.BH) return { a: "band", i: y * Winter.BW + x, r: y };
+      const ty = y - Winter.BH - 1, tx = x - TX; if(ty >= 0 && ty < Winter.TH && tx >= 0 && tx < Winter.TW) return { a: "tail", i: ty * Winter.TW + tx, r: ty }; return null; }
+    function paint(){ if(!cv) return; const g = cv.getContext("2d"), dpr = window.devicePixelRatio || 1; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, geo.w * cs, geo.h * cs);
+      if(tab === "coat"){ const cc = coatColors(); cc.forEach((row, y) => row.forEach((c, x) => { if(!c) return; g.fillStyle = c; g.fillRect(x * cs, y * cs, cs, cs);
+          if(CI[x + "," + y] === undefined){ g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x * cs, y * cs, cs, cs); } })); }
+      else { const bandRows = d.o.m ? 5 : [2, 3, 4][d.o.t], tailRows = d.o.l ? 5 : 3;
+        for(let y = 0; y < geo.h; y++) for(let x = 0; x < geo.w; x++){ const s = scarfAt(x, y); if(!s) continue; g.fillStyle = "#" + d.pal[d[s.a][s.i]]; g.fillRect(x * cs, y * cs, cs, cs);
+          const off = s.a === "band" ? s.r >= bandRows : (s.r >= tailRows || !d.o.h); if(off){ g.fillStyle = "rgba(255,255,255,.62)"; g.fillRect(x * cs, y * cs, cs, cs); } } }
+      g.strokeStyle = "rgba(0,0,0,.08)"; g.lineWidth = 1; for(let x = 0; x <= geo.w; x++){ g.beginPath(); g.moveTo(x * cs + .5, 0); g.lineTo(x * cs + .5, geo.h * cs); g.stroke(); }
+      for(let y = 0; y <= geo.h; y++){ g.beginPath(); g.moveTo(0, y * cs + .5); g.lineTo(geo.w * cs, y * cs + .5); g.stroke(); } }
+    let raf = 0; const later = () => { if(raf) return; raf = requestAnimationFrame(() => { raf = 0; paint(); prev(); }); };
+    function cellAt(e){ const r = cv.getBoundingClientRect(); const x = Math.floor((e.clientX - r.left) / (r.width / geo.w)), y = Math.floor((e.clientY - r.top) / (r.height / geo.h));
+      if(tab === "coat"){ const i = CI[x + "," + y]; return i === undefined ? null : { a: "coat", i, x, y }; } const s = scarfAt(x, y); return s ? Object.assign(s, { x, y }) : null; }
+    function flood(c){ const arr = d[c.a], from = arr[c.i]; if(from === sel) return;
+      const key = (x, y) => tab === "coat" ? CI[x + "," + y] : (() => { const s = scarfAt(x, y); return s && s.a === c.a ? s.i : undefined; })();
+      const st = [[c.x, c.y]], seen = new Set();
+      while(st.length){ const [x, y] = st.pop(), i = key(x, y); if(i === undefined || seen.has(x + "," + y) || arr[i] !== from) continue; seen.add(x + "," + y); arr[i] = sel; st.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); } }
+    function bindTools(){ const b = $("wtBody");
+      b.querySelectorAll("[data-p]").forEach(x => x.addEventListener("click", () => { sel = +x.dataset.p; b.querySelectorAll("[data-p]").forEach(y => y.classList.toggle("on", y === x)); if(tool === "pick"){ tool = "pen"; body(); } }));
+      b.querySelectorAll("[data-tool]").forEach(x => x.addEventListener("click", () => { tool = x.dataset.tool; b.querySelectorAll("[data-tool]").forEach(y => y.classList.toggle("on", y === x)); }));
+      $("wtAdd").addEventListener("click", () => wtColorSheet("", h => { const i = addColor(h); if(i < 0) return; sel = i; body(); }));
+      $("wtRe").addEventListener("click", () => wtColorSheet(d.pal[sel], h => { if(d.pal.indexOf(h) >= 0 && d.pal.indexOf(h) !== sel){ toast("這個顏色已經有了，直接點它就好"); return; } push(); d.pal[sel] = h; body(); prev(); }));
+      b.querySelectorAll("[data-coat]").forEach(x => x.addEventListener("click", () => { SFX.tap(); const t = Winter.coatFrom(x.dataset.coat); push();
+        const keep = d.pal.slice(); const map = t.pal.map(h => { let i = keep.indexOf(h); if(i < 0){ keep.push(h); i = keep.length - 1; } return i; });
+        d.pal = keep; d.coat = t.cells.map(i => map[i]); compact(); if(d.pal.length > Winter.MAXP){ d = JSON.parse(undo.pop()); toast("顏色太多了，先把沒用到的顏色換掉"); } body(); prev(); }));
+      let pat = 0;
+      const scApply = (si, pk) => { const s = Winter.SCARVES[si]; push(); const keep = new Set(d.coat);   // 先把圍巾原本的顏色拿掉，再放新的
+        d.band = d.band.map(() => d.coat[0]); d.tail = d.tail.map(() => d.coat[0]); compact(); const a = addColor(s[0]), c2 = addColor(s[1]); if(a < 0 || c2 < 0){ d = JSON.parse(undo.pop()); return; }
+        const sf = Winter.scarfCells(a, c2, pk); d.band = sf.band; d.tail = sf.tail; compact(); body(); prev(); };
+      let lastSc = 0;
+      b.querySelectorAll("[data-sc]").forEach(x => x.addEventListener("click", () => { SFX.tap(); lastSc = +x.dataset.sc; scApply(lastSc, pat); }));
+      b.querySelectorAll("[data-pat]").forEach(x => x.addEventListener("click", () => { SFX.tap(); pat = +x.dataset.pat;
+        const a = d.band[0], c2 = d.band.find(i => i !== a) ?? a; push(); const sf = Winter.scarfCells(a, c2, pat); d.band = sf.band; d.tail = sf.tail; body(); prev(); }));
+      let down = false, last = "";
+      const act = e => { const c = cellAt(e); if(!c) return; const k = c.a + c.i; if(k === last && tool === "pen") return; last = k;
+        if(tool === "pick"){ sel = d[c.a][c.i]; tool = "pen"; body(); return; }
+        if(tool === "fill") flood(c); else d[c.a][c.i] = sel; later(); };
+      cv.addEventListener("pointerdown", e => { e.preventDefault(); down = true; last = ""; push(); try{ cv.setPointerCapture(e.pointerId); }catch(_){} act(e); });
+      cv.addEventListener("pointermove", e => { if(down && tool === "pen") act(e); });
+      const up = () => { down = false; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); }
+    function bindTop(){
+      $("wtClose").addEventListener("click", () => { if(dirty && !o.dataset.ask){ o.dataset.ask = 1; toast("還沒存喔，再按一次 ✕ 就不存直接離開"); setTimeout(() => { delete o.dataset.ask; }, 3000); return; } close(); });
+      $("wtUndo").addEventListener("click", () => { if(!undo.length){ toast("沒有可以復原的了"); return; } d = JSON.parse(undo.pop()); sel = Math.min(sel, d.pal.length - 1); body(); prev(); });
+      o.querySelectorAll("[data-tab]").forEach(x => x.addEventListener("click", () => { tab = x.dataset.tab; o.querySelectorAll("[data-tab]").forEach(y => y.classList.toggle("on", y === x)); body(); }));
+      const save = async wear => { if(busy) return; busy = true; compact(); const s = Winter.encode(d); let r = null; try{ r = await B.rpc("wt_save", { p_d: s }); }catch(e){} busy = false;
+        if(!r || !r.ok){ toast(r && r.error === "slow" ? "存太快了，等兩秒再按一次" : r && r.error === "not_got" ? "還沒領冬季喵喵喔" : "沒有存成功，請再試一次"); return; }
+        WT.d = s; WT.v = +r.v || WT.v; if(Pix.isWt(r.id)) WT.id = r.id; { const m = Winter.RE.exec(WT.id); if(m) Winter.put(m[1], JSON.parse(JSON.stringify(d))); } dirty = false; wtCardRefresh();
+        if((wear || Pix.isWt(me.cat)) && Pix.isWt(WT.id)){ if(await wearCat(WT.id)) toast(`${sprite(WT.id, "happy")} 換上你的冬季喵喵了！`); } else toast("存好了！");
+        if(wear) close(); else if(route === "settings" && $("pk")) render(); };
+      $("wtSave").addEventListener("click", () => { SFX.select && SFX.select(); save(false); });
+      $("wtWear").addEventListener("click", () => { SFX.select && SFX.select(); save(true); }); }
+    bindTop(); body(); prev();
   }
   // ---------- 任務限定「雪之女王喵」（12/9，API 見 docs/quest_cat.md）：每個人自己集滿 8 片雪花就能領，一直都能拿 ----------
   // 後端還沒做（quest_status 不存在或回傳不對）時 QS.on = false，畫面上什麼都不顯示
@@ -6721,6 +6859,8 @@ const App = (function(){
           : Pix.isQn(pick) ? `<button class="on svPk qnPk" data-c="${pick}">${sprite(pick,"normal")}<i>女王</i></button>` : QS.on ? `<button class="svPk lock qnPk" data-qs="1">${sprite("qn1","normal")}<i>任務限定</i></button>` : "")
         + (TY.all ? Pix.TY_IDS : TY.c ? ["ty" + TY.c] : Pix.isTy(me.cat) ? [me.cat] : []).map(c => `<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>湯圓</i></button>`).join("")
           + (!TY.all && !TY.c && !Pix.isTy(me.cat) && TY.ok && TY.on ? `<button class="svPk lock" data-ty="1">${sprite("ty1","normal")}<i>冬至限定</i></button>` : "")
+        + (wtCan() && WT.id ? `<button class="${pick===WT.id?"on":""} svPk" data-c="${WT.id}">${sprite(WT.id,"normal")}<i>冬季</i></button><button class="svPk wtPkE" data-wte="1"><b>畫畫</b><i>冬季喵喵</i></button>`
+          : Pix.isWt(me.cat) ? `<button class="on svPk" data-c="${me.cat}">${sprite(me.cat,"normal")}<i>冬季</i></button>` : WT.ok && WT.on ? `<button class="svPk lock" data-wt="1">${Winter.draw(Winter.DEF,"normal")}<i>冬季限定</i></button>` : "")
         + (isAdmin || MDG.ok || Pix.isMd(me.cat) ? [...new Set((isAdmin || MDG.ok ? Pix.MD_IDS : []).concat(Pix.isMd(me.cat) ? [me.cat] : []))].map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>女僕</i></button>`).join("") : "");
       if(MDG.vip){ pk.querySelectorAll(".svPk.lock").forEach(b => b.remove()); const has = new Set([...pk.querySelectorAll("[data-c]")].map(b => b.dataset.c));   // VIP 小窩：上面沒列到的限定貓（以後的新貓）也放上來
         pk.insertAdjacentHTML("beforeend", Pix.SPECIAL.filter(c => !has.has(c)).map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>VIP</i></button>`).join("")); }
@@ -6729,6 +6869,7 @@ const App = (function(){
       const pg=pk.querySelector("[data-pcg]"); if(pg) pg.addEventListener("click", ()=>{ SFX.tap(); pcGiftOpen(true); });
       const qg=pk.querySelector("[data-qs]"); if(qg) qg.addEventListener("click", ()=>{ SFX.tap(); questOpen(); });
       const tyg=pk.querySelector("[data-ty]"); if(tyg) tyg.addEventListener("click", ()=>{ SFX.tap(); tyOpen(); });
+      pk.querySelectorAll("[data-wt],[data-wte]").forEach(b => b.addEventListener("click", ()=>{ SFX.tap(); wtOpen(); }));
       const bl=pk.querySelector("[data-bdl]"); if(bl) bl.addEventListener("click", ()=>{ SFX.tap(); const b=$("bdSet"); if(b){ setOpen.add("我的生日"); const h=b.querySelector(".setHd"); if(h && h._paint) h._paint(); b.scrollIntoView({behavior:"smooth",block:"center"}); b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash"); } toast(BD.md ? "生日前後 7 天就能挑一隻壽星貓喔" : "先在上面填生日，生日前後 7 天就能挑一隻喔"); }); };
     bdSetBox(); bdLoad().then(()=>{ if($("pk")) drawPk(); bdSetBox(); });
     giftLoad().then(()=>{ if($("pk")) drawPk(); });
@@ -6736,6 +6877,7 @@ const App = (function(){
     mdgLoad().then(()=>{ if($("pk")) drawPk(); });
     qsLoad().then(()=>{ if($("pk")) drawPk(); });
     tyLoad().then(()=>{ if($("pk")) drawPk(); });
+    wtLoad().then(()=>{ if($("pk")) drawPk(); });
     drawPk(); svLoad().then(()=>{ if($("pk")) drawPk(); const sb=$("svSet"); if(sb) sb.classList.toggle("hidden", !(SV.on && !SV.done)); });
     $("bSave").addEventListener("click", async()=>{ const n=$("nm").value.trim().slice(0,10); if(!n) return; const oc = me.cat; me.name=n; me.cat=pick; store.set("mw_name",n); store.set("mw_cat",pick); let ok = true; try{ await B.updateMe({name:n,cat:pick}); }catch(e){ ok = false; } if(!ok){ me.cat = oc; store.set("mw_cat", oc); } B.track({name:n,cat:me.cat}); lastHdr=""; renderHeader(); toast(ok ? `${sprite(pick,"wave")} 已儲存！` : "沒有存成功，請再按一次儲存"); });
     const svo=$("svOpen"); if(svo) svo.addEventListener("click", ()=>{ SFX.select(); svDeclined = true; svForm(false); });
@@ -7340,6 +7482,7 @@ const App = (function(){
     setTimeout(()=>maybeMaidGift().catch(()=>{}), 4200);
     setTimeout(()=>qsBoot().catch(()=>{}), 2600);
     setTimeout(()=>tyBoot().catch(()=>{}), 1800);
+    setTimeout(()=>wtBoot().catch(()=>{}), 1500);
     setTimeout(()=>gAfterNew().catch(()=>{}), 2400);
     setTimeout(()=>maybeOffGift().catch(()=>{}), 4200);
     setTimeout(checkFb, 2400);
