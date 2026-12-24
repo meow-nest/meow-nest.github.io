@@ -1965,7 +1965,8 @@ const App = (function(){
         <div class="thxMe" id="thxMe">${sprite(me.cat||"orange","normal")}</div></div>
       <button class="thxPayB" id="thxPay"><span class="thxPayC">${sprite(me.cat||"orange","love")}</span><span class="thxPayT"><b>贊助喵的小窩</b><i>為什麼需要贊助？點進來看看</i></span><span class="thxPayA">▶</span></button>
       <div class="thxBtns"><button class="btn sub" id="thxRed">${icon("memo")} 用便利貼券</button><button class="btn sub" id="thxMine" hidden>我的便利貼</button></div>
-      <div class="thxSmall">贊助喵的小窩之後，站長會給你一張「便利貼券」，就能寫一張便利貼貼在這條走廊上。不記金額、也不排名，謝謝每一位喵友。</div>`;
+      <div class="thxSmall">贊助喵的小窩之後，站長會給你一張「便利貼券」，就能寫一張便利貼貼在這條走廊上。不記金額、也不排名，謝謝每一位喵友。</div>
+      <div class="thxSmall">便利貼券會寄到你贊助時填的信箱，沒收到的話記得看看垃圾郵件匣。</div>`;
     $("bBack").addEventListener("click", () => go(from));
     const hall = $("thxHall"), W = $("thxW");
     let fogEl = hall.querySelector(".thxFog"), endZ0 = 0, list = [], items = [], cam = 0, vel = 0, maxZ = 0, raf = 0, alive = true, endEl = null;
@@ -2193,6 +2194,7 @@ const App = (function(){
         <button class="payOpt home" id="payHome"${home.length ? "" : " disabled"}><span class="payIc">${PAY_IC.home}</span><span class="payTx"><b>國內喵友</b><i>${home.length ? esc(home.map(x => x.label).join("、")) : "台灣的付款方式過幾天就開放"}</i></span>${home.length ? `<span class="payGo">▶</span>` : `<span class="paySoon">幾天後開放</span>`}</button>
         <div class="payKid"><span>${sprite("pj","love")}</span><p>未滿 18 歲的喵友們，想贊助的心我們收到了，但還是希望等你們長大再支持我們喔！</p></div>
         <div class="payNote">贊助完成後，站長會把「便利貼券」傳給你，就能在感謝走廊貼一張便利貼。<br>不記金額、也不排名，多少都是心意。</div>
+        <div class="payNote payWait">站長不一定隨時在線，便利貼券會寄到你贊助時填的信箱，可能要等一下下；沒看到的話，記得看看垃圾郵件匣。<br>想讓站長知道你是誰，可以在贊助留言寫上你在小窩的暱稱。</div>
         <button class="btn sub" id="payX" style="width:100%;margin-top:10px">先不要</button>`, "thxModal payModal");
       o.querySelector("#payX").addEventListener("click", () => o.remove());
       o.querySelector("#payHome").addEventListener("click", () => { SFX.tap(); if(!home.length){ toast("國內的付款方式過幾天就開放，再等等喔"); return; } payList(home, "國內喵友"); });
@@ -2230,7 +2232,7 @@ const App = (function(){
         catch(err){ toast(thxErr(null, err)); }
         o.remove(); load(); }); }
     // ---- 站長：管理（券、審核、自己貼） ----
-    async function pendCount(){ if(!isAdmin) return; try{ const r = await B.rpc("admin_thanks_pending"); const n = Array.isArray(r) ? r.length : 0, i = $("thxPend"); if(i) i.textContent = n ? n : ""; return r; }catch(e){ return null; } }
+    async function pendCount(){ if(!isAdmin) return; try{ const r = await B.rpc("admin_thanks_pending"); const n = Array.isArray(r) ? r.length : 0, i = $("thxPend"); if(i) i.textContent = n ? n : ""; if(Array.isArray(r)){ THXP.n = n; THXP.at = Date.now(); } return r; }catch(e){ return null; } }
     function admin(tab){
       const o = modal(`<h3 style="text-align:center;margin:0 0 8px">感謝走廊・站長</h3><div class="thxTabs"><button data-tab="rev">等你看<i id="thxTP"></i></button><button data-tab="tk">便利貼券</button><button data-tab="add">自己貼</button></div><div id="thxAB"></div>
         <button class="btn sub" id="thxAC" style="width:100%;margin-top:12px">關掉</button>`, "thxModal thxAdmM");
@@ -3312,6 +3314,7 @@ const App = (function(){
     return `<div class="admSub" data-pg="sub"><button class="btn sub" data-go-adm="home">◀ 後台首頁</button><b></b></div>
     <div data-pg="home">
       ${need ? `<button class="admAlert" data-go-adm="fb">${icon("mail")}<span>有 <b>${need}</b> 則回報在等你回覆</span><i>去看 ▶</i></button>` : ""}
+      <div id="admThxA"></div>
       <div class="admBig">
         <div><b>${st.active1}</b><span>${st.people_based ? "今天上線" : "今天有動靜"}</span></div>
         <div><b>${st.active7}</b><span>這 7 天上線</span></div>
@@ -3359,6 +3362,7 @@ const App = (function(){
     // 12/23 站長：先不要自動回覆（fbAutoSug 留著沒用）
     fb = admTab==="sug" ? fbSug : admTab==="new" ? fbAll.filter(f=>!f.done && !f.wip) : admTab==="wip" ? fbAll.filter(f=>!f.done && f.wip) : admTab==="bug" ? fbAll.filter(f=>!f.done && isBugFb(f)) : fbAll;
     const nBug = fbAll.filter(f=>!f.done && isBugFb(f)).length;
+    thxAlertFill();   // 非同步：等這次重畫完才填
     const at = $("admAt"); if(at) at.textContent = "更新於 " + new Date().toLocaleTimeString("zh-TW", { hour:"2-digit", minute:"2-digit" });
     const M = st.modes || {}, max = st.max || 0, dbMB = (st.db||0)/1048576, dbCap = +st.db_limit_mb || 76800, dbPct = Math.min(1, dbMB/dbCap), nUse = st.active != null ? st.active : st.total, cPct = max ? Math.min(1, nUse/max) : 0;
     const tile = (n, label, sub) => `<div class="admTile"><b>${n}</b><span>${label}</span>${sub ? `<i>${sub}</i>` : ""}</div>`;
@@ -3638,11 +3642,25 @@ const App = (function(){
     dpBubble(Math.random() < .5 ? DP_PET[Math.floor(Math.random() * DP_PET.length)] : DP_LINES[Math.floor(Math.random() * DP_LINES.length)]);
     DP.mode = "sit"; dpNext(3500);
   }
+  // 感謝走廊：有便利貼等站長看（12/25，沒有 SQL；admin_thanks_pending）
+  const THXP = { n: 0, at: 0 };
+  async function thxPendLoad(force){
+    if(!isAdmin) return 0;
+    if(!force && Date.now() - THXP.at < 3 * 60e3) return THXP.n;
+    try{ const r = await B.rpc("admin_thanks_pending"); THXP.n = Array.isArray(r) ? r.length : 0; THXP.at = Date.now(); }catch(e){}
+    return THXP.n;
+  }
+  async function thxAlertFill(){
+    const n = await thxPendLoad(), el = $("admThxA"); if(!el) return;
+    el.innerHTML = n ? `<button class="admAlert" id="admThxGo">${icon("memo")}<span>有 <b>${n}</b> 張便利貼等你看</span><i>去看 ▶</i></button>` : "";
+    const b = $("admThxGo"); if(b) b.addEventListener("click", () => { SFX.tap(); thxFrom = "settings"; go("thanks"); });
+  }
   async function dpCheckFb(){
     if(!DP.el || document.visibilityState !== "visible" || !B.adminFeedback) return;
     try{ const l = await B.adminFeedback(false); const n = (l || []).filter(fbNeed).length;
       if(n > 0 && n !== DP.need && !dpHidden()) dpBubble(`有 ${n} 則回報在等你回`, () => { admGo("fb"); go("home"); });
       DP.need = n; }catch(e){}
+    try{ const t = await thxPendLoad(); if(t > 0 && t !== DP.thx && !dpHidden() && !(DP.need > 0)) dpBubble(`有 ${t} 張便利貼等你看`, () => { thxFrom = "settings"; go("thanks"); }); DP.thx = t; }catch(e){}
   }
   function dpTick(){
     if(!DP.el || dpHidden() || document.visibilityState !== "visible") return;

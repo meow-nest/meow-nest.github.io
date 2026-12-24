@@ -7603,3 +7603,5 @@ html:not([lang^="zh"]) .skTabs button{font-size:12.5px;overflow-wrap:anywhere}
 /* 稱號的文字（12/25）：小按鈕排成兩三排 */
 .wcPick.ttlLg{display:flex;flex-wrap:wrap;gap:6px}
 .wcPick.ttlLg button{flex:0 0 auto;width:auto;padding:6px 12px}
+/* 12/25 贊助提醒：便利貼券寄到信箱 */
+.payNote.payWait{margin-top:6px;padding:8px 10px;border:2px dashed #e2b866;background:#fff8e6;color:#6b4a2b;border-radius:6px;line-height:1.55}
