@@ -269,7 +269,10 @@ const App = (function(){
     toast("同步失敗，請再試一次"); return null;
   }
   function onState(game, h){ (stateSubs[game] = stateSubs[game]||[]).push(h); return ()=>{ stateSubs[game] = stateSubs[game].filter(x=>x!==h); }; }
-  async function notifyPartner(text){ const p=partner(); if(!p || isOnline(p.user_id)) return; try{ const row=await B.send(text,"game",me.name,me.cat); addMessage(row); }catch(e){} }
+  // 12/24 多存代碼（docs/translate.md 7-1），英文的手機才看得懂；沒給代碼的遊戲通知用 game.ping（誰＋哪個遊戲）
+  async function notifyPartner(text, code, params){ const p=partner(); if(!p || isOnline(p.user_id)) return;
+    let media = null; try{ const g = curGame ? curGame.id : ""; media = JSON.stringify(code ? { i: code, p: params || {} } : (g ? { i: "game.ping", p: { n: me.name || "", g } } : {})); if(media === "{}") media = null; }catch(e){}
+    try{ const row=await B.send(text,"game",me.name,me.cat,media); addMessage(row); }catch(e){} }
 
   const ctx = { get me(){return me}, partner, isOnline, nameOf, catOf, players, sprite, icon, SFX, burst, toast, floatSvg, esc,
     lvHearts: () => { const s = stateCache.moqi && stateCache.moqi.state; return s ? (s.hearts || 0) : 0; }, getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, updErr: () => updErr, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("games") };
@@ -306,7 +309,7 @@ const App = (function(){
     SFX.pawSend(); if(navigator.vibrate) try{ navigator.vibrate(30); }catch(e){}
     ctx.broadcast({ g:"paw", game: g.id });
     if(isOnline(p.user_id)) toast(`拍拍 ${esc(p.name)} 了，叫 ta 快來玩「${esc(g.name)}」！`);
-    else { notifyPartner(`${me.name} 在「${g.name}」呼叫你，快來一起玩！`); toast(`${esc(p.name)} 現在不在線上，已經傳通知給 ta 了`); }
+    else { notifyPartner(`${me.name} 在「${g.name}」呼叫你，快來一起玩！`, "game.call", { n: me.name || "", g: g.id }); toast(`${esc(p.name)} 現在不在線上，已經傳通知給 ta 了`); }
   }
   ctx.onBroadcast(p=>{
     if(!p || p.g !== "paw" || p.from === me.uid) return;
@@ -1137,9 +1140,11 @@ const App = (function(){
     md.querySelector("[data-x]").onclick = () => md.remove();
     const rm = md.querySelector("[data-rxrm]"); if(rm) rm.onclick = () => { md.remove(); mRxSet(id, ""); };
   }
+  // 有代碼的系統訊息照看的人的語言顯示（中文模式就是 body）
+  function mBody(m){ const r = window.I18N && I18N.msg(m, g => { const x = games.find(z => z.id === g); return x ? T(x.name) : g; }); return r == null ? String(m.body || "") : r; }
   function msgHtml(m){
     const mine = m.sender===me.uid;
-    if(m.kind==="game") return `<div class="msg sys"><div class="bub">${/^[🏳🤝💗]/u.test(m.body)||m.body.includes("心情")?"":"🎮 "}${esc(m.body)}</div></div>`;
+    if(m.kind==="game") return `<div class="msg sys"><div class="bub">${/^[🏳🤝💗]/u.test(m.body)||m.body.includes("心情")?"":"🎮 "}${esc(mBody(m))}</div></div>`;
     if(m.kind==="ping") return "";
     if(m.kind==="watch"){ let o = null; try{ o = JSON.parse(m.media || ""); }catch(e){}
       if(o && o.inv){ const x = FINV[o.inv], old = Date.now() - (+o.at || 0) > FINV_TTL, gm = games.find(z => z.id === o.g), b = x && x.b && members.find(z => z.user_id === x.b), mineInv = o.a === me.uid;
@@ -1148,22 +1153,22 @@ const App = (function(){
         else if(old) st = `<div class="fiSt off">邀請過期了</div>`;
         else if(mineInv) st = `<div class="fiSt wait">等家人加入中…</div>`;
         else st = `<button class="btn" data-finv="${esc(m.media)}">一起玩${gm ? "「" + esc(gm.name) + "」" : ""}</button><small class="fiTip">第一個按的人一起玩${WATCHABLE.includes(o.g) ? "，晚到的可以觀戰" : ""}</small>`;
-        return `<div class="msg sys watchMsg finvMsg"><div class="bub">${esc(m.body)}${st}</div></div>`; }
+        return `<div class="msg sys watchMsg finvMsg"><div class="bub">${esc(mBody(m))}${st}</div></div>`; }
       const inIt = o && (o.a === me.uid || o.b === me.uid);
-      return `<div class="msg sys watchMsg"><div class="bub">${esc(m.body)}${o && !inIt ? `<button class="btn" data-watch="${esc(m.media)}">去觀戰</button>` : ""}</div></div>`; }
+      return `<div class="msg sys watchMsg"><div class="bub">${esc(mBody(m))}${o && !inIt ? `<button class="btn" data-watch="${esc(m.media)}">去觀戰</button>` : ""}</div></div>`; }
     if(m.kind==="memo" && String(m.body||"").startsWith("📮") && m.sender===me.uid && partner()) return "";   // 這則是推播給另一個人的
     // 站長小窩有好幾個人時，伺服器會給每個人各存一則（為了每支手機都收到推播）：畫面上同一則只顯示一次
     if(m.kind==="memo" && String(m.body||"").startsWith("📮") && messages.some(x => x.kind==="memo" && x.id < m.id && x.sender !== me.uid && x.body===m.body && Math.abs(new Date(x.created_at) - new Date(m.created_at)) < 120000)) return "";
-    if(m.kind==="memo" && isAdmin && String(m.body||"").startsWith("📮") && !String(m.body||"").startsWith("📮 站長回覆")) return `<div class="msg sys memoMsg"><button class="bub" data-goadm="1">${esc(m.body)}</button></div>`;
-    if(m.kind==="memo") return String(m.body||"").startsWith("📮 站長回覆") ? `<div class="msg sys memoMsg"><button class="bub" data-gofb="1">${esc(m.body)}</button></div>` : `<div class="msg sys memoMsg"><button class="bub" data-gonotes="1">${esc(m.body)}</button></div>`;
-    if(m.kind==="call" && /全家/.test(m.body||"")) return `<div class="msg sys callMsg"><span class="bub">${esc(m.body)}</span><button class="cbk" data-gcjoin="${m.body.includes("視訊")?1:0}">${/開了/.test(m.body) ? "加入" : "再開一通"}</button></div>`;
-    if(m.kind==="call") return `<div class="msg sys callMsg"><span class="bub">${esc(m.body)}</span><button class="cbk" data-callback="${m.body.includes("視訊")?1:0}">${m.sender===me.uid ? "再打一次" : "回撥"}</button></div>`;
-    if(m.kind==="album") return `<div class="msg sys albumMsg"><button class="bub" data-goalbum>${esc(m.body)}<br><small>點我去整理相簿 ▶</small></button></div>`;
+    if(m.kind==="memo" && isAdmin && String(m.body||"").startsWith("📮") && !String(m.body||"").startsWith("📮 站長回覆")) return `<div class="msg sys memoMsg"><button class="bub" data-goadm="1">${esc(mBody(m))}</button></div>`;
+    if(m.kind==="memo") return String(m.body||"").startsWith("📮 站長回覆") ? `<div class="msg sys memoMsg"><button class="bub" data-gofb="1">${esc(mBody(m))}</button></div>` : `<div class="msg sys memoMsg"><button class="bub" data-gonotes="1">${esc(mBody(m))}</button></div>`;
+    if(m.kind==="call" && /全家/.test(m.body||"")) return `<div class="msg sys callMsg"><span class="bub">${esc(mBody(m))}</span><button class="cbk" data-gcjoin="${m.body.includes("視訊")?1:0}">${/開了/.test(m.body) ? "加入" : "再開一通"}</button></div>`;
+    if(m.kind==="call") return `<div class="msg sys callMsg"><span class="bub">${esc(mBody(m))}</span><button class="cbk" data-callback="${m.body.includes("視訊")?1:0}">${m.sender===me.uid ? "再打一次" : "回撥"}</button></div>`;
+    if(m.kind==="album") return `<div class="msg sys albumMsg"><button class="bub" data-goalbum>${esc(mBody(m))}<br><small>點我去整理相簿 ▶</small></button></div>`;
     if(m.kind==="photo_gone") return `<div class="msg ${mine?"me":""}">${mine?"":`<span class="av">${sprite(msgCat(m),"normal")}</span>`}<div class="bub gone">📷 照片已刪除</div><span class="tm">${hhmm(m.created_at)}</span></div>`;
-    if(m.kind==="pin") return `<div class="msg sys pinMsg"><div class="bub">${esc(m.body)}</div></div>`;
-    if(m.kind==="greet") return `<div class="msg sys greet"><div class="bub">${esc(m.body)}</div></div>`;
-    if(m.kind==="status") return `<div class="msg sys status"><div class="bub">${esc(m.body)}</div></div>`;
-    if(m.kind==="truce") return `<div class="msg sys truce"><div class="bub">${esc(m.body)}</div></div>`;
+    if(m.kind==="pin") return `<div class="msg sys pinMsg"><div class="bub">${esc(mBody(m))}</div></div>`;
+    if(m.kind==="greet") return `<div class="msg sys greet"><div class="bub">${esc(mBody(m))}</div></div>`;
+    if(m.kind==="status") return `<div class="msg sys status"><div class="bub">${esc(mBody(m))}</div></div>`;
+    if(m.kind==="truce") return `<div class="msg sys truce"><div class="bub">${esc(mBody(m))}</div></div>`;
     if(m.kind==="letter"){ const opened = mine || openedLetters.has(m.id);
       return `<div class="msg ${mine?"me":""}">${mine?"":`<span class="av">${sprite(msgCat(m),"normal")}</span>`}<button class="letterBub ${opened?"":"new"}" data-letter="${m.id}"><span class="lb1">💌</span><span><b>${mine?"你寫的信":"一封信"}</b><i>${opened?"點開再看一次":"點我拆信"}</i></span></button><span class="tm">${hhmm(m.created_at)}</span></div>`; }
     if(m.kind==="makeup"){ const mk = (moodSt&&moodSt.makeup)||{}; const pending = !mine && mk.req && mk.req[m.sender] && Date.now()-mk.req[m.sender] < 864e5;
@@ -6842,7 +6847,7 @@ const App = (function(){
       <div class="box set hidden" id="gSet"><h2>Google 帳號</h2><div id="gSetIn"></div></div>${moveBox()}
       ${lockBox()}
       ${privacyBox()}
-      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
+      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bLang" data-noi18n>${(window.I18N&&I18N.lang==="en") ? "🌐 Language: English" : "🌐 語言：中文"}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
         <div class="fbRow"><button class="btn sub" id="bFeedback">📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}</button><div class="k">遇到 bug、有建議，或想請站長幫忙，都可以寫給站長。</div></div>
         <div class="delNest">${isFam() && members.length > 2 ? `<button class="btn sub" id="bDelNest">離開這個家</button><div class="k">只有你會離開，家裡其他人的聊天和紀錄都會留著。家裡人數多的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，${isFam() ? "家裡的人" : "兩個人"}都會看不到，刪了就救不回來。</div>`}</div>
         </div>`;
@@ -6896,6 +6901,7 @@ const App = (function(){
     const bxb=$("bXmBgm"); if(bxb) bxb.addEventListener("click", ()=>{ SFX.tap(); xmBgmToggle(); });
     const bsn=$("bSnow"); if(bsn) bsn.addEventListener("click", e=>{ const on = store.get("mw_snow")==="0"; store.set("mw_snow", on?"1":"0"); e.target.textContent = on?"下雪 開":"下雪 關"; SFX.tap(); xmasApply(); });
     const bxp=$("bXmPrev"); if(bxp) bxp.addEventListener("click", ()=>{ store.set("mw_xmasPrev", store.get("mw_xmasPrev")==="1"?"0":"1"); SFX.tap(); xmasApply(); render(); });
+    const blg=$("bLang"); if(blg) blg.addEventListener("click", ()=>{ const en = !(window.I18N&&I18N.lang==="en"); store.set("mw_lang", en?"en":"zh"); SFX.tap(); toast(en ? "Switching to English…（測試中，只有站長小窩看得到）" : "換回中文…"); setTimeout(()=>location.reload(), 600); });
     const btp=$("bTyPrev"); if(btp) btp.addEventListener("click", ()=>{ store.set("mw_tyPrev", store.get("mw_tyPrev")==="1"?"0":"1"); SFX.tap(); render(); toast(store.get("mw_tyPrev")==="1" ? "首頁會出現湯圓卡，可以一直重包（只有站長看得到）" : "湯圓預覽關了"); });
     const bqp=$("bQsPrev"); if(bqp) bqp.addEventListener("click", ()=>{ store.set("mw_qsPrev", store.get("mw_qsPrev")==="1"?"0":"1"); SFX.tap(); render(); toast(store.get("mw_qsPrev")==="1" ? "首頁會出現任務卡（只有站長看得到）" : "任務卡預覽關了"); });
     const bxe=$("bXmEve"); if(bxe) bxe.addEventListener("click", ()=>{ store.set("mw_xmasEve", store.get("mw_xmasEve")==="1"?"0":"1"); SFX.tap(); xmasApply(); render(); });
@@ -6969,7 +6975,7 @@ const App = (function(){
     "打字動畫":()=>icon("spark"), "聊天背景":()=>icon("paw"), "通知":()=>icon("bell"), "邀請碼":()=>icon("home"), "換手機":()=>icon("phone"), "Google 帳號":()=>icon("lock"), "下載 App":()=>icon("home"), "密碼鎖":()=>icon("lock"), "其他":()=>icon("gear") };
   function collapseSettings(v){
     // 單人模式：沒有模式切換、邀請碼、聊天背景；其他模式不能切成單人
-    v.querySelectorAll(".box.set").forEach(box=>{ const h = box.querySelector("h2"), t = h ? h.textContent.trim() : "";
+    v.querySelectorAll(".box.set").forEach(box=>{ const h = box.querySelector("h2"), t = h ? I18N.zh(h) : "";
       if(isSolo() && ["小窩模式","邀請碼","聊天背景"].includes(t)) box.remove(); });
     if(!isSolo()) v.querySelectorAll('#mSet [data-m="solo"]').forEach(x=>x.remove());
     v.querySelectorAll(".box.set").forEach(box=>{
@@ -6977,7 +6983,7 @@ const App = (function(){
       const kids = [...box.childNodes]; let body = null;
       kids.forEach(n=>{
         if(n.nodeType===1 && n.tagName==="H2"){
-          const t = n.textContent.trim(); n.removeAttribute("style");
+          const t = I18N.zh(n); n.removeAttribute("style");
           const hd = document.createElement("button"); hd.className = "setHd"; hd.dataset.t = t;
           hd.innerHTML = `<span class="shI">${SET_ICON[t]?SET_ICON[t]():""}</span><b>${esc(t)}</b><i class="shSum"></i><span class="shArr">▸</span>`;
           body = document.createElement("div"); body.className = "setBody"; n.replaceWith(hd); hd.after(body);
