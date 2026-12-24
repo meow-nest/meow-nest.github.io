@@ -782,7 +782,7 @@ window.I18N_EN = {
   "{#n} 號走道": "Aisle {n}",
   "今天 {#a}/{#b}": "Today {a}/{b}",
   "題庫 {#a} 題・你出了 {#b} 題": "{a} questions · you wrote {b}",
-  "{#n} 人推薦": "{n} recommend",
+  "{#n} 人推薦": "{n} picks",
   "圖鑑 {#a}/{#b}": "Collection {a}/{b}",
   "總共釣到 {#n} 條": "{n} fish caught in total",
   "最高 {#n} 分": "Best {n}",
