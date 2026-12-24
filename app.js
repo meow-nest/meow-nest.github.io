@@ -7127,6 +7127,16 @@ const App = (function(){
 
   // ---------- routing ----------
   function go(r){ if(location.hash!=="#"+r) location.hash=r; else render(); }
+  // 12/24 通知上的「戳回去」：等登入好、進了小窩再戳（最多等 30 秒）
+  let pokeBackT = 0;
+  function pokeBack(){ if(pokeBackT) return; const t0 = Date.now();
+    pokeBackT = setInterval(async () => {
+      if(Date.now() - t0 > 30000){ clearInterval(pokeBackT); pokeBackT = 0; return; }
+      if(!me.uid || !B.coupleId || !me.name) return;
+      clearInterval(pokeBackT); pokeBackT = 0;
+      if(isSolo()) return;
+      if(await sendMsg("poke", "poke")){ SFX.meow(); toast(`${sprite(me.cat||"orange","wave")} 戳回去了！`); }
+    }, 500); }
   function render(){
     document.body.classList.toggle("solo", isSolo());
     const r = (location.hash||"#home").slice(1) || "home";
@@ -7392,7 +7402,8 @@ const App = (function(){
         clearTimeout(sleepT); sleepT = setTimeout(() => { if(document.visibilityState === "hidden" && !CALL && !(PT && PT.room) && B.sleep) B.sleep(); }, 180000); }   // 背景 3 分鐘才斷線（以前 30 秒：切出去又回來就要重新連線＋重抓全部資料，人多時很吃資料庫）
     });
     window.addEventListener("pagehide", ()=>{ try{ B.track({ name: me.name, cat: me.cat, away: Date.now() }); }catch(e){} });
-    if("serviceWorker" in navigator && !window.__mock){ navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r=>r.update()).catch(()=>{}); navigator.serviceWorker.addEventListener("message", e=>{ if(e.data && e.data.go) go(e.data.go); }); }
+    if("serviceWorker" in navigator && !window.__mock){ navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r=>r.update()).catch(()=>{}); navigator.serviceWorker.addEventListener("message", e=>{ if(e.data && e.data.go) go(e.data.go); if(e.data && e.data.act === "poke") pokeBack(); }); }
+    try{ const q = new URLSearchParams(location.search); if(q.get("act") === "poke"){ q.delete("act"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); pokeBack(); } }catch(e){}
     if(!cfg.API_URL && !window.__mock){ $("view").innerHTML = `<div class="box form"><h2>還沒設定好</h2><div class="help">config.js 裡還沒有填主機網址。</div></div>`; $("top").classList.add("hidden"); return; }
     $("view").innerHTML = `<div class="box form" id="bootBox"><div class="preview">${sprite("orange","loaf")}</div>喵～載入中…<div class="help" id="bootWait"></div></div>`;
     // 伺服器很慢時不要讓人一直看著「載入中」：8 秒後說明、可以重新整理（載入完成就不會顯示）

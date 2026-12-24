@@ -1,6 +1,6 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 喵的小窩 service worker：負責跳通知、點通知打開 App
-const CACHE = "meow-pub-v511";
+const CACHE = "meow-pub-v512";
 const SHELL = ["./", "index.html"];   // 其他檔案用到時才存（帶版本號，存在 ASSET 裡，更新時沒改到的不用重新下載）
 const ASSET = "meow-pub-assets";
 
@@ -33,6 +33,31 @@ async function diag(fn) {
   } catch (_) {}
 }
 
+const CAT_RE = /^(orange|white|calico|black|gray|off|star|pj|bd[1-9]|pc([1-9]|1[0-2])|qn[1-6]|md[1-5]|ty([1-9]|10))$/;   // 加新的貓要一起加（還要重跑 tools/notif）
+// 12/24 通知大圖（Android 才看得到）：背景 icons/nb/*.png，送出的人的貓在這裡畫上去
+// cx／by＝貓的中間、腳底，h＝貓大概多高（720x360 的座標）
+const NB = { poke:{f:"surprised",cx:240,by:324,h:264}, letter:{f:"love",cx:186,by:348,h:276}, am:{f:"happy",cx:180,by:300,h:240},
+  pm:{f:"sleep",cx:180,by:288,h:228}, memo:null, game:{f:"happy",cx:204,by:300,h:228} };
+async function nbImage(k, cat){
+  try {
+    if (!(k in NB) || typeof OffscreenCanvas === "undefined" || /iPhone|iPad|iPod/.test(navigator.userAgent)) return "";   // iPhone 不會顯示大圖
+    const bmp = async u => createImageBitmap(await (await fetch(u)).blob());
+    const cv = new OffscreenCanvas(720, 360), g = cv.getContext("2d");
+    g.drawImage(await bmp(`icons/nb/${k}.png?v=1`), 0, 0);
+    const a = NB[k];
+    if (a && CAT_RE.test(cat || "")) {
+      const s = await bmp(`icons/cs/${a.f}/${cat}.png?v=1`), z = Math.max(1, Math.round(a.h / s.height));
+      g.imageSmoothingEnabled = false;
+      g.drawImage(s, Math.round(a.cx - s.width * z / 2), a.by - s.height * z, s.width * z, s.height * z);
+    }
+    const buf = new Uint8Array(await (await cv.convertToBlob({ type: "image/png" })).arrayBuffer());
+    let bin = ""; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+    return "data:image/png;base64," + btoa(bin);
+  } catch (_) { return ""; }
+}
+// 通知下面的按鈕（Android、電腦才有）
+const ACTS = { text:[["open","回覆"]], sticker:[["open","回覆"]], image:[["open","看照片"]], voice:[["open","聽語音"]], album:[["open","看照片"]],
+  poke:[["poke","戳回去"],["open","打開聊天室"]], letter:[["open","讀信"]], greet:[["open","也打個招呼"]], memo:[["ok","知道了"]], game:[["open","去玩"]] };
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: "喵的小窩", body: e.data ? e.data.text() : "" }; }
@@ -47,15 +72,20 @@ self.addEventListener("push", e => {
     const DECO = { memo:"⏰", text:"💬", sticker:"🐾", image:"📷", voice:"🎤", letter:"💌", poke:"👉", status:"📋", greet:/🌙/.test(body)?"🌙":"☀️", album:"📷", truce:"🏳️", makeup:"🤝", pin:"📌", game:"" };
     let title = d.title || "喵的小窩";
     if (kind !== "game") { const who = title.replace(/\s*🐾$/, ""); title = `${who} ${love ? "💗" : (DECO[kind] || "🐾")}`; }
+    const cat = String(d.cat || "");
+    const img = await nbImage(kind === "greet" ? (/🌙/.test(body) ? "pm" : "am") : kind, cat);
     const VIB = { poke:[90,60,90,60,160], voice:[120,60,120], letter:[60,40,60,40,200] };
     try { await self.registration.showNotification(title, {
       body,
-      icon: `icons/n/${love ? "love" : (ICON[kind] ? kind : "text")}.png`,
+      // 12/24：後端會帶送出的人的貓（d.cat），有就用那隻貓的頭像
+      icon: CAT_RE.test(String(d.cat || "")) ? `icons/c/${d.cat}.png?v=1` : `icons/n/${love ? "love" : (ICON[kind] ? kind : "text")}.png`,
       badge: "icons/badge-96.png",
       tag: d.tag || "meow",
       renotify: true,
       timestamp: Date.now(),
       vibrate: VIB[kind] || [60, 40, 60],
+      ...(img ? { image: img } : {}),
+      actions: (ACTS[kind] || []).map(([action, title]) => ({ action, title })),
       data: { url: d.url || "./#chat" },
     }); } catch (err) { await diag(o => ({ ...o, err: String((err && err.message) || err) })); throw err; }
     await diag(o => ({ ...o, shown: Date.now() }));
@@ -64,10 +94,12 @@ self.addEventListener("push", e => {
 
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || "./#chat", self.registration.scope).href;
+  if (e.action === "ok") return;
+  let url = new URL((e.notification.data && e.notification.data.url) || "./#chat", self.registration.scope).href;
+  if (e.action === "poke") url = new URL("./?act=poke#chat", self.registration.scope).href;
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const w of wins) { if ("focus" in w) { w.postMessage({ go: url.split("#")[1] || "chat" }); return w.focus(); } }
+    for (const w of wins) { if ("focus" in w) { w.postMessage({ go: url.split("#")[1] || "chat", act: e.action === "poke" ? "poke" : "" }); return w.focus(); } }
     return self.clients.openWindow(url);
   })());
 });
