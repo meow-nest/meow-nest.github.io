@@ -137,7 +137,7 @@ App.registerGame({
     }
     async function practiceShoot(){
       const btn=$("#qdBtn");
-      if(btn.textContent==="再練一次"){ nextPractice(); return; }
+      if((window.I18N ? I18N.zh(btn) : btn.textContent)==="再練一次"){ nextPractice(); return; }
       const now = performance.now(); clearTimeout(timer); SFX.bang();
       if(!signalAt){ sign("犯規！","foul"); }
       else { const ms = Math.round(now-signalAt); sign(fmt(ms),"go"); if(!practice.best || ms<practice.best) practice.best = ms;

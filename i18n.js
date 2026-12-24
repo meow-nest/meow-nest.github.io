@@ -16,8 +16,8 @@
   // 選到的語言才下載語言檔（版本號由 bump.py 更新）
   const F = {
     en: '<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script>',
-    ja: '<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ja.js?v=d746c455"><\/script><script src="lang/push_ja.js?v=e64cdcaa"><\/script>',
-    ko: '<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ko.js?v=2959d038"><\/script><script src="lang/push_ko.js?v=8effa5b9"><\/script>',
+    ja: '<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ja.js?v=59f2907e"><\/script><script src="lang/push_ja.js?v=e64cdcaa"><\/script>',
+    ko: '<script src="lang/en.js?v=2f8ed175"><\/script><script src="lang/push_en.js?v=6bd64525"><\/script><script src="lang/ko.js?v=2a2cd86b"><\/script><script src="lang/push_ko.js?v=8effa5b9"><\/script>',
     zhs: '<script src="lang/zhs.js?v=cd376f21"><\/script>' };
   if (F[lang]) document.write(F[lang]);
   // 通知（sw.js）讀不到 localStorage，把語言也存一份到 Cache
@@ -88,7 +88,19 @@
   window.T = function (s, p) { const r = tr(s); return fill(r == null ? s : r, p); };
   I.tr = tr;
   // 元素原本的中文（被翻過的話），程式拿來判斷用，不要拿畫面上的字判斷
-  I.zh = el => el ? ((el.dataset && el.dataset.zh) || el.textContent || "").trim() : "";
+  const NID = new WeakMap(), OUT = new WeakMap(); let nidC = 0;
+  I.zh = el => {
+    if (!el) return "";
+    const d = el.dataset, c = el.firstChild;
+    // data-zh 只有在還是同一段字的時候才算數（程式剛換字、翻譯還沒跑時，直接看畫面上的字）
+    const now = (el.textContent || "").trim();
+    if (d && d.zh) {
+      if (!d.zhN || (el.childNodes.length === 1 && c && NID.get(c) === +d.zhN)) return d.zh.trim();
+      // 複製出來的元素（cloneNode）節點不一樣，但畫面上的字還是 data-zh 的翻譯，就照舊用 data-zh
+      const t = tr(d.zh); if (t != null && String(t).trim() === now) return d.zh.trim();
+    }
+    return now;
+  };
   if (!I.on) return;
   I.miss = new Set();   // 還沒翻的字（測試用：I18N.miss）
 
@@ -97,14 +109,19 @@
   const NO_AT = "[data-noi18n],.bub,.bubble,.fbM,.ime";   // 輸入框的提示字（placeholder）可以換，裡面的字不換
   const ATTR = ["placeholder", "title", "aria-label"];
   function skip(el) { return !el || (el.closest && el.closest(NO)); }
+  const nid = n => NID.get(n) || (NID.set(n, ++nidC), nidC);
   function doText(n) {
-    const v = n.nodeValue; if (!v || !CJK.test(v)) return;
-    if (skip(n.parentElement)) return;
+    const v = n.nodeValue; if (v != null && OUT.get(n) === v) return;   // 是我們自己翻好的字（日文漢字、簡體字也是 CJK）
+    const pe = n.parentElement, one = pe && pe.dataset && pe.childNodes.length === 1;
+    // 程式換了字（新的文字節點），舊的 data-zh 要跟著換掉，不然 I18N.zh 會讀到舊的
+    if (one && pe.dataset.zh != null && pe.dataset.zhN !== String(nid(n))) delete pe.dataset.zh;
+    if (!v || !CJK.test(v)) return;
+    if (skip(pe)) return;
     const r = tr(v); if (r != null && r !== v) {
       // 原本的中文留在 data-zh，程式要判斷的時候用 I18N.zh(元素)
-      const pe = n.parentElement; if (pe && pe.childNodes.length === 1 && !pe.dataset.zh) pe.dataset.zh = v.trim();
-      n.nodeValue = r;
-    }
+      if (one) { pe.dataset.zh = v.trim(); pe.dataset.zhN = String(nid(n)); }
+      OUT.set(n, r); n.nodeValue = r;
+    } else if (one && r == null) delete pe.dataset.zh;
   }
   function doEl(el) {
     if (!el || (el.closest && el.closest(NO_AT))) return;

@@ -376,10 +376,10 @@ App.registerGame({
         if(ge.dataset.sig !== sig){ ge.dataset.sig = sig; ge.innerHTML = starsHtml(n) + (n < 3 ? `<small>${L.star[n]}</small>` : ""); } }
       const c = G.cats[side()], [tx, ty] = facing(c), pv = preview(side(), tx, ty);
       const gl = R.querySelector("#ktGrabL"), gi = R.querySelector("#ktGrabI"), gb = R.querySelector("#ktGrab");
-      if(gl && gl.textContent !== pv[1]){ gl.textContent = pv[1]; gi.textContent = pv[0]; }
+      if(gl && gl.dataset.v !== pv[1]){ gl.dataset.v = pv[1]; gl.textContent = pv[1]; gi.textContent = pv[0]; }
       if(gb) gb.classList.toggle("dim", !!pv[2]);
       const it = W.items[key(tx, ty)], cb = R.querySelector("#ktChop"); if(cb) cb.classList.toggle("ready", tileAt(tx, ty)==="B" && !!it && it.t==="fish");
-      const hn = R.querySelector("#ktHint"), ht = "📋 下一步：" + hint(); if(hn && hn.textContent !== ht) hn.textContent = ht;
+      const hn = R.querySelector("#ktHint"), ht = "📋 下一步：" + hint(); if(hn && hn.dataset.v !== ht){ hn.dataset.v = ht; hn.textContent = ht; }
       const oe = R.querySelector("#ktOrders"); if(!oe) return;
       const sig = W.orders.map(o=>o.r).join(",");
       if(oe.dataset.sig !== sig){ oe.dataset.sig = sig; oe.innerHTML = W.orders.map((o, i)=>{ const r = RECIPES.find(x=>x.id===o.r);

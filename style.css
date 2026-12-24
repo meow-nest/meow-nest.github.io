@@ -7575,3 +7575,6 @@ body.wtOn #toast{z-index:200}
 .lgList button.on b::after{content:" ✓";color:#e7778f}
 .lgGo{width:100%;margin-top:16px}
 .lgTip{margin:10px 0 0;font-size:12px;color:#a08a83}
+/* 12/24 多語言：外文的翅膀名字比較長，允許換行 */
+html:not([lang="zh-Hant"]):not([lang="zh-Hans"]) .wcPick.g3 b{white-space:normal;text-align:center;line-height:1.2;font-size:11px;padding:0 2px}
+html[lang="ja"] .gTab,html[lang="ko"] .gTab{padding:6px 8px;font-size:13px}
