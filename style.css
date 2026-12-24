@@ -7476,3 +7476,9 @@ body.dgOn #fab,body.dgOn .stkFab{display:none!important}
 .dgSz button{width:36px;height:30px;font:inherit;font-size:18px;background:#fffaf2;border:2px solid #5a3b2e;color:#4a3328;box-shadow:2px 2px 0 #5a3b2e}
 .dgSz button:disabled{opacity:.35;box-shadow:none}
 .dgSzN{min-width:44px;text-align:center;font-size:14px}
+/* 寵物機配對廣場・常駐小貓（12/24） */
+.mpzDrawH.npc{margin-top:14px}
+.mpzNpcH{font-size:12px;color:#8a6a58;margin:2px 2px 8px;line-height:1.5}.mpzNpcH b{color:#e56f92;font-weight:normal}
+.mpzCards.npc .mpzCd{background:#fffaf0}.mpzCards.npc .mpzCd .g{background:#ffd24a;color:#5a3b2e}
+.mpzCards.npc{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mpzCards.npc .mpzCd{padding:18px 2px 6px}.mpzCards.npc .mpzCd img{width:56px;height:56px}
+.mpzCards.npc .mpzCd b{font-size:13px}.mpzCards.npc .mpzCd .k{font-size:10px}.mpzCards.npc .mpzCd button{font-size:11px;padding:4px 5px}

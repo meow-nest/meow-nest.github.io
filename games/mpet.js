@@ -676,7 +676,7 @@ App.registerGame({
       ctx.toast("領到蛋了！到「玩耍」→「孵新的蛋」"); SND.egg(); matchMenu(); }, matchMenu); }
 
     // ---------- 整頁配對廣場（12/22 上線，設計照 docs/mpet_breeds/plaza_body.html）----------
-    const PZ = { tab:"plaza", ib:null, draw:null, left:3, sent:new Set(), o:null };
+    const PZ = { tab:"plaza", ib:null, draw:null, left:3, sent:new Set(), o:null, npc:null };   // npc：常駐小貓（12/24，update_136）
     const pzImg = (k, f, c) => url(petSvg(kind0(k), c || "orange", 3, f || "normal"));
     const kind0 = k => kindOk(k) ? k : "mochi";
     const pzEsc = v => ctx.esc(String(v == null ? "" : v));
@@ -700,6 +700,7 @@ App.registerGame({
     function plazaClose(){ if(!PZ.o) return; PZ.o.remove(); PZ.o = null; document.body.classList.remove("mpzOn"); hud(); paint(); pzBadge(); }
     async function pzLoad(drawNew){ const ib = await call("mpet_inbox"); if(!PZ.o) return; PZ.ib = ib || { ins:[], outs:[], eggs:[] };
       if(!PZ.draw || drawNew != null){ const d = await call("mpet_draw", { p_new: !!drawNew }); if(!PZ.o) return; if(d){ PZ.draw = Array.isArray(d.cats) ? d.cats : []; PZ.left = +d.left || 0; } else if(!PZ.draw) PZ.draw = []; }
+      if(!PZ.npc){ try{ const r = await ctx.rpc("mpet_npcs", {}); PZ.npc = Array.isArray(r) ? r : []; }catch(e){ PZ.npc = []; } if(!PZ.o) return; }   // 後端還沒跑 136 就不顯示
       pzPaint(); }
     function pzMd(on, html){ const m = PZ.o && PZ.o.querySelector("#pzMask"); if(!m) return; if(html != null) m.querySelector("#pzMd").innerHTML = html; m.classList.toggle("on", !!on); }
     function pzPaint(){ const o = PZ.o; if(!o) return; const p = P(), ib = PZ.ib || {}, mine = ib.mine, why = pzCan();
@@ -713,10 +714,13 @@ App.registerGame({
       if(PZ.tab === "plaza"){ const L = PZ.draw || [], outN = new Set((ib.outs || []).filter(x => x.st === "wait").map(x => x.pet && x.pet.name));
         pane.innerHTML = `<div class="mpzDrawH"><span>今天的緣分</span><button id="pzRe" ${PZ.left ? "" : "disabled"}>換一批<small>今天還能換 ${PZ.left} 次</small></button></div>
           ${L.length ? `<div class="mpzCards">${L.map((c, i) => { const sent = PZ.sent.has(c.id) || outN.has(c.name); return `<div class="mpzCd" style="animation-delay:${i * .12}s"><span class="g">第 ${+c.gen || 1} 代</span><img src="${pzImg(c.kind, "normal", c.color)}" alt=""><b>${pzEsc(c.name)}</b><div class="k">${pzEsc(kindName(kind0(c.kind)))}</div><button data-i="${i}" class="${sent ? "sent" : ""}">${sent ? "等回覆" : "看看配對"}</button></div>`; }).join("")}</div>`
-            : `<p class="mpzEmpty">廣場上現在沒有別的貓<br>晚一點再來看看，或先把自己的貓登記上去</p>`}
+            : `<p class="mpzEmpty">廣場上現在沒有別的小窩的貓<br>${(PZ.npc || []).length ? "可以先找下面的常駐小貓配對" : "晚一點再來看看，或先把自己的貓登記上去"}</p>`}
+          ${(PZ.npc || []).length ? `<div class="mpzDrawH npc"><span>常駐的小貓</span></div><p class="mpzNpcH">牠們一直住在廣場上，送邀請會<b>馬上答應</b>，沒遇到別人也能配對</p>
+            <div class="mpzCards npc">${PZ.npc.map((c, i) => `<div class="mpzCd"><span class="g">常駐</span><img src="${pzImg(c.kind, "happy", c.color)}" alt=""><b>${pzEsc(c.name)}</b><div class="k">${pzEsc(kindName(kind0(c.kind)))}</div><button data-n="${i}">看看配對</button></div>`).join("")}</div>` : ""}
           <p class="mpzHint">每次隨機遇到 3 隻廣場上的貓，一天可以換 3 批。被邀請滿 3 次的貓今天不會再出現，讓每隻貓都有機會。</p>`;
         const re = pane.querySelector("#pzRe"); if(re) re.onclick = async () => { if(!PZ.left) return; re.disabled = true; await pzLoad(true); };
-        pane.querySelectorAll(".mpzCd button").forEach(b => b.onclick = () => { const c = L[+b.dataset.i]; if(b.classList.contains("sent")){ ctx.toast("已經送出邀請，等牠回覆"); return; } pzPreview(c); });
+        pane.querySelectorAll(".mpzCd button[data-n]").forEach(b => b.onclick = () => pzPreview(PZ.npc[+b.dataset.n]));
+        pane.querySelectorAll(".mpzCd button[data-i]").forEach(b => b.onclick = () => { const c = L[+b.dataset.i]; if(b.classList.contains("sent")){ ctx.toast("已經送出邀請，等牠回覆"); return; } pzPreview(c); });
       } else if(PZ.tab === "inv"){
         const ins = ib.ins || [], outs = ib.outs || [];
         pane.innerHTML = `<h4 class="mpzH4">收到的邀請</h4><div class="mpzList">${ins.length ? ins.map((x, i) => `<div class="mpzIt"><img src="${pzImg(x.pet.kind, "love", x.pet.color)}" alt=""><div><b>${pzEsc(x.pet.name)} 想跟你的貓生小貓</b><span>${pzEsc(kindName(kind0(x.pet.kind)))}・第 ${+x.pet.gen || 1} 代</span></div><div class="act"><button data-pv="${i}">看看</button></div></div>`).join("") : `<div class="mpzEmpty">還沒有人邀請</div>`}</div>
@@ -747,13 +751,14 @@ App.registerGame({
         <div class="mpzPair"><div><img src="${pzImg(p.k, "love", p.c)}" alt=""><br>${pzEsc(p.n || "小喵")}<br><small>${pzEsc(kindName(p.k))}</small></div><span class="x">${bm(HEARTI.r, HEARTI.p)}</span><div><img src="${pzImg(c.kind, "love", c.color)}" alt=""><br>${pzEsc(c.name)}<br><small>${pzEsc(kindName(kind0(c.kind)))}</small></div></div>
         <div class="mpzMyst">${eggArt(p.c)}<div><b>會生出什麼小貓呢？</b><span>孵出來才知道！${pzHasNew(p.k, kind0(c.kind)) ? `<br><em>這一對有機會配出新品種喔</em>` : ""}</span></div></div>
         ${why ? `<p class="mpzWhy">${pzEsc(why)}</p>` : ""}
-        <div class="mpzRow"><button class="mpzBtn sub" id="pzNo">${inv ? "拒絕" : "再想想"}</button><button class="mpzBtn" id="pzGo" ${why ? "disabled" : ""}>${inv ? "答應" : "送出邀請"}</button></div>${inv ? `<p class="mpzNote">答應後兩邊各得到一顆蛋，3 天內不能再配對</p>` : ""}`);
+        <div class="mpzRow"><button class="mpzBtn sub" id="pzNo">${inv ? "拒絕" : "再想想"}</button><button class="mpzBtn" id="pzGo" ${why ? "disabled" : ""}>${inv ? "答應" : c.npc ? "跟牠配對" : "送出邀請"}</button></div>${inv ? `<p class="mpzNote">答應後兩邊各得到一顆蛋，3 天內不能再配對</p>` : c.npc ? `<p class="mpzNote">常駐小貓會馬上答應，蛋會出現在「蛋」分頁；配完 3 天內不能再配對</p>` : ""}`);
       PZ.o.querySelector("#pzNo").onclick = async () => { pzMd(false); if(inv){ if(await call("mpet_answer", { p_id: inv.id, p_ok: false })) ctx.toast("拒絕了"); pzLoad(); } };
       PZ.o.querySelector("#pzGo").onclick = async e => { if(why) return; e.currentTarget.disabled = true;
         if(inv){ const r = await call("mpet_answer", { p_id: inv.id, p_ok: true }); pzMd(false); if(!r){ pzLoad(); return; }
           P().lastBreed = Date.now(); save(true); busy = 60; face = "love"; emo("heart", 2500); SND.match(); ctx.toast("配對成功！到「蛋」把蛋帶回家"); PZ.tab = "egg"; pzLoad(); return; }
         if(!(PZ.ib && PZ.ib.mine)){ if(!(await call("mpet_post", { p_name: p.n || "小喵", p_color: p.c, p_kind: p.k, p_gen: p.g }))){ pzMd(false); return; } ctx.toast("也幫你把貓登記到廣場了"); }
         const r = await call("mpet_propose", { p_id: c.id }); pzMd(false); if(!r){ pzLoad(); return; }
+        if(r.npc){ P().lastBreed = Date.now(); save(true); busy = 60; face = "love"; emo("heart", 2500); SND.match(); ctx.toast(`${c.name} 答應了！到「蛋」把蛋帶回家`); PZ.tab = "egg"; pzLoad(); return; }
         PZ.sent.add(c.id); SND.match(); ctx.toast(`送出邀請給「${c.name}」了，等牠回覆`); pzLoad(); }; }
 
     // ---------- 說明書 ----------
