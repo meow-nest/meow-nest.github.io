@@ -4895,7 +4895,11 @@ const App = (function(){
     w.innerHTML = `<button class="box wtCard" id="wtCard"><span class="wtCc">${mine ? sprite(WT.id, "happy") : wtDefSvg("happy")}</span>
       <span class="wtCx"><b>冬季喵喵</b><i>${mine ? "點一下再改改圍巾和毛色" : wtCan() ? "領到了！來畫你的冬季喵喵" : "圍著圍巾、吸著鼻涕的冬天小貓"}</i><small>12/25～2/28 限定・領了一直都能用</small></span></button>`;
     $("wtCard").addEventListener("click", () => { SFX.tap(); wtOpen(); }); }
-  async function wtBoot(){ await wtLoad(); wtCardRefresh(); }
+  // 開 App 時問不到（伺服器忙、網路斷一下）也不能讓卡片一直不見：過一下再問，回到畫面時也再問（12/25）
+  let wtTry = 0;
+  async function wtBoot(){ await wtLoad(); wtCardRefresh(); if(WT.ok) return;
+    if(wtTry < 6) setTimeout(() => wtBoot().catch(() => {}), [3, 8, 20, 45, 90, 180][wtTry++] * 1000); }
+  document.addEventListener("visibilitychange", () => { if(!document.hidden && !WT.ok && wtTry >= 6) wtLoad().then(wtCardRefresh).catch(() => {}); });
   async function wtOpen(){
     if(!WT.ok) await wtLoad();
     if(!WT.ok){ toast("冬季喵喵準備中，等一下再來看看～"); return; }
