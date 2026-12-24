@@ -7033,7 +7033,7 @@ const App = (function(){
       ts.sort((a, b) => a - b); ms = Math.round(ts[1]); }
     catch(e){ err = e && e.message === "timeout" ? "等了 10 秒沒有回應" : String(e && (e.message || e.code || e.status) || e).slice(0, 120); }
     // 直接問伺服器的健康檢查（不用登入），看得到 HTTP 狀態碼
-    try{ const cfg = window.MEOW_CONFIG || {}, t = performance.now(), r = await to(fetch((cfg.API_URL || cfg.SUPABASE_URL) + "/auth/v1/health", { headers:{ apikey: cfg.SUPABASE_ANON_KEY }, cache:"no-store" }), 10000);
+    try{ const cfg = window.MEOW_CONFIG || {}, t = performance.now(), r = await to(fetch(cfg.API_URL + "/auth/v1/health", { headers:{ apikey: cfg.API_KEY || "meow" }, cache:"no-store" }), 10000);
       hs = `HTTP ${r.status}・${((performance.now() - t)/1000).toFixed(2)} 秒`; }
     catch(e){ hs = e && e.message === "timeout" ? "等了 10 秒沒有回應" : "連不上（" + String(e && e.message || e).slice(0, 60) + "）"; }
     return { kbps, ms, err, hs };
@@ -7393,7 +7393,7 @@ const App = (function(){
     });
     window.addEventListener("pagehide", ()=>{ try{ B.track({ name: me.name, cat: me.cat, away: Date.now() }); }catch(e){} });
     if("serviceWorker" in navigator && !window.__mock){ navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r=>r.update()).catch(()=>{}); navigator.serviceWorker.addEventListener("message", e=>{ if(e.data && e.data.go) go(e.data.go); }); }
-    if(!cfg.SUPABASE_URL && !window.__mock){ $("view").innerHTML = `<div class="box form"><h2>還沒設定好</h2><div class="help">config.js 裡還沒有填 Supabase 的網址和金鑰。</div></div>`; $("top").classList.add("hidden"); return; }
+    if(!cfg.API_URL && !window.__mock){ $("view").innerHTML = `<div class="box form"><h2>還沒設定好</h2><div class="help">config.js 裡還沒有填主機網址。</div></div>`; $("top").classList.add("hidden"); return; }
     $("view").innerHTML = `<div class="box form" id="bootBox"><div class="preview">${sprite("orange","loaf")}</div>喵～載入中…<div class="help" id="bootWait"></div></div>`;
     // 伺服器很慢時不要讓人一直看著「載入中」：8 秒後說明、可以重新整理（載入完成就不會顯示）
     const ntcP = fetch("notice.json", { cache:"no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);   // 有維護公告（card）時，等很久的說明改成維護中
