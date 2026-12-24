@@ -39,6 +39,24 @@ function resolve(st, A, B){
   }
   return st;
 }
+// 12/25 存檔可能被同小窩的人亂改：畫面用之前先整理（數字變數字、招式只認 MOVES、win 只能是玩家或 draw）
+const okN = (v, a, b) => { v = Math.round(+v); return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : a; };
+const okK = k => k !== "__proto__" && k !== "constructor" && k !== "prototype";
+const okMap = (x, a, b) => { const r = {}; if(x && typeof x === "object") for(const k of Object.keys(x)) if(okK(k)) r[k] = okN(x[k], a, b); return r; };
+const okMv = m => typeof m === "string" && Object.prototype.hasOwnProperty.call(MOVES, m) ? m : null;
+function clean(st){
+  if(!st || typeof st !== "object") return st;
+  const o = Object.assign({}, st);
+  o.round = okN(st.round, 1, 99999);
+  o.hp = okMap(st.hp, 0, MAXHP); o.en = okMap(st.en, 0, MAXEN); o.sc = okMap(st.sc, 0, 1e7);
+  const pk = {}; if(st.pick && typeof st.pick === "object") for(const [k, v] of Object.entries(st.pick)) if(okK(k) && v && okMv(v.m)) pk[k] = { r: okN(v.r, 0, 99999), m: v.m }; o.pick = pk;
+  o.win = st.win === "draw" || (typeof st.win === "string" && okK(st.win) && st.win in o.hp) ? st.win : null;
+  const L = st.last;
+  if(L && typeof L === "object" && L.moves && typeof L.moves === "object" && Object.keys(L.moves).every(k => okK(k) && okMv(L.moves[k])))
+    o.last = { r: okN(L.r, 0, 99999), moves: Object.assign({}, L.moves), dmg: okMap(L.dmg, 0, 999), tags: L.tags && typeof L.tags === "object" ? L.tags : {} };
+  else o.last = null;
+  return o;
+}
 const fresh = (ids, sc) => ({ round:1, hp:{[ids[0]]:MAXHP,[ids[1]]:MAXHP}, en:{[ids[0]]:1,[ids[1]]:1}, pick:{}, last:null, win:null, sc: sc||{} });
 
 App.registerGame({
@@ -104,6 +122,7 @@ App.registerGame({
       SFX.select();
       const r = s.round, u = me();
       const ns = await ctx.update("fight", st=>{
+        st = clean(st);
         if(!st || st.win || st.round!==r) return undefined;
         if(st.en[u] < MOVES[m].cost) return undefined;
         st.pick[u] = { r, m };
@@ -151,6 +170,7 @@ App.registerGame({
     const wait = ms => new Promise(r=>setTimeout(r, ms));
     async function onState(st){
       if(!st) return;
+      st = clean(st);
       const prevRound = s ? s.round : null;
       const newLast = st.last && st.last.r >= shown && prevRound!==null && st.round > prevRound ? st.last : null;
       if(newLast){
@@ -173,7 +193,7 @@ App.registerGame({
       let cur = await ctx.getState("fight");
       if(!cur && I.length>=2){ await ctx.update("fight", st=> st ? undefined : fresh(I, {})); cur = await ctx.getState("fight"); }
       if(cur && I.length>=2 && !I.every(i=>i in cur.state.hp)){ await ctx.update("fight", st=>fresh(I, st?st.sc:{})); cur = await ctx.getState("fight"); }
-      if(cur){ s = JSON.parse(JSON.stringify(cur.state)); shown = s.round; }
+      if(cur){ s = clean(JSON.parse(JSON.stringify(cur.state))); shown = s.round; }
       if(!ctx.partner()){ $("#ftMsg").textContent = `等${ctx.pw()}加入小窩…`; return; }
       render();
     })();

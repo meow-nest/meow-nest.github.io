@@ -85,6 +85,8 @@ const TOOLS = [["pen","✏️","鉛筆"],["mark","🖍️","麥克筆"],["fill",
 const BG = "#fffaf2", W = 1000, H = 750, TIME = 100;
 const norm = s => String(s||"").normalize("NFKC").replace(/[\s，。！？!?,.~～、「」"'：:；;]/g,"").toLowerCase();
 
+// 12/25 存檔裡的數字放進畫面前一律轉成數字（同小窩的人可以亂改存檔）
+const N = v => { v = +v; return Number.isFinite(v) ? Math.round(v * 10) / 10 : 0; };
 App.registerGame({
   id: "draw",
   name: "你畫我猜",
@@ -126,8 +128,8 @@ App.registerGame({
     function toPick(x, drawer){ return Object.assign(x, { round:(x.round||0)+1, drawer, phase:"pick", opts:pickWords(x.used), word:null, cat:null, until:0, started:0, strokes:[], guesses:[], hint:0, solvers:[], result:null }); }
     function mpAdvance(x){ const u = nextDrawerOf(x); if(!u){ x.phase = "over"; x.drawer = null; x.strokes = []; x.guesses = []; return x; } return toPick(x, u); }
     function mpSync(x){ let ch = false; for(const u of here()){ if(!(x.order||[]).includes(u)){ x.order = (x.order||[]).concat([u]); ch = true; } if(x.phase!=="lobby" && x.scores && x.scores[u]==null){ x.scores[u] = 0; ch = true; } } return ch; }
-    const mpTotal = x => here().length * (x.per||1);
-    const mpDoneN = x => here().reduce((n,u)=>n+Math.min(x.per||1, (x.drawn||{})[u]||0), 0);
+    const mpTotal = x => here().length * (N(x.per)||1);
+    const mpDoneN = x => here().reduce((n,u)=>n+Math.min(N(x.per)||1, N((x.drawn||{})[u])), 0);
     function settleMP(x, why){
       const secs = Math.max(1, Math.round((Date.now() - (x.started||Date.now()))/1000)), n = (x.solvers||[]).length;
       x.phase = "done"; x.result = { ok: n > 0, n, secs, why: why||null, at: Date.now() };
@@ -138,8 +140,8 @@ App.registerGame({
     function board(x, big){
       const sc = x.scores || {}, list = here().map(u=>({ u, v: sc[u]||0 })).sort((a,b)=>b.v-a.v);
       if(big){ const top = list.length ? list[0].v : 0;
-        return `<div class="drRank">${list.map((r,i)=>{ const pl = list.filter(q=>q.v>r.v).length; return `<div class="${r.v===top?"win":""} ${r.u===me()?"me":""}"><em>${pl===0?"🥇":pl===1?"🥈":pl===2?"🥉":pl+1}</em>${sprite(ctx.catOf(r.u), r.v===top?"love":"happy")}<span>${esc(r.u===me()?"你":ctx.nameOf(r.u))}</span><b>${r.v} 分</b></div>`; }).join("")}</div>`; }
-      return `<div class="drBoard">${list.map(r=>`<span class="${x.drawer===r.u?"dw":""} ${(x.solvers||[]).some(v=>v.u===r.u)?"ok":""}">${x.drawer===r.u?"✏️":""}${esc(r.u===me()?"你":ctx.nameOf(r.u))} <b>${r.v}</b></span>`).join("")}</div>`;
+        return `<div class="drRank">${list.map((r,i)=>{ const pl = list.filter(q=>q.v>r.v).length; return `<div class="${r.v===top?"win":""} ${r.u===me()?"me":""}"><em>${pl===0?"🥇":pl===1?"🥈":pl===2?"🥉":pl+1}</em>${sprite(ctx.catOf(r.u), r.v===top?"love":"happy")}<span>${esc(r.u===me()?"你":ctx.nameOf(r.u))}</span><b>${N(r.v)} 分</b></div>`; }).join("")}</div>`; }
+      return `<div class="drBoard">${list.map(r=>`<span class="${x.drawer===r.u?"dw":""} ${(x.solvers||[]).some(v=>v.u===r.u)?"ok":""}">${x.drawer===r.u?"✏️":""}${esc(r.u===me()?"你":ctx.nameOf(r.u))} <b>${N(r.v)}</b></span>`).join("")}</div>`;
     }
     function renderMP(){
       const pl = here();
@@ -149,7 +151,7 @@ App.registerGame({
           <div class="drLobby">${pl.map(u=>`<span>${sprite(ctx.catOf(u), "happy")}<i>${esc(u===me()?"你":ctx.nameOf(u))}${u===hostId()?"<em>房主</em>":""}</i></span>`).join("")}</div>
           <div class="drRule"><b>怎麼贏？</b>大家輪流畫，其他人一起猜。<br>猜對：第 1 個 <b>+3</b>、第 2 個 <b>+2</b>、之後 <b>+1</b><br>每有一個人猜對，畫的人也 <b>+1</b><br>每個人都畫完，<b>分數最高的人贏！</b></div>
           <div class="drPer"><span>每人畫幾次</span>${[1,2,3].map(n=>`<button data-per="${n}" class="${s.per===n?"on":""}" ${host?"":"disabled"}>${n} 次</button>`).join("")}</div>
-          ${host ? `<button class="btn" id="drStart" style="width:100%" ${pl.length<2?"disabled":""}>${pl.length<2?(ctx.famAll?"等家人進來…":"等朋友進來…"):`開始遊戲（${pl.length} 人・共 ${pl.length*s.per} 回合）`}</button>` : `<p class="drSub" style="text-align:center">等房主 ${esc(ctx.nameOf(hostId()))} 按開始…</p>`}
+          ${host ? `<button class="btn" id="drStart" style="width:100%" ${pl.length<2?"disabled":""}>${pl.length<2?(ctx.famAll?"等家人進來…":"等朋友進來…"):`開始遊戲（${pl.length} 人・共 ${pl.length*N(s.per)} 回合）`}</button>` : `<p class="drSub" style="text-align:center">等房主 ${esc(ctx.nameOf(hostId()))} 按開始…</p>`}
           <p class="drSub" style="text-align:center">最多 6 人・玩到一半也可以加入</p>`;
         box.querySelectorAll("[data-per]").forEach(b=>b.addEventListener("click", ()=>{ if(!amHost()) return; SFX.tap(); const n = +b.dataset.per; upd(x=>{ if(!x || x.phase!=="lobby") return undefined; x.per = n; return x; }); }));
         const st = $("#drStart"); if(st) st.addEventListener("click", ()=>{ if(here().length < 2) return; SFX.select();
@@ -170,10 +172,10 @@ App.registerGame({
       if(s.phase==="done"){
         closeKb(); box.classList.remove("drFull", "rot"); box.style.width = box.style.height = ""; document.body.classList.remove("drFullOn"); box.dataset.mode = "";
         const r = s.result || {}, last = mpDoneN(s) >= mpTotal(s);
-        const head = r.n ? `🎉 ${r.n} 個人猜對了！` : r.why==="give" ? "😵 這題放棄了" : r.why==="left" ? `${esc(ctx.nameOf(s.drawer))} 離開了，這題跳過` : "⏰ 時間到，沒有人猜到～";
+        const head = r.n ? `🎉 ${N(r.n)} 個人猜對了！` : r.why==="give" ? "😵 這題放棄了" : r.why==="left" ? `${esc(ctx.nameOf(s.drawer))} 離開了，這題跳過` : "⏰ 時間到，沒有人猜到～";
         box.innerHTML = `<div class="drRes ${r.n?"ok":""}"><div class="drResHd">${head}</div><div class="drAns">答案是「<b>${esc(s.word||"")}</b>」</div>
           <canvas class="drCv" id="drCv"></canvas>
-          <div class="drGot">${(s.solvers||[]).map(v=>`<span>${esc(v.u===me()?"你":ctx.nameOf(v.u))} <b>+${v.pts}</b></span>`).join("")}${r.n ? `<span class="dw">✏️ ${esc(s.drawer===me()?"你":ctx.nameOf(s.drawer))} <b>+${r.n}</b></span>` : ""}</div>
+          <div class="drGot">${(s.solvers||[]).map(v=>`<span>${esc(v.u===me()?"你":ctx.nameOf(v.u))} <b>+${N(v.pts)}</b></span>`).join("")}${r.n ? `<span class="dw">✏️ ${esc(s.drawer===me()?"你":ctx.nameOf(s.drawer))} <b>+${N(r.n)}</b></span>` : ""}</div>
           ${board(s)}
           <button class="btn sub drSave" id="drSave" style="width:100%">${ctx.icon("camera")} 存下這張圖</button>
           <button class="btn" id="drNext" style="width:100%">${last ? "看最後結果 🏆" : "下一回合 ▶"}</button><p class="drSub" style="text-align:center" id="drAuto"></p></div>`;
@@ -398,10 +400,10 @@ App.registerGame({
       if(MP && s && s.phase !== "draw"){ renderMP(); return; }
       if(!p){ box.innerHTML = `<div class="drWait">${sprite("white","sleep",{soft:true})}<p>等${ctx.pw()}加入小窩才能玩喔</p></div>`; return; }
       if(!s){ box.innerHTML = `<div class="drWait">${sprite(ctx.me.cat,"happy")}<p>準備中…</p></div>`; return; }
-      const stats = `<div class="drStats">🤝 一起答對 <b>${s.solved||0}</b> 題・連續 <b>${s.streak||0}</b>・最快 <b>${s.fast?s.fast+" 秒":"—"}</b></div>`;
+      const stats = `<div class="drStats">🤝 一起答對 <b>${N(s.solved)}</b> 題・連續 <b>${N(s.streak)}</b>・最快 <b>${N(s.fast)?N(s.fast)+" 秒":"—"}</b></div>`;
       if(s.phase==="pick"){
         if(isDrawer()){
-          box.innerHTML = `<div class="drHd"><b>第 ${s.round} 回合・換你畫！</b></div><p class="drSub">選一個你想畫的題目（${esc(p.name)} 看不到喔）</p>
+          box.innerHTML = `<div class="drHd"><b>第 ${N(s.round)} 回合・換你畫！</b></div><p class="drSub">選一個你想畫的題目（${esc(p.name)} 看不到喔）</p>
             <div class="drPick">${s.opts.map((o,i)=>`<button data-o="${i}"><i>${esc(o[1])}</i><b>${esc(o[0])}</b></button>`).join("")}</div>
             <div class="drPickBtns"><button class="btn sub" id="drRe">🔄 換一組題目</button></div>
             ${ctx.isOnline(p.user_id)?"":`<p class="drWarn">${esc(p.name)} 現在不在線上，選好題目後會通知 ta 來猜</p>`}${stats}`;
@@ -458,7 +460,7 @@ App.registerGame({
       }
       // done
       closeKb(); box.classList.remove("drFull", "rot"); box.style.width = box.style.height = ""; document.body.classList.remove("drFullOn");
-      const r = s.result || {}, secs = r.secs||0, pName = ctx.nameOf(s.drawer===me()?other():s.drawer);
+      const r = s.result || {}, secs = N(r.secs), pName = ctx.nameOf(s.drawer===me()?other():s.drawer);
       const head = r.ok ? `🎉 答對了！${r.secs?`只用了 ${secs} 秒`:""}` : r.why==="give" ? "😵 這題放棄了" : "⏰ 時間到了～";
       box.dataset.mode = "";
       box.innerHTML = `<div class="drRes ${r.ok?"ok":""}"><div class="drResHd">${head}</div><div class="drAns">答案是「<b>${esc(s.word||"")}</b>」</div>
@@ -509,7 +511,7 @@ App.registerGame({
     function feed(){
       const f = $("#drFeed"); if(!f || !s) return;
       const list = (s.guesses||[]).slice(-6);
-      f.innerHTML = list.length ? list.map(q=>q.ok ? `<span class="got">🎉 ${esc(q.by===me()?"你":ctx.nameOf(q.by))} 猜對了！+${q.pts}</span>` : `<span class="${q.close?"close":""}">${esc(q.by===me()?"你":ctx.nameOf(q.by))}：${esc(q.t)} ${q.close?"🔥 很接近！":"❌"}</span>`).join("") : `<span class="none">${isDrawer()?"猜的答案會出現在這裡":"猜錯也沒關係，多猜幾次！"}</span>`;
+      f.innerHTML = list.length ? list.map(q=>q.ok ? `<span class="got">🎉 ${esc(q.by===me()?"你":ctx.nameOf(q.by))} 猜對了！+${N(q.pts)}</span>` : `<span class="${q.close?"close":""}">${esc(q.by===me()?"你":ctx.nameOf(q.by))}：${esc(q.t)} ${q.close?"🔥 很接近！":"❌"}</span>`).join("") : `<span class="none">${isDrawer()?"猜的答案會出現在這裡":"猜錯也沒關係，多猜幾次！"}</span>`;
       f.scrollLeft = f.scrollWidth;
       const n = (s.guesses||[]).length;
       if(n > lastGuessN && lastGuessN){ const q = s.guesses[n-1]; if(q && q.by!==me()){ q.ok ? SFX.match() : q.close ? SFX.select() : SFX.miss(); } }
