@@ -10,7 +10,7 @@
   let lang = "zh";
   try { const v = localStorage.getItem("mw_lang"); if (v === "en") lang = v; } catch (e) {}
   const I = window.I18N = { lang, on: lang !== "zh" };
-  document.documentElement.lang = lang === "en" ? "en" : "zh-Hant-TW";
+  document.documentElement.lang = lang === "en" ? "en" : "zh-Hant";
   // 選到的語言才下載語言檔（版本號由 bump.py 更新）
   if (I.on) document.write('<script src="lang/en.js?v=9db09a44"><\/script><script src="lang/push_en.js?v=2ddd2b71"><\/script>');
   // 通知（sw.js）讀不到 localStorage，把語言也存一份到 Cache
