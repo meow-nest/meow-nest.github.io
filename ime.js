@@ -782,45 +782,59 @@ const IME = (function(){
     // ---------- voice input ----------
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     let rec = null;
-    function micUi(text, cls){
+    // 12/24：說話的語言可以直接在畫面上選（國語／廣東話／English／日本語），記在 mw_micLang
+    const MIC_L = [["zh-TW","國語"],["yue-Hant-HK","廣東話"],["en-US","English"],["ja-JP","日本語"]];
+    function micLang(){ let v = ""; try{ v = localStorage.getItem("mw_micLang") || ""; }catch(e){}
+      if(MIC_L.some(x => x[0] === v) || v === "zh-CN") return v;
+      return ({ py: wantHans() ? "zh-CN" : "zh-TW", yue: "yue-Hant-HK", ja: "ja-JP", en: "en-US" })[lastText] || "zh-TW"; }
+    const micName = l => l === "zh-CN" ? "普通話" : (MIC_L.find(x => x[0] === l) || MIC_L[0])[1];
+    function micUi(text, cls, sub){
       let ov = imeEl.querySelector(".micOv");
       if(!ov){ ov = document.createElement("div"); ov.className = "micOv";
-        ov.innerHTML = `<div class="micCat">${art("cat")||"🐱"}<span class="micWave"><i></i><i></i><i></i></span></div><div class="micTxt"></div><div class="micBtns"><button class="micStop">✔ 好了</button><button class="micX">取消</button></div>`;
+        ov.innerHTML = `<div class="micLangs">${MIC_L.map(([l, n]) => `<button data-ml="${l}">${n}</button>`).join("")}</div>
+          <div class="micCat">${art("cat")||"🐱"}<span class="micWave"><i></i><i></i><i></i></span></div><div class="micTxt"></div><div class="micSub"></div>
+          <div class="micBtns"><button class="micStop">✔ 說完了</button><button class="micX">取消</button></div>`;
         ov.querySelector(".micStop").addEventListener("click", ()=>{ if(rec) rec.stop(); else closeMic(); });
         ov.querySelector(".micX").addEventListener("click", ()=>{ if(rec){ rec._cancel = true; rec.abort(); } closeMic(); });
+        ov.querySelectorAll("[data-ml]").forEach(x => x.addEventListener("click", ev => { ev.stopPropagation();
+          try{ localStorage.setItem("mw_micLang", x.dataset.ml); }catch(e){}
+          if(rec){ rec._cancel = true; try{ rec.abort(); }catch(_){} rec = null; } mic(true); }));
         imeEl.appendChild(ov); }
-      ov.className = "micOv " + (cls||""); ov.querySelector(".micTxt").textContent = text;
+      const L = micLang(); ov.querySelectorAll("[data-ml]").forEach(x => x.classList.toggle("on", x.dataset.ml === L || (L === "zh-CN" && x.dataset.ml === "zh-TW")));
+      ov.className = "micOv " + (cls||""); ov.querySelector(".micTxt").textContent = text; ov.querySelector(".micSub").textContent = sub || "";
     }
     function closeMic(){ const ov = imeEl.querySelector(".micOv"); if(ov) ov.remove(); rec = null; }
     function sysFallback(msg){
       micUi(msg, "info");
-      setTimeout(()=>{ closeMic(); if(opt.toSys) opt.toSys(); }, opt.toSys ? 1800 : 2600);
+      setTimeout(()=>{ closeMic(); if(opt.toSys) opt.toSys(); }, opt.toSys ? 2600 : 3200);
     }
-    function mic(){
-      commitAll();
-      if(rec){ rec.stop(); return; }
-      if(!SR){ sysFallback(opt.toSys ? "這支手機的 App 不支援直接語音，幫你換成手機鍵盤，按鍵盤上的 🎤 麥克風就能說話" : "這裡不支援語音輸入，可以到聊天室用手機鍵盤的 🎤"); return; }
-      let finalText = "", heard = false;
-      try{ rec = new SR(); }catch(e){ sysFallback("語音輸入開不起來，改用手機鍵盤的 🎤 試試"); return; }
-      rec.lang = ({ py: wantHans() ? "zh-CN" : "zh-TW", yue: "yue-Hant-HK", ja: "ja-JP" })[lastText] || "zh-TW"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    function mic(again){
+      if(!again) commitAll();
+      if(rec && !again){ rec.stop(); return; }
+      if(!SR){ sysFallback(opt.toSys ? "這支手機的瀏覽器不支援直接說話打字，幫你換成手機自己的鍵盤，按鍵盤上的 🎤 麥克風就能說話" : "這裡不支援說話打字，可以到聊天室用手機鍵盤上的 🎤"); return; }
+      let finalText = "", shown = "";
+      try{ rec = new SR(); }catch(e){ sysFallback("說話打字開不起來，幫你換成手機鍵盤，按鍵盤上的 🎤 試試"); return; }
+      const L = micLang();
+      rec.lang = L; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
       rec.onresult = e => { let interim = ""; finalText = "";
         for(let i=0;i<e.results.length;i++){ const r = e.results[i]; if(r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
-        heard = true; micUi((finalText + interim) || "正在聽…", "on"); };
+        shown = finalText + interim; micUi(shown || "正在聽…", "on heard", "說完停一下會自動放進輸入框"); };
       rec.onerror = e => { const er = e.error; rec && (rec._err = er);
-        if(er==="not-allowed" || er==="service-not-allowed"){ rec = null; sysFallback(opt.toSys ? "沒辦法使用麥克風，幫你換成手機鍵盤，按鍵盤上的 🎤 也能說話" : "沒有麥克風權限，請到手機設定允許麥克風"); }
-        else if(er==="no-speech"){ micUi("沒聽到聲音，再按一次 🎤 試試", "info"); setTimeout(closeMic, 1500); }
-        else if(er==="network"){ micUi("語音輸入需要網路喔", "info"); setTimeout(closeMic, 1500); }
-        else if(er!=="aborted"){ micUi("沒聽清楚，再試一次", "info"); setTimeout(closeMic, 1500); } };
-      rec.onend = () => { const r = rec; if(!r || r._err) return;
-        const t = finalText.trim();
-        if(t && !r._cancel){ opt.commit(t); opt.fx("pick", [...t].length); }
-        closeMic(); };
+        if(er==="not-allowed" || er==="service-not-allowed"){ rec = null; sysFallback(opt.toSys ? "麥克風沒有開放，幫你換成手機鍵盤，按鍵盤上的 🎤 也能說話（或到手機設定允許麥克風）" : "麥克風沒有開放，請到手機設定允許這個 App／瀏覽器使用麥克風"); }
+        else if(er==="no-speech"){ micUi("沒聽到聲音", "info again", "靠近手機一點，再按一次 🎤 試試"); setTimeout(closeMic, 2600); }
+        else if(er==="network"){ micUi("說話打字需要網路", "info", "連上網路再試一次"); setTimeout(closeMic, 2400); }
+        else if(er==="language-not-supported"){ micUi(`這支手機不支援「${micName(L)}」`, "on", "換一個語言試試，或用手機鍵盤的 🎤"); rec = null; }
+        else if(er!=="aborted"){ micUi("沒聽清楚", "info", "再按一次 🎤 試試"); setTimeout(closeMic, 2200); } };
+      rec.onend = () => { const r = rec; if(!r || r._err || r._cancel) return;
+        const t = (finalText || shown).trim();
+        if(t){ opt.commit(t); opt.fx("pick", [...t].length); micUi("「" + t + "」", "done", "已經放進輸入框了，按「傳送」就會送出"); setTimeout(() => { if(!rec || rec === r) closeMic(); }, 1600); rec = null; }
+        else { micUi("沒聽到內容", "info", "再按一次 🎤 試試"); setTimeout(closeMic, 2000); rec = null; } };
       // a little "meow" first, then start listening once it has finished (so the meow isn't transcribed)
-      micUi("喵～", "on");
-      if(hooks.listen) hooks.listen();
+      micUi("喵～", "on", "");
+      if(hooks.listen && !again) hooks.listen();
       const r0 = rec;
-      setTimeout(()=>{ if(rec!==r0 || r0._cancel) return; micUi("正在聽…說說看 🐾", "on");
-        try{ r0.start(); }catch(e){ rec = null; sysFallback("語音輸入開不起來，改用手機鍵盤的 🎤 試試"); } }, hooks.listen ? 480 : 0);
+      setTimeout(()=>{ if(rec!==r0 || r0._cancel) return; micUi(`請說${micName(L)}…`, "on", "說完停一下就好，也可以按「說完了」");
+        try{ r0.start(); }catch(e){ rec = null; sysFallback("說話打字開不起來，幫你換成手機鍵盤，按鍵盤上的 🎤 試試"); } }, hooks.listen && !again ? 480 : 120);
     }
     function updEnter(){ const e = enterEl && enterEl.isConnected ? enterEl : body.querySelector('.k[data-a="enter"]'); if(!e) return; const v = composing() ? "確定" : (opt.enterLabel||"傳送 ฅ"); if(e._v !== v){ e._v = v; (e.querySelector(".kv")||e).innerHTML = v; } }
     // key press animations (chosen in settings)

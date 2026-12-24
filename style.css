@@ -7543,3 +7543,13 @@ body.dockKb .wtStudio{bottom:var(--dockH)}
 .svPk.wtPkE{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eaf2ff;border:2px dashed #9fb6e0}
 .svPk.wtPkE b{font-size:13px;color:#3d4f8f}
 @media (prefers-reduced-motion:reduce){.wtSn,.wtSnow,.wtB{animation:none}}
+/* 說話打字：選語言＋說明（12/24）*/
+.micLangs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.micLangs button{font:inherit;font-size:13px;padding:4px 12px;border:2px solid var(--kb-line);border-radius:999px;background:var(--kb-key);color:var(--kb-text)}
+.micLangs button.on{background:var(--kb-accent);color:var(--kb-accent-text);border-color:var(--kb-accent)}
+.micOv.info .micLangs,.micOv.done .micLangs{visibility:hidden}
+.micSub{font-size:13px;color:var(--kb-text);opacity:.75;text-align:center;max-width:92%;min-height:18px}
+.micOv.heard .micTxt{font-size:20px}
+.micOv.done .micBtns{display:none}.micOv.done .micTxt{font-size:18px}
+.micOv{gap:8px}
+.micCat{width:84px;height:84px}
