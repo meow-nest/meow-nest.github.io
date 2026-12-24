@@ -7131,5 +7131,6 @@ window.I18N_EN = {
   "意外": "Accident",
   "提早回喵星": "Early return to Cat Star",
   "更新": "Refresh",
-  "白灰斑貓": "Gray & white cat"
+  "白灰斑貓": "Gray & white cat",
+  "你們兩個一起養，用小魚乾餵牠、摸摸牠，牠會慢慢長大～": "Raise it together. Feed it fish and pet it, and it will slowly grow~"
 };

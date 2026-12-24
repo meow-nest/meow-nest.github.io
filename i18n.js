@@ -149,8 +149,12 @@
     if (skip(el)) return;
     attrs(el);
   }
+  // 12/25：日文、韓文翻出來的字也有漢字，以前會被當成中文再翻一次；設成一樣的值也會觸發 MutationObserver → 聊天頁無限迴圈卡死
+  const AOUT = new WeakMap();
   function attrs(el) {
-    for (const a of ATTR) { const v = el.getAttribute(a); if (v && CJK.test(v)) { const r = tr(v); if (r != null) el.setAttribute(a, r); } }
+    let o = AOUT.get(el);
+    for (const a of ATTR) { const v = el.getAttribute(a); if (!v || !CJK.test(v) || (o && o[a] === v)) continue;
+      const r = tr(v); if (r != null && r !== v) { if (!o) AOUT.set(el, o = {}); o[a] = r; el.setAttribute(a, r); } }
   }
   function walk(root) {
     if (root.nodeType === 3) return doText(root);
