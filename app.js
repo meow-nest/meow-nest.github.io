@@ -420,11 +420,17 @@ const App = (function(){
     S40.forEach((row, y) => { let x = 0; while(x < row.length){ const ch = row[x]; if(ch === "." || !s40In(x, y, part)){ x++; continue; } let e = x; while(e < row.length && row[e] === ch && s40In(e, y, part)) e++; r += `<rect x="${x}" y="${y}" width="${e-x}" height="1" fill="${P[ch]}"/>`; x = e; } });
     return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S40[0].length} ${S40.length}" shape-rendering="crispEdges">${r}</svg>`); })()); })();
   const FEATHER = `<svg viewBox="0 0 5 9" shape-rendering="crispEdges"><rect x="2" y="0" width="1" height="1" fill="#6a6a80"/><rect x="1" y="1" width="3" height="5" fill="#fff"/><rect x="0" y="2" width="1" height="3" fill="#d4d4e4"/><rect x="2" y="6" width="1" height="3" fill="#9a9ab0"/></svg>`;
+  // 稱號的語言（12/25）：可以跟介面不一樣，例如介面中文、稱號用日文。只存這支手機（mw_ttlLang），auto＝跟著介面
+  const TTL_LANGS = [["auto","跟著介面"],["zh","繁體中文"],["zhs","简体中文"],["yue","廣東話"],["en","English"],["ja","日本語"],["ko","한국어"]];
+  const ttlLang = () => { const v = store.get("mw_ttlLang"); return TTL_LANGS.some(x => x[0] === v) ? v : "auto"; };
+  function ttlNm(name){ const L = ttlLang(); if(L === "auto") return esc(name);
+    const T = window.MEOW_TTL || {}, v = L === "zh" ? name : (T[L] && T[L][name]) || name;
+    return `<span data-noi18n class="tNm">${esc(v)}</span>`; }
   function s40Html(n, name, sm, wc){
     const k = validWc(wc), C = S40C[k], st = `--gl:${C.gl};--hc:${C.hc};--b1:${C.b1};--b2:${C.b2};--ol:${C.ol};--wmu:url('${s40Url("mask", "u")}');--wmd:url('${s40Url("mask", "d")}')`;
     const w = `<span class="twi"><span class="wp d"><img src="${s40Url(k, "d")}" alt=""><span class="shn"></span></span><span class="wp u"><img src="${s40Url(k, "u")}" alt=""><span class="shn"></span></span></span>`;
     return `<span class="ttlW hw s40${sm ? " sm" : ""}" style="${st}"><span class="twg l">${w}</span><span class="twg r">${w}</span><span class="halo"></span>`
-      + `<span class="ttl t40${sm ? " sm" : ""}" style="--pl:url('${S40PL[k].l}');--pm:url('${S40PL[k].m}');--pr:url('${S40PL[k].r}')"><span class="pcr">${S40PL[k].cr}</span><span class="psh"></span><span class="tlv">Lv${n}</span>${esc(name)}</span>`
+      + `<span class="ttl t40${sm ? " sm" : ""}" style="--pl:url('${S40PL[k].l}');--pm:url('${S40PL[k].m}');--pr:url('${S40PL[k].r}')"><span class="pcr">${S40PL[k].cr}</span><span class="psh"></span><span class="tlv">Lv${n}</span>${ttlNm(name)}</span>`
       + `<span class="spk a">${icon("twk",{O:C.hc})}</span><span class="spk b">${icon("twk",{O:"#fff"})}</span><span class="spk c">${icon("twk",{O:C.gl})}</span><span class="spk d">${icon("twk",{O:C.hc})}</span>`
       + `<span class="fth a">${FEATHER}</span><span class="fth b">${FEATHER}</span></span>`;
   }
@@ -451,7 +457,7 @@ const App = (function(){
     const spk = [[-50,-20,0,"#ff4a5a"],[-30,24,.5,"#ffb0b0"],[150,-18,.8,"#ff4a5a"],[136,26,1.1,"#ff7a5a"]].map(([x,y,d,c])=>`<span class="rsp" style="${x<0?`left:${x}px`:`right:${100-x}px`};top:${y}px;animation-delay:${d}s">${icon("twk",{O:c})}</span>`).join("");
     return `<span class="ttlW hw d40${sm ? " sm" : ""}" style="--dg:${K.gl}"><span class="twg l">${w}</span><span class="twg r">${w}</span>`
       + `<span class="tail bk"><img src="${D40.tb}" alt=""></span><span class="tail fr"><img src="${D40.tf}" alt=""></span>`
-      + `<span class="hrn l">${D40H}</span><span class="hrn r">${D40H}</span><span class="ttl t40d"><span class="pcr">${D40.cr}</span><span class="psh"></span><span class="tlv">Lv${n}</span>${esc(name)}</span>${emb}<span class="aura"></span>${spk}</span>`;
+      + `<span class="hrn l">${D40H}</span><span class="hrn r">${D40H}</span><span class="ttl t40d"><span class="pcr">${D40.cr}</span><span class="psh"></span><span class="tlv">Lv${n}</span>${ttlNm(name)}</span>${emb}<span class="aura"></span>${spk}</span>`;
   }
   // sl＝要顯示成哪一級的樣子（選舊稱號用；比真正等級高就不管它），Lv 數字一律是真正的等級 n
   function ttlHtml(h, wing, sm, wc, sl){
@@ -459,7 +465,7 @@ const App = (function(){
     if(v >= 40 && wing === "devil") return d40Html(n, name, sm, wc && wc.dc);
     if(v >= 40) return s40Html(n, name, sm, wc === undefined ? roomWc : wc);
     const ic = TTL_IC[t] ? `<span class="tic">${TTL_IC[t]()}</span>` : "", cr = t >= 10 ? `<span class="tcr">${icon("crown")}</span>` : "";
-    const badge = `<span class="ttl t${t}${sm ? " sm" : ""}">${t === 11 ? `<span class="tsh"></span>` : ""}${cr}${ic}<span class="tlv">Lv${n}</span>${esc(name)}</span>`;
+    const badge = `<span class="ttl t${t}${sm ? " sm" : ""}">${t === 11 ? `<span class="tsh"></span>` : ""}${cr}${ic}<span class="tlv">Lv${n}</span>${ttlNm(name)}</span>`;
     if(t < 7) return `<span class="ttlW">${badge}</span>`;
     const w = (WING_SVG[wing] || WING_SVG.angel)(WING_EDGE[t]);
     // Lv9 起翅膀會拍動＋小星星閃閃；Lv11 起再多愛心飄上去
@@ -6842,7 +6848,7 @@ const App = (function(){
       <h3 class="wcH" id="dcH" ${roomWing==="devil"?"":"hidden"}>Lv40 惡魔翅膀・選顏色</h3><div class="wcPick g3" id="dcPick" ${roomWing==="devil"?"":"hidden"}>${Object.keys(D40C).map(k=>`<button data-dc="${k}" class="${roomDc===k?"on":""}"><span class="wcPrev dcPrev">${d40Html(40, "", true, k)}</span><b>${D40C[k].n}</b></button>`).join("")}</div>
       <h3 class="wcH" id="wcH" ${roomWing==="devil"?"hidden":""}>Lv40 熾天使翅膀・選顏色</h3><div class="wcPick g3" id="wcPick" ${roomWing==="devil"?"hidden":""}>${Object.keys(S40C).map(k=>`<button data-wc="${k}" class="${roomWc===k?"on":""}"><span class="wcPrev">${s40Html(40, "", true, k)}</span><b>${S40C[k].n}</b></button>`).join("")}</div>
       <div class="k">${(() => { const hh = stateCache.moqi && stateCache.moqi.state ? stateCache.moqi.state.hearts || 0 : 0; return lvOf(hh) >= 40 ? "你們已經是 Lv40 了！選好的顏色會馬上換上" : `親密等級到 Lv40（${lvNeed(40)} 條小魚乾）會換成會發光的大翅膀，可以先選好顏色`; })()}</div>
-      <h3 class="wcH">顯示的稱號</h3><div class="wcPick tlPick" id="tlPick">${tlPickHtml()}</div><div class="k">可以換回喜歡的舊稱號，之後升級也不會被換掉；Lv 數字還是顯示真正的等級。${isSolo() ? "" : isFam() ? "全家人會一起換。" : "兩個人會一起換。"}</div>
+      <h3 class="wcH">顯示的稱號</h3><div class="wcPick tlPick" id="tlPick">${tlPickHtml()}</div><div class="k">可以換回喜歡的舊稱號，之後升級也不會被換掉；Lv 數字還是顯示真正的等級。${isSolo() ? "" : isFam() ? "全家人會一起換。" : "兩個人會一起換。"}</div><h3 class="wcH">稱號的文字</h3><div class="wcPick ttlLg" id="ttlLg">${TTL_LANGS.map(([k, n]) => `<button data-tlg="${k}" class="${ttlLang()===k?"on":""}"${k==="auto"?"":" data-noi18n"}>${n}</button>`).join("")}</div><div class="k">例如介面用中文、稱號用日文。只改這支手機看到的，不會改到別人。</div>
       <button class="btn sub" id="wBook" style="margin-top:8px">${icon("star")} 看所有稱號</button></div>
       <div class="box set"><h2>整體風格</h2><div class="sthemes" id="sthm">${SITE_THEMES.map(([id,n,bg,pa,ln,ac,sh])=>`<button data-st="${id}" class="${(store.get("mw_theme")||"cream")===id?"on":""}"><span class="stPrev" style="background-color:${bg};background-image:linear-gradient(${ln}14 1px,transparent 1px),linear-gradient(90deg,${ln}14 1px,transparent 1px)"><b style="background:${pa};border-color:${ln};box-shadow:2px 2px 0 ${sh}"></b><i style="background:${ac};border-color:${ln}"></i><s>${icon("heart",{K:ac,W:pa,O:ln})}</s></span>${n}</button>`).join("")}</div></div>
       <div class="box set"><h2>字體</h2><div class="fontPick" id="fPick"><button data-f="pixel" class="${store.get("mw_font")==="sys"?"":"on"}" style="font-family:Cubic11">像素字 喵的小窩</button><button data-f="sys" class="${store.get("mw_font")==="sys"?"on":""}" style="font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif">一般字 喵的小窩</button></div></div>
@@ -6961,6 +6967,12 @@ const App = (function(){
       if(!ok || validTl(ok.tl) !== v){ roomTl = was; box.innerHTML = tlPickHtml(); tlBind(); renderMeter(); SFX.miss(); if(updErr !== "net") toast("稱號沒有換成功，請再按一次"); return; }
       toast(v ? "換好稱號了，升級也不會被換掉" : "稱號會跟著等級自動換"); })); };
     tlBind();
+    $("ttlLg") && $("ttlLg").querySelectorAll("[data-tlg]").forEach(b=>b.addEventListener("click", ()=>{ const v = b.dataset.tlg; if(v === ttlLang()) return; SFX.select();
+      if(v === "auto") localStorage.removeItem("mw_ttlLang"); else store.set("mw_ttlLang", v);
+      $("ttlLg").querySelectorAll("[data-tlg]").forEach(x=>x.classList.toggle("on", x===b)); lastHdr = ""; renderHeader(); renderMeter();
+      document.querySelectorAll("#wPick [data-w]").forEach(x=>{ const pv = x.querySelector(".wpPrev"); if(pv) pv.innerHTML = ttlHtml(lvNeed(7), x.dataset.w, true); });
+      { const tb = $("tlPick"); if(tb){ tb.innerHTML = tlPickHtml(); tlBind(); } }
+      toast("稱號的文字換好了"); }));
     $("dcPick") && $("dcPick").querySelectorAll("[data-dc]").forEach(b=>b.addEventListener("click", async ()=>{ const c = b.dataset.dc; if(c===roomDc) return; SFX.select();
       roomDc = c; $("dcPick").querySelectorAll("[data-dc]").forEach(x=>x.classList.toggle("on", x===b)); lastHdr = ""; renderHeader(); renderMeter();
       try{ await update("room", st=>Object.assign(st||{}, { dc:c })); }catch(e){} toast(`Lv40 惡魔翅膀換成「${D40C[c].n}」了`); }));

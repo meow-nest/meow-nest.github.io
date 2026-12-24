@@ -7139,5 +7139,13 @@ window.I18N_EN = {
   "暱稱一律照原本的字；有些遊戲題目還是中文，卡片上會標「中文」": "Nicknames always stay as written; some game content is still in Chinese and marked \"Chinese\" on its card",
   "首頁「活動」點冬季喵喵就能領（12/25～2/28）": "Tap Winter Meow under \"Events\" on the home page to get it (12/25–2/28)",
   "毛色、圍巾花紋、樣式都可以自己畫": "Draw your own fur color, scarf pattern and style",
-  "領了一直都能用，活動結束後也能繼續畫": "Yours to keep, and you can keep drawing after the event ends"
+  "領了一直都能用，活動結束後也能繼續畫": "Yours to keep, and you can keep drawing after the event ends",
+  "稱號可以換語言了": "Titles can use another language now",
+  "設定 → 稱號翅膀 →「稱號的文字」": "Settings → Title wings → \"Title text\"",
+  "介面用中文、稱號用日文也可以": "e.g. Chinese menus with a Japanese title",
+  "只改自己手機看到的": "Only changes what your own phone shows",
+  "稱號的文字": "Title text",
+  "跟著介面": "Same as app",
+  "例如介面用中文、稱號用日文。只改這支手機看到的，不會改到別人。": "e.g. Chinese menus with a Japanese title. Only this phone changes; others aren't affected.",
+  "稱號的文字換好了": "Title text changed"
 };
