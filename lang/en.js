@@ -158,7 +158,7 @@ window.I18N_EN = {
   "親密小魚乾": "Closeness fish",
   "排行榜": "Ranking",
   "活動": "Events",
-  "冬季喵喵": "Winter Cat",
+  "冬季喵喵": "Winter Meow",
   "圍著圍巾、吸著鼻涕的冬天小貓": "A sniffly winter kitty in a scarf",
   "12/25～2/28 限定・領了一直都能用": "12/25–2/28 only · yours to keep",
   "冬至包湯圓": "Solstice Tangyuan",
@@ -2201,7 +2201,7 @@ window.I18N_EN = {
   "點一下再改改圍巾和毛色": "Tap to tweak the scarf and fur",
   "冬季喵喵準備中，等一下再來看看～": "Winter Meow is getting ready — check back soon~",
   "冬季喵喵活動已經結束了": "The Winter Meow event has ended",
-  "冬季喵喵來了！": "Winter Cat is here!",
+  "冬季喵喵來了！": "Winter Meow is here!",
   "圍著圍巾、臉頰凍得紅紅的，還一直吸鼻涕。": "Wrapped in a scarf, cheeks red from the cold, and sniffling.",
   "毛色和圍巾都可以自己畫。": "You can draw the fur and scarf yourself.",
   "預覽模式：不會送出，也不會拿到博士貓": "Preview mode: nothing is sent and you won't get Professor Cat",
@@ -7137,7 +7137,7 @@ window.I18N_EN = {
   "設定 → 其他 → 🌐 語言：繁中、简中、廣東話、English、日本語、한국어": "Settings → More → 🌐 Language: 繁中, 简中, 廣東話, English, 日本語, 한국어",
   "通知和聊天室的系統訊息也會跟著換": "Notifications and chat system messages switch too",
   "暱稱一律照原本的字；有些遊戲題目還是中文，卡片上會標「中文」": "Nicknames always stay as written; some game content is still in Chinese and marked \"Chinese\" on its card",
-  "首頁「活動」點冬季喵喵就能領（12/25～2/28）": "Tap Winter Cat under \"Events\" on the home page to get it (12/25–2/28)",
+  "首頁「活動」點冬季喵喵就能領（12/25～2/28）": "Tap Winter Meow under \"Events\" on the home page to get it (12/25–2/28)",
   "毛色、圍巾花紋、樣式都可以自己畫": "Draw your own fur color, scarf pattern and style",
   "領了一直都能用，活動結束後也能繼續畫": "Yours to keep, and you can keep drawing after the event ends"
 };
