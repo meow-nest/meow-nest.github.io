@@ -14,6 +14,7 @@ const App = (function(){
   let members = [], online = new Set(), messages = [], route = "home", connected = false;
   const games = [];
   const stateCache = {}, stateSubs = {};
+  const sfix = (g, s) => window.SaveFix ? window.SaveFix(g, s) : s;   // 存檔別人也能寫，讀進來先整理（savefix.js）
   let curGame = null;
 
   // ---------- helpers ----------
@@ -237,9 +238,10 @@ const App = (function(){
   async function getState(game){
     if(stateCache[game]) return stateCache[game];
     const r = await B.getState(game);
-    if(r && (!stateCache[game] || r.version > stateCache[game].version)) stateCache[game] = { version:r.version, state:r.state };
+    if(r && (!stateCache[game] || r.version > stateCache[game].version)) stateCache[game] = { version:r.version, state:sfix(game, r.state) };
     return stateCache[game] || null;
   }
+  const gameSave = async k => { const c = await getState(k); return c && c.state == null ? null : c; };   // 給遊戲用：整份壞掉就當作沒有存檔，遊戲會自己重新開一局
   function emitState(game){ (stateSubs[game]||[]).forEach(h=>{ try{ h(stateCache[game] ? clone(stateCache[game].state) : null); }catch(e){ console.error(e); } }); if(game==="moqi") renderMeter(); if(game==="notes") refreshTiles(); }
   let updErr = "";   // 最近一次 update 失敗的原因（"too_big"＝存檔超過 20KB、"net"＝連不上）
   async function update(game, fn){
@@ -265,7 +267,7 @@ const App = (function(){
         if(!stateCache[game] || v > stateCache[game].version){ stateCache[game] = { version:v, state:ns }; emitState(game); } return ns; }
       const fresh = await B.getState(game), had = stateCache[game];
       // 別人剛好先改了：把新的進度也通知畫面（不然即時通知晚到時會被當成舊的丟掉，畫面就卡在舊的樣子）
-      if(fresh){ stateCache[game] = { version:fresh.version, state:fresh.state }; if(!had || fresh.version > had.version) emitState(game); } else delete stateCache[game];
+      if(fresh){ stateCache[game] = { version:fresh.version, state:sfix(game, fresh.state) }; if(!had || fresh.version > had.version) emitState(game); } else delete stateCache[game];
     }
     toast("同步失敗，請再試一次"); return null;
   }
@@ -276,8 +278,8 @@ const App = (function(){
     try{ const row=await B.send(text,"game",me.name,me.cat,media); addMessage(row); }catch(e){} }
 
   const ctx = { get me(){return me}, partner, isOnline, nameOf, catOf, players, sprite, icon, SFX, burst, toast, floatSvg, esc,
-    lvHearts: () => { const s = stateCache.moqi && stateCache.moqi.state; return s ? (+s.hearts || 0) : 0; }, getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, updErr: () => updErr, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("games") };
-  ctx.rawGetState = getState; ctx.rawOnState = onState;
+    lvHearts: () => { const s = stateCache.moqi && stateCache.moqi.state; return s ? (+s.hearts || 0) : 0; }, getState: g => gameSave(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, updErr: () => updErr, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("games") };
+  ctx.rawGetState = gameSave; ctx.rawOnState = onState;
   // 只補還沒問過的（設定頁問過就不再問伺服器）
   ctx.myCats = async () => { try{ await Promise.all([MDG.ld ? 0 : mdgLoad(), SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad(), QS.ok ? 0 : qsLoad(), TY.ok ? 0 : tyLoad(), WT.ok ? 0 : wtLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
   // 用自己的名字在聊天室說一句話（例如轉盤結果「傳給 ta」）；成功回傳 true
@@ -599,7 +601,7 @@ const App = (function(){
     c.partner = () => { const u = famHere(gid).find(x => x !== me.uid); const m = u && members.find(z => z.user_id === u); return m ? { user_id: m.user_id, name: m.name, cat: m.cat } : null; };
     c.partyHost = () => famHere(gid)[0];
     c.onMembers = h => { FH.subs.push(h); return () => { FH.subs = FH.subs.filter(x => x !== h); }; };
-    c.getState = g => g === fg ? getState(key) : ctx.getState(g);
+    c.getState = g => g === fg ? gameSave(key) : ctx.getState(g);
     c.update = (g, fn) => g === fg ? update(key, fn) : ctx.update(g, fn);
     c.onState = (g, h) => g === fg ? onState(key, h) : ctx.onState(g, h);
     c.broadcast = p => { if(B.bcast) B.bcast(Object.assign({ from: me.uid, to: "__fam", famg: gid }, p)); };
@@ -733,7 +735,7 @@ const App = (function(){
     c.spectate = true;
     c.partner = () => ({ user_id: b.user_id, name: b.name, cat: b.cat });
     c.players = () => [a.user_id, b.user_id].sort();
-    c.getState = gid => gid === g.id ? getState(W.key) : getState(gid);
+    c.getState = gid => gid === g.id ? gameSave(W.key) : getState(gid);
     c.onState = (gid, h) => gid === g.id ? onState(W.key, h) : (() => {});
     c.update = async () => null;
     c.notifyPartner = async () => {};
@@ -4458,7 +4460,7 @@ const App = (function(){
   function ptSetState(v, st){
     if(!PT.room || !(v > PT.room.version)) return;
     PT.room.version = v; PT.room.state = st;
-    PT.subs.slice().forEach(h => { try{ h(clone(st)); }catch(e){ console.error(e); } });
+    PT.subs.slice().forEach(h => { try{ h(sfix(PT.room && PT.room.game, clone(st))); }catch(e){ console.error(e); } });
   }
   async function ptRefresh(){
     let r; try{ r = await B.rpc("party_mine"); }catch(e){ if(!PT.loaded){ PT.loaded = true; PT.err = ptErr(e); ptPaint(); } return; }
@@ -4489,12 +4491,12 @@ const App = (function(){
     c.isOnline = uid => uid === me.uid || PT.online.has(uid);
     c.isBusy = () => false; c.mode = () => "bestie"; c.pw = () => ptPub() ? "喵友" : "朋友";
     c.onPresence = h => { PT.psubs.push(h); return () => { PT.psubs = PT.psubs.filter(x => x !== h); }; };
-    c.getState = async g => g !== G() ? getState(g) : (PT.room && PT.room.version > 0 && PT.room.state != null ? { version: PT.room.version, state: clone(PT.room.state) } : null);
+    c.getState = async g => { if(g !== G()) return getState(g); const st = PT.room && PT.room.version > 0 && PT.room.state != null ? sfix(g, clone(PT.room.state)) : null; return st != null ? { version: PT.room.version, state: st } : null; };
     c.update = async (g, fn) => {
       if(g !== G()) return update(g, fn);
       for(let i = 0; i < 6; i++){
         const R = PT.room; if(!R) return null;
-        const ns = fn(clone(R.state)); if(ns === undefined) return null;
+        const ns = fn(sfix(G(), clone(R.state))); if(ns === undefined) return null;
         let v; try{ v = await B.rpc("party_cas", { p_room: R.id, p_version: R.version, p_state: ns }); }catch(e){ toast(/too_big/.test(String(e.message||e)) ? "這局的資料太多了，重新開一局吧" : ptErr(e)); return null; }
         if(v){ ptSetState(v, ns); return ns; }
         let f; try{ f = await B.rpc("party_mine"); }catch(e){ f = null; }
@@ -7879,7 +7881,7 @@ ${out.join("\n")}
     B.on("state", (game, version, state)=>{ if(!stateCache[game] || version > stateCache[game].version){
         // 家人模式：對方真的下了一步（不是自己存的）才在聊天室說「誰跟誰在玩」，只是打開遊戲不會說
         if(stateCache[game] && isFam()){ const i = String(game).indexOf(":"); if(i > 0 && game === gk(game.slice(0, i))) famAnnounce(game.slice(0, i)); }
-        stateCache[game]={version,state}; emitState(game); } });
+        stateCache[game]={version,state:sfix(game,state)}; emitState(game); } });
     // someone whose app is in the background counts as offline, so they still get notifications
     // 12/21 一直閃：連線一下斷一下時，對方會「上線→離線→上線」一直跳（貓一直換姿勢）。上線馬上算，離線要 12 秒都沒回來才算
     const offT = {};
@@ -7898,7 +7900,7 @@ ${out.join("\n")}
       // 11/30 省資料庫：單人遊戲不用問；即時連線正常時，90 秒都沒消息才問一次（以前 30 秒就開始每 10 秒問）
       const longQuiet = Date.now() - lastRt > 90000;
       if(route === "game" && curGame && !curGame.solo && stateSubs[curGame.id] && stateSubs[curGame.id].length && (connected ? (longQuiet && liteGate("wt", 60000)) : liteGate("wt", 10000))){ const g = curGame.id; lastRt = Date.now();
-        try{ const r = await B.getState(g); if(r && (!stateCache[g] || r.version > stateCache[g].version)){ stateCache[g] = { version:r.version, state:r.state }; emitState(g); } }catch(e){} }
+        try{ const r = await B.getState(g); if(r && (!stateCache[g] || r.version > stateCache[g].version)){ stateCache[g] = { version:r.version, state:sfix(g, r.state) }; emitState(g); } }catch(e){} }
     }, 10000);
     window.addEventListener("online", ()=>{ if(B && B.coupleId) B.reconnect(); });
     members = await B.members();
@@ -7965,7 +7967,7 @@ ${out.join("\n")}
   let lastUp = Date.now(), watchT = 0, lastRt = Date.now();
   async function resync(){
     try{ const ms = await B.messages(); ms.forEach(addMessage); }catch(e){}
-    for(const g of Object.keys(stateSubs)){ try{ const r=await B.getState(g); if(r && (!stateCache[g] || r.version>stateCache[g].version)){ stateCache[g]={version:r.version,state:r.state}; emitState(g); } }catch(e){} }
+    for(const g of Object.keys(stateSubs)){ try{ const r=await B.getState(g); if(r && (!stateCache[g] || r.version>stateCache[g].version)){ stateCache[g]={version:r.version,state:sfix(g,r.state)}; emitState(g); } }catch(e){} }
     try{ members = await B.members(); renderHeader(); }catch(e){}
   }
   ctx.onPresence = h => { (ctx._presence = ctx._presence||[]).push(h); return ()=>{ ctx._presence = ctx._presence.filter(x=>x!==h); }; };
