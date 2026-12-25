@@ -276,7 +276,7 @@ const App = (function(){
     try{ const row=await B.send(text,"game",me.name,me.cat,media); addMessage(row); }catch(e){} }
 
   const ctx = { get me(){return me}, partner, isOnline, nameOf, catOf, players, sprite, icon, SFX, burst, toast, floatSvg, esc,
-    lvHearts: () => { const s = stateCache.moqi && stateCache.moqi.state; return s ? (s.hearts || 0) : 0; }, getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, updErr: () => updErr, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("games") };
+    lvHearts: () => { const s = stateCache.moqi && stateCache.moqi.state; return s ? (+s.hearts || 0) : 0; }, getState: g => getState(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, updErr: () => updErr, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("games") };
   ctx.rawGetState = getState; ctx.rawOnState = onState;
   // 只補還沒問過的（設定頁問過就不再問伺服器）
   ctx.myCats = async () => { try{ await Promise.all([MDG.ld ? 0 : mdgLoad(), SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad(), QS.ok ? 0 : qsLoad(), TY.ok ? 0 : tyLoad(), WT.ok ? 0 : wtLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
@@ -476,7 +476,7 @@ const App = (function(){
     return `<span class="ttlW hw ${wing === "devil" ? "dv" : ""} ${t >= 9 ? "fl" : ""}"><span class="twg l">${w}</span><span class="twg r">${w}</span>${badge}${hrn}${fx}</span>`;
   }
   const myTtl = (h, sm) => ttlHtml(h, roomWing, sm, undefined, roomTl);
-  const myHearts = () => stateCache.moqi && stateCache.moqi.state ? stateCache.moqi.state.hearts || 0 : 0;
+  const myHearts = () => stateCache.moqi && stateCache.moqi.state ? +stateCache.moqi.state.hearts || 0 : 0;
   function tlPickHtml(){
     const hh = myHearts(), n = lvOf(hh), cur = roomTl && roomTl < n && roomTl !== (n >= 40 ? 40 : Math.min(n, 11)) ? roomTl : 0;
     const row = (v, label) => `<button data-tl="${v}" class="${cur === v ? "on" : ""}"><span class="wcPrev">${ttlHtml(hh, roomWing, true, undefined, v)}</span><b>${label}</b></button>`;
@@ -507,7 +507,7 @@ const App = (function(){
   })();
   // 首頁：稱號自己佔一整行（點一下可以放大看）；下面是「今日簽到」和「小魚乾」左右並排
   function renderMeter(){
-    const s = stateCache.moqi && stateCache.moqi.state; const h = s ? (s.hearts||0) : 0; const L=lvInfo(h);
+    const s = stateCache.moqi && stateCache.moqi.state; const h = s ? (+s.hearts||0) : 0; const L=lvInfo(h);
     const frac = L.next ? (h-L.cur)/(L.next-L.cur) : 1;
     const tr = $("ttlRow");
     if(tr){ const sig = h + roomWing + roomWc + roomDc + roomMode + "|" + roomTl; if(tr.dataset.sig !== sig){ tr.dataset.sig = sig; tr.innerHTML = `<span class="ttlBig">${myTtl(h)}</span><span class="ttlTap">點一下放大看</span>`; }
@@ -520,7 +520,7 @@ const App = (function(){
   // 小魚乾那一條：「親密小魚乾」放不下整個字就整個藏起來（不要被切一半）
   function meterFit(el){ requestAnimationFrame(()=>{ if(!el.isConnected) return; el.classList.remove("tight"); const t = el.querySelector(".fcT"); if(t && t.scrollWidth > t.clientWidth + 1) el.classList.add("tight"); }); }
   function ttlZoom(){
-    const s = stateCache.moqi && stateCache.moqi.state; const h = s ? (s.hearts||0) : 0; const L = lvInfo(h);
+    const s = stateCache.moqi && stateCache.moqi.state; const h = s ? (+s.hearts||0) : 0; const L = lvInfo(h);
     const o = modal(`<div class="tzStage"><span class="tzBadge">${myTtl(h)}</span></div>
       <div class="tzInfo"><b>${esc(L.name)}</b><span>${icon("fish")} ${h} 條・再 ${L.next-h} 條升 Lv${L.n+1}</span></div>
       <div class="tzBtns"><button class="btn sub" id="tzBook">${icon("star")} 稱號圖鑑</button><button class="btn sub" id="tzRank">${icon("crown")} 排行榜</button></div><button class="btn sub tzOwn" id="tzOwn">${icon("crown")} 看站長小窩的稱號</button>
@@ -1863,7 +1863,7 @@ const App = (function(){
     const upset = m => m && ["angry","sad","hug"].includes(m[0]);
     const conflict = !!(truce() || upset(mm) || upset(pm) || myReq || theirReq);
     return `<div class="box care" id="care">
-      <div class="careHd">💗 心情小站${mk.count?`<span>一起和好過 ${mk.count} 次</span>`:""}</div>
+      <div class="careHd">💗 心情小站${+mk.count?`<span>一起和好過 ${+mk.count} 次</span>`:""}</div>
       <div class="careMoods">
         <button class="cm" id="cmMe"><span class="cmCat">${sprite(me.cat||"orange", mm?mm[3]:"normal")}</span><b>${esc(me.name||"我")}</b><i>${mm?`${mm[2]} ${mm[1]}`:"點我設定心情"}</i></button>
         <div class="cmMid">${theirReq&&!myReq?`<span class="cmHeart">🤝</span>`:`<span class="cmHeart">${icon("heart")}</span>`}</div>
@@ -4271,7 +4271,7 @@ const App = (function(){
 
   // ---------- 稱號圖鑑：從 Lv1 到最高級的樣子 ----------
   function lvBook(){
-    const s = stateCache.moqi && stateCache.moqi.state, h = s ? (s.hearts || 0) : 0, cur = lvOf(h);
+    const s = stateCache.moqi && stateCache.moqi.state, h = s ? (+s.hearts || 0) : 0, cur = lvOf(h);
     const rows = Array.from({ length: 12 }, (_, i) => i + 1).concat([40]).map(n => {
       const need = lvNeed(n), got = h >= need;
       return `<div class="lbRow ${n === cur ? "cur" : ""} ${got ? "got" : ""}"><div class="lbT">${ttlHtml(need, roomWing)}</div>
@@ -5477,7 +5477,7 @@ const App = (function(){
       st = st || {}; st.makeup = st.makeup || { count:0, req:{} }; st.makeup.req = st.makeup.req || {};
       const theirs = st.makeup.req[p.user_id];
       if(theirs && Date.now()-theirs < 864e5){
-        st.makeup.count = (st.makeup.count||0)+1; st.makeup.req = {}; st.makeup.last = { at: Date.now(), n: st.makeup.count };
+        st.makeup.count = (+st.makeup.count||0)+1; st.makeup.req = {}; st.makeup.last = { at: Date.now(), n: st.makeup.count };
         if(st.truce) st.truce.done = true;
         st.moods = st.moods || {}; for(const u of [me.uid, p.user_id]) st.moods[u] = { m:"love", at: Date.now() };
         completed = true; count = st.makeup.count;
@@ -5501,6 +5501,7 @@ const App = (function(){
   }
   let shownMakeup = null;
   function playHug(n){
+    n = +n || 1;   // 存檔裡的數字放進畫面前先轉成數字（12/25 安全檢查）
     const p = partner(); if(!p) return;
     const o = document.createElement("div"); o.className = "loveFx hugFx";
     o.innerHTML = `<div class="lfBg"></div><div class="lfStage"><div class="lfCat l" id="hgL">${sprite(me.cat||"orange","cry")}</div><div class="lfCat r" id="hgR">${sprite(p.cat,"cry")}</div>
@@ -6940,7 +6941,7 @@ const App = (function(){
       <div class="box set"><h2>稱號翅膀</h2><div class="wingPick" id="wPick">${["angel","devil"].map(w=>`<button data-w="${w}" class="${roomWing===w?"on":""}"><span class="wpPrev">${ttlHtml(lvNeed(7), w, true)}</span><b>${w==="angel"?"小天使":"小惡魔"}</b></button>`).join("")}</div><div class="k">親密等級到 Lv7 就會長出小翅膀，兩個人會一起換。</div>
       <h3 class="wcH" id="dcH" ${roomWing==="devil"?"":"hidden"}>Lv40 惡魔翅膀・選顏色</h3><div class="wcPick g3" id="dcPick" ${roomWing==="devil"?"":"hidden"}>${Object.keys(D40C).map(k=>`<button data-dc="${k}" class="${roomDc===k?"on":""}"><span class="wcPrev dcPrev">${d40Html(40, "", true, k)}</span><b>${D40C[k].n}</b></button>`).join("")}</div>
       <h3 class="wcH" id="wcH" ${roomWing==="devil"?"hidden":""}>Lv40 熾天使翅膀・選顏色</h3><div class="wcPick g3" id="wcPick" ${roomWing==="devil"?"hidden":""}>${Object.keys(S40C).map(k=>`<button data-wc="${k}" class="${roomWc===k?"on":""}"><span class="wcPrev">${s40Html(40, "", true, k)}</span><b>${S40C[k].n}</b></button>`).join("")}</div>
-      <div class="k">${(() => { const hh = stateCache.moqi && stateCache.moqi.state ? stateCache.moqi.state.hearts || 0 : 0; return lvOf(hh) >= 40 ? "你們已經是 Lv40 了！選好的顏色會馬上換上" : `親密等級到 Lv40（${lvNeed(40)} 條小魚乾）會換成會發光的大翅膀，可以先選好顏色`; })()}</div>
+      <div class="k">${(() => { const hh = stateCache.moqi && stateCache.moqi.state ? +stateCache.moqi.state.hearts || 0 : 0; return lvOf(hh) >= 40 ? "你們已經是 Lv40 了！選好的顏色會馬上換上" : `親密等級到 Lv40（${lvNeed(40)} 條小魚乾）會換成會發光的大翅膀，可以先選好顏色`; })()}</div>
       <h3 class="wcH">顯示的稱號</h3><div class="wcPick tlPick" id="tlPick">${tlPickHtml()}</div><div class="k">可以換回喜歡的舊稱號，之後升級也不會被換掉；Lv 數字還是顯示真正的等級。${isSolo() ? "" : isFam() ? "全家人會一起換。" : "兩個人會一起換。"}</div><h3 class="wcH">稱號的文字</h3><div class="wcPick ttlLg" id="ttlLg">${TTL_LANGS.map(([k, n]) => `<button data-tlg="${k}" class="${ttlLang()===k?"on":""}"${k==="auto"?"":" data-noi18n"}>${n}</button>`).join("")}</div><div class="k">例如介面用中文、稱號用日文。只改這支手機看到的，不會改到別人。</div>
       <button class="btn sub" id="wBook" style="margin-top:8px">${icon("star")} 看所有稱號</button></div>
       <div class="box set"><h2>整體風格</h2><div class="sthemes" id="sthm">${SITE_THEMES.map(([id,n,bg,pa,ln,ac,sh])=>`<button data-st="${id}" class="${(store.get("mw_theme")||"cream")===id?"on":""}"><span class="stPrev" style="background-color:${bg};background-image:linear-gradient(${ln}14 1px,transparent 1px),linear-gradient(90deg,${ln}14 1px,transparent 1px)"><b style="background:${pa};border-color:${ln};box-shadow:2px 2px 0 ${sh}"></b><i style="background:${ac};border-color:${ln}"></i><s>${icon("heart",{K:ac,W:pa,O:ln})}</s></span>${n}</button>`).join("")}</div></div>
@@ -7108,7 +7109,7 @@ const App = (function(){
         if(n.nodeType===1 && n.tagName==="H2"){
           const t = I18N.zh(n); n.removeAttribute("style");
           const hd = document.createElement("button"); hd.className = "setHd"; hd.dataset.t = t;
-          hd.innerHTML = `<span class="shI">${SET_ICON[t]?SET_ICON[t]():""}</span><b>${esc(t)}</b><i class="shSum"></i><span class="shArr">▸</span>`;
+          hd.innerHTML = `<span class="shI">${SET_ICON[t]?SET_ICON[t]():""}</span><b>${esc(t)}</b><i class="shSum"${t === "我的貓" ? " data-noi18n" : ""}></i><span class="shArr">▸</span>`;
           body = document.createElement("div"); body.className = "setBody"; n.replaceWith(hd); hd.after(body);
           const bd = body;
           const paint = ()=>{ const open = setOpen.has(t); bd.classList.toggle("hidden", !open); hd.classList.toggle("open", open); hd.querySelector(".shArr").textContent = open?"▾":"▸"; hd.querySelector(".shSum").textContent = open ? "" : setSummary(t); };

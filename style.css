@@ -7988,3 +7988,16 @@ body[data-theme="night"] .dcHd{color:#5a3b2e}body[data-theme="night"] .dcHd>b,bo
 .fmT em span{display:inline-block}.fmR .fmT em{font-size:21px;letter-spacing:0}.fmR .fmT em span+span{display:table;font-size:12px;line-height:1.5;color:#ffd0d8;text-shadow:none;border:1px solid #c9788a;border-radius:2px;padding:0 6px;margin-top:2px}
 /* 設定裡的聖誕音樂按鈕：音符圖示跟字一樣大（12/25） */
 #bXmBgm svg{width:16px;height:16px;vertical-align:-3px;margin-right:4px;display:inline-block}
+/* 12/25 全站檢查的版面修正 */
+#toast{width:max-content;overflow-wrap:anywhere}#toast>*{min-width:0}#toast svg{flex:none}   /* 通知裡的長網址會換行，不衝出框 */
+.xmPick{grid-template-columns:repeat(6,minmax(0,1fr))}.xmPick button{min-width:0;padding-left:0;padding-right:0}
+.xmPick button i{white-space:normal;text-align:center;line-height:1.15;max-width:100%;overflow-wrap:anywhere}   /* 日文裝飾名稱太長，整頁會左右滑 */
+html:not([lang^="zh"]) .xmEveB{left:96px;right:8px}html:not([lang^="zh"]) .xmEveB b{font-size:20px;letter-spacing:1px}   /* 外文標題不要疊到窗戶 */
+.sqMat i{white-space:normal;text-align:center;line-height:1.2}
+html:not([lang^="zh"]) .sqMat b{font-size:11px;letter-spacing:-.3px;max-width:100%;overflow-wrap:anywhere}
+.ptJoin input::placeholder{font-size:14px;letter-spacing:0;text-transform:none}
+/* 窄螢幕：首頁薑餅縮小，不蓋到暱稱 */
+@media(max-width:400px){body.xmas #top .duo::before,body.xmas #top .duo::after{width:18px;height:20px;bottom:-10px}}
+@media(max-width:360px){.xmEveB{left:96px;right:8px}.xmEveB b{font-size:24px}.chat textarea::placeholder{font-size:13px;white-space:nowrap}}
+html.mq400 body.xmas #top .duo::before,html.mq400 body.xmas #top .duo::after{width:18px;height:20px;bottom:-10px}
+html.mq360 .xmEveB{left:96px;right:8px}html.mq360 .xmEveB b{font-size:24px}html.mq360 .chat textarea::placeholder{font-size:13px;white-space:nowrap}

@@ -3202,6 +3202,7 @@ window.I18N_EN = {
   "下一波：第 {a} 波": "Next: wave {a}",
   "檸檬": "Lemon",
   "記事本": "Notebook",
+  "🔍 找記事": "🔍 Search notes",
   "記事、待辦清單、提醒、記帳、存錢": "Notes, to-dos, reminders, expenses, savings",
   "還有 {a} 項…": "{a} more…",
   "待辦清單": "To-do list",
