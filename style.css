@@ -7673,3 +7673,32 @@ body.desk #app{margin-left:calc(50% - 452px);margin-right:auto}
 body.desk #fab{display:none!important}
 body.xmas .deskChat{border-color:var(--xg,#2f6b4a);box-shadow:5px 5px 0 var(--xr,#c8424a)}
 body.xmas .deskChat .dcHd{background:#fdf3e4}
+
+/* ===== 12/25 字體大小選擇 ===== */
+.fszK{margin-top:10px}
+.fszPick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.fszPick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;background:var(--card);border:3px solid var(--line);box-shadow:3px 3px 0 var(--shadow);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.fszPick button b{font-weight:400;line-height:1.1}
+.fszPick button.on{background:var(--pink);transform:translate(1px,1px);box-shadow:2px 2px 0 var(--shadow)}
+
+/* ===== 12/25 新手導覽 ===== */
+.mwTour{position:fixed;inset:0;z-index:400;animation:mtIn .25s ease}
+.mwTour.out{opacity:0;transition:opacity .25s}
+@keyframes mtIn{from{opacity:0}to{opacity:1}}
+.mwTour .mtSpot{position:fixed;border:3px dashed #fff3c4;box-shadow:0 0 0 9999px rgba(34,24,40,.66);transition:left .3s ease,top .3s ease,width .3s ease,height .3s ease;pointer-events:none;animation:mtPulse 1.4s ease-in-out infinite}
+@keyframes mtPulse{50%{border-color:#ffb3c8}}
+.mwTour .mtCard{position:fixed;display:flex;gap:10px;align-items:flex-start;padding:12px;background:#fffaf0;border:3px solid #4a3b3b;box-shadow:5px 5px 0 #c98fa0;color:#4a3b3b;transition:left .3s ease,top .3s ease}
+.mwTour .mtCard.pop{animation:mtPop .3s ease}
+@keyframes mtPop{0%{transform:scale(.92)}60%{transform:scale(1.03)}100%{transform:none}}
+.mwTour .mtCat{flex:0 0 52px;width:52px;height:52px;animation:mtBob 1.2s ease-in-out infinite}
+.mwTour .mtCat svg{width:52px;height:52px;display:block}
+@keyframes mtBob{50%{transform:translateY(-3px)}}
+.mwTour .mtBody{flex:1;min-width:0}
+.mwTour .mtT{display:block;font-weight:400;font-size:16px;color:#d45c7f;margin-bottom:4px}
+.mwTour .mtD{margin:0;font-size:13px;line-height:1.55}
+.mwTour .mtDots{display:flex;gap:5px;margin:9px 0 8px}
+.mwTour .mtDots i{width:8px;height:8px;background:#e6d6cc;border:2px solid #4a3b3b}
+.mwTour .mtDots i.on{background:#ff8fab;width:18px}
+.mwTour .mtBtns{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mwTour .mtSkip{flex:0 0 auto;white-space:nowrap;background:none;border:0;color:#8a7777;font:inherit;font-size:13px;padding:8px 4px;text-decoration:underline;cursor:pointer;min-height:32px}
+.mwTour .mtNext{min-height:36px;padding:6px 16px}

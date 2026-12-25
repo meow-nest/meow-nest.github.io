@@ -1,6 +1,6 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 喵的小窩 service worker：負責跳通知、點通知打開 App
-const CACHE = "meow-pub-v532";
+const CACHE = "meow-pub-v533";
 const SHELL = ["./", "index.html"];   // 其他檔案用到時才存（帶版本號，存在 ASSET 裡，更新時沒改到的不用重新下載）
 const ASSET = "meow-pub-assets";
 // 英文通知（12/24）：語言存在 Cache 的 __lang（i18n.js 寫的），句子在 lang/push_en.js。讀不到就照中文

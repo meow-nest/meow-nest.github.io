@@ -936,7 +936,7 @@ const App = (function(){
     bindTiles();
     const bi=$("bInv"); if(bi) bi.addEventListener("click", shareInvite);
     if(!p && !isSolo() && !store.get("mw_waitWarn")){ store.set("mw_waitWarn","1");
-      setTimeout(()=>{ if(route!=="home" || partner() || document.querySelector(".careModal")) { store.set("mw_waitWarn",""); return; }
+      setTimeout(()=>{ if(route!=="home" || partner() || document.querySelector(".careModal, .mwTour")) { store.set("mw_waitWarn",""); return; }
         const o = modal(`<h3>⚠️ 重要提醒</h3><p style="text-align:left;line-height:1.8">你的小窩還在等 ${esc(pw())} 加入。<br><b style="color:var(--pinkT);font-weight:400">開了 14 天都沒人加入、你也沒打開的話，小窩會自動刪除</b>，裡面的紀錄也會一起不見。<br><br>記得把邀請碼 <b style="font-weight:400;color:var(--pinkT);letter-spacing:2px">${esc(B.code||"")}</b> 傳給 ta 喔！只想自己玩的話，可以重新開一個「單人模式」的小窩。</p><button class="btn" id="wwInv" style="width:100%">💌 現在傳邀請給 ta</button><button class="btn sub" id="wwOk" style="width:100%;margin-top:8px">我知道了</button>`, "waitModal");
         o.querySelector("#wwInv").addEventListener("click", ()=>{ o.remove(); shareInvite(); });
         o.querySelector("#wwOk").addEventListener("click", ()=>o.remove()); }, 2200); }
@@ -1598,6 +1598,9 @@ const App = (function(){
     ["gameboy","經典掌機","#b9c78f","#cfdba6","#1f3a1f","#3f6b30","#879a5e"],["night","星空夜貓","#1b1f35","#272c48","#0b0d1a","#ff8fb1","#0b0d1a"],["mono","黑白漫畫","#efefef","#fafafa","#222222","#333333","#bdbdbd"]];
   function applyTheme(){ const t = store.get("mw_theme") || "cream"; if(t==="cream") delete document.body.dataset.theme; else document.body.dataset.theme = t; applyKbStyle();
     const d = SITE_THEMES.find(x=>x[0]===t); const m = document.querySelector('meta[name="theme-color"]'); if(m && d) m.setAttribute("content", d[2]); }
+  // 12/25 字體大小（zoom.js 讀 mw_fsz 放大整個畫面）
+  const FSZ = [["1","標準",13],["1.1","大",15],["1.2","特大",17]];
+  function fszCur(){ const v = store.get("mw_fsz") || "1"; return FSZ.some(x => x[0] === v) ? v : "1"; }
   function applyFont(){ if(store.get("mw_font")==="sys") document.body.dataset.font="sys"; else delete document.body.dataset.font; }
   function applyKbTheme(){ document.body.dataset.kb = store.get("mw_kb") || "strawberry"; applyKbStyle(); applyKbImg(); }
   // 鍵盤款式（12/8）：mw_kbstyle＝meow 喵喵／ios 像 iPhone／android 像 Android；mw_kbdark＝auto（跟網站的星空夜貓）／light／dark
@@ -2581,7 +2584,7 @@ const App = (function(){
   }
   // ---- 連結裝置：手機＋電腦一起用同一個帳號（需求 docs/link_device.md，後端 link_*）----
   // 舊裝置：設定 → 換手機 →「連結另一台裝置」產生 6 位數＋QR；新裝置輸入 → 舊裝置按允許 → 新裝置拿到同一個帳號的登入憑證
-  const LINK_KEYS = ["mw_theme","mw_font","mw_anim","mw_wall","mw_sfx","mw_chStyle","mw_tapfx","mw_snow","mw_lobOff","mw_pins","mw_pick_mode",
+  const LINK_KEYS = ["mw_theme","mw_font","mw_fsz","mw_anim","mw_wall","mw_sfx","mw_chStyle","mw_tapfx","mw_snow","mw_lobOff","mw_pins","mw_pick_mode",
     "mw_sysKb","mw_kblift","mw_kbLangs","mw_kbHans","mw_kb","mw_kbsize","mw_kbline","mw_kbkeya","mw_kbdark","mw_kbvol","mw_kbvib","mw_kbstyle","mw_kbnum","mw_kbhint","mw_caret","mw_kbsnd","mw_kbsmart","mw_kbsfx","mw_kbpop","mw_imeLearn",
     "mw_newsSeen","mw_offSeen","mw_pcSeen","mw_gSeen","mw_kbSetSeen","mw_instHide"];
   function linkPrefs(){ const o = {}; let n = 0;
@@ -5202,7 +5205,7 @@ const App = (function(){
   async function mdgLoad(){ try{ const r = await B.rpc("maid_me"); MDG.ok = !!(r && r.ok); MDG.gift = !!(r && r.gift); MDG.vip = !!(r && r.vip); }catch(e){ MDG.ok = false; MDG.gift = false; MDG.vip = false; } MDG.ld = true; return MDG; }
   async function maybeMaidGift(){
     await mdgLoad(); if(!MDG.gift || isAdmin || store.get("mw_mdGift") === "1") return;
-    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
+    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv, .mwTour") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
     if(route !== "home") return;
     store.set("mw_mdGift", "1");
     const cats = Pix.MD_IDS.map(c => `<span class="mdgC">${sprite(c, "happy")}</span>`).join("");
@@ -5215,13 +5218,13 @@ const App = (function(){
   async function maybePcGift(){
     await pcLoad(); if(!pcNeed()) return;
     // 等到在小窩首頁、沒有其他彈窗時才跳出來（玩遊戲、聊天到一半不會被打斷）
-    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
+    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv, .mwTour") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
     if(onNest()) pcGiftOpen(false);
   }
   // 斷線喵（off，11/30）：伺服器很卡的時候站長送大家的貓，每個人第一次看到跳一次小動畫（mw_offSeen）
   async function maybeOffGift(){
     if(store.get("mw_offSeen") === "1") return;
-    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
+    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv, .mwTour") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
     if(route !== "home" || store.get("mw_offSeen") === "1") return;
     offGiftOpen();
   }
@@ -6920,7 +6923,7 @@ const App = (function(){
       <h3 class="wcH">顯示的稱號</h3><div class="wcPick tlPick" id="tlPick">${tlPickHtml()}</div><div class="k">可以換回喜歡的舊稱號，之後升級也不會被換掉；Lv 數字還是顯示真正的等級。${isSolo() ? "" : isFam() ? "全家人會一起換。" : "兩個人會一起換。"}</div><h3 class="wcH">稱號的文字</h3><div class="wcPick ttlLg" id="ttlLg">${TTL_LANGS.map(([k, n]) => `<button data-tlg="${k}" class="${ttlLang()===k?"on":""}"${k==="auto"?"":" data-noi18n"}>${n}</button>`).join("")}</div><div class="k">例如介面用中文、稱號用日文。只改這支手機看到的，不會改到別人。</div>
       <button class="btn sub" id="wBook" style="margin-top:8px">${icon("star")} 看所有稱號</button></div>
       <div class="box set"><h2>整體風格</h2><div class="sthemes" id="sthm">${SITE_THEMES.map(([id,n,bg,pa,ln,ac,sh])=>`<button data-st="${id}" class="${(store.get("mw_theme")||"cream")===id?"on":""}"><span class="stPrev" style="background-color:${bg};background-image:linear-gradient(${ln}14 1px,transparent 1px),linear-gradient(90deg,${ln}14 1px,transparent 1px)"><b style="background:${pa};border-color:${ln};box-shadow:2px 2px 0 ${sh}"></b><i style="background:${ac};border-color:${ln}"></i><s>${icon("heart",{K:ac,W:pa,O:ln})}</s></span>${n}</button>`).join("")}</div></div>
-      <div class="box set"><h2>字體</h2><div class="fontPick" id="fPick"><button data-f="pixel" class="${store.get("mw_font")==="sys"?"":"on"}" style="font-family:Cubic11">像素字 喵的小窩</button><button data-f="sys" class="${store.get("mw_font")==="sys"?"on":""}" style="font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif">一般字 喵的小窩</button></div></div>
+      <div class="box set"><h2>字體</h2><div class="fontPick" id="fPick"><button data-f="pixel" class="${store.get("mw_font")==="sys"?"":"on"}" style="font-family:Cubic11">像素字 喵的小窩</button><button data-f="sys" class="${store.get("mw_font")==="sys"?"on":""}" style="font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif">一般字 喵的小窩</button></div><div class="k fszK">字體大小（整個畫面一起放大）</div><div class="fszPick" id="fszPick">${FSZ.map(([v,n,f])=>`<button data-fsz="${v}" class="${fszCur()===v?"on":""}"><b style="font-size:${f}px">喵</b>${n}</button>`).join("")}</div></div>
       <div class="box set"><h2>聊天背景</h2><div class="walls" id="wls">${WALLS.map(([id,n])=>`<button data-w="${id}" class="${(store.get("mw_wall")||"paws")===id?"on":""}"><span class="wv" data-wall="${id}"><span class="chat"><span class="list"></span></span></span>${n}</button>`).join("")}</div><button class="btn sub wpAdj ${store.get("mw_wall")==="photo" && store.get("mw_wall_src") ? "" : "hidden"}" id="wpAdj">${icon("camera")} 調整照片的位置和大小</button>
         <div class="k">「我的照片」可以選一張你們的合照當背景（只存在這支手機）。</div></div>
       <div class="box set"><h2>通知</h2><div class="k">${ps==="on"?(isSolo()?"✅ 已開啟：記事提醒時間到了手機會跳通知":"✅ 已開啟：ta 傳訊息時你的手機會跳通知"):ps==="denied"?"❌ 通知被封鎖了，請到手機的瀏覽器設定裡允許通知":ps==="ios-home"?"📱 iPhone 要先把這個網頁「加入主畫面」，從主畫面圖示打開後才能開通知":ps==="unsupported"?"這個瀏覽器不支援通知，請用 Chrome（Android）或 Safari 加入主畫面（iPhone）":"還沒開啟"}</div>
@@ -6929,7 +6932,7 @@ const App = (function(){
       <div class="box set hidden" id="gSet"><h2>Google 帳號</h2><div id="gSetIn"></div></div>${moveBox()}
       ${lockBox()}
       ${privacyBox()}
-      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bLangPv">選語言預覽</button>` : ""}${(isAdmin || LANG_OPEN) ? `<button class="btn sub" id="bLang" data-noi18n>🌐 ${({zh:"語言：繁體中文",zhs:"语言：简体中文",yue:"語言：廣東話",en:"Language: English",ja:"言語：日本語",ko:"언어: 한국어"})[(window.I18N&&I18N.lang)||"zh"]}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
+      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTour">新手導覽</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bLangPv">選語言預覽</button>` : ""}${(isAdmin || LANG_OPEN) ? `<button class="btn sub" id="bLang" data-noi18n>🌐 ${({zh:"語言：繁體中文",zhs:"语言：简体中文",yue:"語言：廣東話",en:"Language: English",ja:"言語：日本語",ko:"언어: 한국어"})[(window.I18N&&I18N.lang)||"zh"]}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
         <div class="fbRow"><button class="btn sub" id="bFeedback">📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}</button><div class="k">遇到 bug、有建議，或想請站長幫忙，都可以寫給站長。</div></div>
         <div class="delNest">${isFam() && members.length > 2 ? `<button class="btn sub" id="bDelNest">離開這個家</button><div class="k">只有你會離開，家裡其他人的聊天和紀錄都會留著。家裡人數多的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，${isFam() ? "家裡的人" : "兩個人"}都會看不到，刪了就救不回來。</div>`}</div>
         </div>`;
@@ -7003,6 +7006,7 @@ const App = (function(){
       toast(`${sprite(me.cat||"orange","love")} 聊天背景換好了！`);
     }));
     $("bSnd").addEventListener("click", e=>{ SFX.toggle(); e.target.textContent = SFX.on?"♪ 音效 開":"♪ 音效 關"; });
+    $("bTour").addEventListener("click", ()=>{ SFX.tap(); tourStart(); });
     $("bTapFx").addEventListener("click", e=>{ const on = store.get("mw_tapfx")==="0"; store.set("mw_tapfx", on ? "1" : "0"); e.target.textContent = on ? "點螢幕特效 開" : "點螢幕特效 關"; toast(on ? "點螢幕會冒出小貓掌" : "點螢幕不會再冒出小貓掌了"); });
     $("bLob").addEventListener("click", e=>{ const off = !lobOff(); try{ localStorage.setItem("mw_lobOff", off ? "1" : "0"); }catch(_){} e.target.textContent = off ? "配對提醒 關" : "配對提醒 開"; toast(off ? "不會再跳出「有喵友在等配對」" : "有喵友在等配對時會提醒你"); lobbyPaint(); });
     $("bDelNest").addEventListener("click", ()=>askDeleteNest());
@@ -7049,6 +7053,7 @@ const App = (function(){
       roomWc = c; $("wcPick").querySelectorAll("[data-wc]").forEach(x=>x.classList.toggle("on", x===b)); lastHdr = ""; renderHeader(); renderMeter();
       try{ await update("room", st=>Object.assign(st||{}, { wc:c })); }catch(e){} toast(`Lv40 翅膀換成「${S40C[c].n}」了`); }));
     v.querySelectorAll("[data-tog]").forEach(b=>b.addEventListener("click", ()=>{ const k = b.dataset.tog, on = store.get(k)==="0"; store.set(k, on?"1":"0"); b.classList.toggle("on", on); SFX.select(); }));
+    $("fszPick").querySelectorAll("[data-fsz]").forEach(b=>b.addEventListener("click", ()=>{ const v=b.dataset.fsz; if(v===fszCur()) return; store.set("mw_fsz", v); SFX.select(); if(window.__zoomApply) window.__zoomApply(); $("fszPick").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); toast(v==="1"?"字體改回標準":"字體變大了"); }));
     $("fPick").querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_font", b.dataset.f); applyFont(); SFX.select(); $("fPick").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); }));
     $("sthm").querySelectorAll("[data-st]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_theme", b.dataset.st); applyTheme(); SFX.select(); $("sthm").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); }));
   }
@@ -7057,7 +7062,7 @@ const App = (function(){
   function setSummary(t){
     const th = SITE_THEMES.find(x=>x[0]===(store.get("mw_theme")||"cream")), kt = KB_THEMES.find(x=>x[0]===(store.get("mw_kb")||"strawberry")),
           an = KB_ANIMS.find(x=>x[0]===(store.get("mw_anim")||"jelly")), wl = WALLS.find(x=>x[0]===(store.get("mw_wall")||"paws"));
-    return ({ "稱號翅膀": roomWing==="devil" ? "小惡魔" : "小天使", "我的生日": BD.md ? bdTxt(BD.md) + (BD.can && !BD.got ? "・可以領壽星貓！" : "") : "還沒填", "我的貓": me.name||"", "小窩模式": MI().name, "整體風格": th?th[1]:"", "字體": store.get("mw_font")==="sys"?"一般字":"像素字",
+    return ({ "稱號翅膀": roomWing==="devil" ? "小惡魔" : "小天使", "我的生日": BD.md ? bdTxt(BD.md) + (BD.can && !BD.got ? "・可以領壽星貓！" : "") : "還沒填", "我的貓": me.name||"", "小窩模式": MI().name, "整體風格": th?th[1]:"", "字體": (store.get("mw_font")==="sys"?"一般字":"像素字") + (fszCur()!=="1" ? "・" + FSZ.find(x=>x[0]===fszCur())[1] : ""),
       "鍵盤設定": ({s:"小",m:"中",l:"大"})[store.get("mw_kbsize")||"m"]+"鍵", "鍵盤配色": kt?kt[1]:"", "打字動畫": an?an[1]:"", "聊天背景": wl?wl[1]:"", "通知": pushState()==="on"?"已開啟":"未開啟", "邀請碼": B.code||"", "下載 App": standalone ? "已下載" : "還沒下載", "換手機": "邀請碼＋暱稱", "Google 帳號": GG.linked ? `已綁定・${GG.n || 1} 個帳號` : "還沒綁定", "密碼鎖": Lock.on() ? "已開啟" : "未開啟" })[t] || "";
   }
   const SET_ICON = { "稱號翅膀":()=>WING_SVG[roomWing]("#8a7cf0"), "我的生日":()=>sprite(Pix.isBd(me.cat) ? me.cat : "bd1","happy",{plain:true}), "我的貓":()=>sprite(me.cat||"orange","happy"), "小窩模式":()=>icon("heart"), "整體風格":()=>icon("star"), "字體":()=>icon("chat"), "鍵盤設定":()=>icon("keys"), "鍵盤配色":()=>icon("star",{Y:"#f0708d"}),
@@ -7511,7 +7516,7 @@ const App = (function(){
     const pm=$("privMore"); if(pm) pm.addEventListener("click", ()=>{ $("privFull").classList.toggle("hidden"); pm.textContent = $("privFull").classList.contains("hidden") ? "看完整說明" : "收起來"; });
     let inAppOk = false;
     const bc=$("bCreate"); if(bc) bc.addEventListener("click", async()=>{ const n=getName(); if(!n) return;
-      if(inAppName && !inAppOk){ inAppOk = true; const w=v.querySelector(".inAppWarn"); if(w){ w.classList.add("shake"); w.scrollIntoView({block:"center",behavior:"smooth"}); } bc.textContent="還是要在這裡開？再按一次"; return; } bc.disabled=true; try{ save(n); await B.createCouple(n,pick); await enterNest(true); }catch(e){ bc.disabled=false; if(/site_full/.test(String(e.message||e))){ $("err").textContent = ""; siteFullShow(); } else $("err").textContent = "建立失敗："+(e.message||e); } });
+      if(inAppName && !inAppOk){ inAppOk = true; const w=v.querySelector(".inAppWarn"); if(w){ w.classList.add("shake"); w.scrollIntoView({block:"center",behavior:"smooth"}); } bc.textContent="還是要在這裡開？再按一次"; return; } bc.disabled=true; try{ save(n); await B.createCouple(n,pick); store.set("mw_tourNew","1"); await enterNest(true); }catch(e){ bc.disabled=false; if(/site_full/.test(String(e.message||e))){ $("err").textContent = ""; siteFullShow(); } else $("err").textContent = "建立失敗："+(e.message||e); } });
     const biw=$("bInstW"); if(biw) biw.addEventListener("click", doInstall);
     const bli=$("bLinkIn"); if(bli) bli.addEventListener("click", ()=>linkJoin(""));
     const bgi=$("bGIn"); if(bgi){ bgi.addEventListener("click", ()=>{ SFX.tap(); gLoginOpen(); });
@@ -7522,10 +7527,78 @@ const App = (function(){
       if(tt) tt.addEventListener("click", () => { clearTimeout(tT); tT = setTimeout(() => tn = 0, 1500); if(++tn >= 5){ tn = 0; try{ sessionStorage.setItem("mw_gTry", "1"); }catch(e){} bgi.classList.remove("hidden"); toast("已打開「用 Google 登入」"); } }); }
     const bh=$("bHave"); if(bh) bh.addEventListener("click", ()=>{ $("joinBox").classList.remove("hidden"); bh.classList.add("hidden"); $("cd").focus(); });
     const bj=$("bJoin"); if(bj) bj.addEventListener("click", async()=>{ const n=getName(); if(!n) return; const c=$("cd").value.trim().toUpperCase(); if(c.length!==6){ $("err").textContent="邀請碼是 6 碼喔"; return; } bj.disabled=true;
-      try{ save(n); await B.joinCouple(c,n,pick); history.replaceState(null,"",location.pathname+"#home"); await enterNest(false); }
+      try{ save(n); await B.joinCouple(c,n,pick); store.set("mw_tourNew","1"); history.replaceState(null,"",location.pathname+"#home"); await enterNest(false); }
       catch(e){ bj.disabled=false; const m=String(e.message||e); $("err").textContent = m.includes("code_not_found")?"找不到這個邀請碼，再確認一下":m.includes("too_many_tries")?"輸錯太多次了，請 1 小時後再試":m.includes("solo_nest")?"這是單人模式的小窩，別人不能加入。如果是你自己換手機，暱稱要填得跟原本一模一樣喔":m.includes("full")?"這個小窩已經有兩個人了；如果是換手機，請用原本的名字加入":"加入失敗："+m; } });
   }
 
+
+  // ---------- 新手導覽（12/25）：第一次開小窩／加入的人，一隻貓帶著看 下面選單（首頁、遊戲、寵物機、聊天／連線、設定）----------
+  // mw_tourNew＝建立或加入時設定，mw_tour＝看過（跳過也算）。設定「其他」→「新手導覽」可以再看一次。
+  async function maybeTour(){
+    if(store.get("mw_tourNew") !== "1" || store.get("mw_tour") === "1") return;
+    for(let i = 0; i < 1200; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv, .mwTour, .ime") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
+    if(onNest() && store.get("mw_tour") !== "1") tourStart();
+  }
+  function tourSteps(){
+    const nb = k => { const b = document.querySelector(`#nav [data-go="${k}"]`); return b && b.offsetParent ? b : null; };
+    const fam = isFam(), solo = isSolo();
+    const L = [];
+    const h = nb(isAdmin ? "nest" : "home");
+    if(h) L.push({ el: h, t: "小窩首頁", d: "每天在這裡簽到、看你們的稱號和親密小魚乾，活動也會放在這裡。", go: isAdmin ? "nest" : "home" });
+    const g = nb("games");
+    if(g) L.push({ el: g, t: "小遊戲", d: `小遊戲都在這裡！不知道玩什麼的話，用上面的分類標籤找${solo ? "「單人」" : "「雙人」"}最快。`, go: "games", spot: "#gTabs" });
+    const p = nb("pet");
+    if(p) L.push({ el: p, t: "寵物機", d: "中間這顆蛋可以養一隻自己的電子小貓，記得常常回來照顧牠。" });
+    const c = nb("chat");
+    if(c) L.push({ el: c, t: "聊天", d: fam ? "跟家人聊天、傳貼圖、打電話都在這裡。" : "跟 ta 聊天、傳貼圖、打電話都在這裡。" });
+    const pt = nb("party");
+    if(pt) L.push({ el: pt, t: "連線", d: "想找人一起玩？這裡可以跟其他小窩的喵友配對、開房間。" });
+    const st = nb("settings");
+    if(st) L.push({ el: st, t: "設定", d: "換貓咪、整體風格、字體大小都在這裡。想再看一次導覽，也在設定的「其他」。" });
+    return L;
+  }
+  function tourStart(){
+    const old = document.querySelector(".mwTour"); if(old) old.remove();
+    const steps = tourSteps(); if(!steps.length) return;
+    if(kb){ try{ kb.hide && kb.hide(); }catch(e){} }
+    const back = isAdmin ? "nest" : "home";
+    if(route !== back) go(back);
+    const root = document.createElement("div"); root.className = "mwTour"; root.setAttribute("data-notap", "");
+    root.innerHTML = `<div class="mtSpot"></div><div class="mtCard"><div class="mtCat">${sprite(me.cat || "orange", "happy")}</div><div class="mtBody"><b class="mtT"></b><p class="mtD"></p><div class="mtDots"></div><div class="mtBtns"><button class="mtSkip">跳過</button><button class="btn mtNext">下一步</button></div></div></div>`;
+    document.body.appendChild(root);
+    const spot = root.querySelector(".mtSpot"), card = root.querySelector(".mtCard");
+    let i = -1, raf = 0, cur = null, gone = false;
+    const finish = () => { if(gone) return; gone = true; store.set("mw_tour", "1"); cancelAnimationFrame(raf); removeEventListener("resize", place); root.classList.add("out"); setTimeout(() => root.remove(), 260); if(route !== back) go(back); };
+    function target(){ if(!cur) return null; if(cur.spot){ const e = document.querySelector(cur.spot); if(e && e.offsetParent){ const r = e.getBoundingClientRect(); if(r.bottom > 0 && r.top < innerHeight) return e; } } return cur.el && cur.el.isConnected ? cur.el : document.querySelector(`#nav [data-go="${cur.el && cur.el.dataset.go}"]`); }
+    function place(){
+      const e = target(); if(!e) return;
+      const r = e.getBoundingClientRect(), pad = 6;
+      Object.assign(spot.style, { left: (r.left - pad) + "px", top: (r.top - pad) + "px", width: (r.width + pad * 2) + "px", height: (r.height + pad * 2) + "px" });
+      const cw = Math.min(340, innerWidth - 24), ch = card.offsetHeight || 150;
+      let x = r.left + r.width / 2 - cw / 2; x = Math.max(12, Math.min(innerWidth - cw - 12, x));
+      const below = r.top < innerHeight / 2;
+      let y = below ? r.bottom + 16 : r.top - ch - 16; y = Math.max(10, Math.min(innerHeight - ch - 10, y));
+      Object.assign(card.style, { left: x + "px", top: y + "px", width: cw + "px" });
+      card.classList.toggle("up", !below);
+    }
+    function loop(){ place(); if(!gone) raf = requestAnimationFrame(loop); }
+    function show(n){
+      i = n; cur = steps[i]; if(!cur){ finish(); return; }
+      if(cur.go && route !== cur.go) go(cur.go);
+      else if(!cur.go && route !== back) go(back);
+      root.querySelector(".mtT").textContent = cur.t;
+      root.querySelector(".mtD").textContent = cur.d;
+      root.querySelector(".mtDots").innerHTML = steps.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("");
+      root.querySelector(".mtNext").textContent = i === steps.length - 1 ? "開始玩吧！" : "下一步";
+      card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
+      if(SFX.select) SFX.select();
+    }
+    root.querySelector(".mtNext").addEventListener("click", e => { e.stopPropagation(); show(i + 1); });
+    root.querySelector(".mtSkip").addEventListener("click", e => { e.stopPropagation(); SFX.tap(); finish(); });
+    root.addEventListener("click", e => { if(e.target === root || e.target === spot) show(i + 1); });
+    addEventListener("resize", place);
+    show(0); loop();
+  }
   // ---------- enter the nest ----------
   async function enterNest(justCreated){
     $("top").classList.remove("hidden"); $("nav").classList.remove("hidden");
@@ -7597,6 +7670,7 @@ const App = (function(){
     setTimeout(()=>maybeSurvey().catch(()=>{}), 4500);
     setTimeout(()=>lvCheckin().catch(()=>{}), 1500);
     bdLoad().then(()=>setTimeout(()=>maybeBday().catch(()=>{}), 2500)).catch(()=>{});
+    setTimeout(()=>maybeTour().catch(()=>{}), 1400);
     setTimeout(()=>maybePcGift().catch(()=>{}), 3200);
     setTimeout(()=>maybeMaidGift().catch(()=>{}), 4200);
     setTimeout(()=>qsBoot().catch(()=>{}), 2600);

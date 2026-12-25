@@ -41,17 +41,20 @@
   for(const k of ["elementFromPoint", "elementsFromPoint", "caretRangeFromPoint", "caretPositionFromPoint"]){ const f = Document.prototype[k]; if(!f) continue;
     Document.prototype[k] = function(x, y){ return f.call(this, x * Z, y * Z); }; }
 
+  // 12/25 字體大小：設定裡選「標準／大／特大」（localStorage mw_fsz＝1／1.1／1.2），整個畫面一起放大，排版跟著縮成比較窄的寬度
+  const userZ = () => { let u = 1; try{ u = parseFloat(localStorage.getItem("mw_fsz")) || 1; }catch(e){} return Math.max(1, Math.min(1.3, u)); };
   function calc(){
-    const w = realW(), h = realH();
-    if(w < 700) return 1;                                  // 手機（直的、大部分橫的）不放大
-    const z = Math.min(w / 560, h / 600);
-    return Math.max(1, Math.min(1.6, Math.round(z * 20) / 20));
+    const w = realW(), h = realH(), u = userZ();
+    let z = w < 700 ? 1 : Math.max(1, Math.min(1.6, Math.min(w / 560, h / 600)));   // 手機（直的、大部分橫的）不放大
+    z = Math.min(z * u, Math.max(1, w / 320));                                       // 放大後至少留 320 寬（排版最窄支援到 320）
+    return Math.max(1, Math.round(z * 20) / 20);
   }
   function apply(){
     const z = calc(), d = document.documentElement; if(z === Z && (z === 1 || d.style.zoom)) return;
     Z = z; d.style.zoom = z === 1 ? "" : String(z); d.style.setProperty("--z", String(z));
   }
   window.__zoom = () => Z;
+  window.__zoomApply = () => { apply(); try{ window.dispatchEvent(new Event("resize")); }catch(e){} };
   apply();
   window.addEventListener("resize", apply);
 })();
