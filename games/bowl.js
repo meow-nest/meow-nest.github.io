@@ -1142,7 +1142,7 @@ const CSS = `
 /* 彈窗 */
 .bwSheet{position:fixed;inset:0;z-index:170;background:rgba(60,35,25,.5);display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .2s}
 .bwSheet.on{opacity:1}
-.bwCard{background:var(--cr);border:3px solid var(--ln);box-shadow:5px 5px 0 var(--ln);padding:14px 14px 16px;max-width:380px;width:100%;max-height:90vh;overflow:auto;text-align:center;color:#4a3328;transform:scale(.9);transition:transform .2s}
+.bwCard{background:var(--cr);border:3px solid var(--ln);box-shadow:5px 5px 0 var(--ln);padding:14px 14px 16px;max-width:380px;width:100%;max-height:calc(90vh / var(--z,1));overflow:auto;text-align:center;color:#4a3328;transform:scale(.9);transition:transform .2s}
 .bwSheet.on .bwCard{transform:none}
 .bwCard h3{margin:4px 0 8px;font-weight:400;font-size:20px;color:#c0506d}
 .bwCard p{margin:6px 0;font-size:14px;line-height:1.6}.bwCard p b{font-weight:400;color:#c0506d;font-size:17px}

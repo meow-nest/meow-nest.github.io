@@ -4578,7 +4578,7 @@ body[data-wall="photo"] .chat .list{background:linear-gradient(rgba(255,255,255,
 .nbBox{position:relative;padding:10px}
 .nbTop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font-size:14px}.nbTop em{font-style:normal;font-size:12px;color:var(--muted)}.nbTop b{font-weight:400;color:var(--pinkT)}
 .nbBossBar{position:relative;height:16px}.nbBossBar i{background:#e0574a!important}.nbBossBar span{position:absolute;inset:0;font-size:11px;line-height:12px;text-align:center;color:#fff;text-shadow:0 1px 0 #6a1a14}
-.nbF{position:relative;height:min(118vw,calc(62vh / var(--z,1)));max-height:520px;min-height:300px;border:3px solid var(--line);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.nbF{position:relative;height:min(calc(118vw / var(--z,1)),calc(62vh / var(--z,1)));max-height:520px;min-height:300px;border:3px solid var(--line);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .nbF:after{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(120,170,255,.0);transition:background .3s}
 .nbF.slow:after{background:rgba(120,170,255,.18)}
 .nbF.flash:before{content:"";position:absolute;inset:0;background:#fff;z-index:20;pointer-events:none;animation:nbFlash .45s forwards}@keyframes nbFlash{from{opacity:.9}to{opacity:0}}
@@ -6100,7 +6100,7 @@ body:not(.admin) #nav [data-go=nest]{display:none!important}
 
 /* ===== 喵喵電子寵物（games/mpet.js，12/20）===== */
 .mpWrap{display:flex;flex-direction:column;align-items:center;padding:30px 0 80px;user-select:none;-webkit-user-select:none}
-.mpEgg{position:relative;width:min(360px,92vw);aspect-ratio:360/480;filter:drop-shadow(0 18px 20px rgba(40,30,60,.3)) drop-shadow(0 3px 4px rgba(40,30,60,.25))}
+.mpEgg{position:relative;width:min(360px,calc(92vw / var(--z,1)));aspect-ratio:360/480;filter:drop-shadow(0 18px 20px rgba(40,30,60,.3)) drop-shadow(0 3px 4px rgba(40,30,60,.25))}
 .mpEG{border-radius:50% 50% 50% 50%/62% 62% 40% 40%}
 .mpStrap{position:absolute;top:-28px;left:50%;margin-left:-5px;width:10px;height:38px;border-radius:5px;background:repeating-linear-gradient(45deg,#f08aa0 0 4px,#ffd3e0 4px 8px)}
 .mpCharm{position:absolute;top:-40px;left:50%;margin-left:-13px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe86b 40%,#e0a83f);box-shadow:0 2px 3px rgba(0,0,0,.25)}
@@ -7127,7 +7127,7 @@ body[data-theme="night"] .ptMatchBox{background:var(--card)}
 .ptRoomBox .ptHead b{color:#a8631a;font-weight:400;font-size:17px}
 body[data-theme="night"] .ptRoomBox .ptHead b{color:#ffd66a}
 /* 12/23 貼上提示（鍵盤上方） */
-.imePaste{position:fixed;left:50%;transform:translateX(-50%);z-index:400;max-width:min(92vw,440px);padding:8px 14px;background:#fffaf0;color:#4a2e1e;border:3px solid #5a3b2e;box-shadow:3px 3px 0 rgba(0,0,0,.25);font-size:14px;line-height:1.45;text-align:center;word-break:break-all;animation:imePIn .22s ease-out;transition:opacity .35s,transform .35s;pointer-events:none}
+.imePaste{position:fixed;left:50%;transform:translateX(-50%);z-index:400;max-width:min(calc(92vw / var(--z,1)),440px);padding:8px 14px;background:#fffaf0;color:#4a2e1e;border:3px solid #5a3b2e;box-shadow:3px 3px 0 rgba(0,0,0,.25);font-size:14px;line-height:1.45;text-align:center;word-break:break-all;animation:imePIn .22s ease-out;transition:opacity .35s,transform .35s;pointer-events:none}
 .imePaste::before{content:"";display:inline-block;width:8px;height:8px;background:#5cb85c;margin-right:6px;vertical-align:1px}
 .imePaste.bad::before{background:#e05a5a}
 .imePaste.out{opacity:0;transform:translateX(-50%) translateY(6px)}
@@ -7716,3 +7716,49 @@ body.xmas .deskChat .dcHd{background:#fdf3e4}
 .exBar i{display:block;height:100%;width:0;background:#ff8fab;transition:width .3s}
 #bExport svg{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
 .exAct{display:flex;gap:8px;margin-top:8px}.exAct .btn{flex:1}
+
+/* ===== 12/25 字體放大：窄螢幕規則（zoom.js 依放大後的寬度加 html.mqNNN，跟上面的 @media max-width 一樣） ===== */
+html.mq380 .hStat.cmp .box.fishCard{gap:5px;padding:6px 8px}
+html.mq380 .hStat.cmp .fishCard .fcH svg{width:18px}
+html.mq380 .hStat.cmp .fishCard .fcH b{font-size:17px}
+html.mq380 .hStat.cmp .fishCard .fcT{font-size:10px}
+html.mq380 .hStat.cmp .fishCard .segs i{width:5px;height:5px}
+html.mq380 .hStat.cmp .fishCard .fcN{font-size:9px}
+html.mq380 .hStat.cmp .fishCard .fcR{font-size:10px;padding:2px 4px}
+html.mq380 .hStat.cmp .box.ckCard{column-gap:6px;padding:12px 8px 8px}
+html.mq380 .hStat.cmp .ckC{width:32px}
+html.mq380 .hStat.cmp .ckH{width:10px}
+html.mq380 .hStat.cmp .ckLab{gap:5px;font-size:9.5px}
+html.mq380 .hStat.cmp .ckS{font-size:9.5px}
+html.mq380 .hStat.cmp .ckPaws{gap:3px}
+html.mq380 .hStat.cmp .ckPaws span{width:20px;height:20px}
+html.mq380 #nav{gap:6px;padding-left:6px;padding-right:6px}
+html.mq380 #nav button{padding:5px 2px;gap:2px;font-size:12.5px;white-space:nowrap}
+html.mq380 #nav .ni svg{width:18px;height:18px}
+html.mq380 #nav .navEgg{flex-basis:60px}
+html.mq400:not(.mq380) .hStat.cmp .box.fishCard{gap:6px}
+html.mq400:not(.mq380) .hStat.cmp .fishCard .segs{gap:1px}
+html.mq400:not(.mq380) .hStat.cmp .fishCard .segs i{width:5px;height:5px}
+html.mq400:not(.mq380) .hStat.cmp .fishCard .fcT{font-size:10.5px}
+html.mq370 .admDW{flex-direction:column}
+html.mq370 .admDonut{width:130px}
+html.mq370 .admTbl{width:100%}
+html.mq370 .admBig b{font-size:24px}
+html.mq430 #nav{gap:5px;padding-left:5px;padding-right:5px}
+html.mq430 #nav .nvG button{flex-direction:column;gap:1px;padding:3px 1px 2px;font-size:11.5px;line-height:1.1;white-space:nowrap}
+html.mq430 #nav .nvG .ni svg{width:18px;height:18px}
+html.mq430 #nav .navEgg{flex-basis:62px}
+html.mq430 #nav b{top:-8px;right:-4px}
+html.mq380 .hStat.cmp .ckLab,html.mq380 .hStat.cmp .ckS{font-size:11px}
+html.mq380 .hStat.cmp .fishCard .fcN{font-size:10.5px}
+html.mq380 .hStat.cmp .fishCard .fcT{font-size:11px}
+html.mq360 .mqLv{flex-wrap:wrap;gap:6px}
+html.mq360 .mqBtns .mqRk{padding:4px 7px;font-size:12px}
+html.mq360 .nbWT b{font-size:11px;white-space:normal;line-height:1.15;overflow-wrap:anywhere;text-align:center}
+html.mq360 #topTools .ctB span{display:none}
+html.mq360 #topTools .ctB{padding:4px}
+html.mq360 body.ingame #top .nm{display:none}
+html.mq360 body.compact #top .who{width:68px}
+html.mq360 body.compact #top .who svg{width:56px;height:56px}
+html.mq360:not([lang^="zh"]) .hTile i{display:none}
+html.mq360:not([lang^="zh"]) .hTile b{font-size:12.5px;line-height:1.15;overflow-wrap:anywhere}

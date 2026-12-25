@@ -49,9 +49,12 @@
     z = Math.min(z * u, Math.max(1, w / 320));                                       // 放大後至少留 320 寬（排版最窄支援到 320）
     return Math.max(1, Math.round(z * 20) / 20);
   }
+  // 放大後畫面的 CSS 寬度變窄，但 @media (max-width) 還是看手機原本的寬度 → 加 class 讓 style.css 的窄螢幕規則也套用（style.css 最後「字體放大：窄螢幕規則」）
+  const MQ = [430, 400, 380, 370, 360];
+  function mq(){ const d = document.documentElement, w = realW() / Z; MQ.forEach(n => d.classList.toggle("mq" + n, Z > 1 && w <= n)); }
   function apply(){
-    const z = calc(), d = document.documentElement; if(z === Z && (z === 1 || d.style.zoom)) return;
-    Z = z; d.style.zoom = z === 1 ? "" : String(z); d.style.setProperty("--z", String(z));
+    const z = calc(), d = document.documentElement; if(z === Z && (z === 1 || d.style.zoom)){ mq(); return; }
+    Z = z; d.style.zoom = z === 1 ? "" : String(z); d.style.setProperty("--z", String(z)); mq();
   }
   window.__zoom = () => Z;
   window.__zoomApply = () => { apply(); try{ window.dispatchEvent(new Event("resize")); }catch(e){} };
