@@ -7826,7 +7826,7 @@ html:not([lang^="zh"]) .gGrid .gcard.fzCard{aspect-ratio:4/6.1}html:not([lang^="
 body.fzOn{overflow:hidden}body.fzOn :is(#fab,.stkFab,.stkTray){display:none!important}body.fzOn #toast{z-index:130}
 .fzV{--ink:#f6ead8;--muted:#bda9d8;--pinkT:#ffd98a;--mintT:#a8e6c0;--line:rgba(232,176,74,.5);--card:rgba(30,14,58,.9);--bg:rgba(255,255,255,.055);--shadow:transparent;--gold:linear-gradient(180deg,#fff6cf,#ffd98a 45%,#d9943a);--pan:linear-gradient(180deg,rgba(52,25,90,.9),rgba(28,13,56,.93) 45%,rgba(16,7,34,.95));color:var(--ink)}
 .fz{position:fixed;inset:0;z-index:58;background:linear-gradient(#2a1050,#160830 45%,#0b0616);overflow:hidden;--S:390px;--x:0px;--y:60px;--u:calc(var(--S)/640)}
-body.desk .fz{right:calc(50% - 12px)}body.dockKb .fz{bottom:var(--dockH,300px)}
+body.desk .fz{right:456px}body.desk.fzOn .deskChat{left:auto;right:16px}body.fzOn #admFab{display:none}body.dockKb .fz{bottom:var(--dockH,300px)}
 .fzScene{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:calc(var(--x) + var(--S)*.165) calc(var(--y) + var(--S)*.72);transition:transform 2.6s cubic-bezier(.35,0,.3,1)}
 .fz.cast .fzScene{transform:scale(1.22)}
 .fzRoom{position:absolute;left:calc(var(--x) - var(--u)*450);top:calc(var(--y) - var(--u)*250);width:calc(var(--u)*1344);max-width:none;display:block;opacity:0;transition:opacity .6s}.fzRoom.ok{opacity:1}
@@ -8001,3 +8001,16 @@ html:not([lang^="zh"]) .sqMat b{font-size:11px;letter-spacing:-.3px;max-width:10
 @media(max-width:360px){.xmEveB{left:96px;right:8px}.xmEveB b{font-size:24px}.chat textarea::placeholder{font-size:13px;white-space:nowrap}}
 html.mq400 body.xmas #top .duo::before,html.mq400 body.xmas #top .duo::after{width:18px;height:20px;bottom:-10px}
 html.mq360 .xmEveB{left:96px;right:8px}html.mq360 .xmEveB b{font-size:24px}html.mq360 .chat textarea::placeholder{font-size:13px;white-space:nowrap}
+
+/* ===== 12/26 電腦版占卜：內容從標題下面開始捲、按鈕固定在最下面、牌照螢幕高度縮小 ===== */
+.fz.wide .fzScroll{top:62px;-webkit-mask:linear-gradient(transparent,#000 14px);mask:linear-gradient(transparent,#000 14px)}
+.fz.wide .fzCol{padding-top:26px;padding-bottom:18px}.fz.wide.low .fzScroll{top:54px}.fz.wide.low .fzCol{padding-top:20px}
+.fz.wide .fzRes+.fzBtns{position:sticky;bottom:0;z-index:4;flex-wrap:nowrap;gap:10px;margin:14px -8px 0;padding:14px 8px 12px;background:linear-gradient(transparent,rgba(16,6,36,.96) 16px)}
+.fz.wide .fzRes+.fzBtns .btn{flex:1 1 0;min-width:0;padding:6px 4px;font-size:15px;min-height:46px;letter-spacing:0}
+.fz.wide .fzC.xl{width:clamp(104px,calc(var(--H,700px)*.24),210px)}
+.fz.wide .fzFoot{margin-top:14px}
+.fz.nar .fzScroll{width:56%}
+.fz.wide .fzScroll{background:none}.fz.wide .fzShade{display:block;opacity:1!important;left:auto;width:min(47%,540px);background:linear-gradient(90deg,transparent,rgba(12,5,28,.82) 26%)}.fz.nar .fzShade{width:56%}
+.fz.wide .fzRow.five{--c:clamp(62px,calc(var(--H,700px)*.128),120px);gap:12px 5%;max-width:calc(var(--c)*3 + 40px);margin-left:auto;margin-right:auto}.fz.wide .fzRow.five .fzT{flex:0 0 min(var(--c),29%);max-width:var(--c)}
+.fz.wide:not(.low) .fzFan button{height:clamp(26px,calc((var(--H,700px) - 430px)/6),42px)}.fz.wide .fzFan{padding-bottom:44px}.fz.wide .fzSay{min-height:70px}.fz.wide .fzBody{margin-top:14px}
+.fzBtns{transition:opacity .4s}.fzRes.hold+.fzBtns{opacity:0;pointer-events:none}   /* 翻牌翻完才能按 */
