@@ -7986,3 +7986,5 @@ body[data-theme="night"] .dcHd{color:#5a3b2e}body[data-theme="night"] .dcHd>b,bo
 .fmGo{display:block;width:100%;margin-top:11px;min-height:38px;font:inherit;font-size:14px;color:#3a1a10;background:linear-gradient(180deg,#fff1b8,#f0bd58 48%,#d48f34);border:1px solid #fff1b8;border-radius:4px;cursor:pointer;position:relative}
 .fmC small b{display:block;font-weight:400;color:#ff9fb0}
 .fmT em span{display:inline-block}.fmR .fmT em{font-size:21px;letter-spacing:0}.fmR .fmT em span+span{display:table;font-size:12px;line-height:1.5;color:#ffd0d8;text-shadow:none;border:1px solid #c9788a;border-radius:2px;padding:0 6px;margin-top:2px}
+/* 設定裡的聖誕音樂按鈕：音符圖示跟字一樣大（12/25） */
+#bXmBgm svg{width:16px;height:16px;vertical-align:-3px;margin-right:4px;display:inline-block}

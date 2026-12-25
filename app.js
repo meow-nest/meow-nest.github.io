@@ -3909,13 +3909,13 @@ const App = (function(){
   }
   function askLeaveFam(){
     SFX.tap();
-    const o = modal(`<h3>要離開這個家嗎？</h3><p>離開之後你就看不到家裡的聊天和遊戲了，其他家人的紀錄都會留著。<br>想回來的話，再請家人給你邀請碼就好。</p>
+    const fam = isFam(); const o = modal(`<h3>${fam ? "要離開這個家嗎？" : "要離開小窩嗎？"}</h3><p>離開之後你就看不到${fam ? "家裡" : "小窩"}的聊天和遊戲了，${fam ? "其他家人" : "對方"}的紀錄都會留著。<br>想回來的話，再請${fam ? "家人" : "對方"}給你邀請碼就好。</p>
       <button class="btn" id="lvGo" style="width:100%">確定離開</button><button class="btn sub" id="lvNo" style="width:100%;margin-top:8px">先不要</button>`);
     o.querySelector("#lvNo").addEventListener("click", ()=>o.remove());
     o.querySelector("#lvGo").addEventListener("click", async ()=>{
       const b = o.querySelector("#lvGo"); b.disabled = true; b.textContent = "離開中…";
       try{
-        try{ await B.send(`${me.name||"家人"} 離開了這個家`, "game", me.name, me.cat); }catch(e){}
+        try{ await B.send(fam ? `${me.name||"家人"} 離開了這個家` : `${me.name||"ta"} 離開了小窩`, "game", me.name, me.cat); }catch(e){}
         await B.leaveNest(); wipeLocal();
         o.querySelector(".cmBox").innerHTML = `<h3>已經離開了 🐾</h3><p>謝謝你來玩！</p>`;
         setTimeout(()=>location.replace(location.pathname), 1800);
@@ -3924,9 +3924,9 @@ const App = (function(){
     });
   }
   function askDeleteNest(){
-    if(isFam() && members.length > 2) return askLeaveFam();
+    if(members.length > 1) return askLeaveFam();
     SFX.tap();
-    const o = modal(`<h3>🗑 要刪除小窩嗎？</h3><p>${isFam() ? "家裡所有人" : "你們兩個"}的<b>聊天、遊戲紀錄、記事本、養的貓</b>會全部刪掉，${esc(partner() ? partner().name : "ta")} 也會看不到。<br><b>刪了就救不回來喔</b></p>
+    const o = modal(`<h3>🗑 要刪除小窩嗎？</h3><p>這個小窩的聊天、遊戲紀錄、記事本、養的貓會全部刪掉。<br><b>刪了就救不回來喔</b></p>
       <button class="btn" id="dnNext" style="width:100%">繼續</button><button class="btn sub" id="dnNo" style="width:100%;margin-top:8px">不要刪</button>`);
     o.querySelector("#dnNo").addEventListener("click", ()=>o.remove());
     o.querySelector("#dnNext").addEventListener("click", ()=>{
@@ -3937,12 +3937,12 @@ const App = (function(){
         if(o.querySelector("#dnTxt").value.trim() !== "刪除"){ toast("要輸入「刪除」兩個字喔"); return; }
         const b = o.querySelector("#dnGo"); b.disabled = true; b.textContent = "刪除中…";
         try{
-          ctx.broadcast({ g:"nest", k:"gone" });
           await B.deleteNest();
+          ctx.broadcast({ g:"nest", k:"gone" });
           wipeLocal();
-          o.querySelector(".cmBox").innerHTML = `<h3>小窩刪除了 🐾</h3><p>資料都清掉了，謝謝你們來玩！</p>`;
+          o.querySelector(".cmBox").innerHTML = `<h3>小窩刪除了 🐾</h3><p>資料都清掉了，謝謝你來玩！</p>`;
           setTimeout(()=>location.replace(location.pathname), 1800);
-        }catch(e){ console.error(e); b.disabled = false; b.textContent = "確定刪除";
+        }catch(e){ console.error(e); b.disabled = false; b.textContent = "確定刪除"; if(String(e.message||e).includes("family_leave_instead")){ o.remove(); askLeaveFam(); return; }
           toast(String(e.message||e).includes("NEED_SQL") ? "網站還沒設定好刪除功能，請聯絡站長" : "刪除失敗，請檢查網路再試一次", 4000); }
       });
     });
@@ -6924,7 +6924,7 @@ const App = (function(){
     "站長看得到的只有：暱稱、選的貓咪、小窩模式、最後上線時間、訊息「數量」，用來了解大家使用的狀況、處理問題和容量。",
     "站長不會用你們的邀請碼進入你們的小窩。",
     "你寫到「站長信箱」的內容，站長會看到並回覆你。",
-    "想把所有資料刪掉的話，可以到「設定」刪除小窩，聊天、遊戲紀錄、記事會全部一起刪除。",
+    "想把所有資料刪掉的話，小窩裡只剩自己時可以到「設定」刪除小窩，聊天、遊戲紀錄、記事會全部一起刪除。",
   ];
   const privacyList = () => `<ul class="privList">${PRIVACY.map(t=>`<li>${t}</li>`).join("")}</ul>`;
   const privacyBox = () => `<div class="box set"><h2>隱私說明</h2>${privacyList()}</div>`;
@@ -6945,13 +6945,13 @@ const App = (function(){
       <div class="box set"><h2>聊天紀錄</h2><div class="k">把聊天室的對話存成一個網頁檔，用手機或電腦打開就是小窩的聊天泡泡，可以留著回味。</div><button class="btn sub" id="bExport">${icon("chat")} 匯出聊天紀錄</button></div>
       <div class="box set"><h2>通知</h2><div class="k">${ps==="on"?(isSolo()?"✅ 已開啟：記事提醒時間到了手機會跳通知":"✅ 已開啟：ta 傳訊息時你的手機會跳通知"):ps==="denied"?"❌ 通知被封鎖了，請到手機的瀏覽器設定裡允許通知":ps==="ios-home"?"📱 iPhone 要先把這個網頁「加入主畫面」，從主畫面圖示打開後才能開通知":ps==="unsupported"?"這個瀏覽器不支援通知，請用 Chrome（Android）或 Safari 加入主畫面（iPhone）":"還沒開啟"}</div>
         ${ps!=="on"&&ps!=="unsupported"&&ps!=="ios-home"?`<button class="btn mint" id="bPush2">開啟通知</button>`:""}${ps==="on"?`<button class="btn mint" id="bSelfTest" style="margin-bottom:8px">🔔 傳一則測試通知給自己</button>${isSolo()?"":`<button class="btn sub" id="bTest">傳一則測試訊息給 ta</button>`}`:""}${store.get("mw_diag")==="1"?'<div class="k" id="pdg" style="margin:8px 0 0;cursor:pointer"></div>':""}<button class="btn sub" id="bPushHelp" style="margin-top:8px">🤔 收不到通知？看這裡</button>${ps==="on"?`<button class="btn sub" id="bPushOff" style="margin-top:8px">🔕 關掉通知</button>`:""}</div>
-      <div class="box set"><h2>邀請碼</h2><div class="code" style="text-align:center">${esc(B.code||"")}</div><div class="k">${pw()}打開網址後輸入這組碼就能加入。換手機時，用同一個名字再輸入一次即可。</div><button class="btn sub" id="bInv2">傳邀請連結</button></div>
+      <div class="box set"><h2>邀請碼</h2><div class="code" style="text-align:center">${esc(B.code||"")}</div><div class="k">${pw()}打開網址後輸入這組碼就能加入。換手機時，用同一個名字再輸入一次即可。</div><div class="k">邀請碼不要給不認識的人，截圖分享時記得遮起來。</div><button class="btn sub" id="bInv2">傳邀請連結</button><button class="btn sub" id="bNewCode" style="margin-top:8px">換一組新的邀請碼</button><div class="k">覺得邀請碼被別人知道了就換掉，舊的馬上不能用。已經在小窩裡的人不受影響。</div></div>
       <div class="box set hidden" id="gSet"><h2>Google 帳號</h2><div id="gSetIn"></div></div>${moveBox()}
       ${lockBox()}
       ${privacyBox()}
       <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTour">新手導覽</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bLangPv">選語言預覽</button>` : ""}${(isAdmin || LANG_OPEN) ? `<button class="btn sub" id="bLang" data-noi18n>🌐 ${({zh:"語言：繁體中文",zhs:"语言：简体中文",yue:"語言：廣東話",en:"Language: English",ja:"言語：日本語",ko:"언어: 한국어"})[(window.I18N&&I18N.lang)||"zh"]}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
         <div class="fbRow"><button class="btn sub" id="bFeedback">📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}</button><div class="k">遇到 bug、有建議，或想請站長幫忙，都可以寫給站長。</div></div>
-        <div class="delNest">${isFam() && members.length > 2 ? `<button class="btn sub" id="bDelNest">離開這個家</button><div class="k">只有你會離開，家裡其他人的聊天和紀錄都會留著。家裡人數多的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，${isFam() ? "家裡的人" : "兩個人"}都會看不到，刪了就救不回來。</div>`}</div>
+        <div class="delNest">${members.length > 1 ? `<button class="btn sub" id="bDelNest">${isFam() ? "離開這個家" : "離開小窩"}</button><div class="k">${isFam() ? "只有你會離開，家裡其他人的聊天和紀錄都會留著。" : "只有你會離開，對方的聊天和紀錄都會留著。"}</div><div class="k">小窩裡還有別人的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，刪了就救不回來。</div>`}</div>
         </div>`;
     let pick = me.cat||"orange";
     const drawPk=()=>{ const pk=$("pk"); if(!pk) return; const star = SV.done || me.cat==="star" || PC.cats;
@@ -7011,6 +7011,12 @@ const App = (function(){
     const bph=$("bPushHelp"); if(bph) bph.addEventListener("click", ()=>showPushHelp());
     const bt=$("bTest"); if(bt) bt.addEventListener("click", ()=>{ sendMsg("（測試通知）喵～收到了嗎？","text"); toast("已送出，看看 ta 的手機有沒有跳通知"); });
     $("bInv2").addEventListener("click", shareInvite); bindLockBox();
+    $("bNewCode") && $("bNewCode").addEventListener("click", async e => { const b = e.currentTarget;
+      if(!b.dataset.arm){ b.dataset.arm = 1; b.textContent = "再按一次就換（舊的會失效）"; setTimeout(() => { if(b.isConnected && !b.disabled){ delete b.dataset.arm; b.textContent = "換一組新的邀請碼"; } }, 4000); return; }
+      b.disabled = true; let r = null; try{ r = await B.rpc("nest_new_code"); }catch(err){}
+      if(r && r.ok && r.code){ B.code = r.code; SFX.select && SFX.select(); toast(`換好了！新的邀請碼是 ${esc(r.code)}`, 5000); render(); return; }
+      b.disabled = false; delete b.dataset.arm; b.textContent = "換一組新的邀請碼";
+      toast(r && r.error === "slow" ? "換太多次了，10 分鐘後再試" : !r ? "這個功能還在準備中，等一下再試" : "沒有換成功，請再試一次"); });
     // wallpaper previews reuse the real CSS by scoping data-wall on each swatch
     $("wls").querySelectorAll(".wv").forEach(v=>{ const id=v.dataset.wall; v.querySelector(".list").style.cssText = wallCss(id); });
     { const be=$("bExport"); if(be) be.addEventListener("click", ()=>{ SFX.tap(); chatExportOpen(); }); }
@@ -7030,7 +7036,7 @@ const App = (function(){
     $("bDelNest").addEventListener("click", ()=>askDeleteNest());
     $("bFeedback").addEventListener("click", ()=>askFeedback());
     const bis=$("bInstS"); if(bis) bis.addEventListener("click", doInstall);
-    $("bMove").addEventListener("click", copyMove);
+    $("bMove") && $("bMove").addEventListener("click", copyMove);
     $("bLink").addEventListener("click", linkShow);
     gLoad().then(gSetPaint).catch(() => {});
     $("bReload").addEventListener("click", ()=>location.reload());
@@ -7546,7 +7552,7 @@ const App = (function(){
     const bh=$("bHave"); if(bh) bh.addEventListener("click", ()=>{ $("joinBox").classList.remove("hidden"); bh.classList.add("hidden"); $("cd").focus(); });
     const bj=$("bJoin"); if(bj) bj.addEventListener("click", async()=>{ const n=getName(); if(!n) return; const c=$("cd").value.trim().toUpperCase(); if(c.length!==6){ $("err").textContent="邀請碼是 6 碼喔"; return; } bj.disabled=true;
       try{ save(n); await B.joinCouple(c,n,pick); store.set("mw_tourNew","1"); history.replaceState(null,"",location.pathname+"#home"); await enterNest(false); }
-      catch(e){ bj.disabled=false; const m=String(e.message||e); $("err").textContent = m.includes("code_not_found")?"找不到這個邀請碼，再確認一下":m.includes("too_many_tries")?"輸錯太多次了，請 1 小時後再試":m.includes("solo_nest")?"這是單人模式的小窩，別人不能加入。如果是你自己換手機，暱稱要填得跟原本一模一樣喔":m.includes("full")?"這個小窩已經有兩個人了；如果是換手機，請用原本的名字加入":"加入失敗："+m; } });
+      catch(e){ bj.disabled=false; const m=String(e.message||e); $("err").textContent = m.includes("code_not_found")?"找不到這個邀請碼，再確認一下":m.includes("too_many_tries")?"輸錯太多次了，請 1 小時後再試":m.includes("name_taken")?"這個名字不能用，請換一個暱稱":m.includes("solo_nest")?"這是單人模式的小窩，別人不能加入。如果是你自己換手機，暱稱要填得跟原本一模一樣喔":m.includes("full")?"這個小窩已經有兩個人了；如果是換手機，請用原本的名字加入":"加入失敗："+m; } });
   }
 
 
