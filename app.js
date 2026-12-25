@@ -1174,6 +1174,7 @@ const App = (function(){
     const mine = m.sender===me.uid;
     if(m.kind==="game") return `<div class="msg sys"><div class="bub">${/^[🏳🤝💗]/u.test(m.body)||m.body.includes("心情")?"":"🎮 "}${esc(mBody(m))}</div></div>`;
     if(m.kind==="ping") return "";
+    if(m.kind==="poll") return pollMsgHtml(m);
     if(m.kind==="watch"){ let o = null; try{ o = JSON.parse(m.media || ""); }catch(e){}
       if(o && o.inv){ const x = FINV[o.inv], old = Date.now() - (+o.at || 0) > FINV_TTL, gm = games.find(z => z.id === o.g), b = x && x.b && members.find(z => z.user_id === x.b), mineInv = o.a === me.uid;
         let st;
@@ -1253,7 +1254,7 @@ const App = (function(){
     { let tt = $("topTools"); if(!tt){ tt = document.createElement("div"); tt.id = "topTools"; $("top").appendChild(tt); }
       tt.innerHTML = v.id==="view" ? `<div class="tl"><button class="ctB find" id="bSearch" title="搜尋訊息">${icon("search")}<span>搜尋</span></button>${others().length ? `<button class="ctB sched" id="bSched" title="定時訊息">${icon("hourglass")}<span>定時</span></button>` : ""}</div><div class="tr"><button class="ctB voice" id="bCallA" title="語音通話">${icon("phone")}<span>語音</span></button><button class="ctB video" id="bCallV" title="視訊通話">${icon("vcam")}<span>視訊</span></button></div>` : ""; }
     v.innerHTML = `<div class="box chat"><div class="chatTruce">${truceBar()}${busyBar()}</div><div class="pinBar hidden"></div><div class="lw"><div class="list" id="list"></div></div>
-      <div class="stickers hidden" id="stk"><button data-s="poke" class="pokeBtn" title="戳一下">${icon("paw")}<b>戳一下</b></button>${myStk().map(x=>`<button data-s="${x[0]}" class="${x[2]?"bdS":""}">${stickerHtml(x[0], me.cat||"orange")}</button>`).join("")}</div>
+      <div class="stickers hidden" id="stk"><button data-s="poke" class="pokeBtn" title="戳一下">${icon("paw")}<b>戳一下</b></button>${isFam() && others().length >= 2 ? `<button data-newpoll class="pokeBtn pollBtn" title="發起投票">${icon("board")}<b>投票</b></button>` : ""}${myStk().map(x=>`<button data-s="${x[0]}" class="${x[2]?"bdS":""}">${stickerHtml(x[0], me.cat||"orange")}</button>`).join("")}</div>
       <div class="combo hidden" id="combo"></div>
       <div class="replyBar hidden" id="replyBar"></div>
       <div class="bar"><button id="bStk" title="貼圖">${sprite(me.cat||"orange","happy")}</button><button id="bPic" class="${cfOn() ? "" : "hidden"}" title="傳照片">${icon("camera")}</button>
@@ -1306,7 +1307,7 @@ const App = (function(){
       $("bCallA").addEventListener("click", ()=>{ showKb(false); gcCan() ? gcChooser(false) : startCall(false); });
       $("bCallV").addEventListener("click", ()=>{ showKb(false); gcCan() ? gcChooser(true) : startCall(true); }); }
 
-    $("stk").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ if(b.dataset.s==="poke"){ sendMsg("poke","poke"); SFX.meow(); } else sendMsg(b.dataset.s,"sticker"); $("stk").classList.add("hidden"); }));
+    $("stk").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ if(b.hasAttribute("data-newpoll")){ $("stk").classList.add("hidden"); showKb(false); pollNew(); return; } if(b.dataset.s==="poke"){ sendMsg("poke","poke"); SFX.meow(); } else sendMsg(b.dataset.s,"sticker"); $("stk").classList.add("hidden"); }));
     bindVoiceLongPress($("list")); bindSwipeReply($("list")); drawPinBar(); drawReplyBar(); $("list").addEventListener("click", e=>{ const im=e.target.closest(".pic img"); if(im && im.src){ viewPhoto(im.src); return; }
       if(e.target.closest("[data-goalbum]")){ go("album"); return; }
       { const w = e.target.closest("[data-watch]"); if(w){ famWatchOpen(w.dataset.watch); return; } }
@@ -1447,7 +1448,7 @@ const App = (function(){
     finally{ olderLoading = false; }
   }
   function drawList(force, keep){
-    const L=$("list"); if(!L) return; finvWatch();
+    const L=$("list"); if(!L) return; finvWatch(); pollWatch();
     const atBottom = force || (L.scrollHeight - L.scrollTop - L.clientHeight < 80);
     let html="", lastDay="";
     if(!messages.length) html = `<div class="day">還沒有訊息，先打個招呼吧 🐾</div>`;
@@ -7535,6 +7536,116 @@ const App = (function(){
 
 
 
+
+  // ---------- 聊天室投票（12/25）：所有有聊天室的小窩。題目和票存在共用存檔 polls，聊天室貼一則 kind "poll"（media＝投票 id） ----------
+  // polls＝{p:{id:{q 題目, o:[選項], m 複選, a 匿名, by 發起人 uid, at, end 截止(ms，0＝不設), x 提早結束, v:{uid:[選的序號]}}}}，最多留 40 個
+  // 匿名＝畫面上不顯示誰投了什麼（存檔裡還是記 uid，懂程式的人看得到）
+  let POLLS = {}, pollSub = null, pollTick = null;
+  const POLL_MAX = 40, POLL_Q = 40, POLL_O = 20;
+  const pollId = id => /^[a-z0-9]{4,16}$/.test(String(id || "")) ? String(id) : "";
+  function pollClean(st){
+    const out = {}, src = (st && st.p && typeof st.p === "object") ? st.p : {};
+    for(const id in src){ if(!pollId(id)) continue; const x = src[id]; if(!x || typeof x !== "object") continue;
+      const o = (Array.isArray(x.o) ? x.o : []).slice(0, 6).map(t => String(t || "").slice(0, POLL_O)); if(o.length < 2) continue;
+      const v = {}; if(x.v && typeof x.v === "object") for(const u in x.v){ if(!/^[\w-]{1,40}$/.test(u)) continue; const a = (Array.isArray(x.v[u]) ? x.v[u] : []).map(n => +n).filter(n => Number.isInteger(n) && n >= 0 && n < o.length); if(a.length) v[u] = [...new Set(a)].slice(0, x.m ? 6 : 1); }
+      out[id] = { q: String(x.q || "").slice(0, POLL_Q), o, m: x.m ? 1 : 0, a: x.a ? 1 : 0, by: String(x.by || ""), at: +x.at || 0, end: +x.end || 0, x: x.x ? 1 : 0, v }; }
+    return out;
+  }
+  const pollOver = x => !!x && (x.x || (x.end && Date.now() >= x.end));
+  function pollWatch(){
+    if(!pollSub){ pollSub = onState("polls", st => { POLLS = pollClean(st); pollPaint(); });
+      getState("polls").then(r => { POLLS = pollClean(r && r.state); pollPaint(); }).catch(() => {}); }
+    if(!pollTick) pollTick = setInterval(() => { if(!chatVisible()) return; const now = Date.now();
+      if(Object.values(POLLS).some(x => x.end && !x.x && x.end <= now && x.end > now - 61000)) pollPaint(); }, 30000);
+  }
+  function pollPaint(){ document.querySelectorAll(".pollMsg[data-poll]").forEach(el => { const id = el.dataset.poll; el.innerHTML = pollCard(id); }); }
+  function pollEndTxt(x){
+    if(x.x) return "已結束";
+    if(!x.end) return "";
+    if(Date.now() >= x.end) return "已截止";
+    const d = new Date(x.end), p = tpParts ? tpParts(x.end) : null, t = p ? `${+p.month}/${+p.day} ${p.hour}:${p.minute}` : d.toLocaleString();
+    return `${t} 截止`;
+  }
+  function pollCard(id){
+    const x = POLLS[id];
+    if(!x) return `<div class="plHd">${icon("board")}<b>投票</b></div><p class="plWait">投票載入中…</p>`;
+    const over = pollOver(x), mine = x.v[me.uid] || [], voters = Object.keys(x.v), tot = voters.length;
+    const cnt = x.o.map((_, i) => voters.filter(u => x.v[u].includes(i)).length), top = Math.max(0, ...cnt);
+    const nm = u => u === me.uid ? (me.name || "我") : ((members.find(z => z.user_id === u) || {}).name || "");
+    const cat = u => u === me.uid ? (me.cat || "orange") : ((members.find(z => z.user_id === u) || {}).cat || "white");
+    const tags = [x.m ? "可以複選" : "單選", x.a ? "匿名" : "公開", pollEndTxt(x)].filter(Boolean).map(t => `<i>${esc(t)}</i>`).join("");
+    const rows = x.o.map((t, i) => { const n = cnt[i], pct = tot ? Math.round(n / tot * 100) : 0, on = mine.includes(i), win = over && n && n === top;
+      const who = !x.a && n ? `<span class="plWho">${voters.filter(u => x.v[u].includes(i)).slice(0, 6).map(u => `<span title="${esc(nm(u))}">${sprite(cat(u), "happy")}</span>`).join("")}${n > 6 ? `<em>+${n - 6}</em>` : ""}</span>` : "";
+      return `<button class="plOpt${on ? " on" : ""}${win ? " win" : ""}" data-pv="${i}" ${over ? "disabled" : ""}><span class="plBar" style="width:${pct}%"></span><span class="plBox ${x.m ? "sq" : ""}">${on ? icon("check") : ""}</span><span class="plT" data-noi18n>${esc(t)}</span>${win ? `<span class="plWin">${icon("crown")}</span>` : ""}${who}<span class="plN">${n}</span></button>`; }).join("");
+    const by = nm(x.by);
+    return `<div class="plHd">${icon("board")}<b>投票</b><span class="plTags">${tags}</span></div><div class="plQ" data-noi18n>${esc(x.q || "（沒有題目）")}</div>${rows}
+      <div class="plFt"><span>${tot} 人投了${by ? `・<span data-noi18n>${esc(by)}</span> 發起` : ""}</span>${!over && x.by === me.uid ? `<button class="plEnd" data-pend="${id}">結束投票</button>` : ""}</div>`;
+  }
+  function pollMsgHtml(m){
+    const id = pollId(m.media); if(!id) return `<div class="msg sys"><div class="bub">${esc(m.body || "")}</div></div>`;
+    return `<div class="msg sys pollWrap"><div class="pollMsg" data-poll="${id}">${pollCard(id)}</div></div>`;
+  }
+  async function pollVote(id, i){
+    const x0 = POLLS[id]; if(!x0 || pollOver(x0)) return;
+    SFX.tap();
+    const r = await update("polls", st => { const P = pollClean(st), x = P[id]; if(!x || pollOver(x)) return undefined;
+      let a = (x.v[me.uid] || []).slice();
+      if(x.m) a = a.includes(i) ? a.filter(n => n !== i) : a.concat(i); else a = a.includes(i) ? [] : [i];
+      if(a.length) x.v[me.uid] = a; else delete x.v[me.uid];
+      return { p: P }; });
+    if(r){ POLLS = pollClean(r); pollPaint(); } else if(updErr) toast("投票沒有成功，再按一次試試");
+  }
+  async function pollEnd(id){
+    const ok = await askConfirm("結束這個投票？", "結束後大家就不能再投了，結果會留在聊天室。", "結束投票");
+    if(!ok) return;
+    const r = await update("polls", st => { const P = pollClean(st); if(!P[id] || P[id].by !== me.uid) return undefined; P[id].x = 1; return { p: P }; });
+    if(r){ POLLS = pollClean(r); pollPaint(); SFX.select(); }
+  }
+  function askConfirm(title, msg, yes){ return new Promise(res => { const o = modal(`<h3>${esc(title)}</h3><p>${esc(msg)}</p><div class="exAct"><button class="btn sub" data-no>取消</button><button class="btn" data-yes>${esc(yes)}</button></div>`);
+    let done = false; const fin = v => { if(done) return; done = true; o.remove(); res(v); };
+    o.querySelector("[data-no]").onclick = () => fin(false); o.querySelector("[data-yes]").onclick = () => fin(true);
+    new MutationObserver((_, ob) => { if(!o.isConnected){ ob.disconnect(); fin(false); } }).observe(document.body, { childList:true }); }); }
+  function pollNew(){
+    const ENDS = [["0","不設"],["1h","1 小時"],["tn","今晚 12 點"],["1d","24 小時"],["3d","3 天"]];
+    const o = modal(`<h3>發起投票</h3>
+      <label class="plL">問題<input id="plQ" maxlength="${POLL_Q}" placeholder="例如：週末去哪裡吃？"></label>
+      <div class="plL">選項</div><div class="plOs" id="plOs"></div>
+      <button class="btn sub plAdd" id="plAdd">＋ 加一個選項</button>
+      <div class="plSw"><button data-sw="m">可以複選</button><button data-sw="a">匿名投票</button></div>
+      <div class="plL">截止時間</div><div class="plEnds" id="plEnds">${ENDS.map(([k, n]) => `<button data-end="${k}" class="${k === "0" ? "on" : ""}">${n}</button>`).join("")}</div>
+      <p class="k plNote" id="plNote">公開投票：大家看得到誰投了什麼。</p>
+      <div class="exAct"><button class="btn sub" id="plNo">取消</button><button class="btn" id="plGo">發起投票</button></div>`, "plModal");
+    const box = o, os = box.querySelector("#plOs"); let sw = { m:0, a:0 }, endK = "0";
+    const addOpt = (v = "") => { if(os.children.length >= 6) return; const d = document.createElement("div"); d.className = "plOr";
+      d.innerHTML = `<input maxlength="${POLL_O}" placeholder="選項 ${os.children.length + 1}"><button class="plDel" title="拿掉">×</button>`; d.querySelector("input").value = v;
+      d.querySelector(".plDel").onclick = () => { if(os.children.length <= 2){ toast("至少要 2 個選項"); return; } d.remove(); box.querySelector("#plAdd").classList.toggle("hidden", os.children.length >= 6); };
+      os.appendChild(d); box.querySelector("#plAdd").classList.toggle("hidden", os.children.length >= 6); };
+    addOpt(); addOpt();
+    box.querySelector("#plAdd").onclick = () => { SFX.tap(); addOpt(); const l = os.lastElementChild; l && l.querySelector("input").focus(); };
+    const note = () => { box.querySelector("#plNote").textContent = (sw.a ? "匿名投票：畫面上只顯示票數，不顯示誰投了什麼。" : "公開投票：大家看得到誰投了什麼。") + (sw.m ? "每個人可以選好幾個。" : ""); };
+    box.querySelectorAll("[data-sw]").forEach(b => b.onclick = () => { const k = b.dataset.sw; sw[k] = sw[k] ? 0 : 1; b.classList.toggle("on", !!sw[k]); SFX.select(); note(); });
+    box.querySelectorAll("[data-end]").forEach(b => b.onclick = () => { endK = b.dataset.end; box.querySelectorAll("[data-end]").forEach(x => x.classList.toggle("on", x === b)); SFX.select(); });
+    box.querySelector("#plNo").onclick = () => o.remove();
+    box.querySelector("#plGo").onclick = async () => {
+      const q = box.querySelector("#plQ").value.trim().slice(0, POLL_Q), opts = [...os.querySelectorAll("input")].map(i => i.value.trim().slice(0, POLL_O)).filter(Boolean);
+      if(!q){ toast("先寫一個問題吧"); return; }
+      if(opts.length < 2){ toast("至少要 2 個選項"); return; }
+      if(new Set(opts).size !== opts.length){ toast("有兩個選項一樣喔"); return; }
+      const now = Date.now(); let end = 0;
+      if(endK === "1h") end = now + 3600e3; else if(endK === "1d") end = now + 864e5; else if(endK === "3d") end = now + 3 * 864e5;
+      else if(endK === "tn"){ const p = tpParts(now); end = Date.parse(`${p.year}-${p.month}-${p.day}T23:59:59+08:00`) + 1000; if(end - now < 600e3) end += 864e5; }
+      const id = now.toString(36) + Math.random().toString(36).slice(2, 6), btn = box.querySelector("#plGo"); btn.disabled = true;
+      const r = await update("polls", st => { const P = pollClean(st); P[id] = { q, o: opts, m: sw.m, a: sw.a, by: me.uid, at: now, end, x: 0, v: {} };
+        const ids = Object.keys(P).sort((a, b) => P[b].at - P[a].at); ids.slice(POLL_MAX).forEach(k => delete P[k]); return { p: P }; });
+      if(!r){ btn.disabled = false; toast(updErr === "too_big" ? "投票太多了，存不下" : "沒有發起成功，再試一次"); return; }
+      POLLS = pollClean(r);
+      try{ const row = await B.send(`📊 發起了投票：${q}`, "poll", me.name, me.cat, id); addMessage(row); o.remove(); SFX.select(); }
+      catch(e){ btn.disabled = false; toast("傳送失敗，請檢查網路"); }
+    };
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".pollMsg [data-pv], .pollMsg [data-pend]"); if(!b) return;
+    const card = b.closest(".pollMsg"), id = card && card.dataset.poll; if(!id) return;
+    if(b.dataset.pend != null) pollEnd(id); else pollVote(id, +b.dataset.pv); });
   // ---------- 匯出聊天紀錄（12/25）：整個小窩的對話存成一個 .html，打開就是聊天泡泡 ----------
   // 只用前端：B.messages／B.messagesBefore 一批 500 則往前抓（每批之間停一下，不讓主機太忙）。照片、語音只放說明（照片網址會過期）。
   const EXP_PAGE = 500;
@@ -7609,7 +7720,7 @@ const App = (function(){
       const p = tpParts(m.created_at), day = `${p.year}/${p.month}/${p.day}`;
       if(day !== lastDay){ out.push(`<div class="day"><span>${day}（${WKZ[p.weekday] || ""}）</span></div>`); lastDay = day; lastWho = ""; }
       const tm = `${p.hour}:${p.minute}`;
-      const sysK = ["game","greet","status","truce","pin","memo","call","album","watch","makeup"];
+      const sysK = ["game","greet","status","truce","pin","memo","call","album","watch","makeup","poll"];
       if(sysK.includes(m.kind)){ out.push(`<div class="sys"><span>${E(mBody(m))}</span><i>${tm}</i></div>`); lastWho = ""; continue; }
       const mine = m.sender === me.uid, cat = catNow(m.sender) || m.cat || "orange";
       let inner = "";
