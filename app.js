@@ -48,7 +48,7 @@ const App = (function(){
   const SOLO_LV = new Set(["catlife","catstack","runaway","runner","blast","fishing","memory","bingo"]);
   let soloLvAt = 0;
   const soloPlayed = g => { if(!isSolo() || !SOLO_LV.has(g) || Date.now() - soloLvAt < 60000) return; soloLvAt = Date.now(); setTimeout(() => ctx.lvPlay(g), 800); };
-  const PAIR_GAMES = new Set(["banqi","battleship","bingo","boat","chess","defense","draw","fight","gomoku","guess","kitchen","meld","memoryduo","moqi","quickdraw","pool"]);
+  const PAIR_GAMES = new Set(["banqi","battleship","bingo","boat","chess","defense","draw","fight","gomoku","guess","fduo","kitchen","meld","memoryduo","moqi","quickdraw","pool"]);
   // 默契大考驗：家人 3 人以上才兩兩配對（存檔 moqi:uid-uid，小魚乾由伺服器加到全家的 moqi，update_119）；兩個人的家照舊用 moqi
   const gk = g => { if(!isFam() || !PAIR_GAMES.has(g) || (g === "moqi" && others().length < 2)) return g; const p = partner(); if(!p) return g; return g + ":" + [me.uid, p.user_id].map(u => String(u).slice(0, 8)).sort().join("-"); };
   const clone = o => o==null ? o : JSON.parse(JSON.stringify(o));
@@ -771,12 +771,13 @@ const App = (function(){
       + `<div class="hPgBar" id="hPgBar"><button class="hArr" id="hPrev" aria-label="上一頁">◀</button><span class="hDots"><i data-pg="0" class="home"></i><i data-pg="1"></i></span><button class="hArr" id="hNext" aria-label="下一頁"></button></div>`;
   }
   // 遊戲分類（一個遊戲只放一類）；沒列到的算「一個人玩」或「雙人」（看 solo）
-  const G_CAT = { banqi:"duo", battleship:"duo", chess:"duo", gomoku:"duo", pool:"duo", fight:"duo", quickdraw:"duo", guess:"duo", boat:"duo", defense:"duo", kitchen:"duo", meld:"duo", moqi:"duo", memoryduo:"duo", stars:"duo",
+  // 12/25 站長：占卜是第一個分類，「全部」裡也排最上面
+  const G_CAT = { fdaily:"fortune", ftarot:"fortune", fask:"fortune", fduo:"fortune", banqi:"duo", battleship:"duo", chess:"duo", gomoku:"duo", pool:"duo", fight:"duo", quickdraw:"duo", guess:"duo", boat:"duo", defense:"duo", kitchen:"duo", meld:"duo", moqi:"duo", memoryduo:"duo", stars:"duo",
     draw:"party", poison:"party", wolf:"party", bingo:"party", fishing:"party",
     tetris:"solo", bowl:"solo", catlife:"solo", claw:"solo", claw3d:"solo", match3:"solo", memory:"solo", nobump:"solo", runaway:"solo", runner:"solo", catstack:"solo", stock:"solo", typing:"solo", whack:"solo",
     crispy:"toy", squish:"toy", voicedraw:"toy", wheel:"toy", dog:"toy" };
-  const G_TABS = [["all","全部"],["duo","雙人"],["party","多人"],["solo","單人"],["toy","小玩具"]];
-  const G_SEC = { duo:"雙人對戰", party:"多人派對", solo:"一個人玩", toy:"小玩具・放鬆" };
+  const G_TABS = [["all","全部"],["fortune","占卜"],["duo","雙人"],["party","多人"],["solo","單人"],["toy","小玩具"]];
+  const G_SEC = { fortune:"貓貓占卜", duo:"雙人對戰", party:"多人派對", solo:"一個人玩", toy:"小玩具・放鬆" };
   const gCatOf = g => G_CAT[g.id] || (g.solo ? "solo" : "duo");
   let gTab = "all"; try{ gTab = sessionStorage.getItem("mw_gTab") || "all"; }catch(e){}
   const gRecent = () => { try{ const a = JSON.parse(localStorage.getItem("mw_gRecent") || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, 6) : []; }catch(e){ return []; } };
@@ -887,7 +888,7 @@ const App = (function(){
     gl.sort((a,b)=>frontKey(b).localeCompare(frontKey(a)));
     const isNewG = g => gAge(g) < 14*86400e3;
     // 12/25 多語言：內容是中文的遊戲（題庫、詞庫、故事、新聞），外文介面在卡片上標「中文」
-    const zhOnlyG = g => { const L = window.I18N; return !!(L && L.on && !L.hans && !L.yue && { moqi:1, draw:1, meld:1, catlife:1, stock:1 }[g.id]); };
+    const zhOnlyG = g => { const L = window.I18N; return !!(L && L.on && !L.hans && !L.yue && { moqi:1, draw:1, meld:1, catlife:1, stock:1, fdaily:1, ftarot:1, fask:1, fduo:1 }[g.id]); };
     if(waitingTa) gl.sort((a,b)=>(canAlone(b)?1:0)-(canAlone(a)?1:0));
     // 置頂（每個人存在自己的手機）：照置頂的先後排在最前面
     const pins = gPins(); gl.sort((a,b)=>{ const x = pins.indexOf(a.id), y = pins.indexOf(b.id); return (x<0?1e9:x) - (y<0?1e9:y); });
@@ -902,10 +903,12 @@ const App = (function(){
       let h = "";
       const pg = gl.filter(g => pins.includes(g.id));
       if(pg.length || pinEdit) h += `<div class="gSecH">${icon("star")}置頂</div>` + (pg.length ? grid(pg) : `<p class="gEmpty">點下面的遊戲就能置頂</p>`);
+      const sec = k => { const list = gl.filter(g => gCatOf(g) === k && !pins.includes(g.id)); return list.length ? `<div class="gSecH">${G_SEC[k]}<small>${list.length} 個</small></div>` + grid(list) : ""; };
+      h += sec("fortune");
       const rc = gRecent().map(id => gl.find(g => g.id === id)).filter(g => g && !pins.includes(g.id));
       if(rc.length && !pinEdit) h += `<div class="gSecH">最近玩的</div><div class="gRcRow" data-noswipe>${rc.map(g => gCard(g, 1)).join("")}</div>`;
       h += `<div class="gThxW">${thxCard()}</div>`;
-      tabs.slice(1).forEach(([k]) => { const list = gl.filter(g => gCatOf(g) === k && !pins.includes(g.id)); if(list.length) h += `<div class="gSecH">${G_SEC[k]}<small>${list.length} 個</small></div>` + grid(list); });
+      tabs.slice(1).forEach(([k]) => { if(k !== "fortune") h += sec(k); });
       return h;
     };
     const gamesHtml = `<div class="gHead"><span>遊戲 <b>${gl.length}</b> 個</span><button class="gPinBtn${pinEdit?" on":""}" id="gPinEd">${pinEdit ? "完成" : "置頂設定"}</button></div>${PT.ok ? ptEntryHtml() : ""}<div class="gTabs" id="gTabs" data-noswipe>${tabs.map(([k, n]) => `<button class="gTab${k === gTab ? " on" : ""}" data-gt="${k}">${n}</button>`).join("")}</div><div id="gPanel">${gPanel()}</div>`;

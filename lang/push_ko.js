@@ -33,6 +33,10 @@ self.I18N_PUSHES.ko = {
   "另一半": "파트너"
  },
  "g": {
+  "fdaily": "오늘의 운세",
+  "ftarot": "고양이 타로",
+  "fask": "질문 하나",
+  "fduo": "궁합 점",
   "gomoku": "오목",
   "chess": "냥냥 체스",
   "banqi": "냥냥 암기",

@@ -44,6 +44,11 @@ const WHEEL = ["......RR......","......RR......","....OOOOOO....","..OOKKKYYYOO.
 const PAL = { K:"#f0708d", W:"#ffffff", Y:"#ffd36b", E:"#2b1d18", B:"#6fb7e8", G:"#6cc49d", R:"#e5486a" };
 
 window.GameArt = {
+  // 貓貓占卜（圖在 fortune/l_*.jpg）
+  fdaily: () => `<img class="fzL" src="fortune/l_fdaily.jpg?v=1" alt="">`,
+  ftarot: () => `<img class="fzL" src="fortune/l_ftarot.jpg?v=1" alt="">`,
+  fask: () => `<img class="fzL" src="fortune/l_fask.jpg?v=1" alt="">`,
+  fduo: () => `<img class="fzL" src="fortune/l_fduo.jpg?v=1" alt="">`,
   moqi: () => L(S("orange","love"), "left:0;bottom:0;width:46%") + L(S("white","love",1), "right:0;bottom:0;width:46%") + L(P(QB, PAL), "left:36%;top:-4%;width:28%"),
   gomoku: () => L(board(), "left:12%;top:4%;width:76%"),
   fight: () => L(S("gray","angry"), "left:-4%;bottom:0;width:50%") + L(S("orange","angry",1), "right:-4%;bottom:0;width:50%") + L(P(SPARK, PAL), "left:38%;top:16%;width:24%"),
