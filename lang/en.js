@@ -7394,5 +7394,8 @@ window.I18N_EN = {
   "這個功能還在準備中，等一下再試": "This isn't ready yet. Try again later.",
   "沒有換成功，請再試一次": "Couldn't change it. Please try again.",
   "這個名字不能用，請換一個暱稱": "That name can't be used. Please pick another.",
-  "這個小窩的聊天、遊戲紀錄、記事本、養的貓會全部刪掉。": "This nest's chats, game records, notes and cats will all be deleted."
+  "這個小窩的聊天、遊戲紀錄、記事本、養的貓會全部刪掉。": "This nest's chats, game records, notes and cats will all be deleted.",
+  "邀請碼可以換了": "You can change your invite code",
+  "覺得邀請碼被別人知道了，到設定就能換一組新的": "If someone else may know your invite code, get a new one in Settings",
+  "小窩裡還有別人時，不能一個人刪掉整個小窩，只能自己離開": "While others are still in the nest, no one can delete it alone. You can only leave it yourself"
 };
