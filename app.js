@@ -2582,6 +2582,11 @@ const App = (function(){
     return standalone ? "" : `<div class="box set"><h2>下載 App</h2>${0 ? "" : `<div class="k">下載後喵的小窩會出現在手機桌面，打開就像一般的 App，也才收得到通知。</div>${installBtn("bInstS")}`}</div>`;
   }
   function moveBox(){
+    // 站長小窩（139 之後）不能用「同暱稱＋邀請碼」回來，只能用 Google 登入或連結裝置
+    if(isAdmin) return `<div class="box set"><h2>換手機</h2>
+      <div class="k">站長小窩為了安全，不能用「邀請碼＋暱稱」回來。請先綁好 Google，手機壞掉或清掉資料時才回得來。</div>
+      <ol class="mvSteps"><li>現在先到上面的<b>「Google 帳號」</b>綁定</li><li>在新手機打開喵的小窩</li><li>按<b>「用 Google 登入」</b></li></ol>
+      <div class="lkSet"><b>舊手機還在身邊？</b><div class="k">也可以用「連結另一台裝置」，兩台都是同一個帳號，聊天和遊戲自動同步，不會把這台擠掉。</div><button class="btn" id="bLink">連結另一台裝置</button></div></div>`;
     return `<div class="box set"><h2>換手機</h2>${moveCard()}
       <div class="k">請自己記好，${isSolo() ? "" : `除了${pw()}以外，`}不要給別人看：知道這兩個的人就能進你的小窩。改了暱稱的話，要記新的暱稱喔。</div>
       <button class="btn sub" id="bMove">📋 複製起來（貼到記事本保存）</button>
@@ -6945,7 +6950,7 @@ const App = (function(){
       <div class="box set"><h2>聊天紀錄</h2><div class="k">把聊天室的對話存成一個網頁檔，用手機或電腦打開就是小窩的聊天泡泡，可以留著回味。</div><button class="btn sub" id="bExport">${icon("chat")} 匯出聊天紀錄</button></div>
       <div class="box set"><h2>通知</h2><div class="k">${ps==="on"?(isSolo()?"✅ 已開啟：記事提醒時間到了手機會跳通知":"✅ 已開啟：ta 傳訊息時你的手機會跳通知"):ps==="denied"?"❌ 通知被封鎖了，請到手機的瀏覽器設定裡允許通知":ps==="ios-home"?"📱 iPhone 要先把這個網頁「加入主畫面」，從主畫面圖示打開後才能開通知":ps==="unsupported"?"這個瀏覽器不支援通知，請用 Chrome（Android）或 Safari 加入主畫面（iPhone）":"還沒開啟"}</div>
         ${ps!=="on"&&ps!=="unsupported"&&ps!=="ios-home"?`<button class="btn mint" id="bPush2">開啟通知</button>`:""}${ps==="on"?`<button class="btn mint" id="bSelfTest" style="margin-bottom:8px">🔔 傳一則測試通知給自己</button>${isSolo()?"":`<button class="btn sub" id="bTest">傳一則測試訊息給 ta</button>`}`:""}${store.get("mw_diag")==="1"?'<div class="k" id="pdg" style="margin:8px 0 0;cursor:pointer"></div>':""}<button class="btn sub" id="bPushHelp" style="margin-top:8px">🤔 收不到通知？看這裡</button>${ps==="on"?`<button class="btn sub" id="bPushOff" style="margin-top:8px">🔕 關掉通知</button>`:""}</div>
-      <div class="box set"><h2>邀請碼</h2><div class="code" style="text-align:center">${esc(B.code||"")}</div><div class="k">${pw()}打開網址後輸入這組碼就能加入。換手機時，用同一個名字再輸入一次即可。</div><div class="k">邀請碼不要給不認識的人，截圖分享時記得遮起來。</div><button class="btn sub" id="bInv2">傳邀請連結</button><button class="btn sub" id="bNewCode" style="margin-top:8px">換一組新的邀請碼</button><div class="k">覺得邀請碼被別人知道了就換掉，舊的馬上不能用。已經在小窩裡的人不受影響。</div></div>
+      <div class="box set"><h2>邀請碼</h2><div class="code" style="text-align:center">${esc(B.code||"")}</div><div class="k">${pw()}打開網址後輸入這組碼就能加入。${isAdmin ? "" : "換手機時，用同一個名字再輸入一次即可。"}</div>${isAdmin ? `<div class="k">換手機請用 Google 登入，或連結另一台裝置。</div>` : ""}<div class="k">邀請碼不要給不認識的人，截圖分享時記得遮起來。</div><button class="btn sub" id="bInv2">傳邀請連結</button><button class="btn sub" id="bNewCode" style="margin-top:8px">換一組新的邀請碼</button><div class="k">覺得邀請碼被別人知道了就換掉，舊的馬上不能用。已經在小窩裡的人不受影響。</div></div>
       <div class="box set hidden" id="gSet"><h2>Google 帳號</h2><div id="gSetIn"></div></div>${moveBox()}
       ${lockBox()}
       ${privacyBox()}
@@ -7908,7 +7913,7 @@ ${out.join("\n")}
     if(B.touch){ B.touch(); setInterval(()=>B.touch(), 3*3600e3); }
     B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); try{ dpInit(); }catch(e){ console.error(e); } if(!$("admFab")){ const af = document.createElement("button"); af.id = "admFab"; af.innerHTML = icon("wrench") + "後台"; af.addEventListener("click", () => { SFX.tap(); lastGame = null; go("home"); }); document.body.appendChild(af); } xmasApply(); renderBadge(); if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
       const hb = document.querySelector('#nav [data-go="home"]'); if(hb) hb.lastChild.textContent = "後台"; if($("niHome")) $("niHome").innerHTML = icon("wrench");
-      if(route==="home") render(); }).catch(()=>{});
+      if(route==="home" || route==="settings") render(); }).catch(()=>{});
     try{ const rm = await getState("room"); roomMode = validMode(rm && rm.state && rm.state.mode); roomWing = rm && rm.state && rm.state.wing === "devil" ? "devil" : "angel"; roomWc = validWc(rm && rm.state && rm.state.wc); roomDc = validDc(rm && rm.state && rm.state.dc); roomTl = validTl(rm && rm.state && rm.state.tl); }catch(e){}
     if(justCreated && pendingMode!=="couple"){ roomMode = pendingMode; await update("room", st=>Object.assign(st||{}, { mode:pendingMode })); }
     finvWatch();
