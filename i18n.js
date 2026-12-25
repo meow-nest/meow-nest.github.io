@@ -15,9 +15,9 @@
   document.documentElement.lang = { en:"en", ja:"ja", ko:"ko", zhs:"zh-Hans", yue:"zh-HK" }[lang] || "zh-Hant";
   // 選到的語言才下載語言檔（版本號由 bump.py 更新）
   const F = {
-    en: '<script src="lang/en.js?v=bcdcf3bc"><\/script><script src="lang/push_en.js?v=eb1dc2e7"><\/script>',
-    ja: '<script src="lang/en.js?v=bcdcf3bc"><\/script><script src="lang/push_en.js?v=eb1dc2e7"><\/script><script src="lang/ja.js?v=2aadef7b"><\/script><script src="lang/push_ja.js?v=4c0279e4"><\/script>',
-    ko: '<script src="lang/en.js?v=bcdcf3bc"><\/script><script src="lang/push_en.js?v=eb1dc2e7"><\/script><script src="lang/ko.js?v=50df4580"><\/script><script src="lang/push_ko.js?v=e80e7e78"><\/script>',
+    en: '<script src="lang/en.js?v=0c5db6cc"><\/script><script src="lang/push_en.js?v=eb1dc2e7"><\/script>',
+    ja: '<script src="lang/en.js?v=0c5db6cc"><\/script><script src="lang/push_en.js?v=eb1dc2e7"><\/script><script src="lang/ja.js?v=ba4d04ae"><\/script><script src="lang/push_ja.js?v=4c0279e4"><\/script>',
+    ko: '<script src="lang/en.js?v=0c5db6cc"><\/script><script src="lang/push_en.js?v=eb1dc2e7"><\/script><script src="lang/ko.js?v=1cb5ec45"><\/script><script src="lang/push_ko.js?v=e80e7e78"><\/script>',
     zhs: '<script src="lang/zhs.js?v=cd376f21"><\/script>',
     yue: '<script src="lang/yue.js?v=39b76bcc"><\/script>' };
   if (F[lang]) document.write(F[lang]);

@@ -16,9 +16,13 @@ const pick = (R, a) => a[Math.floor(R() * a.length)];
 const wpick = (R, a) => { let s = 0; a.forEach(x => s += x.w); let r = R() * s; for(const x of a){ r -= x.w; if(r < 0) return x; } return a[0]; };
 const DAY = /^\d{4}-\d\d-\d\d$/;
 const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
-const LS = "mw_fz"; const ld = () => { let o; try{ o = JSON.parse(localStorage.getItem(LS) || "{}"); }catch(e){} if(!o || typeof o !== "object" || Array.isArray(o)) o = {}; o.askLog = (Array.isArray(o.askLog) ? o.askLog : []).filter(x => x && typeof x.q === "string" && typeof x.a === "string").slice(0, 6); if(!o.cat || typeof o.cat !== "object") o.cat = {}; return o; }, sv = o => { try{ localStorage.setItem(LS, JSON.stringify(o)); }catch(e){} };
+const LS = "mw_fz"; const ld = () => { let o; try{ o = JSON.parse(localStorage.getItem(LS) || "{}"); }catch(e){} if(!o || typeof o !== "object" || Array.isArray(o)) o = {}; o.askLog = (Array.isArray(o.askLog) ? o.askLog : []).filter(x => x && typeof x.q === "string" && typeof x.a === "string").slice(0, 6); o.seen = (Array.isArray(o.seen) ? o.seen : []).filter(x => typeof x === "string").slice(0, 90); { const m = o.ans && typeof o.ans === "object" && o.ans.d === tpDay() && o.ans.m && typeof o.ans.m === "object" ? o.ans.m : {}, q = {}; for(const k of Object.keys(m).slice(-40)){ const g = m[k]; if(g && ["n", "t", "a"].every(x => typeof g[x] === "string")) q[k] = { n:g.n, t:g.t, a:g.a, s:typeof g.s === "string" ? g.s : "" }; } o.ans = { d:tpDay(), m:q }; } if(!o.cat || typeof o.cat !== "object") o.cat = {}; return o; }, sv = o => { try{ localStorage.setItem(LS, JSON.stringify(o)); }catch(e){} };
 const NAME = { fdaily:"每日運勢", ftarot:"貓咪塔羅牌", fask:"問一個問題", fduo:"默契占卜" };
 const DEF = { fdaily:"orange", ftarot:"black", fask:"white", fduo:"lilac" };
+// 外文介面：占卜內容（題目、結果）留中文、不讓翻譯去動它（只翻到一半會很怪）；簡體照樣轉。引導的句子（GUIDE）有翻譯
+const HANS = !!(window.I18N && window.I18N.hans), NOI = HANS ? "" : "data-noi18n";
+const GUIDE = new Set(["選好了嗎？想換就再點別張，決定了就翻牌。","選好了！想換哪張就點上面那張，決定了就翻牌。","78 張都洗好了。想著你的問題，滑到有感覺的那張放手。","78 張都洗好了。想著你的問題，依序選三張。","78 張都洗好了。想著你的問題，依序選五張。","把手放在水晶球上，心裡想著 ta。","我收到你的心意了，等 ta 來。","還想問什麼？","先坐下來，我陪你。","嗯……這題要問專家。","這題要問更厲害的人喔。","兩個人的心意都到了……"].concat(F.care.split("\n"), F.pro));
+const tt = t => { const I = window.I18N; if(!I || !I.on) return t; if(I.hans) return I.t2s ? I.t2s(t) : t; return GUIDE.has(t) && window.T ? window.T(t) : t; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const blobs = {};   // 影片整段抓下來變成 blob（iPhone 的影片一定要能分段讀，service worker 給的快取不行）
 const clip = f => blobs[f] || (blobs[f] = fetch(url(f)).then(r => { if(!r.ok) throw 0; return r.blob(); }).then(b => URL.createObjectURL(b)).catch(() => { delete blobs[f]; return null; }));
@@ -87,7 +91,7 @@ function game(id, host, ctx){
   // 占卜時看舞台、翻牌時看牌（手機一個畫面放不下）
   const toY = (e, f) => { const a = e.getBoundingClientRect(), b = scr.getBoundingClientRect(); scr.scrollTo({ top:scr.scrollTop + a.top - b.top - b.height * f, behavior:"smooth" }); }, top_ = () => scr.scrollTo({ top:0, behavior:"smooth" }), look = e => e && setTimeout(() => alive && toY(e, el.classList.contains("wide") ? .12 : .17), 60);
   function say(t, talk){
-    clearInterval(typeT); const p = $("#fzTx"), s = String(t); let i = 0; p.textContent = ""; if(talk) show("talk");
+    clearInterval(typeT); const p = $("#fzTx"), s = tt(String(t)); let i = 0; p.textContent = ""; if(talk) show("talk");
     const a = [...s]; typeT = setInterval(() => { if(!alive) return clearInterval(typeT); i++; p.textContent = a.slice(0, i).join(""); if(talk && i % 3 === 1) tone(520 + (i * 53) % 180, .045, { type:"triangle", vol:.10 }); if(i >= a.length){ clearInterval(typeT); if(talk) setTimeout(() => alive && cur === 2 && want === "talk" && show("idle"), 900); } }, 46);
     p.onclick = () => { clearInterval(typeT); p.textContent = s; };
   }
@@ -160,7 +164,7 @@ function game(id, host, ctx){
       return `<button class="fzP${r || tt ? "" : " no"}" data-p="${esc(u8(p.uid))}"><span class="av">${ctx.sprite(p.cat, r ? "happy" : "normal")}</span><b data-noi18n>${esc(p.name)}</b><small>${r ? r.lv : tt ? "抽了塔羅" : "還沒來"}</small></button>`; }).join("")}</div></div>`; }
   function nestBind(){ B.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const p = people().find(q => u8(q.uid) === b.dataset.p), x = p && S[u8(p.uid)]; if(!x || x.d !== today() || (x.k == null && !x.t)) return ctx.toast("ta 今天還沒來喔"); tap();
       const r = x.k != null ? daily(p.uid, x.d, x.k, mode()) : null;
-      sheet(`<h3><span data-noi18n>${esc(p.name)}</span> 的今天</h3>${r ? `<div class="fzMini">${cardHtml(r.card, 0, "s", 1)}<div><em class="fzLv">${r.lv}</em><p>${r.msg}</p></div></div>${scoreHtml(r)}` : ""}${x.t ? `<h4 class="fzH4">塔羅牌</h4><div class="fzRow">${x.t.map(n => `<div class="fzT">${cardHtml(Math.abs(n) - 1, n < 0, "s", 1)}<small>${F.tarot[Math.abs(n) - 1].n}${n < 0 ? "・逆位" : ""}</small></div>`).join("")}</div>` : ""}<button class="btn sub" data-x>關閉</button>`); }); }
+      sheet(`<h3><span data-noi18n>${esc(p.name)}</span>・<span>今天</span></h3>${r ? `<div ${NOI}><div class="fzMini">${cardHtml(r.card, 0, "s", 1)}<div><em class="fzLv">${r.lv}</em><p>${r.msg}</p></div></div>${scoreHtml(r)}</div>` : ""}${x.t ? `<h4 class="fzH4">塔羅牌</h4><div class="fzRow">${x.t.map(n => `<div class="fzT">${cardHtml(Math.abs(n) - 1, n < 0, "s", 1)}<small ${NOI}>${F.tarot[Math.abs(n) - 1].n}${n < 0 ? "・逆位" : ""}</small></div>`).join("")}</div>` : ""}<button class="btn sub" data-x>關閉</button>`); }); }
   const scoreHtml = r => `<div class="fzSc">${r.s.map(([k, n]) => `<div><span>${F.asp[k]}</span>${stars(n)}</div>`).join("")}</div>`;
   const loc = o => { const k = meK(), d = today(); S[k] = Object.assign(S[k] && S[k].d === d ? S[k] : { d }, o); };   // 伺服器沒回應時，自己手機先看得到結果
   async function putMine(o){ const k = meK(), d = today(); const r = await ctx.update("fortune", s => { const u = cleanF(s), x = u[k] && u[k].d === d ? u[k] : { d }; u[k] = Object.assign(x, o); const lim = tpDay(-7); for(const q of Object.keys(u)) if(u[q].d < lim) delete u[q]; return { v:1, u }; }); if(r) S = cleanF(r); else { loc(o); ctx.toast("網路不太順，這次的結果沒有存到小窩"); } }
@@ -194,7 +198,7 @@ function game(id, host, ctx){
   }
   async function dShow(fresh){
     const d = today(), x = mine(), r = daily(ctx.me.uid, d, x.k, mode()), T = F.tarot[r.card];
-    B.innerHTML = `<div class="fzRes" data-noi18n><div class="fzTop">${`<span class="fzHalo">${cardHtml(r.card, 0, "l", !fresh)}</span>`}<div class="fzIn"><small>${dstr(d)} 今天的運勢</small><em class="fzLv">${r.lv}</em><p>${r.msg}</p><small class="fzG">今天的牌：${T.n}<br>${T.k}</small></div></div>${scoreHtml(r)}<p class="fzHint">${r.hint}</p>
+    B.innerHTML = `<div class="fzRes" ${NOI}><div class="fzTop">${`<span class="fzHalo">${cardHtml(r.card, 0, "l", !fresh)}</span>`}<div class="fzIn"><small>${dstr(d)} 今天的運勢</small><em class="fzLv">${r.lv}</em><p>${r.msg}</p><small class="fzG">今天的牌：${T.n}<br>${T.k}</small></div></div>${scoreHtml(r)}<p class="fzHint">${r.hint}</p>
       <div class="fzGB"><div><b>宜</b>${r.good}</div><div><b class="b">忌</b>${r.bad}</div></div><div class="fzLk"><span>幸運色<b><i style="background:${r.color[1]}"></i>${r.color[0]}</b></span><span>幸運小物<b>${r.item}</b></span><span>幸運數字<b>${r.num}</b></span></div></div>
       ${btns([["chat", mode() === "solo" ? "記到聊天室" : "傳到聊天室"], ["img", "存成圖片", "sub"]].filter(q => !(q[0] === "chat" && mode() === "solo")))}<p class="fzTip s">每天一次，明天再來找我</p>${nestHtml()}`; nestBind();
     bind({ chat:b => chat(`🔮 我今天的運勢是「${r.lv}」\n${r.msg}\n${r.hint}\n宜：${r.good}\n忌：${r.bad}\n幸運色 ${r.color[0]}・幸運小物 ${r.item}・幸運數字 ${r.num}`, b),
@@ -207,7 +211,7 @@ function game(id, host, ctx){
   let tq = "any", tn = 1;
   function tStart(){
     const last = mine() && mine().t;
-    B.innerHTML = `<div class="fzOpt"><small>想問什麼？</small><div class="q4">${F.tq.map(([k, n]) => `<button data-q="${k}" class="${k === tq ? "on" : ""}">${n}</button>`).join("")}</div><small>抽幾張？</small><div><button data-n="1" class="${tn === 1 ? "on" : ""}"><b>一張</b><i>一句話</i></button><button data-n="3" class="${tn === 3 ? "on" : ""}"><b>三張</b><i>過去現在接下來</i></button><button data-n="5" class="${tn === 5 ? "on" : ""}"><b>五張</b><i>問題解析</i></button></div></div>${btns([["go", "開始洗牌"]])}${last ? `<p class="fzTip s">你今天抽過：${last.map(n => F.tarot[Math.abs(n) - 1].n).join("、")}</p>` : ""}${nestHtml()}`; nestBind();
+    B.innerHTML = `<div class="fzOpt"><small>想問什麼？</small><div class="q4">${F.tq.map(([k, n]) => `<button data-q="${k}" class="${k === tq ? "on" : ""}">${n}</button>`).join("")}</div><small>抽幾張？</small><div><button data-n="1" class="${tn === 1 ? "on" : ""}"><b>一張</b><i>一句話</i></button><button data-n="3" class="${tn === 3 ? "on" : ""}"><b>三張</b><i>過去現在接下來</i></button><button data-n="5" class="${tn === 5 ? "on" : ""}"><b>五張</b><i>問題解析</i></button></div></div>${btns([["go", "開始洗牌"]])}${last ? `<p class="fzTip s"><span>你今天抽過：</span><span ${NOI}>${last.map(n => F.tarot[Math.abs(n) - 1].n).join("、")}</span></p>` : ""}${nestHtml()}`; nestBind();
     B.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { tap(); tq = b.dataset.q; B.querySelectorAll("[data-q]").forEach(x => x.classList.toggle("on", x === b)); }); B.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { tap(); tn = +b.dataset.n; B.querySelectorAll("[data-n]").forEach(x => x.classList.toggle("on", x === b)); });
     bind({ go:tDeal });
   }
@@ -233,7 +237,7 @@ function game(id, host, ctx){
     // 每個位置有自己的唸法。三張：過去、現在、接下來；五張：現況、阻礙、原因、建議、結果
     C.forEach((c, k) => c.x = N === 1 ? topic(c) : N === 3 ? [past, topic, next][k](c) : [topic, q => `擋在前面的是「${q.T.k}」的課題。${q.T.h ? q.T.u : q.T.r}`, past, q => q.T.h ? q.rev ? q.T.r : `要小心「${q.T.k}」的狀況，先有準備就不怕。` : q.rev ? `先不要急。${q.T.r}` : q.T.u, next][k](c));
     const pr = N === 3 ? pick(R, F.pair.find(x => x.k === C.map(c => !!c.T.h === c.rev ? "G" : "B").join("")).t) : "", wh = N > 1 ? whole(C) : [], sum = [pr, ...wh].filter(Boolean), tipAt = N === 5 ? 3 : N - 1;
-    B.innerHTML = `<div class="fzRes hold" data-noi18n><div class="fzRow${N === 1 ? " one" : N === 5 ? " five" : ""}">${C.map((c, k) => `<div class="fzT">${N > 1 ? `<small>${PO[k]}</small>` : ""}<button data-z="${k}" aria-label="放大看">${cardHtml(c.i, c.rev, N === 1 ? "xl" : "m3")}</button><b>${c.T.n}${c.rev ? "<i>逆位</i>" : ""}</b></div>`).join("")}</div><p class="fzHw" id="fzHw">正在翻牌……</p><p class="fzTip s">點牌可以放大看</p>
+    B.innerHTML = `<div class="fzRes hold" ${NOI}><div class="fzRow${N === 1 ? " one" : N === 5 ? " five" : ""}">${C.map((c, k) => `<div class="fzT">${N > 1 ? `<small>${PO[k]}</small>` : ""}<button data-z="${k}" aria-label="放大看">${cardHtml(c.i, c.rev, N === 1 ? "xl" : "m3")}</button><b>${c.T.n}${c.rev ? "<i>逆位</i>" : ""}</b></div>`).join("")}</div><p class="fzHw" id="fzHw">正在翻牌……</p><p class="fzTip s">點牌可以放大看</p>
       ${C.map((c, k) => `<div class="fzRd"><h4>${N > 1 ? PO[k] + "・" : ""}${c.T.n}<small>${c.rev ? "逆位・" : ""}${c.T.k}</small></h4>${TK && (N === 1 || k === (N === 5 ? 0 : 1)) ? `<p class="q">${F.tcat[tq]}</p>` : ""}<p>${c.x}</p>${k === tipAt ? `<p class="tip">貓貓建議：${c.T.t}</p>` : ""}</div>`).join("")}${sum.length ? `<div class="fzSum"><b>整體來看</b>${sum.map(x => `<p>${x}</p>`).join("")}</div>` : ""}</div>
       ${btns([...(mode() === "solo" ? [] : [["chat", "傳到聊天室"]]), ["img", "存成圖片", "sub"], ["again", "再問一題", "sub"]])}`;
     B.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const c = C[+b.dataset.z]; if(!b.querySelector(".face")) return; tap(); sheet(`<img class="fzBig${c.rev ? " rev" : ""}" src="${url("c" + c.i + ".webp")}" alt=""><h3>${c.T.n}${c.rev ? "・逆位" : ""}</h3><p class="fzTip">${c.T.k}</p><button class="btn sub" data-x>關閉</button>`, "big"); });
@@ -244,8 +248,8 @@ function game(id, host, ctx){
   }
 
   // ===================== 問一個問題 =====================
-  const CARE = /(想|要|去|好想).{0,3}(死|消失|自殺|輕生|結束生命|跳樓|割腕)|自殺|自殘|自傷|不想活|活不下去|活著.{0,4}(沒意義|好累|痛苦)|傷害自己|了結自己/, JOKE = /笑死|累死|餓死|熱死|冷死|煩死|想死你|想死妳|死線|打死|怕死|嚇死|氣死/;
-  const PRO = /(癌|腫瘤|懷孕|流產|吃藥|停藥|劑量|手術|病.{0,3}(會好|嚴重)|得.{0,3}病|症狀|確診|診斷)|(股票|股市|投資|基金|比特幣|虛擬幣|加密貨幣|借錢|貸款|樂透|彩券|大樂透|威力彩|賭|運彩|明牌)|(官司|告.{0,2}贏|判刑|坐牢|訴訟)/;
+  const CARE = /(想|要|去|好想).{0,3}(死|消失|自殺|輕生|結束生命|跳樓|割腕)|自殺|自殘|自傷|不想活|活不下去|活著.{0,4}(沒意義|好累|痛苦)|傷害自己|了結自己|自杀|轻生|自残|自伤|结束生命|跳楼|不想活|活着.{0,4}(没意义|好累|痛苦)|伤害自己|suicid|\b(kill|hurt|harm|cut)(ing)?\s+my\s?self|\b(want|wanna|going) (to )?die\b|end (my life|it all)|(don'?t|do not) want to (live|be alive|exist)|no reason to live|\bkms\b|死にたい|消えたい|生きたくない|自殺|自傷|リスカ|生きる意味|죽고\s?싶|자살|자해|살기\s?싫|사라지고\s?싶/i, JOKE = /笑死|累死|餓死|熱死|冷死|煩死|想死你|想死妳|死線|打死|怕死|嚇死|氣死/;
+  const PRO = /(癌|腫瘤|懷孕|流產|吃藥|停藥|劑量|手術|病.{0,3}(會好|嚴重)|得.{0,3}病|症狀|確診|診斷)|(股票|股市|投資|基金|比特幣|虛擬幣|加密貨幣|借錢|貸款|樂透|彩券|大樂透|威力彩|賭|運彩|明牌)|(官司|告.{0,2}贏|判刑|坐牢|訴訟)|肿瘤|怀孕|流产|吃药|停药|剂量|手术|确诊|诊断|投资|虚拟币|借钱|贷款|彩票|赌|诉讼|\b(cancer|tumou?r|pregnan\w*|miscarr\w*|medication|medicine|dosage|surgery|diagnos\w*|symptoms?|stocks?|invest\w*|bitcoin|crypto\w*|loans?|lottery|gambl\w*|betting|lawsuits?|jail|prison)\b|がん|妊娠|薬|手術|病気|診断|株(式|価|を|が|は)|投資|ビットコイン|借金|ローン|宝くじ|ギャンブル|競馬|裁判|임신|유산|수술|진단|증상|주식|투자|비트코인|대출|복권|로또|도박|소송|재판|감옥/i;
   let ak = "yes";
   const cut = t => t.replace(/^(我們|我|你|今天|今晚|明天|後天|週末|早餐|午餐|晚餐|宵夜|到底|應該|該|是|要|想|選|去|吃|喝|買|看|玩|先)+(?=.{2})/, "").replace(/[嗎呢吧啊?？!！。\s]+$/, "").trim();
   // 看字猜種類：「A 還是 B」→選哪個、「什麼時候」→什麼時候、「怎麼辦／怎麼」→怎麼辦
@@ -254,7 +258,7 @@ function game(id, host, ctx){
     B.innerHTML = `<div class="fzOpt"><small>想問哪一種？</small><div class="q4">${F.akind.map(([k, n]) => `<button data-k="${k}" class="${k === ak ? "on" : ""}">${n}</button>`).join("")}</div></div><div class="fzAsk" id="fzA"></div>${btns([["go", "請水晶球回答"]])}${(L.askLog || []).length ? `<div class="fzLog"><h4>最近問過的</h4>${L.askLog.slice(0, 4).map(x => `<p><span data-noi18n>${esc(x.q)}</span><b>${esc(x.a)}</b></p>`).join("")}<button data-b="clr" class="fzLn">清掉這些紀錄</button></div>` : ""}`;
     const box = () => { const h = F.akind.find(x => x[0] === ak)[2]; $("#fzA").innerHTML = (ak === "which" ? `<div class="fz2"><input id="fzO1" maxlength="14" placeholder="例如：火鍋"><i>還是</i><input id="fzO2" maxlength="14" placeholder="例如：燒肉"></div><input id="fzO3" class="o3" maxlength="14" placeholder="第三個（可以不寫）">` : `<textarea id="fzQ" maxlength="60" rows="2" placeholder="${ak === "yes" ? `例如：${pick(Math.random, F.askHint)}` : h}"></textarea>`) + `<small>問題只留在你的手機，按「傳到聊天室」才會傳出去</small>`; }; box();
     B.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { if(busy) return; tap(); ak = b.dataset.k; B.querySelectorAll("[data-k]").forEach(x => x.classList.toggle("on", x === b)); box(); });
-    bind({ clr:() => { L = ld(); L.askLog = []; sv(L); aStart(); }, go:aGo });
+    bind({ clr:() => { L = ld(); L.askLog = []; L.ans = { d:tpDay(), m:{} }; sv(L); aStart(); }, go:aGo });
   }
   async function aGo(){
     const v = i => ($(i) ? $(i).value : "").replace(/\s+/g, " ").trim(); let q, kind = ak, op = null;
@@ -262,19 +266,24 @@ function game(id, host, ctx){
     else { q = v("#fzQ"); if(q.length < 2) return ctx.toast("先寫下你想問的事"); kind = guess(q); if(kind === "which"){ op = q.split(/，?還是/).map(cut).filter(Boolean).slice(0, 3); if(op.length < 2) kind = "yes"; } }
     try{ document.activeElement.blur(); }catch(e){}
     if(CARE.test(q) && !JOKE.test(q)) return aCare(F.care, true); if(PRO.test(q)) return aCare(F.pro, false);
-    const key = q.replace(/[\s?？!！。，,.～~]/g, ""), R = rng(`a2|${kind}|${meK()}|${today()}|${op ? op.slice().sort().join("|") : key}`); let g;
-    if(kind === "which"){ const x = pick(R, op.slice().sort()); g = { n:`選「${x}」`, t:pick(R, F.which.t).replace("{x}", x), s:pick(R, F.which.s), a:x }; }
-    else if(kind === "when"){ const x = pick(R, F.when); g = { n:x[0], t:x[1], a:x[0] }; }
-    else if(kind === "how"){ const x = pick(R, F.how); g = { n:x[0], t:x[1], a:x[0] }; }
-    else { const x = wpick(R, Object.values(F.ask)); g = { n:x.n, t:pick(R, x.t), a:x.n.split("：")[1] || x.n }; }
-    const tp = F.topic.find(x => x.re.test(q)); if(tp && !g.s) g.s = pick(R, tp.t);
+    const key = q.replace(/[\s?？!！。，,.～~]/g, ""), kk = `${kind}|${op ? op.slice().sort().join("|") : key}`, R = rng(`a3|${meK()}|${today()}|${kk}`); let g; L = ld();
+    // 最近看過的句子先不要再出現（記在手機，最多 90 句）；同一題當天問幾次都是同一個答案
+    const id = t => hash(t).toString(36), txt = x => Array.isArray(x) ? x[0] + x[1] : x, fr = a => { const lim = Math.floor(a.length * .75), rec = L.seen.filter(h => a.some(x => id(txt(x)) === h)).slice(0, lim), b = a.filter(x => !rec.includes(id(txt(x)))), x = pick(R, b.length ? b : a); L.seen = [id(txt(x)), ...L.seen.filter(h => h !== id(txt(x)))].slice(0, 90); return x; };
+    if(Object.prototype.hasOwnProperty.call(L.ans.m, kk)) g = L.ans.m[kk];
+    else {
+      if(kind === "which"){ const x = pick(R, op.slice().sort()); g = { n:`選「${x}」`, t:fr(F.which.t).replace("{x}", () => x), s:fr(F.which.s), a:x }; }
+      else if(kind === "when" || kind === "how"){ const x = fr(F[kind]); g = { n:x[0], t:x[1], a:x[0] }; }
+      else { const x = wpick(R, Object.values(F.ask)), n = pick(R, x.ns || [x.n]); g = { n, t:fr(x.t), a:n.split("：")[1] || n }; }
+      const tp = F.topic.find(x => x.re.test(q)); if(tp && !g.s) g.s = fr(tp.t);
+      L.ans.m[kk] = g; sv(L);
+    }
     L = ld(); const old = (L.askLog || []).some(x => x.q === q.slice(0, 60) && x.d === today()); busy = true; B.querySelectorAll("button,textarea,input").forEach(x => x.disabled = true); const ok = await cast(old ? "這題你剛剛問過囉，我再看一次……" : ""); if(!ok) return; busy = false;
     L = ld(); L.askLog = [{ q:q.slice(0, 60), a:g.a, d:today() }, ...(L.askLog || []).filter(x => x.q !== q.slice(0, 60))].slice(0, 6); sv(L); aShow(q, g);
   }
-  function aCare(t, care){ show("idle"); say(care ? "先坐下來，我陪你。" : cat.k === "lilac" ? "嗯……這題要問專家。" : "這題要問更厲害的人喔。", true); B.innerHTML = `<div class="fzCare">${t.split("\n").map(x => `<p>${x}</p>`).join("")}</div>${btns([["back", care ? "回上一頁" : "換一個問題", "sub"]])}`; bind({ back:() => { aStart(); } }); }
+  function aCare(t, care){ show("idle"); say(care ? "先坐下來，我陪你。" : cat.k === "lilac" ? "嗯……這題要問專家。" : "這題要問更厲害的人喔。", true); B.innerHTML = `<div class="fzCare" data-noi18n>${t.split("\n").map(x => `<p>${tt(x)}</p>`).join("")}</div>${btns([["back", care ? "回上一頁" : "換一個問題", "sub"]])}`; bind({ back:() => { aStart(); } }); }
   const kindSay = g => g.a && /^選/.test(g.n) ? `${g.n}！` : `${g.n.replace(/^星星說：/, "")}。`;
   function aShow(q, g){
-    B.innerHTML = `<div class="fzRes fzAns" data-noi18n><small data-noi18n>「${esc(q)}」</small><em class="fzLv">${esc(g.n)}</em><p>${esc(g.t)}</p>${g.s ? `<p class="s">${g.s}</p>` : ""}</div>${btns([...(mode() === "solo" ? [] : [["chat", "傳到聊天室"]]), ["img", "存成圖片", "sub"], ["again", "再問一題", "sub"]])}<p class="fzTip s">同一題一天只有一個答案，換個問法也可以</p>`; say(kindSay(g), true); look(B.querySelector(".fzRes"));
+    B.innerHTML = `<div class="fzRes fzAns" ${NOI}><small data-noi18n>「${esc(q)}」</small><em class="fzLv">${esc(g.n)}</em><p>${esc(g.t)}</p>${g.s ? `<p class="s">${esc(g.s)}</p>` : ""}</div>${btns([...(mode() === "solo" ? [] : [["chat", "傳到聊天室"]]), ["img", "存成圖片", "sub"], ["again", "再問一題", "sub"]])}<p class="fzTip s">同一題一天只有一個答案，換個問法也可以</p>`; say(kindSay(g), true); look(B.querySelector(".fzRes"));
     bind({ again:() => { show("idle"); aStart(); say("還想問什麼？", true); }, chat:b => chat(`🔮 我問水晶球：「${q}」\n${g.n}\n${g.t}`, b), img:() => save({ title:"問水晶球", sub:`${today().replace(/-/g, "/")}・${ctx.me.name}`, lv:g.n.replace(/^星星說：/, ""), lines:[{ t:`「${q}」`, z:38, c:"#c9b3ea", a:"center", g:22 }, { hr:1 }, { t:g.t, z:44, a:"center", g:24 }, ...(g.s ? [{ t:g.s, z:34, c:"#a8e6c0", a:"center" }] : [])] }) });
   }
 
@@ -291,7 +300,7 @@ function game(id, host, ctx){
     if(mD && oD) return uShow(false);
     if(mD) return uWait(p);
     if(dq.length < 3){ const n = dq.length, Q = quiz()[n], t = Q.t, f = Q.h;
-      B.innerHTML = `${n === 0 ? `<p class="fzTip">${oD ? `<b data-noi18n>${esc(p.name)}</b> 已經選好了，換你！` : `你和 <b data-noi18n>${esc(p.name)}</b> 各自選，選完才看得到對方的`}</p>` : ""}<div class="fzDq"><h4><small>${n + 1} / 3</small>${t}</h4><div class="fzCh${Q.im ? " im" : ""}">${[0, 1, 2, 3, 4, 5].map(i => `<button data-a="${i}">${f(i)}</button>`).join("")}</div></div>`;
+      B.innerHTML = `${n === 0 ? `<p class="fzTip">${oD ? `<b data-noi18n>${esc(p.name)}</b> 已經選好了，換你！` : `兩個人各自選，選完才看得到對方的`}</p>` : ""}<div class="fzDq" ${NOI}><h4><small>${n + 1} / 3</small>${t}</h4><div class="fzCh${Q.im ? " im" : ""}">${[0, 1, 2, 3, 4, 5].map(i => `<button data-a="${i}">${f(i)}</button>`).join("")}</div></div>`;
       B.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { if(busy) return; tap(); tone(700 + n * 140, .25, { type:"sine", vol:.18 }); dq.push(+b.dataset.a); uStart(); }); return; }
     uHold(p);
   }
@@ -316,10 +325,10 @@ function game(id, host, ctx){
     ctx.notifyPartner(had ? `🔮 ${ctx.me.name} 選好了，快來看今天的默契占卜！` : `🔮 ${ctx.me.name} 在默契占卜選好了，換你囉！`);
     const o = D[u8(p.user_id)]; if(o && o.d === d){ const ok = await cast("兩個人的心意都到了……"); busy = false; if(ok){ uShow(true); look(B.querySelector(".fzRes")); } } else { wtOff(); busy = false; uWait(p); }
   }
-  function uWait(p){ say("我收到你的心意了，等 ta 來。", true); B.innerHTML = `<div class="fzWait"><span class="av">${ctx.sprite(p.cat, "sleepy") || ""}</span><p>等 <b data-noi18n>${esc(p.name)}</b> 也選好，水晶球就會說話</p><small>可以先去玩別的，ta 選好會通知你</small></div>`; }
+  function uWait(p){ say("我收到你的心意了，等 ta 來。", true); B.innerHTML = `<div class="fzWait"><span class="av">${ctx.sprite(p.cat, "sleepy") || ""}</span><p>等對方也選好，水晶球就會說話</p><small>可以先去玩別的，ta 選好會通知你</small></div>`; }
   async function uShow(fresh){
     const p = pt(); if(!p) return uStart(); const d = today(), a = D[meK()].a, b = D[u8(p.user_id)].a, r = duoCalc(a, b, meK(), u8(p.user_id), d), Q = quiz(), R = rng(`c|${d}|${a.join()}|${b.join()}`), i0 = r.same.length ? pick(R, r.same) : Math.floor(R() * 3), cm = a[i0] === b[i0] ? pick(R, F.dsame).replace("{x}", Q[i0].n(a[i0])) : pick(R, F.ddiff).replace("{a}", Q[i0].n(a[i0])).replace("{b}", Q[i0].n(b[i0]));
-    B.innerHTML = `<div class="fzRes fzDuo" data-noi18n><div class="fzVs"><span class="av">${ctx.sprite(ctx.me.cat, "love")}</span><div class="fzPct"><b id="fzPc">${fresh ? 0 : r.sc}</b>%</div><span class="av r">${ctx.sprite(p.cat, "love")}</span></div><em class="fzLv">${r.lv.n}</em><p>${r.msg}</p>
+    B.innerHTML = `<div class="fzRes fzDuo" ${NOI}><div class="fzVs"><span class="av">${ctx.sprite(ctx.me.cat, "love")}</span><div class="fzPct"><b id="fzPc">${fresh ? 0 : r.sc}</b>%</div><span class="av r">${ctx.sprite(p.cat, "love")}</span></div><em class="fzLv">${r.lv.n}</em><p>${r.msg}</p>
       <div class="fzCmp">${[0, 1, 2].map(i => `<h5>${Q[i].t}</h5><div class="${a[i] === b[i] ? "same" : ""}"><span>${Q[i].n(a[i])}</span><small>${a[i] === b[i] ? "一樣！" : "／"}</small><span>${Q[i].n(b[i])}</span></div>`).join("")}</div><p class="fzHint">${cm}</p><div class="fzGB one"><div><b>今天一起</b>${r.todo}</div><div><b class="b">小提醒</b>${r.rem}</div></div></div>${btns([["chat", "傳到聊天室"], ["img", "存成圖片", "sub"]])}<p class="fzTip s">每天一次，明天可以再占一次</p>`;
     bind({ chat:x => chat(`🔮 我們今天的默契占卜：${r.sc}%「${r.lv.n}」\n${cm}\n今天一起：${r.todo}`, x), img:() => save({ title:"默契占卜", sub:`${d.replace(/-/g, "/")}・${ctx.me.name} & ${p.name}`, pct:1, lv:`${r.sc}%`, lead:r.lv.n, lines:[{ t:r.msg, z:38, a:"center", g:18 }, { hr:1 }, ...[0, 1, 2].map(i => ({ t:`${Q[i].t.replace(/？$/, "")}：${Q[i].n(a[i])}${a[i] === b[i] ? "（一樣！）" : " ／ " + Q[i].n(b[i])}`, z:30, c:a[i] === b[i] ? "#ffd98a" : "#d8c8ee", g:6 })), { t:cm, z:34, c:"#d9b8ff", g:18 }, { tag:"今天一起", t:r.todo, z:34, g:10 }, { tag:"小提醒", tc:"#c0605a", t:r.rem, z:34 }] }) });
     if(fresh){ let k = 0; const t = setInterval(() => { const e = $("#fzPc"); if(!alive || !e) return clearInterval(t); k = Math.min(r.sc, k + 3); e.textContent = k; if(k % 9 === 0) tone(500 + k * 6, .05, { type:"triangle", vol:.12 }); if(k >= r.sc){ clearInterval(t); chime(1); try{ ctx.burst && r.sc >= 85 && ctx.burst(); }catch(x){} } }, 34); }

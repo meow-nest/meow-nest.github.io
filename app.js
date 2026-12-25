@@ -894,7 +894,7 @@ const App = (function(){
     const pins = gPins(); gl.sort((a,b)=>{ const x = pins.indexOf(a.id), y = pins.indexOf(b.id); return (x<0?1e9:x) - (y<0?1e9:y); });
     const gCard = (g, sm) => g.wip && !isAdmin ? `<div class="gcard soon wip" data-wip="1"><span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span><span class="gd">🚧 待開發中</span></div>`
       : sm ? `<button class="gRc" data-g="${g.id}"><span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span></button>`
-      : `<button class="gcard${waitingTa && !canAlone(g) ? " needTa" : ""}${pins.includes(g.id) ? " pinned" : ""}" data-g="${g.id}">${pins.includes(g.id) || pinEdit ? `<span class="gPin">${pins.includes(g.id) ? "置頂" : "＋置頂"}</span>` : ""}<span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span>${isNewG(g) ? `<span class="gNew">NEW</span>` : ""}${zhOnlyG(g) ? `<span class="gZh">中文</span>` : ""}<span class="gn">${esc(g.name)}</span><span class="gd">${esc(g.desc)}</span>${waitingTa && !canAlone(g) ? `<span class="gb gWait">等 ta 加入</span>` : g.wip?`<span class="gb">🚧 測試中</span>`:g.badge&&g.badge()?`<span class="gb">${esc(g.badge())}</span>`:""}</button>`;
+      : `<button class="gcard${G_CAT[g.id] === "fortune" ? " fzCard" : ""}${waitingTa && !canAlone(g) ? " needTa" : ""}${pins.includes(g.id) ? " pinned" : ""}" data-g="${g.id}">${pins.includes(g.id) || pinEdit ? `<span class="gPin">${pins.includes(g.id) ? "置頂" : "＋置頂"}</span>` : ""}<span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span>${isNewG(g) ? `<span class="gNew">NEW</span>` : ""}${zhOnlyG(g) ? `<span class="gZh">中文</span>` : ""}<span class="gn">${esc(g.name)}</span><span class="gd">${esc(g.desc)}</span>${waitingTa && !canAlone(g) ? `<span class="gb gWait">等 ta 加入</span>` : g.wip?`<span class="gb">🚧 測試中</span>`:g.badge&&g.badge()?`<span class="gb">${esc(g.badge())}</span>`:""}</button>`;
     const tabs = G_TABS.filter(([k]) => k === "all" || gl.some(g => gCatOf(g) === k));
     if(!tabs.some(([k]) => k === gTab)) gTab = "all";
     const gPanel = () => {
@@ -902,7 +902,7 @@ const App = (function(){
       if(gTab !== "all"){ const list = gl.filter(g => gCatOf(g) === gTab); return `<div class="gSecH">${G_SEC[gTab]}<small>${list.length} 個</small></div>` + grid(list); }
       let h = "";
       const pg = gl.filter(g => pins.includes(g.id));
-      if(pg.length || pinEdit) h += `<div class="gSecH">${icon("star")}置頂</div>` + (pg.length ? grid(pg) : `<p class="gEmpty">點下面的遊戲就能置頂</p>`);
+      if(pg.length || pinEdit) h += `<div class="gSecH">${icon("star")}置頂</div>` + (pg.length ? grid(pg, "gMix") : `<p class="gEmpty">點下面的遊戲就能置頂</p>`);
       const sec = k => { const list = gl.filter(g => gCatOf(g) === k && !pins.includes(g.id)); return list.length ? `<div class="gSecH">${G_SEC[k]}<small>${list.length} 個</small></div>` + grid(list) : ""; };
       h += sec("fortune");
       const rc = gRecent().map(id => gl.find(g => g.id === id)).filter(g => g && !pins.includes(g.id));
@@ -926,7 +926,7 @@ const App = (function(){
     renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
     const bfh=$("bFbH"); if(bfh) bfh.addEventListener("click", ()=>askFeedback());
     const gpBind = () => {
-      $("gPanel").querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ if(pinEdit){ SFX.tap(); gPinToggle(b.dataset.g); render(); return; } gRecentAdd(b.dataset.g); go("game-"+b.dataset.g); }));
+      $("gPanel").querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ if(pinEdit){ SFX.tap(); gPinToggle(b.dataset.g); render(); return; } gRecentAdd(b.dataset.g); if(b.classList.contains("fzCard")){ if(b.classList.contains("in")) return; SFX.tap(); b.classList.add("in"); setTimeout(() => { if(b.isConnected) go("game-"+b.dataset.g); }, 420); return; } go("game-"+b.dataset.g); }));
       $("gPanel").querySelectorAll("[data-wip]").forEach(b=>b.addEventListener("click",()=>{ SFX.tap(); toast("🚧 這個遊戲還在開發中，敬請期待～"); }));
       const thc = $("gThx"); if(thc) thc.addEventListener("click", () => { SFX.tap(); if(pinEdit){ toast("感謝走廊一直都在，不用置頂喔"); return; } thxFrom = "games"; go("thanks"); });
     };

@@ -7807,7 +7807,22 @@ html.mq360:not([lang^="zh"]) .hTile b{font-size:12.5px;line-height:1.15;overflow
 .plModal .plNote{margin:8px 0 2px;line-height:1.6}
 
 /* ===== 貓貓占卜（12/25）：全螢幕占卜小屋 ===== */
-.ga .fzL{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:3px solid #5a3b2e;box-shadow:0 0 0 2px #e8b04a inset;image-rendering:auto}
+.ga .fzL{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;image-rendering:auto}
+/* 遊戲列表的占卜卡片：霧裡的水晶球（不先露出占卜師） */
+.gGrid .gcard.fzCard{position:relative;aspect-ratio:4/5;padding:0;gap:2px;overflow:hidden;justify-content:flex-end;border:2px solid #e8b04a;border-radius:6px;background:#1a0a30;box-shadow:0 0 0 2px #2a0f3a,0 5px 14px rgba(60,20,70,.35);cursor:pointer}
+.gGrid .fzCard .gi{position:absolute;left:0;right:0;top:0;aspect-ratio:4/5;zoom:1;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent);transition:transform .42s ease-in}.gGrid .fzCard .gi .ga{position:absolute;inset:0;width:100%;height:100%}.gGrid .fzCard .fzL{object-position:50% 0}
+.gGrid .fzCard::before{content:"";position:absolute;inset:5px;border:1px solid rgba(255,227,154,.5);border-radius:3px;z-index:1;pointer-events:none}
+.gGrid .fzCard::after{content:"";position:absolute;left:14%;top:2%;width:72%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,244,214,.55),rgba(255,214,240,.16) 60%,transparent);opacity:.12;animation:fzMist 3.4s ease-in-out infinite;pointer-events:none;transition:opacity .4s,transform .42s}
+.gGrid .fzCard:nth-child(even)::after{animation-delay:-1.7s}@keyframes fzMist{50%{opacity:.62}}
+.gGrid .fzCard .gn{position:relative;z-index:2;font-size:19px;letter-spacing:1.5px;color:#ffe9a8;text-shadow:0 1px 0 #2a0f3a,0 2px 8px rgba(12,2,30,.95)}.gGrid .fzCard .gd{position:relative;z-index:2;color:#dccbef;opacity:1;padding:0 10px 13px;text-shadow:0 1px 4px #12022a;box-sizing:content-box}
+.gGrid .fzCard .gNew{animation:none;top:9px;right:9px;padding:4px 6px;border:1px solid #fff1b8;border-radius:2px;background:linear-gradient(#fff1b8,#f0b850);color:#4a2208;box-shadow:0 2px 6px rgba(20,4,40,.5);z-index:3}.gGrid .fzCard .gPin,.gGrid .fzCard .gZh{top:9px;left:9px;z-index:3}
+.gGrid .fzCard.in .gi{transform:scale(1.35);transform-origin:50% 32%}.gGrid .fzCard.in::after{animation:none;opacity:1;transform:scale(1.9)}.gGrid .fzCard.in :is(.gn,.gd,.gNew){opacity:0;transition:opacity .25s}
+/* 窄手機、外文：字比較佔位置，卡片高一點，字才不會疊到底座 */
+@media (max-width:380px){.gGrid .gcard.fzCard{aspect-ratio:4/5.7}.gGrid .fzCard .gn{font-size:17px;letter-spacing:.5px}}html.mq380 .gGrid .gcard.fzCard{aspect-ratio:4/5.7}html.mq380 .gGrid .fzCard .gn{font-size:17px;letter-spacing:.5px}
+html:not([lang^="zh"]) .gGrid .gcard.fzCard{aspect-ratio:4/6.1}html:not([lang^="zh"]) .gGrid .fzCard .gn{font-size:16px;letter-spacing:0;line-height:1.15}html:not([lang^="zh"]) .gGrid .fzCard .gd{-webkit-line-clamp:2}
+/* 置頂區會跟普通遊戲卡排在一起：改成跟旁邊一樣高 */
+.gGrid.gMix .gcard.fzCard{aspect-ratio:auto!important;min-height:122px}.gGrid.gMix .fzCard .gi{aspect-ratio:auto;height:100%;-webkit-mask:linear-gradient(#000 45%,rgba(0,0,0,.25) 88%);mask:linear-gradient(#000 45%,rgba(0,0,0,.25) 88%)}.gGrid.gMix .fzCard .fzL{object-position:50% 12%}.gGrid.gMix .fzCard .gd{display:none}.gGrid.gMix .fzCard .gn{padding-bottom:12px}.gGrid.gMix .fzCard::after{left:22%;width:56%;top:4%}
+@media (prefers-reduced-motion:reduce){.gGrid .fzCard::after{animation:none}}
 body.fzOn{overflow:hidden}body.fzOn :is(#fab,.stkFab,.stkTray){display:none!important}body.fzOn #toast{z-index:130}
 .fzV{--ink:#f6ead8;--muted:#bda9d8;--pinkT:#ffd98a;--mintT:#a8e6c0;--line:rgba(232,176,74,.5);--card:rgba(30,14,58,.9);--bg:rgba(255,255,255,.055);--shadow:transparent;--gold:linear-gradient(180deg,#fff6cf,#ffd98a 45%,#d9943a);--pan:linear-gradient(180deg,rgba(52,25,90,.9),rgba(28,13,56,.93) 45%,rgba(16,7,34,.95));color:var(--ink)}
 .fz{position:fixed;inset:0;z-index:58;background:linear-gradient(#2a1050,#160830 45%,#0b0616);overflow:hidden;--S:390px;--x:0px;--y:60px;--u:calc(var(--S)/640)}
@@ -7877,6 +7892,7 @@ body.desk .fz{right:calc(50% - 12px)}body.dockKb .fz{bottom:var(--dockH,300px)}
 .fzFan .hot{z-index:5}.fzFan .hot::before{transform:translateY(-44px) scale(1.5);box-shadow:0 0 0 1.5px #ffe39a,0 0 22px rgba(255,214,130,.95),0 12px 18px rgba(0,0,0,.5)}
 .fzFan .sel::before{opacity:.12;box-shadow:none}.fzFan.full{opacity:.5}
 .fzFoot{text-align:center;margin:26px 0 0;font-size:12px;color:#a893c6;text-shadow:0 1px 5px #14062a}.fz.wt .fzFoot{opacity:0}
+html:not([lang^="zh"]) .fzBar h2{font-size:17px;letter-spacing:0}html:not([lang^="zh"]) .fzCat{padding:0!important}html:not([lang^="zh"]) .fzCat span{display:none}
 /* 手機橫放：高度不夠，牌、格子、水晶球都縮小；右邊太窄時加寬 */
 .fz.low .fzCol{padding-top:62px;padding-bottom:20px}.fz.low .fzSay{min-height:0}.fz.low .fzBody{margin-top:10px}.fz.low .fzSl{gap:8px;margin-bottom:4px}.fz.low .fzSl button{flex-basis:36px}.fz.low .fzSl small{font-size:11px;margin-bottom:2px}.fz.low .fzAct{min-height:46px}.fz.low .fzAct .btn{min-height:40px;padding:4px 10px;font-size:15px}
 .fz.low .fzFan{padding-bottom:34px}.fz.low .fzFan button{height:23px}.fz.low .fzHold button{transform:scale(.8);transform-origin:50% 0;display:block;margin:0 auto -58px}
