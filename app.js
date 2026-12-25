@@ -2502,7 +2502,7 @@ const App = (function(){
     const c = $("xmCard"); if(!c) return; c.addEventListener("click", () => { SFX.tap(); go("xmas"); });
     try{ const r = await getState("xmastree"), st = r && r.state, n = xmO(st).length, left = XM.perDay - xmToday(st), i = $("xmCi"), t = c.querySelector(".xmCt");
       if(t) t.innerHTML = xTreeSvg(st);
-      if(i){ const tx = xmasEve() ? `聖誕快樂！樹上有 ${n} 個裝飾` : !xmasOn() ? `活動結束了，樹上有 ${n} 個裝飾` : left > 0 ? `已經掛了 ${n} 個・今天還可以掛 ${left} 個` : `已經掛了 ${n} 個・明天再來掛`; i.innerHTML = tx.split(/(?<=・)/).map(p => `<span style="white-space:nowrap">${esc(p)}</span>`).join(""); } }catch(e){} }   // 12/21 窄手機最後一個字不要自己掉到下一行
+      if(i){ const tx = xmasEve() ? `聖誕快樂！樹上有 ${n} 個裝飾` : !xmasOn() ? `活動結束了，樹上有 ${n} 個裝飾` : left > 0 ? `已經掛了 ${n} 個・今天還可以掛 ${left} 個` : `已經掛了 ${n} 個・明天再來掛`; const zhL = !window.I18N || /^zh|^yue/.test(I18N.lang || "zh"); i.innerHTML = zhL ? tx.split(/(?<=・)/).map(p => `<span style="white-space:nowrap">${esc(p)}</span>`).join("") : esc(tx); } }catch(e){} }   // 12/21 窄手機最後一個字不要自己掉到下一行
   // ---- 聖誕樹頁面 ----
   function viewXmas(v){
     if(!xmasView()){ go(isAdmin ? "nest" : "home"); return; }   // 活動還沒開始（或已經結束很久）
