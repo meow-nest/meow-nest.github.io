@@ -441,7 +441,7 @@
     B.joinCouple = async (code, name, cat) => { const d = await call("join", { uid: B.uid, code, name, cat }); if (d.error) throw new Error(d.error); B.coupleId = d.couple_id; B.code = d.code; return d; };
     B.updateMe = async (patch) => call("update", { uid: B.uid, patch });
     B.members = async () => call("members", { cid: B.coupleId });
-    B.messages = async () => (await call("messages", { cid: B.coupleId })).slice(-80);
+    B.messages = async (limit = 80) => (await call("messages", { cid: B.coupleId })).slice(-limit);
     B.messagesBefore = async (beforeId, limit = 80) => (await call("messages", { cid: B.coupleId })).filter(m => m.id < beforeId).slice(-limit);
     B.search = async (q, limit = 120) => (await call("messages", { cid: B.coupleId })).filter(m => ["text","letter","greet"].includes(m.kind) && (m.body||"").toLowerCase().includes(q.toLowerCase())).reverse().slice(0, limit);
     B.send = async (body, kind, name, cat, media) => call("send", { cid: B.coupleId, uid: B.uid, body, kind: kind || "text", name, cat, media: media || null });

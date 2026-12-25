@@ -6926,6 +6926,7 @@ const App = (function(){
       <div class="box set"><h2>字體</h2><div class="fontPick" id="fPick"><button data-f="pixel" class="${store.get("mw_font")==="sys"?"":"on"}" style="font-family:Cubic11">像素字 喵的小窩</button><button data-f="sys" class="${store.get("mw_font")==="sys"?"on":""}" style="font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif">一般字 喵的小窩</button></div><div class="k fszK">字體大小（整個畫面一起放大）</div><div class="fszPick" id="fszPick">${FSZ.map(([v,n,f])=>`<button data-fsz="${v}" class="${fszCur()===v?"on":""}"><b style="font-size:${f}px">喵</b>${n}</button>`).join("")}</div></div>
       <div class="box set"><h2>聊天背景</h2><div class="walls" id="wls">${WALLS.map(([id,n])=>`<button data-w="${id}" class="${(store.get("mw_wall")||"paws")===id?"on":""}"><span class="wv" data-wall="${id}"><span class="chat"><span class="list"></span></span></span>${n}</button>`).join("")}</div><button class="btn sub wpAdj ${store.get("mw_wall")==="photo" && store.get("mw_wall_src") ? "" : "hidden"}" id="wpAdj">${icon("camera")} 調整照片的位置和大小</button>
         <div class="k">「我的照片」可以選一張你們的合照當背景（只存在這支手機）。</div></div>
+      <div class="box set"><h2>聊天紀錄</h2><div class="k">把聊天室的對話存成一個網頁檔，用手機或電腦打開就是小窩的聊天泡泡，可以留著回味。</div><button class="btn sub" id="bExport">${icon("chat")} 匯出聊天紀錄</button></div>
       <div class="box set"><h2>通知</h2><div class="k">${ps==="on"?(isSolo()?"✅ 已開啟：記事提醒時間到了手機會跳通知":"✅ 已開啟：ta 傳訊息時你的手機會跳通知"):ps==="denied"?"❌ 通知被封鎖了，請到手機的瀏覽器設定裡允許通知":ps==="ios-home"?"📱 iPhone 要先把這個網頁「加入主畫面」，從主畫面圖示打開後才能開通知":ps==="unsupported"?"這個瀏覽器不支援通知，請用 Chrome（Android）或 Safari 加入主畫面（iPhone）":"還沒開啟"}</div>
         ${ps!=="on"&&ps!=="unsupported"&&ps!=="ios-home"?`<button class="btn mint" id="bPush2">開啟通知</button>`:""}${ps==="on"?`<button class="btn mint" id="bSelfTest" style="margin-bottom:8px">🔔 傳一則測試通知給自己</button>${isSolo()?"":`<button class="btn sub" id="bTest">傳一則測試訊息給 ta</button>`}`:""}${store.get("mw_diag")==="1"?'<div class="k" id="pdg" style="margin:8px 0 0;cursor:pointer"></div>':""}<button class="btn sub" id="bPushHelp" style="margin-top:8px">🤔 收不到通知？看這裡</button>${ps==="on"?`<button class="btn sub" id="bPushOff" style="margin-top:8px">🔕 關掉通知</button>`:""}</div>
       <div class="box set"><h2>邀請碼</h2><div class="code" style="text-align:center">${esc(B.code||"")}</div><div class="k">${pw()}打開網址後輸入這組碼就能加入。換手機時，用同一個名字再輸入一次即可。</div><button class="btn sub" id="bInv2">傳邀請連結</button></div>
@@ -6996,6 +6997,7 @@ const App = (function(){
     $("bInv2").addEventListener("click", shareInvite); bindLockBox();
     // wallpaper previews reuse the real CSS by scoping data-wall on each swatch
     $("wls").querySelectorAll(".wv").forEach(v=>{ const id=v.dataset.wall; v.querySelector(".list").style.cssText = wallCss(id); });
+    { const be=$("bExport"); if(be) be.addEventListener("click", ()=>{ SFX.tap(); chatExportOpen(); }); }
     { const adj=$("wpAdj"); if(adj) adj.addEventListener("click", async ()=>{ SFX.tap(); const ok = await wallEditor(store.get("mw_wall_src"), wallPos()); if(ok){ $("wls").querySelectorAll(".wv").forEach(v=>{ v.querySelector(".list").style.cssText = wallCss(v.dataset.wall); }); toast(`${sprite(me.cat||"orange","love")} 聊天背景調整好了！`); } }); }
     $("wls").querySelectorAll("button").forEach(b=>b.addEventListener("click", async ()=>{
       const id=b.dataset.w;
@@ -7066,11 +7068,11 @@ const App = (function(){
       "鍵盤設定": ({s:"小",m:"中",l:"大"})[store.get("mw_kbsize")||"m"]+"鍵", "鍵盤配色": kt?kt[1]:"", "打字動畫": an?an[1]:"", "聊天背景": wl?wl[1]:"", "通知": pushState()==="on"?"已開啟":"未開啟", "邀請碼": B.code||"", "下載 App": standalone ? "已下載" : "還沒下載", "換手機": "邀請碼＋暱稱", "Google 帳號": GG.linked ? `已綁定・${GG.n || 1} 個帳號` : "還沒綁定", "密碼鎖": Lock.on() ? "已開啟" : "未開啟" })[t] || "";
   }
   const SET_ICON = { "稱號翅膀":()=>WING_SVG[roomWing]("#8a7cf0"), "我的生日":()=>sprite(Pix.isBd(me.cat) ? me.cat : "bd1","happy",{plain:true}), "我的貓":()=>sprite(me.cat||"orange","happy"), "小窩模式":()=>icon("heart"), "整體風格":()=>icon("star"), "字體":()=>icon("chat"), "鍵盤設定":()=>icon("keys"), "鍵盤配色":()=>icon("star",{Y:"#f0708d"}),
-    "打字動畫":()=>icon("spark"), "聊天背景":()=>icon("paw"), "通知":()=>icon("bell"), "邀請碼":()=>icon("home"), "換手機":()=>icon("phone"), "Google 帳號":()=>icon("lock"), "下載 App":()=>icon("home"), "密碼鎖":()=>icon("lock"), "其他":()=>icon("gear") };
+    "打字動畫":()=>icon("spark"), "聊天背景":()=>icon("paw"), "聊天紀錄":()=>icon("chat"), "通知":()=>icon("bell"), "邀請碼":()=>icon("home"), "換手機":()=>icon("phone"), "Google 帳號":()=>icon("lock"), "下載 App":()=>icon("home"), "密碼鎖":()=>icon("lock"), "其他":()=>icon("gear") };
   function collapseSettings(v){
     // 單人模式：沒有模式切換、邀請碼、聊天背景；其他模式不能切成單人
     v.querySelectorAll(".box.set").forEach(box=>{ const h = box.querySelector("h2"), t = h ? I18N.zh(h) : "";
-      if(isSolo() && ["小窩模式","邀請碼","聊天背景"].includes(t)) box.remove(); });
+      if(isSolo() && ["小窩模式","邀請碼","聊天背景","聊天紀錄"].includes(t)) box.remove(); });
     if(!isSolo()) v.querySelectorAll('#mSet [data-m="solo"]').forEach(x=>x.remove());
     v.querySelectorAll(".box.set").forEach(box=>{
       if(box.dataset.folded) return; box.dataset.folded = "1";
@@ -7532,6 +7534,125 @@ const App = (function(){
   }
 
 
+
+  // ---------- 匯出聊天紀錄（12/25）：整個小窩的對話存成一個 .html，打開就是聊天泡泡 ----------
+  // 只用前端：B.messages／B.messagesBefore 一批 500 則往前抓（每批之間停一下，不讓主機太忙）。照片、語音只放說明（照片網址會過期）。
+  const EXP_PAGE = 500;
+  function tpParts(t){ const d = new Date(t); const f = new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Taipei", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false, weekday:"short" }).formatToParts(d); const o = {}; f.forEach(x => o[x.type] = x.value); if(o.hour === "24") o.hour = "00"; return o; }
+  const WKZ = { Sun:"日", Mon:"一", Tue:"二", Wed:"三", Thu:"四", Fri:"五", Sat:"六" };
+  function chatExportOpen(){
+    const today = tpDay();
+    const o = modal(`<h3>匯出聊天紀錄</h3>
+      <div class="exRange" id="exR"><button data-r="all" class="on">全部</button><button data-r="30">最近 30 天</button><button data-r="cus">自己選日期</button></div>
+      <div class="exDates hidden" id="exD"><label>從<input type="date" id="exFrom" max="${today}" data-nokb></label><label>到<input type="date" id="exTo" value="${today}" max="${today}" data-nokb></label></div>
+      <p class="k exNote">檔案裡會有${isFam() ? "全家" : "你們"}的對話，傳給別人之前想一下喔。照片和語音只會寫「照片」「語音」，不會放進去。</p>
+      <div class="exProg hidden" id="exP"><div class="exBar"><i id="exBarI"></i></div><span id="exPT">整理中…</span></div>
+      <div class="exAct"><button class="btn sub" id="exNo">取消</button><button class="btn" id="exGo">開始匯出</button></div>`);
+    const box = o.el || o; let r = "all", stop = false, busy = false;
+    const q = sel => (box.querySelector ? box.querySelector(sel) : $(sel.slice(1)));
+    box.querySelectorAll("#exR [data-r]").forEach(b => b.addEventListener("click", () => { if(busy) return; r = b.dataset.r; box.querySelectorAll("#exR button").forEach(x => x.classList.toggle("on", x === b)); q("#exD").classList.toggle("hidden", r !== "cus"); SFX.select(); }));
+    q("#exNo").addEventListener("click", () => { stop = true; o.close ? o.close() : box.remove(); });
+    q("#exGo").addEventListener("click", async () => {
+      if(busy) return;
+      let from = null, to = null;
+      if(r === "30") from = new Date(Date.now() - 30 * 864e5);
+      if(r === "cus"){ const a = q("#exFrom").value, b = q("#exTo").value;
+        if(a) from = new Date(a + "T00:00:00+08:00"); if(b) to = new Date(b + "T23:59:59+08:00");
+        if(from && to && from > to){ toast("開始的日期要比結束早喔"); return; } }
+      busy = true; q("#exGo").disabled = true; q("#exP").classList.remove("hidden");
+      try{
+        const rows = await chatExportFetch(from, to, n => { if(stop) throw new Error("stop"); q("#exPT").textContent = `已經抓了 ${n} 則…`; q("#exBarI").style.width = Math.min(95, 8 + Math.log10(n + 1) * 22) + "%"; });
+        if(stop) return;
+        if(!rows.length){ q("#exPT").textContent = "這段時間沒有聊天紀錄"; busy = false; q("#exGo").disabled = false; return; }
+        q("#exPT").textContent = `整理 ${rows.length} 則訊息…`;
+        const html = await chatExportHtml(rows, from, to);
+        q("#exBarI").style.width = "100%";
+        const d = tpParts(Date.now()), name = `喵的小窩聊天紀錄 ${d.year}${d.month}${d.day}.html`;
+        const file = new File([html], name, { type:"text/html" });
+        q("#exPT").innerHTML = `好了！共 ${rows.length} 則`;
+        const act = q(".exAct"); act.innerHTML = `<button class="btn sub" id="exDl">下載</button>${navigator.canShare && navigator.canShare({ files:[file] }) ? `<button class="btn" id="exSh">分享／存到檔案</button>` : ""}`;
+        const dl = () => { const u = URL.createObjectURL(file), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast("下載好了，到「下載」資料夾找找看"); };
+        q("#exDl").addEventListener("click", () => { SFX.tap(); dl(); });
+        const sh = q("#exSh"); if(sh) sh.addEventListener("click", async () => { SFX.tap(); try{ await navigator.share({ files:[file], title:"喵的小窩聊天紀錄" }); }catch(e){ if(e && e.name !== "AbortError") dl(); } });
+      }catch(e){
+        if(String(e && e.message) === "stop") return;
+        busy = false; q("#exGo").disabled = false; q("#exPT").textContent = "網路有點不穩，沒有匯出成功，再按一次試試";
+      }
+    });
+  }
+  async function chatExportFetch(from, to, prog){
+    const all = []; let batch = await B.messages(EXP_PAGE), guard = 0;
+    while(batch && batch.length){
+      batch.sort((a, b) => a.id - b.id);
+      for(let i = batch.length - 1; i >= 0; i--){ const m = batch[i], t = new Date(m.created_at); if(to && t > to) continue; if(from && t < from) { batch = null; break; } all.push(m); }
+      prog(all.length);
+      if(!batch || batch.length < EXP_PAGE || ++guard > 400) break;
+      const oldest = batch[0].id;
+      await new Promise(res => setTimeout(res, 150));
+      batch = await B.messagesBefore(oldest, EXP_PAGE);
+    }
+    return all.reverse();
+  }
+  async function chatExportHtml(rows, from, to){
+    const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
+    const svgUri = svg => "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+    const cls = new Map(), css = [];
+    const art = (cat, pose, opt) => { const k = cat + "|" + pose; if(!cls.has(k)){ const n = "a" + cls.size; cls.set(k, n); let sv = ""; try{ sv = sprite(cat || "orange", pose, opt); }catch(e){ sv = sprite("orange", "normal"); } css.push(`.${n}{background-image:url("${svgUri(sv)}")}`); } return cls.get(k); };
+    const catNow = uid => { const x = members.find(z => z.user_id === uid); return x ? x.cat : null; };
+    const nm = m => m.sender === me.uid ? (me.name || "我") : (m.name || nameOf(m.sender));
+    let font = "";
+    try{ const b = await (await fetch("fonts/Cubic_11.woff2")).blob(); font = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(""); fr.readAsDataURL(b); }); }catch(e){}
+    const out = []; let lastDay = "", lastWho = "";
+    for(const m of rows){
+      if(m.kind === "ping") continue;
+      if(m.kind === "memo" && String(m.body || "").startsWith("📮")) continue;
+      const p = tpParts(m.created_at), day = `${p.year}/${p.month}/${p.day}`;
+      if(day !== lastDay){ out.push(`<div class="day"><span>${day}（${WKZ[p.weekday] || ""}）</span></div>`); lastDay = day; lastWho = ""; }
+      const tm = `${p.hour}:${p.minute}`;
+      const sysK = ["game","greet","status","truce","pin","memo","call","album","watch","makeup"];
+      if(sysK.includes(m.kind)){ out.push(`<div class="sys"><span>${E(mBody(m))}</span><i>${tm}</i></div>`); lastWho = ""; continue; }
+      const mine = m.sender === me.uid, cat = catNow(m.sender) || m.cat || "orange";
+      let inner = "";
+      const rq = replyOf(m), quote = rq ? `<div class="rq"><b>${E(rq.n || "")}</b>${E(rq.t || "")}</div>` : "";
+      if(m.kind === "sticker"){ const st = STK_BY[m.body], L = stkLook(m.body); const pose = st ? st[1] : (STK.includes(m.body) ? m.body : "happy");
+        inner = `${quote}<span class="stk ${art(cat, L && L.bd ? "happy" : pose, Pix.isBd(cat) ? { plain:true } : undefined)}" title="${E(st ? st[2] : "貼圖")}"></span>${st ? `<small class="stkN">${E(st[2])}</small>` : ""}`; }
+      else if(m.kind === "image" || m.kind === "photo_gone") inner = `<div class="bub note">📷 照片</div>`;
+      else if(m.kind === "voice") inner = `<div class="bub note">🎤 語音${voiceSecs(m) ? " " + Math.round(voiceSecs(m)) + " 秒" : ""}</div>`;
+      else if(m.kind === "poke") inner = `<div class="bub">🐾 戳了一下</div>`;
+      else if(m.kind === "letter") inner = `<div class="bub letter"><b>💌 一封信</b>${E(m.body)}</div>`;
+      else inner = `<div class="bub">${quote}${isSched(m) ? `<span class="tag">定時訊息</span>` : ""}${E(m.body)}</div>`;
+      const showWho = !mine && lastWho !== m.sender;
+      out.push(`<div class="m${mine ? " me" : ""}">${mine ? "" : `<span class="av ${showWho ? art(cat, "normal") : ""}"></span>`}<div class="col">${showWho ? `<span class="who">${E(nm(m))}</span>` : ""}<div class="line">${inner}<i class="tm">${tm}</i></div></div></div>`);
+      lastWho = mine ? "" : m.sender;
+    }
+    const ppl = [me].concat(members.filter(x => x.user_id !== me.uid).map(x => ({ uid:x.user_id, name:x.name, cat:x.cat })));
+    const head = ppl.map(x => `<span class="hp"><span class="av big ${art(x.cat || "orange", "happy")}"></span><b>${E(x.name || "")}</b></span>`).join(`<span class="hh">${MI().mid ? "♥" : ""}</span>`);
+    const a = tpParts(rows[0].created_at), z = tpParts(rows[rows.length - 1].created_at), now = tpParts(Date.now());
+    const range = `${a.year}/${a.month}/${a.day} ～ ${z.year}/${z.month}/${z.day}`;
+    return `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>喵的小窩・聊天紀錄</title><style>
+${font ? `@font-face{font-family:Cubic;src:url(${font}) format("woff2")}` : ""}
+*{box-sizing:border-box}body{margin:0;background:#fbf3e8;background-image:radial-gradient(#f0dcc8 1.2px,transparent 1.4px);background-size:22px 22px;font-family:Cubic,"PingFang TC","Noto Sans TC",sans-serif;color:#4a3b3b;-webkit-font-smoothing:none}
+.wrap{max-width:560px;margin:0 auto;padding:14px 12px 40px}
+header{background:#fffaf0;border:3px solid #4a3b3b;box-shadow:4px 4px 0 #c98fa0;padding:14px 12px;text-align:center;margin-bottom:14px}
+header h1{margin:0 0 10px;font-size:20px;font-weight:400;color:#d45c7f}header h1 small{display:block;font-size:12px;color:#8a7777;margin-top:4px}
+.ppl{display:flex;justify-content:center;align-items:flex-end;gap:10px;flex-wrap:wrap}.hp{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}.hp b{font-weight:400}.hh{color:#ff8fab;font-size:18px;padding-bottom:20px}
+.meta{margin-top:10px;font-size:12px;color:#8a7777;line-height:1.7}
+.av{flex:0 0 36px;width:36px;height:36px;background:center/contain no-repeat;image-rendering:pixelated}.av.big{width:54px;height:54px}
+.day{text-align:center;margin:16px 0 8px}.day span{display:inline-block;background:#4a3b3b;color:#fff3e0;font-size:12px;padding:3px 10px}
+.sys{text-align:center;margin:8px 0;font-size:12px;color:#7a6262}.sys span{display:inline-block;background:#fff0f4;border:2px dashed #e3b3c2;padding:4px 10px;max-width:88%;line-height:1.5}.sys i{display:block;font-style:normal;font-size:10px;color:#b09a9a;margin-top:2px}
+.m{display:flex;gap:7px;margin:5px 0;align-items:flex-start}.m.me{justify-content:flex-end}.col{max-width:78%;display:flex;flex-direction:column}.m.me .col{align-items:flex-end}
+.who{font-size:11px;color:#8a7777;margin:2px 0 2px 2px}.line{display:flex;align-items:flex-end;gap:5px}.m.me .line{flex-direction:row-reverse}
+.bub{background:#fff;border:2px solid #4a3b3b;box-shadow:2px 2px 0 rgba(74,59,59,.25);padding:7px 10px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.m.me .bub{background:#ffd6e2}.bub.note{color:#8a7777;background:#f6efe8}.bub.letter{background:#fff7d6}.bub.letter b{display:block;font-weight:400;color:#c7732e;margin-bottom:3px}
+.tm{font-style:normal;font-size:10px;color:#a99;white-space:nowrap}.tag{display:inline-block;font-size:10px;background:#e8f4ff;border:1px solid #9cc4e4;padding:0 4px;margin-right:4px}
+.rq{font-size:12px;color:#7a6262;border-left:3px solid #ff8fab;padding:2px 6px;margin-bottom:5px;background:rgba(255,255,255,.6)}.rq b{font-weight:400;margin-right:4px;color:#d45c7f}
+.stk{display:block;width:84px;height:84px;background:center/contain no-repeat;image-rendering:pixelated}.stkN{display:block;font-size:10px;color:#a99}
+footer{text-align:center;font-size:11px;color:#a99;margin-top:24px;line-height:1.7}
+${css.join("\n")}
+</style></head><body><div class="wrap"><header><h1>喵的小窩・聊天紀錄<small>${E(MI().name || "")}</small></h1><div class="ppl">${head}</div><div class="meta">${range}・共 ${rows.length} 則訊息<br>${now.year}/${now.month}/${now.day} ${now.hour}:${now.minute} 由 ${E(me.name || "")} 匯出</div></header>
+${out.join("\n")}
+<footer>喵的小窩 Meow Nest ・ https://meow-nest.github.io/<br>照片和語音沒有放進這個檔案・字型：俐方體11號（SIL Open Font License）</footer></div></body></html>`;
+  }
   // ---------- 新手導覽（12/25）：第一次開小窩／加入的人，一隻貓帶著看 下面選單（首頁、遊戲、寵物機、聊天／連線、設定）----------
   // mw_tourNew＝建立或加入時設定，mw_tour＝看過（跳過也算）。設定「其他」→「新手導覽」可以再看一次。
   async function maybeTour(){

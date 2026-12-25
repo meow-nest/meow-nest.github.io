@@ -7168,5 +7168,19 @@ window.I18N_EN = {
   "想找人一起玩？這裡可以跟其他小窩的喵友配對、開房間。": "Want someone to play with? Match with friends from other nests or open a room here.",
   "換貓咪、整體風格、字體大小都在這裡。想再看一次導覽，也在設定的「其他」。": "Change your cat, theme and text size here. Want this tour again? It's under “Other” in Settings.",
   "下一步": "Next",
-  "開始玩吧！": "Let's play!"
+  "開始玩吧！": "Let's play!",
+  "聊天紀錄": "Chat history",
+  "把聊天室的對話存成一個網頁檔，用手機或電腦打開就是小窩的聊天泡泡，可以留著回味。": "Save your chats as a web page file. Open it on a phone or computer to see your chat bubbles again.",
+  "匯出聊天紀錄": "Export chat history",
+  "最近 30 天": "Last 30 days",
+  "自己選日期": "Pick dates",
+  "從": "From",
+  "到": "To",
+  "開始匯出": "Export",
+  "分享／存到檔案": "Share / Save to Files",
+  "整理中…": "Preparing…",
+  "這段時間沒有聊天紀錄": "No chats in this period",
+  "開始的日期要比結束早喔": "The start date must be before the end date",
+  "網路有點不穩，沒有匯出成功，再按一次試試": "Connection hiccup—export failed. Please try again.",
+  "下載好了，到「下載」資料夾找找看": "Downloaded! Check your Downloads folder."
 };

@@ -7702,3 +7702,17 @@ body.xmas .deskChat .dcHd{background:#fdf3e4}
 .mwTour .mtBtns{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .mwTour .mtSkip{flex:0 0 auto;white-space:nowrap;background:none;border:0;color:#8a7777;font:inherit;font-size:13px;padding:8px 4px;text-decoration:underline;cursor:pointer;min-height:32px}
 .mwTour .mtNext{min-height:36px;padding:6px 16px}
+
+/* ===== 12/25 匯出聊天紀錄 ===== */
+.exRange{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.exRange button{min-height:40px;background:var(--card);border:3px solid var(--line);box-shadow:2px 2px 0 var(--shadow);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.exRange button.on{background:var(--pink)}
+.exDates{display:flex;gap:8px;margin-bottom:6px}
+.exDates label{flex:1;display:flex;flex-direction:column;gap:3px;font-size:12px}
+.exDates input{width:100%;min-height:38px;font:inherit;font-size:13px}
+.exNote{text-align:left;line-height:1.6}
+.exProg{margin:8px 0;font-size:13px}
+.exBar{height:12px;border:2px solid var(--line);background:var(--card);margin-bottom:4px}
+.exBar i{display:block;height:100%;width:0;background:#ff8fab;transition:width .3s}
+#bExport svg{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
+.exAct{display:flex;gap:8px;margin-top:8px}.exAct .btn{flex:1}
