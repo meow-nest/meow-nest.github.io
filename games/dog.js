@@ -175,11 +175,11 @@ App.registerGame({
         st.log = Array.isArray(st.log) ? st.log.filter(x=>x && typeof x.a === "string").slice(-12) : [];
       } else delete st.d;
       return st; }
-    // 現在的狀態（照時間算，睡飽了自己醒）
+    // 現在的狀態（照時間算，睡飽了自己醒）。12/25：醒著時精神最低只會自己掉到 50（一天來一次的人打開就能玩）；玩累了低於 50 會慢慢回到 50，要更有精神就去睡覺
     function stats(d, t){ t = t || now(); let dt = Math.max(0, (t - d.t) / 3600e3); const o = Object.assign({}, d.s); let zz = d.zz;
       if(zz){ const full = Math.max(0, (100 - o.eng) / 50), a = Math.min(dt, full);
         o.eng += a*50; o.hun -= a*2.5; o.cln -= a*1.2; o.joy -= a*1; dt -= a; if(dt > 0){ zz = 0; } }
-      if(!zz && dt > 0){ const P = PERS[d.p] || PERS.act; o.hun -= dt*5*P.hun; o.cln -= dt*2.8; o.eng -= dt*5.5*P.eng; o.joy -= dt*6*P.joy; }
+      if(!zz && dt > 0){ const P = PERS[d.p] || PERS.act; o.hun -= dt*5*P.hun; o.cln -= dt*2.8; o.eng = o.eng > 50 ? Math.max(50, o.eng - dt*5.5*P.eng) : Math.min(50, o.eng + dt*8); o.joy -= dt*6*P.joy; }
       for(const k in o) o[k] = Math.max(0, Math.min(100, o[k]));
       return Object.assign(o, { zz }); }
     const dog = () => S0 && S0.d;

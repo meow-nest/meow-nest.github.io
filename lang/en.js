@@ -7213,5 +7213,8 @@ window.I18N_EN = {
   "家人聊天室可以投票了": "Family chat polls are here",
   "按聊天室的貓咪按鈕 →「投票」，全家一起決定吃什麼、去哪裡": "Tap the cat button in chat → “Poll” to decide what to eat or where to go together",
   "可以複選、匿名、設截止時間": "Multiple choice, anonymous, and deadlines",
-  "3 人以上的家人小窩才有": "For family nests with 3 or more people"
+  "3 人以上的家人小窩才有": "For family nests with 3 or more people",
+  "小狗比較有精神了": "The puppy has more energy now",
+  "一陣子沒來，打開也能馬上陪牠玩": "Even after a while away, you can play with it right away",
+  "玩累了還是要讓牠睡覺喔": "It still needs sleep when it gets tired from playing"
 };
