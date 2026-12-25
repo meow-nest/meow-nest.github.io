@@ -7375,5 +7375,6 @@ window.I18N_EN = {
   "這件事比占卜重要，水晶球先放旁邊。聽起來你最近很辛苦，謝謝你說出來。": "This matters more than any fortune, so let's put the crystal ball aside. It sounds like things have been really hard. Thank you for saying it.",
   "請找一個你信任的人陪你說說話。在台灣可以打 1925 安心專線（24 小時，免費）；如果現在就有危險，請打 119 或 110。": "Please talk to someone you trust. You can find a free helpline for your country at findahelpline.com. In Taiwan, call 1925 (free, 24 hours). If you are in danger right now, call your local emergency number.",
   "在別的國家的話，也請找當地的專線或身邊的人。": "Someone near you can help too. You don't have to carry this alone.",
-  "這一題貓貓不敢亂說。跟身體、吃藥、法律、錢有關的事，請問醫生或專業的人，比問水晶球可靠很多喔。": "The cat won't guess on this one. For health, medicine, legal or money matters, please ask a doctor or another professional. They're far more reliable than a crystal ball."
+  "這一題貓貓不敢亂說。跟身體、吃藥、法律、錢有關的事，請問醫生或專業的人，比問水晶球可靠很多喔。": "The cat won't guess on this one. For health, medicine, legal or money matters, please ask a doctor or another professional. They're far more reliable than a crystal ball.",
+  "我也來占卜": "Try it too"
 };

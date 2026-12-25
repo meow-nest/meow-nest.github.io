@@ -7973,3 +7973,16 @@ body[data-theme="night"] .dcHd{color:#5a3b2e}body[data-theme="night"] .dcHd>b,bo
 @media (max-width:379px){.fzCol{padding-left:10px;padding-right:10px}.fzRes{padding:24px 16px 20px}.fzTop{gap:14px}.fzC.l{width:112px}.fzLv{font-size:36px;letter-spacing:1px}.fzIn p{font-size:16px}.fzOpt{padding:18px 16px 16px}.fzStar i{width:12px;height:12px;}.fzSc{gap:9px 12px}.fzSc>div{font-size:14px}.fzAsk input{padding:12px 9px;font-size:16px}}
 .fzBar h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 @media (max-width:339px){.fzC.l{width:94px}.fzLv{font-size:30px}.fzHalo::before{width:180px;height:220px}.fzBar h2{font-size:19px;letter-spacing:0}}
+
+/* ===== 聊天室的占卜結果卡片（12/25）===== */
+.fzMsg{width:262px;max-width:100%;box-sizing:border-box;padding:12px 13px 13px;text-align:left;color:#f6ead8;background:radial-gradient(120% 70% at 50% 0,#4a2a86,#251050 60%,#180838);border:2px solid #e8b04a;border-radius:6px;box-shadow:0 0 0 2px #2a0f3a,0 4px 10px rgba(50,20,70,.35);margin:2px;position:relative}
+.fzMsg::before{content:"";position:absolute;inset:4px;border:1px solid rgba(255,227,154,.4);border-radius:3px;pointer-events:none}
+.fmH{display:block;text-align:center;font-size:13px;letter-spacing:2px;color:#ffd98a;margin-bottom:9px}.fmH::before,.fmH::after{content:"✦";font-size:9px;margin:0 7px;vertical-align:2px;opacity:.8}
+.fmC{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}.fmC i{font-style:normal;flex:0 0 calc((100% - 16px)/3);max-width:72px;min-width:0;text-align:center}.fmC img{display:block;width:100%;aspect-ratio:5/8;border-radius:4px;box-shadow:0 4px 9px rgba(5,0,15,.55)}.fmC img.rev{transform:rotate(180deg)}.fmC small{display:block;margin-top:5px;font-size:11px;line-height:1.3;color:#d9c8ee}
+.fmR{display:flex;gap:10px;align-items:center}.fmR .fmC{flex:0 0 80px}.fmR .fmC i{flex:0 0 80px;max-width:none}.fmR .fmC small{display:none}.fmR .fmT{flex:1;min-width:0}
+.fmO{display:block;height:128px;overflow:hidden;border-radius:4px}.fmO img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 9%}
+.fmT p,.fmB p{margin:0;font-size:14px;line-height:1.55;overflow-wrap:anywhere}.fmT em{display:block;font-style:normal;font-size:24px;line-height:1.3;letter-spacing:1px;color:#ffe39a;text-shadow:0 0 10px rgba(255,186,84,.5);margin:2px 0 4px;overflow-wrap:anywhere}.fzMsg>div:not(.fmR) .fmT{text-align:center;margin-top:8px}.fmT .q{color:#cdb8ec;font-size:13px}
+.fmB{margin-top:9px;padding-top:9px;border-top:1px solid rgba(232,176,74,.45)}.fmB p+p{margin-top:5px}.fmB .tg b{display:inline-block;font-weight:400;font-size:12px;padding:0 6px;margin-right:6px;border-radius:2px;background:#4f9a72;color:#fff}.fmB .tg b.no{background:#b85a55}
+.fmGo{display:block;width:100%;margin-top:11px;min-height:38px;font:inherit;font-size:14px;color:#3a1a10;background:linear-gradient(180deg,#fff1b8,#f0bd58 48%,#d48f34);border:1px solid #fff1b8;border-radius:4px;cursor:pointer;position:relative}
+.fmC small b{display:block;font-weight:400;color:#ff9fb0}
+.fmT em span{display:inline-block}.fmR .fmT em{font-size:21px;letter-spacing:0}.fmR .fmT em span+span{display:table;font-size:12px;line-height:1.5;color:#ffd0d8;text-shadow:none;border:1px solid #c9788a;border-radius:2px;padding:0 6px;margin-top:2px}

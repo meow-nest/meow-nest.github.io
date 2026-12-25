@@ -281,7 +281,7 @@ const App = (function(){
   // 只補還沒問過的（設定頁問過就不再問伺服器）
   ctx.myCats = async () => { try{ await Promise.all([MDG.ld ? 0 : mdgLoad(), SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad(), QS.ok ? 0 : qsLoad(), TY.ok ? 0 : tyLoad(), WT.ok ? 0 : wtLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
   // 用自己的名字在聊天室說一句話（例如轉盤結果「傳給 ta」）；成功回傳 true
-  ctx.say = async text => { try{ const row = await B.send(String(text).slice(0, 500), "text", me.name, me.cat); addMessage(row); return true; }catch(e){ return false; } };
+  ctx.say = async (text, media) => { try{ const row = await B.send(String(text).slice(0, 500), "text", me.name, me.cat, media || undefined); addMessage(row); return true; }catch(e){ return false; } };
   ctx.allMembers = () => members.map(m => ({ uid: m.user_id, name: m.name, cat: m.cat }));   // 全部成員（家人模式也是全家，記帳分帳用）
   ctx.rpc = (fn, args) => B.rpc ? B.rpc(fn, args) : Promise.reject(new Error("no_rpc"));
   // 12/23 秘密遊戲（update_131）：伺服器只廣播「有更新」{t:"sg", g, id, v, room?}，遊戲自己再用 RPC 拿畫面
@@ -1212,6 +1212,7 @@ const App = (function(){
     else if(m.kind==="voice") bub = voiceHtml(m, mine);
     else if(m.kind==="image") bub = `<span class="pic"><img data-media="${esc(m.media||"")}" ${imgCache[m.media]?`src="${esc(imgCache[m.media])}"`:""} alt="照片"></span>`;
     else if(m.kind==="poke") bub = `<div class="bub">戳了${mine?"對方":"你"}一下 🐾</div>`;
+    else if(fzOf(m)) bub = fzMsgHtml(m, fzOf(m), mine);
     else if(isSched(m)) bub = `<div class="bub schBub"><span class="schTag">${icon("hourglass")}定時訊息</span>${esc(m.body)}</div>`;
     else bub = `<div class="bub ${quote?"rqBub":""}">${quote}${esc(m.body)}</div>`;
     const p = partner(); let read = mine && p && (p.last_read||0) >= m.id;
@@ -1464,7 +1465,7 @@ const App = (function(){
     L.querySelectorAll(".pic img").forEach(im=>im.addEventListener("load",()=>{ if(atBottom && !keep) L.scrollTop=L.scrollHeight; }));
     fillImages();
     if(!L._rxBound){ L._rxBound = true; let lt = 0, lid = 0;   // 點兩下文字泡泡＝愛心（再點兩下拿掉）
-      L.addEventListener("click", e => { const b = e.target.closest(".bub,.stk"); const w = b && b.closest("[data-mid]");
+      L.addEventListener("click", e => { const b = e.target.closest(".bub,.stk,.fzMsg"); const w = b && b.closest("[data-mid]");
         if(!w || w.classList.contains("sys") || !B.msgReact || e.target.closest("button,a,[data-voice],img")) return;
         const id = +w.dataset.mid, m = messages.find(x => x.id === id); if(!m || !m.sender || !MRX_KINDS.test(m.kind)) return;
         const now = Date.now(); if(id === lid && now - lt < 320){ lt = 0; mRxSet(id, (MRX[id] || {})[me.uid] === "heart" ? "" : "heart"); } else { lt = now; lid = id; } }); }
@@ -1524,6 +1525,17 @@ const App = (function(){
   }
   // replies are stored in the (otherwise unused) media column of text/sticker messages: {"r":id,"n":name,"t":preview}
   let replyTo = null;
+  // 占卜結果卡片（12/25）：kind text，media＝{"fz":1,g:遊戲,c:[±(牌序號+1)],h:大字}；內文照舊是整段文字（舊版、推播、搜尋看這個），這裡把牌面畫出來。別人也能寫，先檢查
+  const FZ_NAME = { fdaily:"每日運勢", ftarot:"貓咪塔羅牌", fask:"問一個問題", fduo:"默契占卜" };
+  function fzOf(m){ if(!m || m.kind !== "text" || typeof m.media !== "string" || !m.media.startsWith('{"fz":1')) return null;
+    let o; try{ o = JSON.parse(m.media); }catch(e){ return null; } if(!o || !Object.prototype.hasOwnProperty.call(FZ_NAME, o.g)) return null;
+    return { g:o.g, c:(Array.isArray(o.c) ? o.c : []).filter(n => Number.isInteger(n) && n !== 0 && Math.abs(n) <= 78).slice(0, 5), h:typeof o.h === "string" ? o.h.slice(0, 24) : "" }; }
+  function fzMsgHtml(m, o, mine){
+    const F = window.FORTUNE || {}, av = "?v=" + (F.AV || 1), T = F.tarot || [], L = String(m.body || "").split("\n").map(x => x.trim()), ask = o.g === "fask", q = ask ? L[0].replace(/^🔮 我問水晶球：/, "") : "", rest = L.slice(ask ? 2 : 1).filter(Boolean), one = o.c.length === 1;
+    const pic = o.c.length ? `<span class="fmC n${o.c.length}">${o.c.map(n => `<i><img src="fortune/c${Math.abs(n) - 1}.webp${av}" class="${n < 0 ? "rev" : ""}" alt="" loading="lazy"><small>${esc((T[Math.abs(n) - 1] || {}).n || "")}${n < 0 ? "<b>逆位</b>" : ""}</small></i>`).join("")}</span>` : `<span class="fmO"><img src="fortune/n_${o.g}.jpg?v=1" alt="" loading="lazy"></span>`;
+    const line = x => { const t = /^(宜|忌)：(.*)$/.exec(x); return t ? `<p class="tg"><b class="${t[1] === "忌" ? "no" : ""}">${t[1]}</b>${esc(t[2])}</p>` : `<p>${esc(x)}</p>`; };
+    return `<div class="fzMsg"><span class="fmH">${FZ_NAME[o.g]}</span><div class="${one ? "fmR" : ""}" data-noi18n>${pic}<div class="fmT">${q ? `<p class="q">${esc(q)}</p>` : ""}${o.h ? `<em>${o.h.split("・").map(x => `<span>${esc(x)}</span>`).join(one ? " " : "・")}</em>` : ""}${one ? line(rest[0] || "") : ""}</div></div>${(one ? rest.slice(1) : rest).length ? `<div class="fmB" data-noi18n>${(one ? rest.slice(1) : rest).map(line).join("")}</div>` : ""}${mine ? "" : `<button class="fmGo" data-fzgo="${o.g}">我也來占卜</button>`}</div>`; }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-fzgo]"); if(!b || !FZ_NAME[b.dataset.fzgo]) return; e.stopPropagation(); SFX.tap(); go("game-" + b.dataset.fzgo); });
   const isSched = m => m && m.kind==="text" && m.media === '{"sch":1}';   // 定時訊息（伺服器時間到才送出的）
   function replyOf(m){ if(!m || !m.media || (m.kind!=="text" && m.kind!=="sticker") || m.media[0]!=="{") return null; try{ const o = JSON.parse(m.media); return o && o.r ? o : null; }catch(e){ return null; } }
   function startReply(m){

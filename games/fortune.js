@@ -5,6 +5,7 @@
 //       game_state「fduo」（兩個人）{v:1, u:{uid前8碼:{d, a:[顏色,圖案,地方]}}}。文字都在 fortune_data.js，存檔只放編號。
 (function(){
 const F = window.FORTUNE, AV = "1";                          // 換圖、換影片時 AV 加一
+F.AV = AV;   // 聊天室的占卜卡片也用同一個版本
 const url = f => `fortune/${f}?v=${AV}`;
 const pad = n => String(n).padStart(2, "0");
 const tpDay = (off = 0) => { const d = new Date(Date.now() + 8 * 3600e3 + off * 86400e3); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
@@ -111,7 +112,7 @@ function game(id, host, ctx){
   const dstr = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
   const btns = a => `<div class="fzBtns">${a.map(([k, t, c]) => `<button class="btn ${c || ""}" data-b="${k}">${t}</button>`).join("")}</div>`;
   const bind = m => B.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { if(busy) return; tap(); m[b.dataset.b] && m[b.dataset.b](b); });
-  async function chat(t, b){ if(b){ b.disabled = true; } const ok = await ctx.say(t); ctx.toast(ok ? (mode() === "solo" ? "存到聊天室了" : "傳到聊天室囉") : "傳不出去，等一下再試"); if(b && !ok) b.disabled = false; }
+  async function chat(t, b, o){ if(b){ b.disabled = true; } const ok = await ctx.say(t, JSON.stringify(Object.assign({ fz:1, g:id }, o))); ctx.toast(ok ? (mode() === "solo" ? "存到聊天室了" : "傳到聊天室囉") : "傳不出去，等一下再試"); if(b && !ok) b.disabled = false; }
 
   // ===== 存成圖片（寬 1080，高度看文字多少）=====
   const img = s => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = s; });
@@ -201,7 +202,7 @@ function game(id, host, ctx){
     B.innerHTML = `<div class="fzRes" ${NOI}><div class="fzTop">${`<span class="fzHalo">${cardHtml(r.card, 0, "l", !fresh)}</span>`}<div class="fzIn"><small>${dstr(d)} 今天的運勢</small><em class="fzLv">${r.lv}</em><p>${r.msg}</p><small class="fzG">今天的牌：${T.n}<br>${T.k}</small></div></div>${scoreHtml(r)}<p class="fzHint">${r.hint}</p>
       <div class="fzGB"><div><b>宜</b>${r.good}</div><div><b class="b">忌</b>${r.bad}</div></div><div class="fzLk"><span>幸運色<b><i style="background:${r.color[1]}"></i>${r.color[0]}</b></span><span>幸運小物<b>${r.item}</b></span><span>幸運數字<b>${r.num}</b></span></div></div>
       ${btns([["chat", mode() === "solo" ? "記到聊天室" : "傳到聊天室"], ["img", "存成圖片", "sub"]].filter(q => !(q[0] === "chat" && mode() === "solo")))}<p class="fzTip s">每天一次，明天再來找我</p>${nestHtml()}`; nestBind();
-    bind({ chat:b => chat(`🔮 我今天的運勢是「${r.lv}」\n${r.msg}\n${r.hint}\n宜：${r.good}\n忌：${r.bad}\n幸運色 ${r.color[0]}・幸運小物 ${r.item}・幸運數字 ${r.num}`, b),
+    bind({ chat:b => chat(`🔮 我今天的運勢是「${r.lv}」\n${r.msg}\n${r.hint}\n宜：${r.good}\n忌：${r.bad}\n幸運色 ${r.color[0]}・幸運小物 ${r.item}・幸運數字 ${r.num}`, b, { c:[r.card + 1], h:r.lv }),
       img:() => save({ title:"今天的運勢", sub:`${d.replace(/-/g, "/")}・${ctx.me.name}`, cards:[{ n:r.card }], lv:r.lv, lead:`今天的牌：${T.n}・${T.k}`, lines:[{ t:r.msg, z:40, g:20 }, ...r.s.map(([k, n]) => ({ t:F.asp[k], stars:n, z:32 })), { t:r.hint, z:32, c:"#d9b8ff", g:6 }, { hr:1 }, { tag:"宜", t:r.good, z:34, g:10 }, { tag:"忌", tc:"#c0605a", t:r.bad, z:34, g:14 }, { t:`幸運色 ${r.color[0]}・幸運數字 ${r.num}`, z:30, c:"#ffd98a", g:0 }, { t:`幸運小物 ${r.item}`, z:30, c:"#ffd98a" }] }) });
     if(fresh){ say(F.jump[Math.floor(Math.random() * F.jump.length)]); const R = B.querySelector(".fzRes"); R.classList.add("hold"); look(R); await wait(520); if(!alive) return; await flip(B.querySelector(".fzTop .fzC")); if(!alive) return; R.classList.remove("hold"); say(`${r.lv}！你抽到「${T.n}」。${T.t}`, true); }
     else say(`今天是「${r.lv}」喔。${T.t}`, true);
@@ -241,7 +242,7 @@ function game(id, host, ctx){
       ${C.map((c, k) => `<div class="fzRd"><h4>${N > 1 ? PO[k] + "・" : ""}${c.T.n}<small>${c.rev ? "逆位・" : ""}${c.T.k}</small></h4>${TK && (N === 1 || k === (N === 5 ? 0 : 1)) ? `<p class="q">${F.tcat[tq]}</p>` : ""}<p>${c.x}</p>${k === tipAt ? `<p class="tip">貓貓建議：${c.T.t}</p>` : ""}</div>`).join("")}${sum.length ? `<div class="fzSum"><b>整體來看</b>${sum.map(x => `<p>${x}</p>`).join("")}</div>` : ""}</div>
       ${btns([...(mode() === "solo" ? [] : [["chat", "傳到聊天室"]]), ["img", "存成圖片", "sub"], ["again", "再問一題", "sub"]])}`;
     B.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const c = C[+b.dataset.z]; if(!b.querySelector(".face")) return; tap(); sheet(`<img class="fzBig${c.rev ? " rev" : ""}" src="${url("c" + c.i + ".webp")}" alt=""><h3>${c.T.n}${c.rev ? "・逆位" : ""}</h3><p class="fzTip">${c.T.k}</p><button class="btn sub" data-x>關閉</button>`, "big"); });
-    bind({ again:() => { show("idle"); tStart(); hi(); }, chat:b => chat(`🔮 我抽到的塔羅牌：${C.map((c, k) => (N > 1 ? PO[k] + "「" : "「") + c.T.n + (c.rev ? "・逆位" : "") + "」").join(" ")}\n${N === 1 ? C[0].x + "\n貓貓建議：" + C[0].T.t : sum.join("\n") + "\n貓貓建議：" + C[tipAt].T.t}`.slice(0, 480), b),
+    bind({ again:() => { show("idle"); tStart(); hi(); }, chat:b => chat(`🔮 我抽到的塔羅牌：${C.map((c, k) => (N > 1 ? PO[k] + "「" : "「") + c.T.n + (c.rev ? "・逆位" : "") + "」").join(" ")}\n${N === 1 ? C[0].x + "\n貓貓建議：" + C[0].T.t : sum.join("\n") + "\n貓貓建議：" + C[tipAt].T.t}`.slice(0, 480), b, { c:got, h:N === 1 ? C[0].T.n + (C[0].rev ? "・逆位" : "") : "" }),
       img:() => save({ title:"貓咪塔羅牌", sub:`${today().replace(/-/g, "/")}・${ctx.me.name}`, cards:C.map((c, k) => ({ n:c.i, rev:c.rev, l:N > 1 ? PO[k] : "" })), lv:N === 1 ? C[0].T.n : "", lead:N === 1 ? (C[0].rev ? "逆位・" : "") + C[0].T.k : "", lines:N === 1 ? [{ t:C[0].x, z:42, g:20 }, { hr:1 }, { t:"貓貓建議", z:32, c:"#ffd98a", g:0 }, { t:C[0].T.t, z:38, c:"#a8e6c0" }] : [...C.map((c, k) => [{ t:`${PO[k]}・${c.T.n}${c.rev ? "（逆位）" : ""}`, z:38, c:"#ffd98a", g:-2 }, { t:c.x, z:32, g:18 }]).flat(), { hr:1 }, ...sum.map(t => ({ t, z:34, c:"#a8e6c0", g:4 }))] }) });
     say(F.jump[Math.floor(Math.random() * F.jump.length)]); look(B.querySelector(".fzRes")); await wait(520); { let q = 0; for(const c of B.querySelectorAll(".fzRow .fzC")){ if(!alive) return; q++; if(N > 1 && $("#fzHw")) $("#fzHw").textContent = `正在翻第 ${q} 張，共 ${N} 張……`; await flip(c); } } if(!alive) return; B.querySelector(".fzRes").classList.remove("hold");
     say(N === 1 ? `是「${C[0].T.n}」${C[0].rev ? "，而且牠倒過來了" : ""}。${C[0].T.t}` : sum[0] || C[tipAt].T.t, true);
@@ -284,7 +285,7 @@ function game(id, host, ctx){
   const kindSay = g => g.a && /^選/.test(g.n) ? `${g.n}！` : `${g.n.replace(/^星星說：/, "")}。`;
   function aShow(q, g){
     B.innerHTML = `<div class="fzRes fzAns" ${NOI}><small data-noi18n>「${esc(q)}」</small><em class="fzLv">${esc(g.n)}</em><p>${esc(g.t)}</p>${g.s ? `<p class="s">${esc(g.s)}</p>` : ""}</div>${btns([...(mode() === "solo" ? [] : [["chat", "傳到聊天室"]]), ["img", "存成圖片", "sub"], ["again", "再問一題", "sub"]])}<p class="fzTip s">同一題一天只有一個答案，換個問法也可以</p>`; say(kindSay(g), true); look(B.querySelector(".fzRes"));
-    bind({ again:() => { show("idle"); aStart(); say("還想問什麼？", true); }, chat:b => chat(`🔮 我問水晶球：「${q}」\n${g.n}\n${g.t}`, b), img:() => save({ title:"問水晶球", sub:`${today().replace(/-/g, "/")}・${ctx.me.name}`, lv:g.n.replace(/^星星說：/, ""), lines:[{ t:`「${q}」`, z:38, c:"#c9b3ea", a:"center", g:22 }, { hr:1 }, { t:g.t, z:44, a:"center", g:24 }, ...(g.s ? [{ t:g.s, z:34, c:"#a8e6c0", a:"center" }] : [])] }) });
+    bind({ again:() => { show("idle"); aStart(); say("還想問什麼？", true); }, chat:b => chat(`🔮 我問水晶球：「${q}」\n${g.n}\n${g.t}${g.s ? "\n" + g.s : ""}`, b, { h:g.n.replace(/^(星星|貓貓)說：/, "").slice(0, 24) }), img:() => save({ title:"問水晶球", sub:`${today().replace(/-/g, "/")}・${ctx.me.name}`, lv:g.n.replace(/^星星說：/, ""), lines:[{ t:`「${q}」`, z:38, c:"#c9b3ea", a:"center", g:22 }, { hr:1 }, { t:g.t, z:44, a:"center", g:24 }, ...(g.s ? [{ t:g.s, z:34, c:"#a8e6c0", a:"center" }] : [])] }) });
   }
 
   // ===================== 默契占卜 =====================
@@ -330,7 +331,7 @@ function game(id, host, ctx){
     const p = pt(); if(!p) return uStart(); const d = today(), a = D[meK()].a, b = D[u8(p.user_id)].a, r = duoCalc(a, b, meK(), u8(p.user_id), d), Q = quiz(), R = rng(`c|${d}|${a.join()}|${b.join()}`), i0 = r.same.length ? pick(R, r.same) : Math.floor(R() * 3), cm = a[i0] === b[i0] ? pick(R, F.dsame).replace("{x}", Q[i0].n(a[i0])) : pick(R, F.ddiff).replace("{a}", Q[i0].n(a[i0])).replace("{b}", Q[i0].n(b[i0]));
     B.innerHTML = `<div class="fzRes fzDuo" ${NOI}><div class="fzVs"><span class="av">${ctx.sprite(ctx.me.cat, "love")}</span><div class="fzPct"><b id="fzPc">${fresh ? 0 : r.sc}</b>%</div><span class="av r">${ctx.sprite(p.cat, "love")}</span></div><em class="fzLv">${r.lv.n}</em><p>${r.msg}</p>
       <div class="fzCmp">${[0, 1, 2].map(i => `<h5>${Q[i].t}</h5><div class="${a[i] === b[i] ? "same" : ""}"><span>${Q[i].n(a[i])}</span><small>${a[i] === b[i] ? "一樣！" : "／"}</small><span>${Q[i].n(b[i])}</span></div>`).join("")}</div><p class="fzHint">${cm}</p><div class="fzGB one"><div><b>今天一起</b>${r.todo}</div><div><b class="b">小提醒</b>${r.rem}</div></div></div>${btns([["chat", "傳到聊天室"], ["img", "存成圖片", "sub"]])}<p class="fzTip s">每天一次，明天可以再占一次</p>`;
-    bind({ chat:x => chat(`🔮 我們今天的默契占卜：${r.sc}%「${r.lv.n}」\n${cm}\n今天一起：${r.todo}`, x), img:() => save({ title:"默契占卜", sub:`${d.replace(/-/g, "/")}・${ctx.me.name} & ${p.name}`, pct:1, lv:`${r.sc}%`, lead:r.lv.n, lines:[{ t:r.msg, z:38, a:"center", g:18 }, { hr:1 }, ...[0, 1, 2].map(i => ({ t:`${Q[i].t.replace(/？$/, "")}：${Q[i].n(a[i])}${a[i] === b[i] ? "（一樣！）" : " ／ " + Q[i].n(b[i])}`, z:30, c:a[i] === b[i] ? "#ffd98a" : "#d8c8ee", g:6 })), { t:cm, z:34, c:"#d9b8ff", g:18 }, { tag:"今天一起", t:r.todo, z:34, g:10 }, { tag:"小提醒", tc:"#c0605a", t:r.rem, z:34 }] }) });
+    bind({ chat:x => chat(`🔮 我們今天的默契占卜：${r.sc}%「${r.lv.n}」\n${cm}\n今天一起：${r.todo}`, x, { h:`${r.sc}%・${r.lv.n}` }), img:() => save({ title:"默契占卜", sub:`${d.replace(/-/g, "/")}・${ctx.me.name} & ${p.name}`, pct:1, lv:`${r.sc}%`, lead:r.lv.n, lines:[{ t:r.msg, z:38, a:"center", g:18 }, { hr:1 }, ...[0, 1, 2].map(i => ({ t:`${Q[i].t.replace(/？$/, "")}：${Q[i].n(a[i])}${a[i] === b[i] ? "（一樣！）" : " ／ " + Q[i].n(b[i])}`, z:30, c:a[i] === b[i] ? "#ffd98a" : "#d8c8ee", g:6 })), { t:cm, z:34, c:"#d9b8ff", g:18 }, { tag:"今天一起", t:r.todo, z:34, g:10 }, { tag:"小提醒", tc:"#c0605a", t:r.rem, z:34 }] }) });
     if(fresh){ let k = 0; const t = setInterval(() => { const e = $("#fzPc"); if(!alive || !e) return clearInterval(t); k = Math.min(r.sc, k + 3); e.textContent = k; if(k % 9 === 0) tone(500 + k * 6, .05, { type:"triangle", vol:.12 }); if(k >= r.sc){ clearInterval(t); chime(1); try{ ctx.burst && r.sc >= 85 && ctx.burst(); }catch(x){} } }, 34); }
     say(`${r.lv.n}！今天的任務是：${r.todo}${/[？！。]$/.test(r.todo) ? "" : "。"}`, true);
   }
