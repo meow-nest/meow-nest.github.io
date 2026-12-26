@@ -17,7 +17,7 @@ const pick = (R, a) => a[Math.floor(R() * a.length)];
 const wpick = (R, a) => { let s = 0; a.forEach(x => s += x.w); let r = R() * s; for(const x of a){ r -= x.w; if(r < 0) return x; } return a[0]; };
 const DAY = /^\d{4}-\d\d-\d\d$/;
 const int = (x, a, b) => Number.isInteger(x) && x >= a && x <= b;
-const LS = "mw_fz"; const ld = () => { let o; try{ o = JSON.parse(localStorage.getItem(LS) || "{}"); }catch(e){} if(!o || typeof o !== "object" || Array.isArray(o)) o = {}; o.askLog = (Array.isArray(o.askLog) ? o.askLog : []).filter(x => x && typeof x.q === "string" && typeof x.a === "string").slice(0, 6); o.seen = (Array.isArray(o.seen) ? o.seen : []).filter(x => typeof x === "string").slice(0, 90); { const m = o.ans && typeof o.ans === "object" && o.ans.d === tpDay() && o.ans.m && typeof o.ans.m === "object" ? o.ans.m : {}, q = {}; for(const k of Object.keys(m).slice(-40)){ const g = m[k]; if(g && ["n", "t", "a"].every(x => typeof g[x] === "string")) q[k] = { n:g.n, t:g.t, a:g.a, s:typeof g.s === "string" ? g.s : "" }; } o.ans = { d:tpDay(), m:q }; } if(!o.cat || typeof o.cat !== "object") o.cat = {}; return o; }, sv = o => { try{ localStorage.setItem(LS, JSON.stringify(o)); }catch(e){} };
+const SEEN = 2000, LS = "mw_fz"; const ld = () => { let o; try{ o = JSON.parse(localStorage.getItem(LS) || "{}"); }catch(e){} if(!o || typeof o !== "object" || Array.isArray(o)) o = {}; o.askLog = (Array.isArray(o.askLog) ? o.askLog : []).filter(x => x && typeof x.q === "string" && typeof x.a === "string").slice(0, 6); o.seen = (Array.isArray(o.seen) ? o.seen : []).filter(x => typeof x === "string").slice(0, SEEN); { const m = o.ans && typeof o.ans === "object" && o.ans.d === tpDay() && o.ans.m && typeof o.ans.m === "object" ? o.ans.m : {}, q = {}; for(const k of Object.keys(m).slice(-40)){ const g = m[k]; if(g && ["n", "t", "a"].every(x => typeof g[x] === "string")) q[k] = { n:g.n, t:g.t, a:g.a, s:typeof g.s === "string" ? g.s : "" }; } o.ans = { d:tpDay(), m:q }; } if(!o.cat || typeof o.cat !== "object") o.cat = {}; return o; }, sv = o => { try{ localStorage.setItem(LS, JSON.stringify(o)); }catch(e){} };
 const NAME = { fdaily:"每日運勢", ftarot:"貓咪塔羅牌", fask:"問一個問題", fduo:"默契占卜" };
 const DEF = { fdaily:"orange", ftarot:"black", fask:"white", fduo:"lilac" };
 // 外文介面：占卜內容（題目、結果）留中文、不讓翻譯去動它（只翻到一半會很怪）；簡體照樣轉。引導的句子（GUIDE）有翻譯
@@ -34,12 +34,21 @@ const cleanF = st => { const o = {}; const u = st && st.u && typeof st.u === "ob
 const cleanD = st => { const o = {}; const u = st && st.u && typeof st.u === "object" ? st.u : {}; for(const k of Object.keys(u).slice(0, 6)){ const x = u[k]; if(!x || !DAY.test(x.d) || !Array.isArray(x.a) || x.a.length !== 3 || !x.a.every(n => int(n, 0, 5))) continue; o[k] = { d:x.d, a:x.a.slice() }; } return o; };
 
 // 每日運勢的內容
+// 每天一次的占卜（每日運勢、默契占卜）：每個人（每一對）有自己的句子順序，一天用一句，整疊用完才從頭來。只看日期和帳號，每支手機都一樣
+const NEW_DAY = "2026-12-28";   // 這天起用新的挑法；以前的日子照舊的算，當天的結果才不會變
+const dayNo = d => Math.floor(Date.parse(d + "T00:00:00Z") / 864e5);
+const old_ = a => a.n0 ? a.slice(0, a.n0) : a;
+const turn = (a, who, d, tag, per = 1, k = 0) => { const R = rng(`t|${who}|${tag}`), o = a.map((_, i) => i); for(let i = o.length - 1; i > 0; i--){ const j = Math.floor(R() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return a[o[(dayNo(d) * per + k) % o.length]]; };
+const daily_ = (R, a, who, d, tag) => { const x = pick(R, old_(a)); return d >= NEW_DAY ? turn(a, who, d, tag) : x; };
+// 想玩幾次就幾次的（塔羅、問一個問題）：看過的記在手機，沒看過的先出；全部看過了就從最久以前看的那幾句挑
+const sid = x => hash(Array.isArray(x) ? x[0] + x[1] : x).toString(36);
+function fresh_(L, a, R){ const at = x => L.seen.indexOf(sid(x)); let b = a.filter(x => at(x) < 0); if(!b.length) b = a.slice().sort((x, y) => at(y) - at(x)).slice(0, R ? Math.max(1, Math.ceil(a.length / 4)) : 1); const x = R ? pick(R, b) : b[0], h = sid(x); L.seen = [h, ...L.seen.filter(q => q !== h)].slice(0, SEEN); return x; }
 function daily(uid, d, k, mode){
   const Q = rng(`fd|${u8(uid)}|${d}`), dk = Array.from({ length:78 }, (_, i) => i); for(let i = 77; i > 0; i--){ const j = Math.floor(Q() * (i + 1)); [dk[i], dk[j]] = [dk[j], dk[i]]; }
   const card = dk[k] || 0, hd = F.tarot[card].h, R = rng(`f1|${u8(uid)}|${d}|${k}`), lv = wpick(R, hd ? F.lv.slice(2) : F.lv), base = { "大吉":4, "中吉":3.4, "小吉":3, "平穩":2.6, "貓貓運":2.2 }[lv.n];
   const st = () => Math.max(2, Math.min(5, Math.round(base + R() * 2 - .6)));
-  const o = { lv:lv.n, msg:pick(R, lv.t), s:[["mood", st()], [F.asp[mode] ? mode : "couple", st()], ["work", st()], ["luck", st()]], good:pick(R, F.good), bad:pick(R, F.bad), item:pick(R, F.item), color:pick(R, F.color), num:1 + Math.floor(R() * 99), card };
-  const top = Math.max(...o.s.map(x => x[1])), a = pick(R, o.s.filter(x => x[1] === top))[0]; o.hint = pick(R, F.hint[a] || F.hint.mood); return o;
+  const o = { lv:lv.n, msg:daily_(R, lv.t, u8(uid), d, lv.n), s:[["mood", st()], [F.asp[mode] ? mode : "couple", st()], ["work", st()], ["luck", st()]], good:daily_(R, F.good, u8(uid), d, "g"), bad:daily_(R, F.bad, u8(uid), d, "b"), item:daily_(R, F.item, u8(uid), d, "i"), color:daily_(R, F.color, u8(uid), d, "c"), num:1 + Math.floor(R() * 99), card };
+  const top = Math.max(...o.s.map(x => x[1])), a = pick(R, o.s.filter(x => x[1] === top))[0]; o.hint = daily_(R, F.hint[a] || F.hint.mood, u8(uid), d, "h" + a); return o;
 }
 
 function game(id, host, ctx){
@@ -224,28 +233,28 @@ function game(id, host, ctx){
     fan(N, PO, "選一張牌", "", async a => { const got = a.map(i => deck[i]); busy = true; pre(got.map(n => Math.abs(n) - 1)); const ok = await cast("", { n:N, p:putMine({ t:got }) }); if(!ok) return; busy = false; tShow(got); });
   }
   // 整體解讀：大牌多不多、哪個牌組最多、有沒有重複的數字、人物牌、正逆位
-  function whole(C){
-    const N = C.length, o = [], mj = C.filter(c => c.i < 22).length, rv = C.filter(c => c.rev).length, mi = C.filter(c => c.i > 21).map(c => c.T), W = F.whole;
-    if(mj >= Math.ceil(N / 2)) o.push(W.major[0].replace("{n}", mj)); else if(!mj) o.push(W.minor[0]);
-    const sc = F.suit.map(x => mi.filter(t => t.su === x).length), mx = Math.max(...sc); if(mx >= 2 && sc.filter(x => x === mx).length === 1) o.push(W.suit[sc.indexOf(mx)]);
+  function whole(C, fr){
+    const N = C.length, o = [], mj = C.filter(c => c.i < 22).length, rv = C.filter(c => c.rev).length, mi = C.filter(c => c.i > 21).map(c => c.T), W = F.whole, V = F.whole2;
+    if(mj >= Math.ceil(N / 2)) o.push(fr(V.major).replace("{n}", mj)); else if(!mj) o.push(fr(V.minor));
+    const sc = F.suit.map(x => mi.filter(t => t.su === x).length), mx = Math.max(...sc); if(mx >= 2 && sc.filter(x => x === mx).length === 1) o.push(fr(V["s" + sc.indexOf(mx)]));
     for(let n = 1; n <= 10; n++) if(mi.filter(t => t.no === n).length > 1) o.push(W.no[n - 1]);
-    const ct = mi.filter(t => t.no > 10).length; if(ct > 1) o.push(W.court[0].replace("{n}", ct));
-    if(N === 5){ if(!rv && !C.some(c => c.T.h)) o.push(W.up[0]); else if(rv >= 3) o.push(W.rev[0]); o.push(W.end[(C[4].T.h ? "H" : "G") + (C[4].rev ? "R" : "U")]); }
+    const ct = mi.filter(t => t.no > 10).length; if(ct > 1) o.push(fr(V.court).replace("{n}", ct));
+    if(N === 5){ if(!rv && !C.some(c => c.T.h)) o.push(fr(V.up)); else if(rv >= 3) o.push(fr(V.rev)); o.push(fr(V[(C[4].T.h ? "H" : "G") + (C[4].rev ? "R" : "U")])); }
     return o;
   }
   async function tShow(got){
-    const N = got.length, C = got.map(n => ({ i:Math.abs(n) - 1, rev:n < 0, T:F.tarot[Math.abs(n) - 1] })), R = rng(got.join() + today()), PO = N === 5 ? F.p5 : F.tpos, TK = { love:"l", work:"w", mood:"m" }[tq], topic = c => TK ? c.T[TK][c.rev ? 1 : 0] : c.rev ? c.T.r : c.T.u, past = c => c.T.p + (c.rev ? pick(R, F.revP) : ""), next = c => c.T.f + (c.rev ? pick(R, F.revF) : "");
+    const N = got.length, C = got.map(n => ({ i:Math.abs(n) - 1, rev:n < 0, T:F.tarot[Math.abs(n) - 1] })), R = rng(got.join() + today()), PO = N === 5 ? F.p5 : F.tpos, TK = { love:"l", work:"w", mood:"m" }[tq], M = ld(), one = (...a) => fresh_(M, a.filter(Boolean)), U = T => one(T.u, T.u2), V = T => one(T.r, T.r2), topic = c => one(TK && c.T[TK][c.rev ? 1 : 0], c.rev ? c.T.r : c.T.u, c.rev ? c.T.r2 : c.T.u2), past = c => c.T.p + (c.rev ? fresh_(M, F.revP, R) : ""), next = c => c.T.f + (c.rev ? fresh_(M, F.revF, R) : "");
     // 每個位置有自己的唸法。三張：過去、現在、接下來；五張：現況、阻礙、原因、建議、結果
-    C.forEach((c, k) => c.x = N === 1 ? topic(c) : N === 3 ? [past, topic, next][k](c) : [topic, q => `擋在前面的是「${q.T.k}」的課題。${q.T.h ? q.T.u : q.T.r}`, past, q => q.T.h ? q.rev ? q.T.r : `要小心「${q.T.k}」的狀況，先有準備就不怕。` : q.rev ? `先不要急。${q.T.r}` : q.T.u, next][k](c));
-    const pr = N === 3 ? pick(R, F.pair.find(x => x.k === C.map(c => !!c.T.h === c.rev ? "G" : "B").join("")).t) : "", wh = N > 1 ? whole(C) : [], sum = [pr, ...wh].filter(Boolean), tipAt = N === 5 ? 3 : N - 1;
+    C.forEach((c, k) => c.x = N === 1 ? topic(c) : N === 3 ? [past, topic, next][k](c) : [topic, q => `擋在前面的是「${q.T.k}」的課題。${q.T.h ? U(q.T) : V(q.T)}`, past, q => q.T.h ? q.rev ? V(q.T) : `要小心「${q.T.k}」的狀況，先有準備就不怕。` : q.rev ? `先不要急。${V(q.T)}` : U(q.T), next][k](c));
+    const pr = N === 3 ? fresh_(M, F.pair.find(x => x.k === C.map(c => !!c.T.h === c.rev ? "G" : "B").join("")).t, R) : "", wh = N > 1 ? whole(C, a => fresh_(M, a, R)) : [], sum = [pr, ...wh].filter(Boolean), tipAt = N === 5 ? 3 : N - 1, tip = one(C[tipAt].T.t, C[tipAt].T.t2); L = ld(); L.seen = M.seen; sv(L);
     B.innerHTML = `<div class="fzRes hold" ${NOI}><div class="fzRow${N === 1 ? " one" : N === 5 ? " five" : ""}">${C.map((c, k) => `<div class="fzT">${N > 1 ? `<small>${PO[k]}</small>` : ""}<button data-z="${k}" aria-label="放大看">${cardHtml(c.i, c.rev, N === 1 ? "xl" : "m3")}</button><b>${c.T.n}${c.rev ? "<i>逆位</i>" : ""}</b></div>`).join("")}</div><p class="fzHw" id="fzHw">正在翻牌……</p><p class="fzTip s">點牌可以放大看</p>
-      ${C.map((c, k) => `<div class="fzRd"><h4>${N > 1 ? PO[k] + "・" : ""}${c.T.n}<small>${c.rev ? "逆位・" : ""}${c.T.k}</small></h4>${TK && (N === 1 || k === (N === 5 ? 0 : 1)) ? `<p class="q">${F.tcat[tq]}</p>` : ""}<p>${c.x}</p>${k === tipAt ? `<p class="tip">貓貓建議：${c.T.t}</p>` : ""}</div>`).join("")}${sum.length ? `<div class="fzSum"><b>整體來看</b>${sum.map(x => `<p>${x}</p>`).join("")}</div>` : ""}</div>
+      ${C.map((c, k) => `<div class="fzRd"><h4>${N > 1 ? PO[k] + "・" : ""}${c.T.n}<small>${c.rev ? "逆位・" : ""}${c.T.k}</small></h4>${TK && (N === 1 || k === (N === 5 ? 0 : 1)) ? `<p class="q">${F.tcat[tq]}</p>` : ""}<p>${c.x}</p>${k === tipAt ? `<p class="tip">貓貓建議：${tip}</p>` : ""}</div>`).join("")}${sum.length ? `<div class="fzSum"><b>整體來看</b>${sum.map(x => `<p>${x}</p>`).join("")}</div>` : ""}</div>
       ${btns([...(mode() === "solo" ? [] : [["chat", "傳到聊天室"]]), ["img", "存成圖片", "sub"], ["again", "再問一題", "sub"]])}`;
     B.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const c = C[+b.dataset.z]; if(!b.querySelector(".face")) return; tap(); sheet(`<img class="fzBig${c.rev ? " rev" : ""}" src="${url("c" + c.i + ".webp")}" alt=""><h3>${c.T.n}${c.rev ? "・逆位" : ""}</h3><p class="fzTip">${c.T.k}</p><button class="btn sub" data-x>關閉</button>`, "big"); });
-    bind({ again:() => { show("idle"); tStart(); hi(); }, chat:b => chat(`🔮 我抽到的塔羅牌：${C.map((c, k) => (N > 1 ? PO[k] + "「" : "「") + c.T.n + (c.rev ? "・逆位" : "") + "」").join(" ")}\n${N === 1 ? C[0].x + "\n貓貓建議：" + C[0].T.t : sum.join("\n") + "\n貓貓建議：" + C[tipAt].T.t}`.slice(0, 480), b, { c:got, h:N === 1 ? C[0].T.n + (C[0].rev ? "・逆位" : "") : "" }),
-      img:() => save({ title:"貓咪塔羅牌", sub:`${today().replace(/-/g, "/")}・${ctx.me.name}`, cards:C.map((c, k) => ({ n:c.i, rev:c.rev, l:N > 1 ? PO[k] : "" })), lv:N === 1 ? C[0].T.n : "", lead:N === 1 ? (C[0].rev ? "逆位・" : "") + C[0].T.k : "", lines:N === 1 ? [{ t:C[0].x, z:42, g:20 }, { hr:1 }, { t:"貓貓建議", z:32, c:"#ffd98a", g:0 }, { t:C[0].T.t, z:38, c:"#a8e6c0" }] : [...C.map((c, k) => [{ t:`${PO[k]}・${c.T.n}${c.rev ? "（逆位）" : ""}`, z:38, c:"#ffd98a", g:-2 }, { t:c.x, z:32, g:18 }]).flat(), { hr:1 }, ...sum.map(t => ({ t, z:34, c:"#a8e6c0", g:4 }))] }) });
+    bind({ again:() => { show("idle"); tStart(); hi(); }, chat:b => chat(`🔮 我抽到的塔羅牌：${C.map((c, k) => (N > 1 ? PO[k] + "「" : "「") + c.T.n + (c.rev ? "・逆位" : "") + "」").join(" ")}\n${N === 1 ? C[0].x + "\n貓貓建議：" + tip : sum.join("\n") + "\n貓貓建議：" + tip}`.slice(0, 480), b, { c:got, h:N === 1 ? C[0].T.n + (C[0].rev ? "・逆位" : "") : "" }),
+      img:() => save({ title:"貓咪塔羅牌", sub:`${today().replace(/-/g, "/")}・${ctx.me.name}`, cards:C.map((c, k) => ({ n:c.i, rev:c.rev, l:N > 1 ? PO[k] : "" })), lv:N === 1 ? C[0].T.n : "", lead:N === 1 ? (C[0].rev ? "逆位・" : "") + C[0].T.k : "", lines:N === 1 ? [{ t:C[0].x, z:42, g:20 }, { hr:1 }, { t:"貓貓建議", z:32, c:"#ffd98a", g:0 }, { t:tip, z:38, c:"#a8e6c0" }] : [...C.map((c, k) => [{ t:`${PO[k]}・${c.T.n}${c.rev ? "（逆位）" : ""}`, z:38, c:"#ffd98a", g:-2 }, { t:c.x, z:32, g:18 }]).flat(), { hr:1 }, ...sum.map(t => ({ t, z:34, c:"#a8e6c0", g:4 }))] }) });
     say(F.jump[Math.floor(Math.random() * F.jump.length)]); look(B.querySelector(".fzRes")); await wait(520); { let q = 0; for(const c of B.querySelectorAll(".fzRow .fzC")){ if(!alive) return; q++; if(N > 1 && $("#fzHw")) $("#fzHw").textContent = `正在翻第 ${q} 張，共 ${N} 張……`; await flip(c); } } if(!alive) return; B.querySelector(".fzRes").classList.remove("hold");
-    say(N === 1 ? `是「${C[0].T.n}」${C[0].rev ? "，而且牠倒過來了" : ""}。${C[0].T.t}` : sum[0] || C[tipAt].T.t, true);
+    say(N === 1 ? `是「${C[0].T.n}」${C[0].rev ? "，而且牠倒過來了" : ""}。${tip}` : sum[0] || tip, true);
   }
 
   // ===================== 問一個問題 =====================
@@ -268,14 +277,14 @@ function game(id, host, ctx){
     try{ document.activeElement.blur(); }catch(e){}
     if(CARE.test(q) && !JOKE.test(q)) return aCare(F.care, true); if(PRO.test(q)) return aCare(F.pro, false);
     const key = q.replace(/[\s?？!！。，,.～~]/g, ""), kk = `${kind}|${op ? op.slice().sort().join("|") : key}`, R = rng(`a3|${meK()}|${today()}|${kk}`); let g; L = ld();
-    // 最近看過的句子先不要再出現（記在手機，最多 90 句）；同一題當天問幾次都是同一個答案
-    const id = t => hash(t).toString(36), txt = x => Array.isArray(x) ? x[0] + x[1] : x, fr = a => { const lim = Math.floor(a.length * .75), rec = L.seen.filter(h => a.some(x => id(txt(x)) === h)).slice(0, lim), b = a.filter(x => !rec.includes(id(txt(x)))), x = pick(R, b.length ? b : a); L.seen = [id(txt(x)), ...L.seen.filter(h => h !== id(txt(x)))].slice(0, 90); return x; };
+    // 看過的句子用完一輪才會再出現；同一題當天問幾次都是同一個答案
+    const fr = a => fresh_(L, a, R);
     if(Object.prototype.hasOwnProperty.call(L.ans.m, kk)) g = L.ans.m[kk];
     else {
       if(kind === "which"){ const x = pick(R, op.slice().sort()); g = { n:`選「${x}」`, t:fr(F.which.t).replace("{x}", () => x), s:fr(F.which.s), a:x }; }
       else if(kind === "when" || kind === "how"){ const x = fr(F[kind]); g = { n:x[0], t:x[1], a:x[0] }; }
       else { const x = wpick(R, Object.values(F.ask)), n = pick(R, x.ns || [x.n]); g = { n, t:fr(x.t), a:n.split("：")[1] || n }; }
-      const tp = F.topic.find(x => x.re.test(q)); if(tp && !g.s) g.s = fr(tp.t);
+      const tp = F.topic.find(x => x.re.test(q)); if(!g.s && (tp || R() < .45)) g.s = fr(tp ? tp.t : F.askMore);
       L.ans.m[kk] = g; sv(L);
     }
     L = ld(); const old = (L.askLog || []).some(x => x.q === q.slice(0, 60) && x.d === today()); busy = true; B.querySelectorAll("button,textarea,input").forEach(x => x.disabled = true); const ok = await cast(old ? "這題你剛剛問過囉，我再看一次……" : ""); if(!ok) return; busy = false;
@@ -291,10 +300,10 @@ function game(id, host, ctx){
   // ===================== 默契占卜 =====================
   let D = {}, dq = [];
   const pt = () => { try{ return ctx.partner(); }catch(e){ return null; } };
-  function duoCalc(a, b, ka, kb, d){ const ks = [ka, kb].sort(), R = rng(`d|${ks.join()}|${d}|${ks[0] === ka ? a.join() + b.join() : b.join() + a.join()}`), same = [0, 1, 2].filter(i => a[i] === b[i]); const sc = Math.min(100, 66 + Math.floor(R() * 16) + same.length * 7 + (same.length === 3 ? 4 : 0)); const lv = F.duo.find(x => sc >= x.min); return { sc, same, lv, msg:pick(R, lv.t), todo:pick(R, F.do), rem:pick(R, F.remind) }; }
+  function duoCalc(a, b, ka, kb, d){ const ks = [ka, kb].sort(), R = rng(`d|${ks.join()}|${d}|${ks[0] === ka ? a.join() + b.join() : b.join() + a.join()}`), same = [0, 1, 2].filter(i => a[i] === b[i]); const sc = Math.min(100, 66 + Math.floor(R() * 16) + same.length * 7 + (same.length === 3 ? 4 : 0)); const lv = F.duo.find(x => sc >= x.min); const w = ks.join(); return { sc, same, lv, msg:daily_(R, lv.t, w, d, lv.n), todo:daily_(R, F.do, w, d, "do"), rem:daily_(R, F.remind, w, d, "rm") }; }
   // 每天三題：兩題文字＋一題看圖（同一天、同兩個人 → 題目一樣）
   const VIS = { aura:[i => `<i class="dot" style="background:${F.aura[i][1]}"></i>${F.aura[i][0]}`, i => F.aura[i][0]], sym:[i => `<img src="${url("c" + F.sym[i][1] + ".webp")}" alt="">${F.sym[i][0]}`, i => F.sym[i][0]] };
-  const quiz = () => { const p = pt(), R = rng(`q|${today()}|${[meK(), u8(p.user_id)].sort().join()}`), i = Math.floor(R() * F.dt.length), k = (i + 1 + Math.floor(R() * (F.dt.length - 1))) % F.dt.length, v = pick(R, F.dq), t = x => ({ t:F.dt[x][0], h:n => F.dt[x][1][n], n:n => F.dt[x][1][n] }); return [t(i), { t:v[0], im:v[1] === "sym", h:VIS[v[1]][0], n:VIS[v[1]][1] }, t(k)]; };
+  const quiz = () => { const p = pt(), dd = today(), w = [meK(), u8(p.user_id)].sort().join(), nw = dd >= NEW_DAY, R = rng(`q|${dd}|${w}`), N0 = F.dt.n0 || F.dt.length, i0 = Math.floor(R() * N0), k0 = (i0 + 1 + Math.floor(R() * (N0 - 1))) % N0, v = daily_(R, F.dq, w, dd, "dq"), i = nw ? turn(F.dt, w, dd, "dt", 2, 0) : F.dt[i0], k = nw ? turn(F.dt, w, dd, "dt", 2, 1) : F.dt[k0], t = x => ({ t:x[0], h:n => x[1][n], n:n => x[1][n] }); return [t(i), { t:v[0], im:v[1] === "sym", h:VIS[v[1]][0], n:VIS[v[1]][1] }, t(k)]; };
   function uStart(){
     const p = pt(); if(!p){ B.innerHTML = `<div class="fzCare"><p>默契占卜要兩個人一起玩，等另一位加入小窩就可以囉。</p></div>`; return; }
     const d = today(), m = D[meK()], o = D[u8(p.user_id)], mD = m && m.d === d, oD = o && o.d === d;
@@ -328,7 +337,7 @@ function game(id, host, ctx){
   }
   function uWait(p){ say("我收到你的心意了，等 ta 來。", true); B.innerHTML = `<div class="fzWait"><span class="av">${ctx.sprite(p.cat, "sleepy") || ""}</span><p>等對方也選好，水晶球就會說話</p><small>可以先去玩別的，ta 選好會通知你</small></div>`; }
   async function uShow(fresh){
-    const p = pt(); if(!p) return uStart(); const d = today(), a = D[meK()].a, b = D[u8(p.user_id)].a, r = duoCalc(a, b, meK(), u8(p.user_id), d), Q = quiz(), R = rng(`c|${d}|${a.join()}|${b.join()}`), i0 = r.same.length ? pick(R, r.same) : Math.floor(R() * 3), cm = a[i0] === b[i0] ? pick(R, F.dsame).replace("{x}", Q[i0].n(a[i0])) : pick(R, F.ddiff).replace("{a}", Q[i0].n(a[i0])).replace("{b}", Q[i0].n(b[i0]));
+    const p = pt(); if(!p) return uStart(); const d = today(), a = D[meK()].a, b = D[u8(p.user_id)].a, r = duoCalc(a, b, meK(), u8(p.user_id), d), Q = quiz(), R = rng(`c|${d}|${a.join()}|${b.join()}`), i0 = r.same.length ? pick(R, r.same) : Math.floor(R() * 3), w2 = [meK(), u8(p.user_id)].sort().join(), cm = a[i0] === b[i0] ? daily_(R, F.dsame, w2, d, "ds").split("{x}").join(Q[i0].n(a[i0])) : daily_(R, F.ddiff, w2, d, "dd").split("{a}").join(Q[i0].n(a[i0])).split("{b}").join(Q[i0].n(b[i0]));
     B.innerHTML = `<div class="fzRes fzDuo" ${NOI}><div class="fzVs"><span class="av">${ctx.sprite(ctx.me.cat, "love")}</span><div class="fzPct"><b id="fzPc">${fresh ? 0 : r.sc}</b>%</div><span class="av r">${ctx.sprite(p.cat, "love")}</span></div><em class="fzLv">${r.lv.n}</em><p>${r.msg}</p>
       <div class="fzCmp">${[0, 1, 2].map(i => `<h5>${Q[i].t}</h5><div class="${a[i] === b[i] ? "same" : ""}"><span>${Q[i].n(a[i])}</span><small>${a[i] === b[i] ? "一樣！" : "／"}</small><span>${Q[i].n(b[i])}</span></div>`).join("")}</div><p class="fzHint">${cm}</p><div class="fzGB one"><div><b>今天一起</b>${r.todo}</div><div><b class="b">小提醒</b>${r.rem}</div></div></div>${btns([["chat", "傳到聊天室"], ["img", "存成圖片", "sub"]])}<p class="fzTip s">每天一次，明天可以再占一次</p>`;
     bind({ chat:x => chat(`🔮 我們今天的默契占卜：${r.sc}%「${r.lv.n}」\n${cm}\n今天一起：${r.todo}`, x, { h:`${r.sc}%・${r.lv.n}` }), img:() => save({ title:"默契占卜", sub:`${d.replace(/-/g, "/")}・${ctx.me.name} & ${p.name}`, pct:1, lv:`${r.sc}%`, lead:r.lv.n, lines:[{ t:r.msg, z:38, a:"center", g:18 }, { hr:1 }, ...[0, 1, 2].map(i => ({ t:`${Q[i].t.replace(/？$/, "")}：${Q[i].n(a[i])}${a[i] === b[i] ? "（一樣！）" : " ／ " + Q[i].n(b[i])}`, z:30, c:a[i] === b[i] ? "#ffd98a" : "#d8c8ee", g:6 })), { t:cm, z:34, c:"#d9b8ff", g:18 }, { tag:"今天一起", t:r.todo, z:34, g:10 }, { tag:"小提醒", tc:"#c0605a", t:r.rem, z:34 }] }) });
