@@ -26,8 +26,14 @@
       return f.call(window, (a || 0) * Z, (b || 0) * Z); }; });
   // 整頁的寬高（documentElement.clientWidth 是視窗大小）
   wrapGet(Element.prototype, ["clientWidth", "clientHeight"], (v, el) => el === document.documentElement ? div(v) : v);
-  // 元素位置
-  const scaleRect = r => Z === 1 ? r : new DOMRect(r.x / Z, r.y / Z, r.width / Z, r.height / Z);
+  // 元素位置：新的瀏覽器（Safari 26.4、Chrome 128 起）回傳放大後的數字，要除回來；舊的（還沒更新的 iPad）本來就是放大前的，不能再除一次，不然手指的位置對不到
+  // → 放一個 100px 的方塊量量看這支是哪一種（量到才記住）
+  const rawRect = Element.prototype.getBoundingClientRect; let big = null;
+  function rectBig(){ if(big !== null) return big; const h = document.documentElement; if(!h || !h.style.zoom) return true;
+    const t = document.createElement("div"); t.style.cssText = "position:absolute;left:0;top:0;width:100px;height:1px;visibility:hidden;pointer-events:none;margin:0;padding:0;border:0"; h.appendChild(t);
+    const w = rawRect.call(t).width; t.remove(); if(!(w > 0)) return true;
+    return big = w > 100 * (1 + Z) / 2; }
+  const scaleRect = r => Z === 1 || !rectBig() ? r : new DOMRect(r.x / Z, r.y / Z, r.width / Z, r.height / Z);
   for(const P of [Element.prototype, window.Range && Range.prototype]){ if(!P) continue;
     const g = P.getBoundingClientRect, gs = P.getClientRects;
     if(g) P.getBoundingClientRect = function(){ return scaleRect(g.call(this)); };
