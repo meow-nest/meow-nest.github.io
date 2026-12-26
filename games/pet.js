@@ -21,6 +21,7 @@ const P = {
   earned(moqi, fishing, daily, draw){
     let fish = 0; const dex = fishing && fishing.dex || {};
     for(const u in dex) for(const id in dex[u]) fish += dex[u][id]||0;
+    const dp = fishing && fishing.deep || {}; for(const u in dp) fish += +dp[u]||0;   // 深海釣到的（圖鑑在 fishdeep，這裡只記條數）
     return ((moqi&&moqi.hearts)||0) + Math.floor(fish/5) + ((daily&&daily.done)||0)*2 + ((draw&&draw.solved)||0);
   },
   food(st, earned){ return Math.max(0, earned + ((st&&st.gift)||0) - ((st&&st.spent)||0)); },

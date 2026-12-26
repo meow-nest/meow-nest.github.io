@@ -100,7 +100,8 @@ const RULE = {
     s.sc = nmap(s.sc); s.miss = num(s.miss, 0); setN(s, "at");
     return s; },
   fishrace: s => { s.round = num(s.round, 0); s.start = num(s.start, 0); s.players = arr(s.players, x => typeof x === "string").slice(0, 6); s.scores = nmap(s.scores); s.done = isO(s.done) ? s.done : {}; return s; },
-  fishing: s => { if(has(s, "dex")) s.dex = omap(s.dex, d => isO(d) ? nmap(d) : null); setM(s, "best"); return s; },
+  fishing: s => { if(has(s, "dex")) s.dex = omap(s.dex, d => isO(d) ? nmap(d) : null); setM(s, "best", "deep"); return s; },
+  fishdeep: s => { s.dex = omap(s.dex, d => isO(d) ? nmap(d) : null); return s; },
   runner: s => { s.daily = omap(s.daily, d => isO(d) ? nmap(d) : null); return s; },
   boat: s => { if(has(s, "best") && !Array.isArray(s.best)) s.best = nmap(s.best); setN(s, "run", "seed", "course"); lastBy(s); return s; },
   kitchen: s => { setM(s, "stars", "lvBest"); setN(s, "best", "last", "lastServed", "run"); if(has(s, "lv") && s.lv !== null) s.lv = num(s.lv, null); return s; },

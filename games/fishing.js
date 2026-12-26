@@ -9,6 +9,9 @@ const R = [
   { n:"史詩", pts:150, w:.17, hits:3, spd:1.8, c:"#a66be0", p:6 },
   { n:"傳說", pts:500, w:.12, hits:4, spd:2.1, c:"#e8a628", p:1 },
 ];
+R[0].z = "普通";   // 傳給別人的通知用中文原字，手機各自翻
+// 「普通」在字典裡是問卷用的「還好」（So-so／麻麻地），稀有度要換一個說法
+if(window.I18N && I18N.lang === "en") R[0].n = "Common"; else if(window.I18N && I18N.lang === "yue") R[0].n = "常見";
 const FISH = [
   ["小沙丁魚",0,"fish","#8fb3c9","#e8f1f6","#6d93ab"],["小鯽魚",0,"fish","#9aa58a","#e6e8d8","#7d8a6c"],["吳郭魚",0,"fish","#7d8a96","#d9dde0","#5f6b77"],
   ["小丑魚",0,"fish","#ff8a3d","#ffffff","#2b1d18"],["竹莢魚",0,"fish","#9fb7c4","#f2f6f8","#7a95a3"],["秋刀魚",0,"long","#7f95b8","#e9eef6","#5d7395"],
@@ -414,21 +417,29 @@ function fishSvg(f, silhouette){
   const S = Math.max(w,h);
   return `<svg viewBox="${-(S-w)/2-.5} ${-(S-h)/2-.5} ${S+1} ${S+1}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`;
 }
-function rollFish(){
+function rollFish(deep, has){
   let x = Math.random()*100, tier = 0;
   for(let i=0;i<R.length;i++){ if(x < R[i].p){ tier = i; break; } x -= R[i].p; }
-  const pool = FISH.filter(f=>f.r===tier); return pool[(Math.random()*pool.length)|0];
+  let pool = (deep ? DEEP : FISH).filter(f=>f.r===tier); if(deep && has && Math.random() < .5){ const nw = pool.filter(f => !has(f.id)); if(nw.length) pool = nw; }   // 深海：一半機會優先給還沒釣過的
+  return pool[(Math.random()*pool.length)|0];
 }
+// 12/27 深海釣場：魚在 fishing_deep.js（id 是 "d編號"），存檔另外放 fishdeep（原本那份 6 個人都收滿會超過 20KB）
+const DEEP = (window.DeepFish && DeepFish.list) || [];
+const FISH0 = FISH;
+const byId = id => /^d/.test(id) ? DEEP[+String(id).slice(1)] : FISH[id];
+const artOf = (f, sil) => f.deep ? DeepFish.svg(f.i, sil) : fishSvg(f, sil);
 
 App.registerGame({
   id: "fishing",
   solo: true,
   name: "釣魚大賽",
-  desc: `60 秒釣魚，收集 ${FISH.length} 種魚`,
+  desc: `60 秒釣魚，收集 ${FISH.length + DEEP.length} 種魚`,
   icon: () => fishSvg(FISH[44]),
   mount(el, ctx){
     const { sprite, esc, SFX } = ctx;
-    let s = null, view = "lobby", game = null, timers = [];
+    let s = null, s2 = null, view = "lobby", game = null, timers = [], sea = false;
+    try{ sea = DEEP.length > 0 && localStorage.getItem("mw_fsSea") === "1"; }catch(e){}
+    const gotN = (u, d) => { const x = (((d ? s2 : s) || {}).dex || {})[u] || {}; return Object.keys(x).filter(k => x[k] > 0 && byId(k) && !!byId(k).deep === d).length; };
     el.innerHTML = `<div class="box fs" id="fsBox"></div>`;
     const box = el.querySelector("#fsBox");
     const me = () => ctx.me.uid;
@@ -476,14 +487,15 @@ App.registerGame({
     function lobby(){
       view = "lobby"; clearT();
       const p = ctx.partner(), dex = (s && s.dex) || {}, best = (s && s.best) || {};
-      const mine = Object.keys(dex[me()]||{}).length, theirs = p ? Object.keys(dex[p.user_id]||{}).length : 0;
+      const bar = u => `<span>淺海 ${gotN(u, false)}/${FISH.length}</span>${DEEP.length ? `<span>深海 ${gotN(u, true)}/${DEEP.length}</span>` : ""}`;
       const last = s && s.lastCatch;
       // 總共釣到幾條（圖鑑裡每種魚的條數加起來，12/13 喵友建議）
-      const tot = u => Object.entries(dex[u]||{}).reduce((a,[k,n]) => a + (FISH[k] && +n > 0 ? +n : 0), 0);
-      box.innerHTML = `<div class="fsHero">${sprite(ctx.me.cat,"happy")}<div class="fsRod"></div><div class="fsWater"></div></div>
+      const tot = u => [dex, (s2 && s2.dex) || {}].reduce((t, D) => t + Object.entries(D[u]||{}).reduce((a,[k,n]) => a + (byId(k) && +n > 0 ? +n : 0), 0), 0);
+      box.innerHTML = `<div class="fsHero${sea ? " deep" : ""}">${sprite(ctx.me.cat,"happy")}<div class="fsRod"></div><div class="fsWater">${sea ? deepBits() : ""}</div></div>
+        ${DEEP.length ? `<div class="fsSea"><button data-sea="0" class="${sea ? "" : "on"}">${fishSvg(FISH[3])}<b>淺海</b><small>${FISH.length} 種</small></button><button data-sea="1" class="dp ${sea ? "on" : ""}">${DeepFish.svg(32)}<b>深海</b><small>${DEEP.length} 種</small></button></div>` : ""}
         <div class="fsBoard">
-          <div><b>${esc(ctx.me.name)}</b><span>最高 ${best[me()]||0} 分</span><span>圖鑑 ${mine}/${FISH.length}</span><span>總共釣到 ${tot(me())} 條</span></div>
-          ${p?`<div><b>${esc(p.name)}</b><span>最高 ${best[p.user_id]||0} 分</span><span>圖鑑 ${theirs}/${FISH.length}</span><span>總共釣到 ${tot(p.user_id)} 條</span></div>`:""}
+          <div><b>${esc(ctx.me.name)}</b><span>最高 ${best[me()]||0} 分</span>${bar(me())}<span>總共釣到 ${tot(me())} 條</span></div>
+          ${p?`<div><b>${esc(p.name)}</b><span>最高 ${best[p.user_id]||0} 分</span>${bar(p.user_id)}<span>總共釣到 ${tot(p.user_id)} 條</span></div>`:""}
         </div>
         ${last ? `<div class="fsNews">📣 ${esc(ctx.nameOf(last.by))} 剛剛釣到 <b style="color:${R[FISH[last.id].r].c}">${R[FISH[last.id].r].n}・${esc(FISH[last.id].n)}</b>！</div>` : ""}
         ${FA ? raceHtml() : ""}
@@ -491,28 +503,38 @@ App.registerGame({
         <button class="btn sub" id="fsDex" style="width:100%;margin-top:8px">📖 圖鑑</button>
         <div class="fsRules">拋竿 → 浮標往下沉就快按「拉竿！」→ 看指針跑進綠色區域時按下去。<br>越稀有的魚，綠色區越窄、要按中的次數越多。</div>`;
       box.querySelector("#fsGo").addEventListener("click", () => { myRace = 0; start(); });
-      box.querySelector("#fsDex").addEventListener("click", dexView);
+      box.querySelector("#fsDex").addEventListener("click", () => { SFX.tap(); dexView.tab = null; dexView(); });
+      box.querySelectorAll("[data-sea]").forEach(b => b.addEventListener("click", () => { SFX.tap(); sea = b.dataset.sea === "1"; try{ localStorage.setItem("mw_fsSea", sea ? "1" : "0"); }catch(e){} lobby(); }));
       if(FA) raceBind();
+    }
+    // 深海的水裡：光束、慢慢飄的光點、遠遠的魚影
+    function deepBits(){ return `<div class="fsDp"><i class="b1"></i><i class="b2"></i>${[[8,30,0],[22,72,1.2],[37,48,2.1],[52,82,.6],[66,36,1.7],[79,64,.3],[91,44,2.5]].map(([x,y,d]) => `<u style="left:${x}%;top:${y}%;animation-delay:-${d}s"></u>`).join("")}<span class="s1">${DeepFish.svg(28, true)}</span><span class="s2">${DeepFish.svg(26, true)}</span></div>`; }
+    function fishCard(f, n){
+      const o = document.createElement("div"); o.className = "careModal svModal"; o.innerHTML = `<div class="cmBox fsInfo"><div class="fsInfoA" style="border-color:${R[f.r].c}">${artOf(f)}</div><i style="background:${R[f.r].c}">${R[f.r].n}</i><h3>${esc(f.n)}</h3><p>${esc(f.d)}</p><small>釣過 ${n} 次</small><button class="btn sub" style="width:100%">關閉</button></div>`;
+      o.addEventListener("click", e => { if(e.target === o || e.target.closest(".btn")) o.remove(); }); document.body.appendChild(o); SFX.tap();
     }
     function dexView(){
       view = "dex";
-      const p = ctx.partner(), dex = (s && s.dex) || {}, mine = dex[me()]||{}, theirs = p ? (dex[p.user_id]||{}) : {};
-      const tab = dexView.tab == null ? -1 : dexView.tab, list = (tab<0 ? FISH.slice() : FISH.filter(f=>f.r===tab)).sort((a,b)=>a.r-b.r||a.id-b.id);
+      const FISH = sea ? DEEP : FISH0, p = ctx.partner(), dex = ((sea ? s2 : s) || {}).dex || {}, mine = dex[me()]||{}, theirs = p ? (dex[p.user_id]||{}) : {};
+      const tab = dexView.tab == null ? -1 : dexView.tab, list = (tab<0 ? FISH.slice() : FISH.filter(f=>f.r===tab)).sort((a,b)=>a.r-b.r||(sea ? a.i-b.i : a.id-b.id));
       const cnt = r => FISH.filter(f=>(r<0||f.r===r) && mine[f.id]).length + "/" + FISH.filter(f=>r<0||f.r===r).length;
-      box.innerHTML = `<div class="fsDexHd"><button class="btn sub" id="fsBack">◀ 返回</button><b>魚類圖鑑 ${Object.keys(mine).filter(k=>FISH[k]).length}/${FISH.length}<small class="fsTot">總共釣到 ${Object.entries(mine).reduce((a,[k,n]) => a + (FISH[k] && +n > 0 ? +n : 0), 0)} 條</small></b></div>
+      box.innerHTML = `<div class="fsDexHd"><button class="btn sub" id="fsBack">◀ 返回</button><b>${sea ? "深海圖鑑" : "魚類圖鑑"} ${gotN(me(), sea)}/${FISH.length}<small class="fsTot">總共釣到 ${Object.entries(mine).reduce((a,[k,n]) => a + (byId(k) && +n > 0 ? +n : 0), 0)} 條</small></b></div>
+        ${DEEP.length ? `<div class="fsBook"><button data-bk="0" class="${sea ? "" : "on"}">淺海</button><button data-bk="1" class="${sea ? "on" : ""}">深海</button></div>` : ""}
         <div class="fsTabs">${[-1,0,1,2,3,4].map(r=>`<button data-r="${r}" class="${r===tab?"on":""}" style="${r>=0?`border-color:${R[r].c}`:""}">${r<0?"全部":R[r].n}<i>${cnt(r)}</i></button>`).join("")}</div>
-        <div class="fsDex">${list.map(f=>{ const n = mine[f.id]||0, t = theirs[f.id]||0;
-          return `<div class="fsCell ${n?"":"un"}" style="border-color:${R[f.r].c}">${fishSvg(f, !n)}<b>${n?esc(f.n):"？？？"}</b><i style="color:${R[f.r].c}">${R[f.r].n}</i>${n?`<span>x${n}</span>`:""}${t?`<em title="${p?esc(p.name):""}">💗</em>`:""}</div>`; }).join("")}</div>
-        <div class="fsRules">💗 = ${p?esc(p.name):"對方"} 也釣過</div>`;
+        <div class="fsDex${sea ? " deep" : ""}">${list.map(f=>{ const n = mine[f.id]||0, t = theirs[f.id]||0;
+          return `<div class="fsCell ${n?"":"un"}" ${sea && n ? `data-f="${f.i}" role="button"` : ""} style="border-color:${R[f.r].c}">${artOf(f, !n)}<b>${n?esc(f.n):"？？？"}</b><i style="color:${R[f.r].c}">${R[f.r].n}</i>${n?`<span>x${n}</span>`:""}${t?`<em title="${p?esc(p.name):""}">💗</em>`:""}</div>`; }).join("")}</div>
+        <div class="fsRules">💗 = ${p?esc(p.name):"對方"} 也釣過${sea ? "<br>點一下釣過的魚，可以看牠的介紹" : ""}</div>`;
       box.querySelector("#fsBack").addEventListener("click", lobby);
       box.querySelectorAll("[data-r]").forEach(b=>b.addEventListener("click", ()=>{ dexView.tab = +b.dataset.r; dexView(); }));
+      box.querySelectorAll("[data-bk]").forEach(b => b.addEventListener("click", () => { SFX.tap(); sea = b.dataset.bk === "1"; dexView.tab = null; try{ localStorage.setItem("mw_fsSea", sea ? "1" : "0"); }catch(e){} dexView(); }));
+      box.querySelectorAll("[data-f]").forEach(c => c.addEventListener("click", () => fishCard(DEEP[+c.dataset.f], mine["d" + c.dataset.f])));
     }
     // ---- one 60-second session ----
     function start(secs){
       view = "play"; clearT(); if(typeof secs !== "number") { secs = 60; myRace = 0; }
-      game = { t:secs, score:0, caught:[], phase:"idle", fish:null, hits:0, miss:0, pos:0, dir:1, zone:0, race: myRace || 0 };
+      game = { t:secs, score:0, caught:[], phase:"idle", fish:null, hits:0, miss:0, pos:0, dir:1, zone:0, race: myRace || 0, deep: sea && !myRace };
       box.innerHTML = `<div class="fsTop"><span id="fsT">⏱ 60</span><button class="fsQuit" id="fsQuit">🏳️ 退出</button><span id="fsS">0 分</span></div>${game.race ? `<div class="fsLive" id="fsLive">${liveHtml()}</div>` : ""}
-        <div class="fsPond" id="fsPond"><div class="fsCat">${sprite(ctx.me.cat,"normal")}</div><div class="fsLine" id="fsLine"></div><div class="fsBob" id="fsBob"></div><div class="fsBang hidden" id="fsBang">！</div><div class="fsCatch hidden" id="fsCatch"></div></div>
+        <div class="fsPond${game.deep ? " deep" : ""}" id="fsPond">${game.deep ? deepBits() : ""}<div class="fsCat">${sprite(ctx.me.cat,"normal")}</div><div class="fsLine" id="fsLine"></div><div class="fsBob" id="fsBob"></div><div class="fsBang hidden" id="fsBang">！</div><div class="fsCatch hidden" id="fsCatch"></div></div>
         <div class="fsReel hidden" id="fsReel"><div class="bar"><i class="zone" id="fsZone"></i><i class="needle" id="fsNeedle"></i></div><div class="lives" id="fsLives"></div></div>
         <button class="btn fsAct" id="fsAct">拋竿！</button>`;
       const act = box.querySelector("#fsAct");
@@ -540,7 +562,7 @@ App.registerGame({
     function cast(){
       game.phase = "wait"; SFX.jump(); setAct("等魚上鉤…","wait");
       const bob = box.querySelector("#fsBob"); bob.className = "fsBob in";
-      game.fish = rollFish();
+      game.fish = rollFish(game.deep, id => game.caught.includes(id) || ((((s2 || {}).dex || {})[me()] || {})[id] > 0));
       later(()=>{ if(game.phase!=="wait") return;
         game.phase = "bite"; bob.className = "fsBob in bite"; box.querySelector("#fsBang").classList.remove("hidden"); SFX.beep(true); setAct("拉竿！","go");
         if(navigator.vibrate) try{ navigator.vibrate(60); }catch(e){}
@@ -577,7 +599,7 @@ App.registerGame({
       box.querySelector("#fsS").textContent = game.score + " 分";
       if(game.race){ ctx.broadcast({ fsr: game.race, sc: game.score }); livePaint(); }
       const c = box.querySelector("#fsCatch"); c.classList.remove("hidden");
-      c.innerHTML = `<div class="fsCard" style="border-color:${t.c}"><i style="background:${t.c}">${t.n}</i>${fishSvg(f)}<b>${esc(f.n)}</b><span>${cm} cm・+${t.pts} 分</span></div>`;
+      c.innerHTML = `<div class="fsCard" style="border-color:${t.c}"><i style="background:${t.c}">${t.n}</i>${artOf(f)}<b>${esc(f.n)}</b><span>${cm} cm・+${t.pts} 分</span></div>`;
       c.firstChild.animate([{transform:"scale(.3) rotate(-10deg)",opacity:0},{transform:"scale(1.15) rotate(3deg)",opacity:1,offset:.6},{transform:"scale(1)"}],{duration:450,easing:"ease-out"});
       if(f.r>=3){ SFX.level(); ctx.burst(); } else SFX.match();
       game.phase = "show"; box.querySelector("#fsReel").classList.add("hidden"); setAct("…");
@@ -587,21 +609,26 @@ App.registerGame({
     function flash(text){ const b = box.querySelector("#fsCatch"); b.classList.remove("hidden"); b.innerHTML = `<div class="fsMiss">${text}</div>`; later(()=>b.classList.add("hidden"), 900); }
     async function save(opt){
       opt = opt||{};
-      const ids = game.caught.slice(), score = game.score;
+      const ids = game.caught.slice(), score = game.score, dp = game.deep;
+      if(dp && ids.length && opt.final){
+        const r2 = await ctx.update("fishdeep", st => { st = st || { dex:{} }; st.dex = st.dex || {}; const d = st.dex[me()] = st.dex[me()] || {}; for(const id of ids) d[id] = (d[id]||0) + 1; return st; });
+        if(r2) s2 = r2; else ctx.toast("深海圖鑑沒有存成功，請檢查網路");
+      }
+      if(dp && !opt.final){ const f = byId(opt.big); ctx.notifyPartner(`${ctx.me.name} 在「釣魚大賽」釣到了${R[f.r].z || R[f.r].n}級的「${f.n}」！`); return null; }
       const ns = await ctx.update("fishing", st=>{
         st = st || { dex:{}, best:{}, lastCatch:null };
         const d = st.dex[me()] = st.dex[me()] || {};
-        if(opt.final){ for(const id of ids) d[id] = (d[id]||0) + 1; if(score > (st.best[me()]||0)) st.best[me()] = score; }
+        if(opt.final){ if(dp){ st.deep = st.deep || {}; st.deep[me()] = (st.deep[me()]||0) + ids.length; } else for(const id of ids) d[id] = (d[id]||0) + 1; if(score > (st.best[me()]||0)) st.best[me()] = score; }
         if(opt.big!=null) st.lastCatch = { by: me(), id: opt.big, at: Date.now() };
         return st;
       });
-      if(opt.big!=null){ const f = FISH[opt.big]; ctx.notifyPartner(`${ctx.me.name} 在「釣魚大賽」釣到了${R[f.r].n}級的「${f.n}」！`); }
+      if(opt.big!=null){ const f = FISH[opt.big]; ctx.notifyPartner(`${ctx.me.name} 在「釣魚大賽」釣到了${R[f.r].z || R[f.r].n}級的「${f.n}」！`); }
       return ns;
     }
     async function finish(){
       if(!game || game.phase==="end") return;
       clearT(); game.phase = "end";
-      const prevBest = (s && s.best && s.best[me()]) || 0, prevDex = Object.keys((s && s.dex && s.dex[me()])||{});
+      const prevBest = (s && s.best && s.best[me()]) || 0, bk = game.deep ? s2 : s, prevDex = Object.keys((bk && bk.dex && bk.dex[me()])||{});
       const newOnes = [...new Set(game.caught)].filter(id=>!prevDex.includes(String(id)));
       await save({ final:true });
       const rec = game.score > prevBest, rr = game.race, mySc = game.score;
@@ -609,8 +636,8 @@ App.registerGame({
       if(rec && game.score>0){ ctx.notifyPartner(`${ctx.me.name} 在「釣魚大賽」刷新紀錄：${game.score} 分！`); }
       box.innerHTML = `<div class="fsEnd"><div class="fsBig">${sprite(ctx.me.cat, game.score?"love":"sleep")}</div>
         <div class="fsScore">${game.score} 分${rec&&game.score?`<em>新紀錄！</em>`:""}</div>
-        <div>釣到 ${game.caught.length} 條魚${newOnes.length?`・<b>新圖鑑 +${newOnes.length}</b>`:""}</div>
-        <div class="fsGot">${game.caught.map(id=>`<span title="${esc(FISH[id].n)}">${fishSvg(FISH[id])}</span>`).join("")||"（今天魚都不太餓…）"}</div>
+        <div><span>釣到 ${game.caught.length} 條魚</span>${newOnes.length?`<span>・</span><b>新圖鑑 +${newOnes.length}</b>`:""}</div>
+        <div class="fsGot">${game.caught.map(id=>`<span title="${esc(byId(id).n)}">${artOf(byId(id))}</span>`).join("")||"（今天魚都不太餓…）"}</div>
         ${rr ? `<div class="fsRank big" id="fsRaceEnd"></div>` : ""}
         <button class="btn" id="fsAgain">${rr ? "自己再練習一場" : "再釣一場"}</button><button class="btn sub" id="fsHome" style="width:100%;margin-top:8px">回釣魚池</button></div>`;
       if(rec && game.score){ SFX.level(); ctx.burst(); } else SFX.next();
@@ -626,6 +653,7 @@ App.registerGame({
       if(doneAll && !el2.dataset.cel){ el2.dataset.cel = 1; if(res[0] === me()){ SFX.level(); ctx.burst(); } }
     }
     this._u = ctx.onState("fishing", st=>{ s = st; if(view==="lobby") lobby(); });
+    this._u2 = ctx.onState("fishdeep", st=>{ s2 = st; if(view==="lobby") lobby(); });
     if(FA){
       this._r = ctx.onState("fishrace", r => { race = r; if(view === "lobby") lobby(); else if(view === "raceEnd") raceEndPaint(); if(r && r.round !== myRace && raceOn(r) && r.start > Date.now() - 2000 && (view === "lobby" || view === "raceEnd" || view === "dex")) raceEnter(r); });
       this._b = ctx.onBroadcast(p => { if(!p || !p.fsr || !race || p.fsr !== race.round) return; live[p.from] = +p.sc || 0; livePaint(); if(view === "raceEnd") raceEndPaint(); });
@@ -634,8 +662,8 @@ App.registerGame({
       this._ri = setInterval(() => { if(view === "raceEnd") raceEndPaint(); else if(view === "lobby" && raceOn(race)) lobby(); }, 3000);
     }
     this._clear = clearT;
-    (async()=>{ const cur = await ctx.getState("fishing"); s = cur ? JSON.parse(JSON.stringify(cur.state)) : null; lobby(); })();
+    (async()=>{ const cur = await ctx.getState("fishing"); s = cur ? JSON.parse(JSON.stringify(cur.state)) : null; const c2 = await ctx.getState("fishdeep").catch(() => null); if(c2 && !s2) s2 = JSON.parse(JSON.stringify(c2.state)); if(view === "lobby") lobby(); })();
   },
-  unmount(){ if(this._u) this._u(); if(this._r) this._r(); if(this._b) this._b(); if(this._m) this._m(); if(this._ri) clearInterval(this._ri); if(this._clear) this._clear(); },
+  unmount(){ if(this._u) this._u(); if(this._u2) this._u2(); if(this._r) this._r(); if(this._b) this._b(); if(this._m) this._m(); if(this._ri) clearInterval(this._ri); if(this._clear) this._clear(); },
 });
 })();
