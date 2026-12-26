@@ -7431,5 +7431,8 @@ window.I18N_EN = {
   "跟別人一起玩": "Play with someone",
   "我有小窩了": "I have a nest",
   "遊戲準備中…": "Getting the game ready…",
-  "遊戲沒有載到，可能是網路不穩": "The game didn't load. Your connection may be unstable"
+  "遊戲沒有載到，可能是網路不穩": "The game didn't load. Your connection may be unstable",
+  "把想問的事寫下來（可以不寫）": "Write down your question (optional)",
+  "問題只留在你的手機，不會傳出去": "Your question stays on this phone and is never sent",
+  "仔細看一張": "One card, in depth"
 };
