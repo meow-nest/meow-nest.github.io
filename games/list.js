@@ -16,7 +16,7 @@ App.setGames({ base:["games/petdeco.js?v=b9b7f544","games/petcatch.js?v=88b5c1f5
   {"id":"notes","name":"記事本","desc":"記事、待辦清單、提醒、記帳、存錢","hidden":true,"f":["games/money.js?v=55a62dc4","games/notes.js?v=1cb828cd"]},
   {"id":"wheel","added":"2026-11-23","name":"幫我選","desc":"轉盤、抽籤、扭蛋、翻牌，選擇困難救星","solo":true,"w":1,"f":["games/wheel.js?v=9f6846bc"]},
   {"id":"voicedraw","added":"2026-12-23","name":"聲音畫畫","desc":"用聲音的高低當畫筆，描出圖案","solo":true,"f":["games/voicedraw.js?v=a1d07859"]},
-  {"id":"dog","added":"2026-12-24","name":"領養小狗","desc":"領養一隻自己的小狗，牠會學你說話","solo":true,"w":1,"f":["games/dog_art.js?v=a4a76c14","games/dog_breeds.js?v=28eff5fa","games/dog.js?v=5096d493"]},
+  {"id":"dog","added":"2026-12-24","name":"領養小狗","desc":"領養一隻自己的小狗，牠會學你說話","solo":true,"w":1,"f":["games/dog_art.js?v=a4a76c14","games/dog_breeds.js?v=cd6172ed","games/dog.js?v=d0e1d365"]},
   {"id":"kitchen","name":"喵喵廚房","desc":"兩人一起切、煮、裝盤出餐","f":["games/kitchen.js?v=4876a391"]},
   {"id":"boat","name":"喵喵划龍舟","desc":"一人一邊槳，一起划才會直直衝","f":["games/boat.js?v=dc2f78b2"]},
   {"id":"defense","name":"守護罐罐大作戰","desc":"一起擺貓咪守衛，擋住老鼠","f":["games/defense.js?v=93c29244"]},

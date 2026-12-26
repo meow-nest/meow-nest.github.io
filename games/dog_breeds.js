@@ -68,6 +68,7 @@ function heads(S){ const O = S.f[S.c.open]; let top = S.h; O.forEach((r,y) => { 
     return { dy: by, dx: bx, top }; }); }
 function hash(x, y){ let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 
+const HD = {};   // 26 種都是用橘橘那幾格畫的，頭的位置算一次就好
 function make(key){ const m = /^(\w+)_(pp|ad)$/.exec(key || ""); if(!m) return null; const def = LIST.find(b => b.k === m[1]); if(!def) return null;
   const T = (window.DogArt && window.DogArt.SETS || {})["shiba_" + m[2]]; if(!T) return null;
   const C = def.col, f = new Set(def.f), W = T.w, H = T.h + PAD;
@@ -78,7 +79,7 @@ function make(key){ const m = /^(\w+)_(pp|ad)$/.exec(key || ""); if(!m) return n
   const colOf = r => (C[r] && hexOk(C[r])) ? C[r] : (r === "shade2" ? (C.shade || null) : null);
   roles.forEach((r, i) => { P(r, colOf(r) || T.pal[i]); });
   const ch = r => P(r, colOf(r) || (r === "mark" ? "#2b2630" : r === "inner" ? "#f7b0bb" : "#ff00ff"));
-  const hd = heads(T), o = T.c.open, top = hd[o].top;
+  const hd = HD[m[2]] || (HD[m[2]] = heads(T)), o = T.c.open, top = hd[o].top;
   const L = ch("line"), Bc = ch("coat"), Ec = ch("ear"), Ic = ch("inner"), Mk = ch("mark"), Cr = ch("cream"), Sh = ch("shade");
   const fr = T.f.map((rows, fi) => { const g = []; for(let y=0;y<PAD;y++) g.push(new Array(W).fill(".")); rows.forEach(r => g.push(r.split("").map(c => c === "." ? "." : CH[idx[roles[CH.indexOf(c)]]] )));
     const rr = (c) => roles[CH.indexOf(c)] || ""; // 原本的用途

@@ -70,8 +70,15 @@ IC.jerky = ["..OOOO......",".ONNNNOO....","ONnNNNNNOO..","ONNNnNNNNNO.",".OONNNn
 
 // ---------- 畫狗：每一格先畫成小畫布 ----------
 const CH = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-const cache = {};
-function setOf(k){ if(cache[k]) return cache[k]; const S = ART()[k] || (window.DogBreeds && window.DogBreeds.make(k)); if(!S) return null;
+const cache = {}, artC = {};
+const breedArt = k => artC[k] || (artC[k] = ART()[k] || (window.DogBreeds && window.DogBreeds.make(k)) || null);
+// 選品種的小圖（12/26）：只畫用到的那一格，不算帽子、項圈、眼睛的位置（那些選好了才要算），第一次打開才不會等
+const thumbC = {};
+function thumbOf(k, fi){ if(cache[k]) return cache[k].fr[fi].c; const id = k + "/" + fi; if(thumbC[id]) return thumbC[id]; const S = breedArt(k); if(!S || !S.f[fi]) return null;
+  const c = document.createElement("canvas"); c.width = S.w; c.height = S.h; const g = c.getContext("2d"), im = g.createImageData(S.w, S.h), rgb = S.pal.map(h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]);
+  S.f[fi].forEach((r, y) => { for(let x=0; x<r.length; x++){ const p = rgb[CH.indexOf(r[x])]; if(!p) continue; const o = (y*S.w+x)*4; im.data[o] = p[0]; im.data[o+1] = p[1]; im.data[o+2] = p[2]; im.data[o+3] = 255; } });
+  g.putImageData(im, 0, 0); return thumbC[id] = c; }
+function setOf(k){ if(cache[k]) return cache[k]; const S = breedArt(k); if(!S) return null;
   const rgb = S.pal.map(h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]);
   const fr = S.f.map(rows => { const c = document.createElement("canvas"); c.width = S.w; c.height = S.h; const g = c.getContext("2d"); const im = g.createImageData(S.w, S.h);
     const ext = []; let top = S.h, bot = 0; const m = new Uint8Array(S.w*S.h);
@@ -888,7 +895,9 @@ App.registerGame({
       function bind(root, onPick){ const cvs = [...root.querySelectorAll(".dgBreed canvas")]; let raf2 = 0, lastT = 0;
         const info = () => { const b = BREEDS[sel], e = root.querySelector("#dgBrInfo"); if(e) e.innerHTML = `<b>${esc(b.n)}</b>${esc(b.d)}`; };
         const draw = () => { if(!alive || !cvs.length || !cvs[0].isConnected){ cancelAnimationFrame(raf2); return; } raf2 = requestAnimationFrame(draw); const t = now(); if(t - lastT < TICK) return; lastT = t;
-          cvs.forEach((c,i) => { const r = c.getBoundingClientRect(); if(r.bottom < 0 || r.top > innerHeight + 50) return; const set = setOf(BREEDS[i].k + "_" + stage); if(!set) return; const g = c.getContext("2d"); const f = i === sel ? set.S.c.happy : set.S.c.bob; const fi = f[Math.floor(t/TICK + i*3) % f.length]; g.clearRect(0,0,c.width,c.height); g.drawImage(set.fr[fi].c, 0, BH - set.S.h); }); };
+          const p0 = performance.now(), rs = cvs.map(c => c.getBoundingClientRect()); let made = 0;   // 先一起量，再一起畫
+          cvs.forEach((c,i) => { const r = rs[i], k = BREEDS[i].k + "_" + stage; if(r.bottom < 0 || r.top > innerHeight + 50) return; if(!artC[k]){ if(made && performance.now() - p0 > 24) return; made++; }   // 慢的手機一次先畫幾隻，其他的下一格再畫
+            const S = breedArt(k); if(!S) return; const g = c.getContext("2d"); const f = i === sel ? S.c.happy : S.c.bob; const fi = f[Math.floor(t/TICK + i*3) % f.length], im = thumbOf(k, fi); if(!im) return; g.clearRect(0,0,c.width,c.height); g.drawImage(im, 0, BH - S.h); }); };
         draw(); info();
         root.querySelectorAll(".dgBreed").forEach(b => b.addEventListener("click", () => { sel = +b.dataset.i; SFX.select && SFX.select(); const vb = BREEDS[sel].vp || VP[BREEDS[sel].k] || 1; smp("bark", vb * 1.06, 0.8); root.querySelectorAll(".dgBreed").forEach(x => x.classList.toggle("on", x === b)); info(); onPick && onPick(sel); }));
         return () => cancelAnimationFrame(raf2); }
