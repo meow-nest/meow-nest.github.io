@@ -1094,7 +1094,7 @@ const App = (function(){
   function renderBadge(){ const n=unread(); for(const id of ["badge","fabBadge"]){ const b=$(id); if(!b) continue; b.textContent=n>99?"99+":n; b.classList.toggle("hidden", n===0); } }
   // ---------- chat sheet (chat without leaving a game) ----------
   let sheetOpen = false, lastGame = null;
-  function chatVisible(){ return route==="chat" || sheetOpen || !!$("deskChat"); }
+  function chatVisible(){ return route==="chat" || sheetOpen || (!!$("deskChat") && !document.body.classList.contains("tyPlaying")); }
 
   // 12/25 電腦橫螢幕：左邊主畫面、右邊一直開著聊天室（手機、窄螢幕、單人小窩照舊）
   const DESK_MIN = 900;
@@ -1105,6 +1105,8 @@ const App = (function(){
     if(!deskWant()){ deskDrop(); return; }
     document.body.classList.add("desk"); document.body.style.setProperty("--deskBot", deskBot() + "px");
     let p = $("deskChat");
+    // 喵喵打字打字中要用整個寬度：聊天室先藏起來（style.css body.tyPlaying），打完回來再補上這段時間的訊息
+    const hid = document.body.classList.contains("tyPlaying"); if(p){ if(hid){ const t = $("txt"); if(t && document.activeElement === t) t.blur(); } else if(p._hid){ drawList(true); markSeen(); } p._hid = hid; }
     if(!p){ if(sheetOpen) closeSheet(); const pp = partner();
       p = document.createElement("aside"); p.id = "deskChat"; p.className = "deskChat";
       p.innerHTML = `<div class="dcHd"><span class="dcC">${sprite(pp ? pp.cat : "white", "happy")}</span><b>${esc(pp ? (isFam() ? "全家聊天室" : pp.name) : "聊天")}</b><button class="btn sub" id="dcFull" title="打開完整的聊天室（搜尋、通話）">完整聊天室 ▸</button></div><div class="sheetBody" id="deskBody"></div>`;

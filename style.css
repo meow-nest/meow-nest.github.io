@@ -6374,7 +6374,7 @@ body.onPet #top,body.onPet #admFab{display:none}
 .tyLoad{display:flex;align-items:center;justify-content:center;gap:8px;padding:30px 0}.tyLoad svg{width:40px;height:30px;animation:tyBob 1s ease-in-out infinite}
 @keyframes tyBob{50%{transform:translateY(-4px)}}
 .tyHd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.tyHd b{font-weight:normal;font-size:19px;color:#b44a42}
-.tyX{border:2px solid #5a3b2e;background:#fff;color:#5a3b2e;width:30px;height:30px;font:inherit;font-size:18px;line-height:1;cursor:pointer;box-shadow:2px 2px 0 #5a3b2e}
+.tyBox .tyX{border:2px solid #5a3b2e;background:#fff;color:#5a3b2e;width:30px;height:30px;font:inherit;font-size:18px;line-height:1;cursor:pointer;box-shadow:2px 2px 0 #5a3b2e}
 .tyStep{font-size:12px;color:#a87a6a;margin-bottom:4px}
 .tyPv{display:flex;justify-content:center;margin:4px 0 8px}.tyPvB{width:120px;height:90px;filter:drop-shadow(3px 4px 0 rgba(90,59,46,.25));animation:tyBob 1.6s ease-in-out infinite}
 .tyLbl{text-align:left;font-size:14px;margin:8px 0 4px}
@@ -6389,8 +6389,8 @@ body.onPet #top,body.onPet #admFab{display:none}
 .tyRubW canvas{width:100%;height:100%;image-rendering:pixelated;display:block;touch-action:none;cursor:grab}
 .tyHand{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:3px dashed #c9645a;border-radius:50%;pointer-events:none;animation:tyCirc 1.4s linear infinite;opacity:.8}
 @keyframes tyCirc{0%{transform:rotate(0) translateX(46px) rotate(0)}100%{transform:rotate(360deg) translateX(46px) rotate(-360deg)}}
-.tyTip{font-size:14px;margin:4px 0}
-.tyBar{height:12px;border:2px solid #5a3b2e;background:#fff;margin:6px 10px}.tyBar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#f08a7e 0 6px,#e6726a 6px 12px);transition:width .12s}
+.tyBox .tyTip{font-size:14px;margin:4px 0}
+.tyBox .tyBar{height:12px;border:2px solid #5a3b2e;background:#fff;margin:6px 10px}.tyBox .tyBar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#f08a7e 0 6px,#e6726a 6px 12px);transition:width .12s}
 .tyBowlW{width:min(260px,calc(72vw / var(--z,1)));margin:6px auto;aspect-ratio:64/52}.tyBowlW canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
 .tySel{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .tySelE{color:#a87a6a;font-size:14px}
@@ -6404,7 +6404,7 @@ body.onPet #top,body.onPet #admFab{display:none}
 .tyMy{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:6px}.tyMyB{width:32px;height:24px}.tyMy small{color:#9a6a5e}
 .tyRev .tyBig{animation:tyPop .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes tyPop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
-.tyEnd{padding:30px 0;font-size:15px}
+.tyBox .tyEnd{padding:30px 0;font-size:15px}
 .tyAdmC{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
 .tyAdmC button{display:flex;flex-direction:column;align-items:center;background:#fff;border:2px solid #e3c9bf;font:inherit;color:#5a3b2e;padding:2px 0;cursor:pointer}
 .tyAdmC button.on{border-color:#c9645a;background:#ffe9e4}.tyAdmC button svg{width:36px;height:36px}.tyAdmC button i{font-style:normal;font-size:10px}
@@ -8014,3 +8014,21 @@ html.mq360 .xmEveB{left:96px;right:8px}html.mq360 .xmEveB b{font-size:24px}html.
 .fz.wide .fzRow.five{--c:clamp(62px,calc(var(--H,700px)*.128),120px);gap:12px 5%;max-width:calc(var(--c)*3 + 40px);margin-left:auto;margin-right:auto}.fz.wide .fzRow.five .fzT{flex:0 0 min(var(--c),29%);max-width:var(--c)}
 .fz.wide:not(.low) .fzFan button{height:clamp(26px,calc((var(--H,700px) - 430px)/6),42px)}.fz.wide .fzFan{padding-bottom:44px}.fz.wide .fzSay{min-height:70px}.fz.wide .fzBody{margin-top:14px}
 .fzBtns{transition:opacity .4s}.fzRes.hold+.fzBtns{opacity:0;pointer-events:none}   /* 翻牌翻完才能按 */
+
+/* ===== 12/26 喵喵打字：電腦打字中把右邊的聊天室藏起來（以前會蓋住鍵盤） ===== */
+body.desk.tyPlaying .deskChat{display:none}
+body.desk.tyPlaying #app{margin-left:auto}
+
+/* ===== 12/26 手機橫著拿：喵喵鍵盤變矮，才看得到正在打字的框 ===== */
+@media (orientation:landscape) and (max-height:500px){
+  .ime .ime-top.ime-top{display:flex;align-items:center}
+  .ime .ime-top .pre.pre{flex:none;max-width:42%;height:auto;min-height:0;min-width:0;padding:0 0 0 8px;overflow:hidden;white-space:nowrap}
+  .ime .ime-top .pre:empty{display:none}
+  .ime .ime-top .cands.cands{flex:1;min-width:0;height:34px;min-height:0;padding:2px 40px 2px 6px}
+  .ime .ime-top .cands button{font-size:16px;padding:1px 9px}
+  html body .ime .ime-body .row .k{height:32px!important;padding:2px 2px}
+  html body .ime .ime-body .row .k .kv{font-size:16px}
+  html body .ime .ime-body .row .k.fn .kv,html body .ime .ime-body .row.bottom .k .kv{font-size:13px}
+  html body .ime .ime-body .row.iosx{height:32px!important;padding:0 14px}
+  .ime .ime-body .grid{max-height:112px}
+}

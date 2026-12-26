@@ -291,8 +291,9 @@ App.registerGame({
       if(Math.abs(top - window.scrollY) > 4) window.scrollTo({ top: Math.max(0, top), behavior: "auto" }); }, 60);
     // 打字中：藏右下角聊天按鈕（會蓋到鍵盤）；電腦寬螢幕：螢幕在左、鍵盤在右（body.tyWide 讓整個畫面變寬）
     const wide = () => dev === "p" && window.innerWidth >= 860;
-    const play = host => { document.body.classList.add("tyPlaying"); if(host && wide()){ document.body.classList.add("tyWide"); host.classList.add("tySide"); } };
-    const unplay = host => { document.body.classList.remove("tyPlaying", "tyWide"); if(host) host.classList.remove("tySide"); };
+    const desk = () => { const a = document.activeElement; if(a && a.id === "txt" && document.body.classList.contains("tyPlaying")) a.blur(); window.dispatchEvent(new Event("resize")); };   // 電腦右邊的聊天室：打字中藏起來、打完再出現（app.js deskSync）
+    const play = host => { document.body.classList.add("tyPlaying"); if(host && wide()){ document.body.classList.add("tyWide"); host.classList.add("tySide"); } desk(); };
+    const unplay = host => { document.body.classList.remove("tyPlaying", "tyWide"); if(host) host.classList.remove("tySide"); desk(); };
     const toTop = () => { const host = el.querySelector(".tyDeck"); if(!host) return; const g = document.querySelector(".gtop"), gh = g && getComputedStyle(g).position === "sticky" ? g.getBoundingClientRect().height : 0, r = host.getBoundingClientRect(); if(r.top < gh) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - gh - 4), behavior: "smooth" }); };
     // ---------- 鍵盤設定・試打 ----------
     function kbSetup(back, open){
