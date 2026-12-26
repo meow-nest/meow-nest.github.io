@@ -124,7 +124,7 @@ function play(opts){
     cv.addEventListener("pointerup", e=>{ swipeAt(e.clientX, e.clientY, 8); swiped = true; });
     cv.addEventListener("pointercancel", e=>{ swipeAt(e.clientX, e.clientY, 8); swiped = true; });
     ["touchstart", "touchmove"].forEach(t => cv.addEventListener(t, e => { if(e.cancelable) e.preventDefault(); }, { passive:false }));
-    if(window.__mock) window.__raDbg = () => R && { lane:R.lane, jump:R.jump, slide:R.slide, dead:R.dead, R, input, newSeg };
+    if(window.__mock) window.__raDbg = () => R && { lane:R.lane, jump:R.jump, slide:R.slide, dead:R.dead, R, input, newSeg, draw, lc };
     const key = e => { const m = { ArrowLeft:"L", ArrowRight:"R", ArrowUp:"U", ArrowDown:"D", a:"L", d:"R", w:"U", s:"D", " ":"U" }[e.key]; if(m){ e.preventDefault(); input(m); } };
     window.addEventListener("keydown", key); window.addEventListener("resize", size);
 
@@ -181,31 +181,38 @@ function play(opts){
         g.fillStyle = "#ffffff"; g.fillRect(x, cy, w, 8); g.fillRect(x+5, cy-5, w-14, 5); g.fillRect(x+w*.45, cy-9, w*.3, 4); g.fillStyle = "#dceef8"; g.fillRect(x+2, cy+6, w-4, 2); }
       scrollStrip(mtnC, Math.floor(R.dist*.15)); scrollStrip(hillC, Math.floor(R.dist*.4));
     }
+    // 12/26：路面一次算好整片像素再貼上（以前一行一行、每塊磚都叫一次 fillRect，一格兩千多次，慢手機會卡）；樣子跟以前一樣
+    const GY = HOR + 1, GH = RH - GY, gIm = g.createImageData(RW, GH), gPx = new Uint32Array(gIm.data.buffer), fogT = {};
+    const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+    const fogi = (h, a) => { let t = fogT[h]; if(!t){ t = fogT[h] = new Uint32Array(17); for(let i=0;i<=16;i++){ const c = mix(h, FOG, i/16).match(/\d+/g); t[i] = LE ? (255<<24 | c[2]<<16 | c[1]<<8 | +c[0]) >>> 0 : (c[0]<<24 | c[1]<<16 | c[2]<<8 | 255) >>> 0; } } return t[Math.max(0, Math.min(16, Math.round(a*16)))]; };
     function drawGround(){
-      const s = R.seg, puds = s.obs.filter(o=>o.k==="puddle" && o.p > R.pos && o.p < R.pos + 70);
-      for(let y=HOR+1; y<RH; y++){
-        const z = CAMH*F/(y-HOR), p = R.pos + z, cx = RW/2, k = F/z, hw = HALF*k;
-        const fog = Math.max(0, Math.min(1, (z-5)/50));
-        const band = Math.floor((p + 1000)/1.6) % 2;
-        g.fillStyle = fogc(band ? "#8fd08c" : "#9cd998", fog*.8); g.fillRect(0,y,RW,1);
+      const s = R.seg, puds = s.obs.filter(o=>o.k==="puddle" && o.p > R.pos && o.p < R.pos + 70), cx = RW/2;
+      let row0 = 0;
+      const put = (x, w, c) => { const a = Math.max(0, x), b = Math.min(RW, x + w); if(b > a) gPx.fill(c, row0 + a, row0 + b); };
+      for(let y=GY; y<RH; y++){
+        row0 = (y - GY)*RW;
+        const z = CAMH*F/(y-HOR), p = R.pos + z, k = F/z, hw = HALF*k;
+        const fog = Math.max(0, Math.min(1, (z-5)/50)), f8 = fog*.8;
+        put(0, RW, fogi(Math.floor((p + 1000)/1.6) % 2 ? "#8fd08c" : "#9cd998", f8));
         // grass tufts
-        if(z < 14 && ((Math.floor((p+1000)*4) * 7) % 11) === 0){ g.fillStyle = fogc("#6dbb75", fog); for(const sd of [-1,1]){ const tx = cx + sd*(hw + k*(.25 + ((Math.floor(p*4)*13)%7)*.08)); g.fillRect(Math.round(tx), y, Math.max(1, k*.03), 1); } }
+        if(z < 14 && ((Math.floor((p+1000)*4) * 7) % 11) === 0){ const c = fogi("#6dbb75", fog), w = Math.max(1, Math.round(k*.03)); for(const sd of [-1,1]) put(Math.round(cx + sd*(hw + k*(.25 + ((Math.floor(p*4)*13)%7)*.08))), w, c); }
         const brick = (l, r) => {
           const fr = ((p + 1000)/.32), row = Math.floor(fr), jointH = fr - row < .14;
-          g.fillStyle = fogc(jointH ? "#cfa97a" : row % 3 === 0 ? "#efd6ac" : row % 3 === 1 ? "#ead0a2" : "#f2dbb4", fog*.8); g.fillRect(Math.round(l), y, Math.round(r-l), 1);
-          if(!jointH && k > 18){ g.fillStyle = fogc("#cfa97a", fog*.8); const off = (row % 2) * .145, bw = Math.max(1, Math.round(k*.02)); for(let u = -HALF + off; u < HALF; u += .29){ const x = cx + u*k; if(x > l && x < r) g.fillRect(Math.round(x), y, bw, 1); } }
+          put(Math.round(l), Math.round(r-l), fogi(jointH ? "#cfa97a" : row % 3 === 0 ? "#efd6ac" : row % 3 === 1 ? "#ead0a2" : "#f2dbb4", f8));
+          if(!jointH && k > 18){ const c = fogi("#cfa97a", f8), off = (row % 2) * .145, bw = Math.max(1, Math.round(k*.02)); for(let u = -HALF + off; u < HALF; u += .29){ const x = cx + u*k; if(x > l && x < r) put(Math.round(x), bw, c); } }
         };
         if(p < s.len){
           const pud = puds.length ? puds.find(o=>p>=o.p && p<=o.p+.9) : null;
-          if(pud){ const f = (p - pud.p)/.9, w = Math.sin(f*Math.PI); brick(cx-hw, cx+hw);
-            g.fillStyle = fogc(((Math.floor(p*6 + R.frame*4))%4===0) ? "#bfe3fb" : "#78bde9", fog*.6); g.fillRect(Math.round(cx - hw*.95*w - 1), y, Math.round(hw*1.9*w + 2), 1); }
-          else brick(cx-hw, cx+hw);
-          const cw = Math.max(1, Math.round(k*.07)); g.fillStyle = fogc((Math.floor((p+1000)/.6))%2 ? "#c9b49a" : "#b9a48a", fog*.8);
-          g.fillRect(Math.round(cx-hw-cw), y, cw, 1); g.fillRect(Math.round(cx+hw), y, cw, 1);
+          brick(cx-hw, cx+hw);
+          if(pud){ const w = Math.sin((p - pud.p)/.9*Math.PI);
+            put(Math.round(cx - hw*.95*w - 1), Math.round(hw*1.9*w + 2), fogi(((Math.floor(p*6 + R.frame*4))%4===0) ? "#bfe3fb" : "#78bde9", fog*.6)); }
+          const cw = Math.max(1, Math.round(k*.07)), c = fogi((Math.floor((p+1000)/.6))%2 ? "#c9b49a" : "#b9a48a", f8);
+          put(Math.round(cx-hw-cw), cw, c); put(Math.round(cx+hw), cw, c);
         } else if(p < s.len + 1.7){
           brick(s.dirs.includes("L") ? 0 : cx-hw, s.dirs.includes("R") ? RW : cx+hw);
         }
       }
+      g.putImageData(gIm, 0, GY);
     }
     function drawObs(o, z){
       if(o.k==="box") for(const ln of o.lanes){ shadow(g, laneX(ln), z, LW*.9); bill(g, boxI, laneX(ln), 0, z, LW*.8); }
@@ -278,6 +285,11 @@ function play(opts){
       if(R.turnT < 1){ g.fillStyle = `rgba(255,255,255,${(1-R.turnT)*.5})`; g.fillRect(0,0,RW,RH); }
       if(R.dead && R.deadT < .25){ g.fillStyle = `rgba(240,112,141,${(.25-R.deadT)*1.6})`; g.fillRect(0,0,RW,RH); }
     }
+    // 公尺數字每一格都寫會讓瀏覽器一直重排（慢手機差十幾格）→ 一秒 5 次，有變才寫；小魚乾撿到馬上變
+    const elD = $("#raD"), elF = $("#raF b"); let hudT = 0, hudD = -1, hudF = -1;
+    function hud(){ const t = performance.now(), d = Math.floor(R.dist);
+      if(d !== hudD && (t - hudT > 200 || d < hudD || R.dead)){ hudT = t; hudD = d; elD.textContent = `${d} m`; }
+      if(R.fish !== hudF){ hudF = R.fish; elF.textContent = R.fish; } }
     function render(){
       draw();
       const W = cv.width, H = cv.height, sc = Math.max(W/RW, H/RH), dw = RW*sc, dh = RH*sc;
@@ -285,7 +297,7 @@ function play(opts){
       const sh = R.shake > 0 ? (Math.random()-.5)*R.shake*30 : 0;
       out.imageSmoothingEnabled = false; out.fillStyle = "#9cd998"; out.fillRect(0,0,W,H);
       out.drawImage(lc, Math.round((W-dw)/2 - off + sh), Math.round((H-dh)/2 + sh*.5), Math.round(dw), Math.round(dh));
-      $("#raD").textContent = `${Math.floor(R.dist)} m`; $("#raF b").textContent = R.fish;
+      hud();
     }
     function loop(t){ if(done) return; const dt = Math.max(0, Math.min(.05, (t - last)/1000 || 0)); last = t;
       try{
