@@ -199,11 +199,13 @@ App.registerGame({
       } else delete st.d;
       return st; }
     // 現在的狀態（照時間算，睡飽了自己醒）。12/25：醒著時精神最低只會自己掉到 50（一天來一次的人打開就能玩）；玩累了低於 50 會慢慢回到 50，要更有精神就去睡覺
+    let washed = false;   // 洗完澡、存檔還在路上：畫面先當作乾淨的，不然會閃一下又變髒
     function stats(d, t){ t = t || now(); let dt = Math.max(0, (t - d.t) / 3600e3); const o = Object.assign({}, d.s); let zz = d.zz;
       if(zz){ const full = Math.max(0, (100 - o.eng) / 50), a = Math.min(dt, full);
         o.eng += a*50; o.hun -= a*2.5; o.cln -= a*1.2; o.joy -= a*1; dt -= a; if(dt > 0){ zz = 0; } }
       if(!zz && dt > 0){ const P = PERS[d.p] || PERS.act; o.hun -= dt*5*P.hun; o.cln -= dt*2.8; o.eng = o.eng > 50 ? Math.max(50, o.eng - dt*5.5*P.eng) : Math.min(50, o.eng + dt*8); o.joy -= dt*6*P.joy; }
       for(const k in o) o[k] = Math.max(0, Math.min(100, o[k]));
+      if(washed && S0 && d === S0.d) o.cln = 100;
       return Object.assign(o, { zz }); }
     const dog = () => S0 && S0.d;
     const stage = d => (now() - d.born >= GROW) ? "ad" : "pp";
@@ -582,7 +584,7 @@ App.registerGame({
       const order = [me8()].concat(ms.filter(u => u !== me8()));
       return `<div class="dgWho">${order.map(u => `<button class="dgWhoB ${u===view?"on":""}" data-who="${u}"><span>${mini(u)}</span><b>${u === me8() ? "我的" : esc(nameBy(u))}</b></button>`).join("")}</div>`; }
     function bindWho(){ el.querySelectorAll("[data-who]").forEach(b => b.addEventListener("click", () => switchTo(b.dataset.who))); }
-    function switchTo(u){ if(u === view) return; flushJoy(); if(mode === "talk") micOff(); view = u; S0 = STS[u] || { v:1 }; clip = null; ball = null; suds = []; fx = []; pos.x = pos.tx = CX; pos.face = -1; beh = null; SFX.select && SFX.select(); render(); }
+    function switchTo(u){ if(u === view) return; flushJoy(); if(mode === "talk") micOff(); washed = false; view = u; S0 = STS[u] || { v:1 }; clip = null; ball = null; suds = []; fx = []; pos.x = pos.tx = CX; pos.face = -1; beh = null; SFX.select && SFX.select(); render(); }
     function shell(){
       el.innerHTML = `${whoBar()}<div class="dgTop"><button class="dgName" id="dgName"></button><span class="dgAge" id="dgAge"></span>${ro() ? "" : `<button class="dgRoomB" id="dgRoomB">${ico("frame")}<b>佈置</b></button>`}<button class="dgMore" id="dgMore">⋯</button></div>
         <div class="dgMeters" id="dgMeters"></div>
@@ -672,7 +674,7 @@ App.registerGame({
     }
 
     // ---------- 洗澡 ----------
-    function openBath(){ setMode("bath"); suds = []; el.querySelector("#dgTray").innerHTML = `<div class="dgTrayH">用手指在小狗身上搓一搓 <span id="dgSudN"></span></div><div class="dgRow"><button class="dgBtn" id="dgRinse" disabled>沖水</button><button class="dgBtn ghost" id="dgBathX">先不要</button></div>`;
+    function openBath(){ setMode("bath"); suds = []; washed = false; el.querySelector("#dgTray").innerHTML = `<div class="dgTrayH">用手指在小狗身上搓一搓 <span id="dgSudN"></span></div><div class="dgRow"><button class="dgBtn" id="dgRinse" disabled>沖水</button><button class="dgBtn ghost" id="dgBathX">先不要</button></div>`;
       el.querySelector("#dgRinse").addEventListener("click", rinse); el.querySelector("#dgBathX").addEventListener("click", () => setMode("home")); say("要洗香香囉～"); }
     function scrub(p){ if(!geo || zone(p) === null || suds.length >= 36) return; if(suds.some(b => Math.hypot(b.x-p.x, b.y-p.y) < 5)) return;
       suds.push({ x: p.x, y: p.y, r: 3 + Math.random()*2 }); blip(1400+Math.random()*500, 0.03, { vol:0.08 });
@@ -685,9 +687,9 @@ App.registerGame({
       g.fillStyle = OL; g.fillRect(CX-40, BASE+4, 4, 4); g.fillRect(CX+36, BASE+4, 4, 4); }
     async function rinse(){ const b = el.querySelector("#dgRinse"); if(b) b.disabled = true; splash();
       for(let i=0;i<40;i++) setTimeout(() => addFx("drop", geo.x0 + Math.random()*geo.W, geo.top - 20, { vx:0, vy:1.6, life:600 }), i*30);
-      setTimeout(() => { suds = []; shake = now() + 700; for(let i=0;i<14;i++) addFx("drop", geo.hx, geo.top + 30, { vx:(Math.random()-.5)*3, vy:-1-Math.random(), gr:0.05, life:700 }); }, 1300);
+      setTimeout(() => { suds = []; washed = true; shake = now() + 700; for(let i=0;i<14;i++) addFx("drop", geo.hx, geo.top + 30, { vx:(Math.random()-.5)*3, vy:-1-Math.random(), gr:0.05, life:700 }); }, 1300);
       setTimeout(async () => { setMode("home"); play("happy"); pant(4); addFx("star", geo.hx-14, geo.top+6); addFx("star", geo.hx+14, geo.top+10); bark(1, true); say("香香的！");
-        await commit("bath", d => { d.s.cln = 100; d.s.joy += 6; }); }, 2100); }
+        try{ await commit("bath", d => { d.s.cln = 100; d.s.joy += 6; }); }finally{ washed = false; } }, 2100); }
 
     // ---------- 睡覺 ----------
     async function toggleSleep(){ const s = stats(dog());
