@@ -14,6 +14,7 @@ const IME = (function(){
          [["[","]","{","}","#","%","^","*","+","="],["_","\\","|","<",">","€","£","¥","•","`"],[".",",","?","!","'","❤","★"]]]
   };
 
+  SYM_PAGES.ko = SYM_PAGES.en.map(p => p.map(r => r.map(c => c === "$" ? "₩" : c === "£" ? "$" : c)));   // 韓文：₩ 放在前面那頁
   const hooks = {};   // hooks.listen(): played when voice input starts (set by app.js)
   // ---------- dictionary ----------
   const EXTRA = [["好想你",["ㄏㄠˇ","ㄒㄧㄤˇ","ㄋㄧˇ"]],["想你了",["ㄒㄧㄤˇ","ㄋㄧˇ","ㄌㄜ˙"]],["抱抱",["ㄅㄠˋ","ㄅㄠˋ"]],["親親",["ㄑㄧㄣ","ㄑㄧㄣ"]],["在幹嘛",["ㄗㄞˋ","ㄍㄢˋ","ㄇㄚˊ"]],
@@ -149,14 +150,47 @@ const IME = (function(){
   }
   const ALT_ZH0 = "1234567890-", ALT_EN = ["1234567890", "@#$_&-+()", "*\"':;!?"];
   const PUNCT_ZH = ["。","？","！","、","…","～","：","；","「","」"], PUNCT_EN = [".","?","!","'","\"","-",":",";","(",")"];
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform || "") && navigator.maxTouchPoints > 1);
   const LS_ = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
 
   // ---------- 拼音／粵拼／日文（12/10）：打羅馬字母，跟注音一樣選字 ----------
   // 拼音直接借注音字典（拼音一個音＝注音一個音，不分聲調）；粵拼、日文、繁轉簡各自另外的字典（ime/，用到才下載）
-  const LANGS = { zh:{ n:"注音", s:"注" }, py:{ n:"拼音", s:"拼" }, yue:{ n:"粵拼", s:"粵" }, ja:{ n:"日本語", s:"あ" }, en:{ n:"English", s:"ABC" } };
+  const LANGS = { zh:{ n:"注音", s:"注" }, py:{ n:"拼音", s:"拼" }, yue:{ n:"粵拼", s:"粵" }, ja:{ n:"日本語", s:"あ" }, ko:{ n:"한국어", s:"가" }, en:{ n:"English", s:"ABC" } };
   const ROM = m => m === "py" || m === "yue" || m === "ja";
-  function langsOn(){ let v = String(LS_.get("mw_kbLangs") || "zh,en").split(",").filter((x, i, a) => LANGS[x] && a.indexOf(x) === i); if(!v.length) v = ["zh", "en"]; return v; }
-  const wantHans = () => LS_.get("mw_kbHans") === "1";
+  // 還沒選過輸入法的人：跟著介面語言（選過的照自己選的）
+  const uiL = () => LS_.get("mw_lang") || "zh", DEF_L = { zhs: "py,en", yue: "yue,en", ja: "ja,en", ko: "ko,en", en: "en,zh" }, START_L = { zhs: "py", yue: "yue", ja: "ja", ko: "ko", en: "en" };
+  function langsOn(){ let v = String(LS_.get("mw_kbLangs") || DEF_L[uiL()] || "zh,en").split(",").filter((x, i, a) => LANGS[x] && a.indexOf(x) === i); if(!v.length) v = ["zh", "en"]; return v; }
+  const wantHans = () => { const v = LS_.get("mw_kbHans"); return v == null ? uiL() === "zhs" : v === "1"; };
+  // 鍵盤上的字跟著介面語言（i18n.js 不會動 .ime 裡面，所以這裡自己翻）；單獨看意思會變的字用「鍵盤・」開頭當鑰匙
+  const TM = new Map();
+  const tt = (x, p) => { if(!window.T) return x; if(p) return window.T(x, p); let r = TM.get(x); if(r === undefined) TM.set(x, r = window.T(x)); return r; };
+  const tk = x => tt("鍵盤・" + x).replace(/^[^・]{2}・/, "");
+  const phr = x => { const m = /^(\S+)( .*)?$/.exec(x); return m && window.T ? tt("常用・" + m[1]).replace(/^常用・/, "") + (m[2] || "") : x; };
+
+  // ---------- 韓文（12/27）：두벌식，跟手機一樣直接在框框裡拼字，不用選字、不用下載字典 ----------
+  const KO_ROWS = ["ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", "ㅋㅌㅊㅍㅠㅜㅡ"], KO_UP = { "ㅂ":"ㅃ", "ㅈ":"ㅉ", "ㄷ":"ㄸ", "ㄱ":"ㄲ", "ㅅ":"ㅆ", "ㅐ":"ㅒ", "ㅔ":"ㅖ" }, KO_DN = Object.fromEntries(Object.entries(KO_UP).map(([a, b]) => [b, a]));
+  const KO_L = [..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"], KO_V = [..."ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"], KO_T = ["", ..."ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ"];
+  const KO_VV = { "ㅗㅏ":"ㅘ", "ㅗㅐ":"ㅙ", "ㅗㅣ":"ㅚ", "ㅜㅓ":"ㅝ", "ㅜㅔ":"ㅞ", "ㅜㅣ":"ㅟ", "ㅡㅣ":"ㅢ" };
+  const KO_TT = { "ㄱㅅ":"ㄳ", "ㄴㅈ":"ㄵ", "ㄴㅎ":"ㄶ", "ㄹㄱ":"ㄺ", "ㄹㅁ":"ㄻ", "ㄹㅂ":"ㄼ", "ㄹㅅ":"ㄽ", "ㄹㅌ":"ㄾ", "ㄹㅍ":"ㄿ", "ㄹㅎ":"ㅀ", "ㅂㅅ":"ㅄ" };
+  const koV = v => v.length > 1 ? KO_VV[v] : v, koT = t => t.length > 1 ? KO_TT[t] : t;
+  // 正在拼的那個字 {l 初聲, v 中聲（最多兩個鍵）, t 終聲（最多兩個鍵）} → 畫面上的字
+  const koStr = o => !o ? "" : o.l && o.v ? String.fromCharCode(0xAC00 + (KO_L.indexOf(o.l) * 21 + KO_V.indexOf(koV(o.v))) * 28 + KO_T.indexOf(koT(o.t))) : o.l || (o.v ? koV(o.v) : "");
+  // 加一個字母 → [拼好可以放著不動的字, 還在拼的字]
+  function koAdd(o, k){
+    const N = (l, v) => ({ l: l || "", v: v || "", t: "" });
+    if(KO_V.includes(k)){
+      if(!o) return ["", N("", k)];
+      if(o.t){ const last = o.t.slice(-1); return [koStr({ l: o.l, v: o.v, t: o.t.slice(0, -1) }), N(last, k)]; }   // 終聲搬到下一個字（닭＋이 → 달기）
+      if(o.v) return o.v.length === 1 && KO_VV[o.v + k] ? ["", { l: o.l, v: o.v + k, t: "" }] : [koStr(o), N("", k)];
+      return ["", N(o.l, k)];
+    }
+    if(!o) return ["", N(k)];
+    if(!o.l || !o.v) return [koStr(o), N(k)];
+    if(!o.t) return KO_T.includes(k) ? ["", { l: o.l, v: o.v, t: k }] : [koStr(o), N(k)];
+    return o.t.length === 1 && KO_TT[o.t + k] ? ["", { l: o.l, v: o.v, t: o.t + k }] : [koStr(o), N(k)];
+  }
+  // 刪除：一次拿掉一個字母
+  const koDel = o => { const n = Object.assign({}, o); if(n.t) n.t = n.t.slice(0, -1); else if(n.v) n.v = n.v.slice(0, -1); else n.l = ""; return n.l || n.v ? n : null; };
   let imeBase = "";   // ime/ 資料夾的位置（跟 zhuyin.txt 同一層）
   const IME_V = "1";
   function fetchTxt(name){ return fetch(imeBase + "ime/" + name + "?v=" + IME_V).then(r => { if(!r.ok) throw new Error(name + " " + r.status); return r.text(); }); }
@@ -317,9 +351,10 @@ const IME = (function(){
   function mount(root, opt){
     imeBase = String(opt.dictUrl || "").replace(/[^/]*$/, "");
     const LL = () => opt.plain ? ["zh", "en"] : langsOn();   // 打字遊戲只用注音、英文
-    const TEXT = m => m === "zh" || m === "en" || ROM(m);
+    const TEXT = m => m === "zh" || m === "en" || m === "ko" || ROM(m);
+    const HALF = m => m === "en" || m === "ko";   // 用半形標點的語言
     const RS = { raw: "" };   // 拼音／粵拼／日文：打了還沒選的字母
-    let mode = opt.startMode === "en" ? "en" : (LL().includes("zh") ? "zh" : LL()[0]), shift = false, caps = !!opt.startCaps, lastText = mode, pickTab = "recent", kaoCat = null, assoc = null, lastShiftAt = 0, lastSpaceAt = 0;
+    let mode = opt.startMode === "en" ? "en" : !opt.plain && LL().includes(START_L[uiL()]) ? START_L[uiL()] : (LL().includes("zh") ? "zh" : LL()[0]), shift = false, caps = !!opt.startCaps, lastText = mode, pickTab = "recent", kaoCat = null, kaoAll = false, kaoX = 0, assoc = null, lastShiftAt = 0, lastSpaceAt = 0;
     const pref = k => (opt.prefs && opt.prefs()[k]);
     let probs = null, lastXY = null, likelyEls = [], keyMap = new Map(), kRects = null, geo = { bx: 0, by: 0 };
     // 按鍵位置先量好存起來（相對鍵盤本體），每按一下就不用重新量全部的鍵（手機上會卡）
@@ -387,7 +422,8 @@ const IME = (function(){
       document.querySelectorAll(".imePaste").forEach(x => x.remove());
       const d = document.createElement("div"); d.className = "imePaste" + (t ? "" : " bad");
       const cs = t ? [...t.replace(/\s+/g, " ")] : [];
-      d.textContent = t ? `已貼上：${cs.slice(0, 30).join("")}${cs.length > 30 ? "…" : ""}（${cs.length} 字）` : t === "" ? "剪貼簿是空的，先去複製文字再貼上" : "這個瀏覽器不讓喵喵鍵盤貼上，請長按輸入框選「貼上」";
+      d.setAttribute("data-noi18n", "");
+      d.textContent = t ? tt("鍵盤貼上：{t}（{n} 字）", { t: cs.slice(0, 30).join("") + (cs.length > 30 ? "…" : ""), n: cs.length }).replace("鍵盤貼上：", "已貼上：").replace("键盘贴上：", "已贴上：") : t === "" ? tt("剪貼簿是空的，先去複製文字再貼上") : tt("這個瀏覽器不讓喵喵鍵盤貼上，請長按輸入框選「貼上」");
       // 放在輸入框上面（不要蓋住剛貼上的字），找不到輸入框就放在鍵盤上面
       const ae = document.activeElement, fr = ae && /^(TEXTAREA|INPUT)$/.test(ae.tagName) ? ae.getBoundingClientRect() : null, r = root.getBoundingClientRect();
       const top = fr && fr.height && fr.top < r.top ? fr.top : r.top;
@@ -405,14 +441,14 @@ const IME = (function(){
     let imeGrid = false, zhKeys = [], enterEl = null;
     moreEl.addEventListener("click", ()=>{ setGrid(!imeGrid); if(imeGrid) moreCands(); opt.fx("key"); });
     let dictReady = false;
-    load(opt.dictUrl).then(()=>{ dictReady = true; refresh(); warm(); }).catch(()=>{ candEl.innerHTML = `<span class="hint">字典載入失敗，請檢查網路後重開聊天室</span>`; });
+    load(opt.dictUrl).then(()=>{ dictReady = true; refresh(); warm(); }).catch(()=>{ candEl.innerHTML = `<span class="hint">${tt("字典載入失敗，請檢查網路後重開鍵盤")}</span>`; });
 
     // ---- 拼音／粵拼／日文 ----
     const romOut = w => (mode === "py" || mode === "yue") && wantHans() ? t2s(w) : w;
     const rLK = syls => [mode, ...syls];   // 記住選過的字：每種輸入法分開記
     function romEnsure(){
       if(!ROM(mode)) return; const E = ENG[mode];
-      if(!E.ready()) E.load().then(() => { candEl._idle = null; refresh(); }).catch(() => { candEl._idle = null; candEl.innerHTML = `<span class="hint">字典載入失敗，請檢查網路後重開鍵盤</span>`; });
+      if(!E.ready()) E.load().then(() => { candEl._idle = null; refresh(); }).catch(() => { candEl._idle = null; candEl.innerHTML = `<span class="hint">${tt("字典載入失敗，請檢查網路後重開鍵盤")}</span>`; });
       if(wantHans() && (mode === "py" || mode === "yue")) t2sLoad().then(() => refresh()).catch(() => {});
     }
     function romCands(){
@@ -493,6 +529,7 @@ const IME = (function(){
       for(; i < n; i++){ let b = kids[i]; const w = curCs[i].w; if(!b){ b = document.createElement("button"); b.dataset.i = i; candEl.appendChild(b); } if(b.textContent !== w) b.textContent = w; }
       while(candEl.children.length > n) candEl.lastChild.remove(); }
     function refresh(){
+      if(mode==="ko"){ if(preEl._h){ preEl._h = ""; preEl.innerHTML = ""; } if(!candRaf) candRaf = requestAnimationFrame(renderCands); return; }
       if(ROM(mode)){ let ph = "";
         if(RS.raw){ if(mode === "ja"){ const g = toKana(RS.raw); ph = `<u>${esc(g.kana)}</u><b>${esc(g.rest)}</b>`; }
           else { const E = ENG[mode], g = E.ready() ? E.seg(RS.raw) : { syls: [], rest: RS.raw }; ph = `<u>${esc(g.syls.map(x => x.replace(/^\?/, "")).join(" "))}</u><b>${esc((g.syls.length && g.rest ? " " : "") + g.rest)}</b>`; } }
@@ -501,7 +538,7 @@ const IME = (function(){
       if(!probT) probT = setTimeout(()=>{ probT = 0; updateProbs(); }, 0);
       const conv = dictReady ? convert(st.syl) : st.syl.join("").replace(/\*/g,"");
       const ph = composing() ? `<u>${esc(conv)}</u><b>${esc(curStr())}</b>` : "";
-      if(preEl._h !== ph){ preEl._h = ph; preEl.innerHTML = ph; if(!ph){ preEl.style.display = "none"; void preEl.offsetHeight; preEl.style.display = ""; } }   // iPhone 有時清空了還留著舊的注音 → 強迫重畫
+      if(preEl._h !== ph){ preEl._h = ph; preEl.innerHTML = ph; if(!ph && IOS){ preEl.style.display = "none"; void preEl.offsetHeight; preEl.style.display = ""; } }   // iPhone 有時清空了還留著舊的注音 → 強迫重畫
       if(!candRaf) candRaf = requestAnimationFrame(renderCands);
     }
     let probT = 0;
@@ -512,21 +549,23 @@ const IME = (function(){
       if(!composing()){
         curCs = []; candShown = 0;
         if(assoc){ // 聯想詞 after committing a word
-          candEl.innerHTML = `<span class="hint as">聯想</span>` + assoc.map((w,i)=>`<button class="asc" data-as="${i}">${esc(w)}</button>`).join("") + `<button class="sysk asx">✕</button>`;
+          candEl.innerHTML = `<span class="hint as">${tt("聯想")}</span>` + assoc.map((w,i)=>`<button class="asc" data-as="${i}">${esc(w)}</button>`).join("") + `<button class="sysk asx">✕</button>`;
           candEl.scrollLeft = 0; if(moreEl) moreEl.hidden = true;
           return;
         }
         const canPaste = !opt.plain && !!(navigator.clipboard && navigator.clipboard.readText);   // opt.plain：打字遊戲用，沒有貼上、語音、表情
-        const gear = opt.settings ? `<button class="sysk setk${LS_.get("mw_kbSetSeen")?"":" new"}" aria-label="鍵盤設定">${art("gear")}<span>設定</span></button>` : "";
-        const idle = `${gear}<span class="hint">${ROM(mode) ? (ENG[mode].ready() ? ({ py:"打拼音，空白鍵選第一個", yue:"打粵拼，唔使打聲調", ja:"ローマ字で入力" })[mode] : "字典載入中…") : dictReady ? (mode==="zh"?"免聲調也能打":mode==="en"?"⇧ 點兩下＝大寫鎖定":"") : "字典載入中…"}</span>${mode==="py"||mode==="yue" ? `<button class="sysk hansk">${wantHans()?"簡體":"繁體"}</button>` : ""}${canPaste?`<button class="sysk pastek">📋 貼上</button>`:""}${opt.toSys?`<button class="sysk syskb">${window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches ? "用電腦鍵盤" : "📱 手機鍵盤"}</button>`:""}${opt.hide?`<button class="sysk hidek">收起 ▾</button>`:""}`;
-        if(candEl._idle !== idle){ candEl.innerHTML = idle; candEl._idle = idle; } else if(!candEl.querySelector(".hint")) candEl.innerHTML = idle;
+        const gear = opt.settings ? `<button class="sysk setk${LS_.get("mw_kbSetSeen")?"":" new"}" aria-label="${tt("鍵盤設定")}">${art("gear")}<span>${tt("設定")}</span></button>` : "";
+        const idle = `${gear}<span class="hint">${ROM(mode) ? (ENG[mode].ready() ? (mode==="py" ? tt("打拼音，空白鍵選第一個") : ({ yue:"打粵拼，唔使打聲調", ja:"ローマ字で入力" })[mode]) : tt("字典載入中…")) : mode==="ko" ? "두벌식" : mode==="en" ? tt("⇧ 點兩下＝大寫鎖定") : mode==="zh" ? (dictReady ? tt("免聲調也能打") : tt("字典載入中…")) : ""}</span>${mode==="py"||mode==="yue" ? `<button class="sysk hansk">${wantHans()?tt("簡體"):tt("繁體")}</button>` : ""}${canPaste?`<button class="sysk pastek">📋 ${tk("貼上")}</button>`:""}${opt.toSys?`<button class="sysk syskb">${window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches ? tt("用電腦鍵盤") : "📱 " + tk("手機鍵盤")}</button>`:""}${opt.hide?`<button class="sysk hidek">${tk("收起")} ▾</button>`:""}`;
+        const had = candEl.querySelector(".setk,.hidek,.syskb,.hint");
+        if(candEl._idle === idle && had && !candEl.querySelector("[data-i],[data-as]")){ if(moreEl) moreEl.hidden = true; return; }   // 本來就是這樣：不用再量一次
+        candEl.innerHTML = idle; candEl._idle = idle;
         { const h = candEl.querySelector(".hint"); if(h){ h.style.visibility = ""; requestAnimationFrame(() => { if(h.isConnected && h.scrollWidth > h.clientWidth + 1) h.style.visibility = "hidden"; }); } }   // 位置不夠放整句提示就不顯示（不要只剩「免…」）
         if(moreEl) moreEl.hidden = true;
         return; }
       candEl._idle = null;
       curCs = candidates();
       candShown = Math.min(curCs.length, CAND_FIRST);
-      if(candShown) setCands(candShown); else candEl.innerHTML = `<span class="hint">${ROM(mode) && !ENG[mode].ready() ? "字典載入中…" : "沒有這個音，按 ⌫ 修改"}</span>`;
+      if(candShown) setCands(candShown); else candEl.innerHTML = `<span class="hint">${ROM(mode) && !ENG[mode].ready() ? tt("字典載入中…") : tt("沒有這個音，按 ⌫ 修改")}</span>`;
       candEl.scrollLeft = 0; candEl.scrollTop = 0;
       if(moreEl) moreEl.hidden = curCs.length < 5;
       if(imeGrid) moreCands();
@@ -545,7 +584,7 @@ const IME = (function(){
       if(b.classList.contains("hansk")){ LS_.set("mw_kbHans", wantHans() ? "0" : "1"); opt.fx("key"); candEl._idle = null; if(wantHans()) t2sLoad().then(() => refresh()).catch(() => {}); refresh(); return; }
       if(b.classList.contains("hidek")){ clearTimeout(rep.t); clearTimeout(rep.i); opt.hide(); return; }
       if(b.classList.contains("setk")){ openSettings(); return; }
-      if(b.classList.contains("pastek")){ try{ const t = await navigator.clipboard.readText(); if(t){ opt.commit(t); opt.fx("pick", Math.min(4,[...t].length)); pasteTip(t); } else pasteTip(""); }catch(err){ b.textContent = "沒辦法貼上"; pasteTip(null); } }
+      if(b.classList.contains("pastek")){ try{ const t = await navigator.clipboard.readText(); if(t){ opt.commit(t); opt.fx("pick", Math.min(4,[...t].length)); pasteTip(t); } else pasteTip(""); }catch(err){ b.textContent = tt("沒辦法貼上"); pasteTip(null); } }
     });
     // 鍵盤上的齒輪：直接在鍵盤上改設定（內容由主程式 opt.settings 畫）
     function openSettings(){
@@ -553,7 +592,7 @@ const IME = (function(){
       LS_.set("mw_kbSetSeen", "1"); candEl._idle = null; refresh();
       opt.fx("key");
       const p = document.createElement("div"); p.className = "imeSet";
-      p.innerHTML = `<div class="isHd"><b>鍵盤設定</b><button class="isX" aria-label="關閉">完成</button></div><div class="isBody"></div>`;
+      p.innerHTML = `<div class="isHd"><b>${tt("鍵盤設定")}</b><button class="isX">${tt("完成")}</button></div><div class="isBody"></div>`;
       imeEl.appendChild(p);
       const close = () => { p.classList.add("out"); setTimeout(()=>p.remove(), 160); };
       p.querySelector(".isX").addEventListener("click", ()=>{ opt.fx("key"); close(); });
@@ -568,7 +607,19 @@ const IME = (function(){
       if(!composing()) setAssoc(c.w);
       opt.fx("pick", [...c.w].length); refresh(); updEnter();
     }
-    function commitAll(){ if(!composing()) return false;
+    // ---- 韓文：正在拼的字直接在框框裡，每按一個字母就把它換掉 ----
+    const KO = { o: null, un: null };
+    const koReset = () => { KO.o = null; KO.un = null; };
+    // 框框裡游標前面還是我們正在拼的那個字才接著拼（送出、點到別的地方、反白 → 從新的字開始）
+    function koOk(){ if(!KO.o) return false; const f = fieldEl(); if(f && f.selectionStart !== f.selectionEnd) return false;
+      const t = textBefore(); if(t !== null) return t.endsWith(koStr(KO.o)); return !f || f.value.slice(0, f.selectionStart).endsWith(koStr(KO.o)); }
+    function koPut(old, now){ let i = 0; while(i < old.length && old[i] === now[i]) i++;   // 一樣的部分不動
+      const n = old.length - i, t = now.slice(i); if(!n && !t) return;
+      if(opt.replace && n) opt.replace(n, t); else { for(let j = 0; j < n; j++) opt.backspace(); if(t) opt.commit(t); } }
+    function koKey(k){ if(!koOk()) KO.o = null; const o = KO.o, old = koStr(o), [done, nx] = koAdd(o, k), now = done + koStr(nx);
+      koPut(old, now); KO.un = { o, old, now }; KO.o = nx; opt.fx("key"); if(shift){ shift = false; caseVis(); } }
+    function koBack(){ if(!koOk()){ koReset(); return false; } const old = koStr(KO.o), nx = koDel(KO.o); koPut(old, koStr(nx)); KO.o = nx; KO.un = null; opt.fx("del"); return true; }
+    function commitAll(){ koReset(); if(!composing()) return false;
       if(ROM(mode)){ let t = RS.raw.replace(/'/g, ""); if(mode === "ja"){ const g = toKana(RS.raw); t = g.kana + (g.rest === "n" ? "ん" : g.rest); } RS.raw = ""; if(t){ opt.commit(t); } opt.fx("pick", [...t].length); refresh(); return true; } if(curStr() && dictReady) finishSyl("*"); const t = (dictReady?convert(st.syl):st.syl.join("")) + curStr(); st.syl=[]; st.cur={i:"",m:"",f:""}; if(t){ opt.commit(t); setAssoc(t); } opt.fx("pick",[...t].length); refresh(); return true; }
     function finishSyl(tone){
       const s = curStr(); if(!s) return false;
@@ -584,15 +635,17 @@ const IME = (function(){
       opt.fx("key"); refresh();
     }
     function space(){
+      koReset();
       if(ROM(mode) && composing()){ const c = candidates()[0]; if(c) romPick(c); else commitAll(); return; }
       if(mode==="zh" && curStr()){ finishSyl(""); opt.fx("key"); refresh(); return; }
       if(mode==="zh" && composing()){ commitAll(); return; }
       const now = Date.now(), t = textBefore();
-      if(mode==="en" && !opt.plain && now - lastSpaceAt < 450 && t!==null && /[A-Za-z0-9] $/.test(t)){ opt.backspace(); opt.commit(". "); lastSpaceAt = 0; opt.fx("key"); autoCap(); return; }
+      if(HALF(mode) && !opt.plain && now - lastSpaceAt < 450 && t!==null && /[A-Za-z0-9가-힣] $/.test(t)){ opt.backspace(); opt.commit(". "); lastSpaceAt = 0; opt.fx("key"); autoCap(); return; }
       lastSpaceAt = now; opt.commit(" "); opt.fx("key"); autoCap();
     }
     function back(){
       if(imeGrid) setGrid(false);
+      if(mode==="ko"){ if(!koBack()){ opt.backspace(); opt.fx("del"); } return; }
       if(ROM(mode) && RS.raw){ RS.raw = RS.raw.slice(0, -1).replace(/'+$/, ""); opt.fx("del"); refresh(); return; }
       if(curStr()){ if(st.cur.f) st.cur.f=""; else if(st.cur.m) st.cur.m=""; else st.cur.i=""; }
       else if(st.syl.length){ const last = parseSyl(st.syl.pop()); st.cur = {i:last.i,m:last.m,f:last.f}; }
@@ -606,16 +659,38 @@ const IME = (function(){
       return `<button class="k ${cls||""}" data-a="${act||""}" data-k="${esc(label)}" data-bub="${esc(B)}" ${alt?`data-alt="${esc(Array.isArray(alt)?alt.join("\u0001"):alt)}"`:""}><span class="kv">${label}${hint}</span></button>`; }
     /* 大小寫切換只改按鍵上的字，不重畫整個鍵盤（以前每打一個字母都重畫一次 → 卡、按到一半的鍵會不見） */
     function caseVis(){
-      if(mode!=="en" || !body) return;
+      if((mode!=="en" && mode!=="ko") || !body) return;
       const up = shift || caps;
       for(const b of body.querySelectorAll(".row:not(.bottom) .k")){
         const kv = b.querySelector(".kv"), tx = kv && kv.firstChild;
         if(b.dataset.a==="shift"){ b.classList.toggle("on", up); b.classList.toggle("caps", caps); if(tx && tx.nodeType===3) tx.nodeValue = caps ? "⇪" : "⇧"; continue; }
         if(b.dataset.a) continue;
-        const k = b.dataset.k; if(!k || k.length!==1 || !/[a-z]/i.test(k)) continue;
-        const nk = up ? k.toUpperCase() : k.toLowerCase(); if(nk===k) continue;
+        const k = b.dataset.k; if(!k || k.length!==1) continue;
+        const nk = mode==="ko" ? (up ? KO_UP[k] : KO_DN[k]) || k : up ? k.toUpperCase() : k.toLowerCase(); if(nk===k) continue;
         b.dataset.k = nk; b.dataset.bub = nk; if(tx && tx.nodeType===3) tx.nodeValue = nk;
       }
+    }
+    // 傳送鍵上的字（正在選字時是「確定」）
+    const sendTxt = () => composing() ? tt("確定") : opt.enterLabel ? tt(opt.enterLabel) : KS()==="android" ? "➤" : KS()==="ios" ? tk("傳送") : paw2(tk("傳送"));
+    const paw2 = (x, both) => [...x].length > 2 ? x : (both ? "ฅ " : "") + x + " ฅ";   // 外文字比較長就不放貓掌，不要折成兩行
+    const kaoSet = () => opt.kaomoji && typeof opt.kaomoji === "object" ? opt.kaomoji : null;
+    // 顏文字／常用語：先畫看得到的幾排，往下滑再補（一個分類最多一百多個，以前一次全部畫＋量寬度 → 打開會頓一下）
+    const PG = { list: [], n: 0 }, PG_N = 30, kaoW = new Map();
+    function pickFill(){
+      const g = body.querySelector(".pgrid"); if(!g) return;
+      const kao = kaoSet(); let L = pickTab==="recent" ? recentList() : pickTab==="emo" ? (kao ? kao[kaoCat] : (opt.emojis||[])) : (opt.phrases||[]).map(phr);
+      PG.list = L; PG.n = 0;
+      if(!L.length){ g.className = "pgrid"; g.innerHTML = `<div class="pempty">${tt("還沒有最近用過的～")}</div>`; return; }
+      g.className = "pgrid grid " + (pickTab==="recent" || (pickTab==="emo" && kao) ? "kao" : L.every(x=>[...x].length<=2) ? "emo" : "fav" + (L.some(x=>[...x].length>7) ? " long" : ""));
+      g.textContent = ""; g.scrollTop = 0; pickMore(g);
+      g.onscroll = () => { if(PG.n < PG.list.length && g.scrollTop + g.clientHeight * 2.5 > g.scrollHeight) pickMore(g); };
+    }
+    function pickMore(g){
+      const from = PG.n, to = Math.min(PG.list.length, from + PG_N), W = g.clientWidth + g.className + KS() + SKIN(); PG.n = to;
+      g.insertAdjacentHTML("beforeend", PG.list.slice(from, to).map(x => { const c = kaoW.get(W + x); return key(esc(x), "wide" + (c ? " " + c : ""), "ins"); }).join(""));
+      // 太長的顏文字給它兩格或整排，不會被切掉；量過的記起來
+      const ks = [...g.children].slice(from).filter((b, i) => !kaoW.has(W + PG.list[from + i])), w = ks.map(b => { const v = b.firstChild; return [v.scrollWidth, v.clientWidth]; });
+      ks.forEach((b, i) => { const [a, c] = w[i], k = c && a > c + 1 ? (a > c * 2 ? "w3" : "w2") : ""; if(c) kaoW.set(W + b.dataset.k, k); if(k) b.classList.add(k); });
     }
     function draw(){
       let h = "";
@@ -625,45 +700,58 @@ const IME = (function(){
       } else if(mode==="en"){
         const up = shift || caps;
         h += EN_ROWS.map((r,i)=>`<div class="row r${i}">${i===2?key(caps?"⇪":"⇧","fn"+(up?" on":"")+(caps?" caps":""),"shift"):""}${[...r].map((k,j)=>key(up?k.toUpperCase():k, "", "", undefined, ALT_EN[i][j]||null)).join("")}${i===2?key(KS()==="ios"?IOS_IC.back:"⌫","fn","back"):""}</div>`).join("");
+      } else if(mode==="ko"){
+        h += KO_ROWS.map((r,i)=>`<div class="row r${i}">${i===2?key("⇧","fn"+(shift?" on":""),"shift"):""}${[...r].map((k,j)=>key(shift?KO_UP[k]||k:k, "", "", undefined, ALT_EN[i][j]||null)).join("")}${i===2?key(KS()==="ios"?IOS_IC.back:"⌫","fn","back"):""}</div>`).join("");
       } else if(ROM(mode)){   // 拼音／粵拼／日文：字母鍵盤，左下是分隔號（日文是長音 ー）
-        h += EN_ROWS.map((r,i)=>`<div class="row r${i}">${i===2?key(mode==="ja"?"ー":"分隔","fn"+(mode==="ja"?"":" sep"),"romsep","'"):""}${[...r].map((k,j)=>key(k, "", "", undefined, ALT_EN[i][j]||null)).join("")}${i===2?key(KS()==="ios"?IOS_IC.back:"⌫","fn","back"):""}</div>`).join("");
+        h += EN_ROWS.map((r,i)=>`<div class="row r${i}">${i===2?key(mode==="ja"?"ー":tk("分隔"),"fn"+(mode==="ja"?"":" sep"),"romsep","'"):""}${[...r].map((k,j)=>key(k, "", "", undefined, ALT_EN[i][j]||null)).join("")}${i===2?key(KS()==="ios"?IOS_IC.back:"⌫","fn","back"):""}</div>`).join("");
       } else if(mode==="sym"){
-        const P = SYM_PAGES[lastText==="en" ? "en" : "zh"][symPage ? 1 : 0];
+        const P = SYM_PAGES[lastText==="ko" ? "ko" : HALF(lastText) ? "en" : "zh"][symPage ? 1 : 0];
         h += P.map((r,i)=>`<div class="row r${i}">${i===2?key(symPage?"123":"#+=","fn sw sympg","sympg"):""}${r.map(k=>key(esc(k), "", "symk", k)).join("")}${i===2?key("⌫","fn","back"):""}</div>`).join("");
       } else if(mode==="pick"){
-        const kao = opt.kaomoji && typeof opt.kaomoji === "object" ? opt.kaomoji : null;
-        const tabs = [["recent","最近"],["emo", kao ? "(◕ᴗ◕) 顏文字" : "表情"],["fav","常用語"]];
-        let list;
-        if(pickTab==="emo" && kao){ const cats = Object.keys(kao); if(!kaoCat || !kao[kaoCat]) kaoCat = cats[0]; list = kao[kaoCat]; }
-        else list = pickTab==="recent" ? recentList() : pickTab==="emo" ? (opt.emojis||[]) : opt.phrases;
-        const short = list.every(x=>[...x].length<=2);
+        const kao = kaoSet(), tabs = [["recent",tt("最近")],["emo", kao ? "(◕ᴗ◕) "+tt("顏文字") : tt("表情")],["fav",tt("常用語")]];
         h += `<div class="ptabs">${tabs.map(([t,n])=>`<button class="pt ${pickTab===t?"on":""}" data-pt="${t}">${n}</button>`).join("")}</div>`;
-        if(pickTab==="emo" && kao) h += `<div class="kcats">${Object.keys(kao).map(c=>`<button class="kc ${c===kaoCat?"on":""}" data-kc="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
-        h += list.length ? `<div class="grid ${pickTab==="emo" && kao ? "kao" : short?"emo":"fav"+(list.some(x=>[...x].length>7)?" long":"")}">${list.map(k=>key(esc(k),"wide","ins")).join("")}</div>` : `<div class="pempty">還沒有最近用過的～</div>`;
+        if(pickTab==="emo" && kao){ if(!kaoCat || !kao[kaoCat]) kaoCat = Object.keys(kao)[0];
+          h += `<div class="kcatW${kaoAll?" all":""}"><div class="kcats">${Object.keys(kao).map(c=>`<button class="kc ${c===kaoCat?"on":""}" data-kc="${esc(c)}">${esc(tt("顏文字・"+c).replace(/^[^・]*・/,""))}</button>`).join("")}</div><button class="kcM" data-kcm aria-label="${tt("全部分類")}">${kaoAll?"▴":"▾"}</button></div>`; }
+        h += `<div class="pgrid"></div>`;
       }
       const isText = TEXT(mode), curL = isText ? mode : lastText, LLs = LL();
       const nxtL = LLs.length > 1 ? (LLs[(LLs.indexOf(curL) + 1) % LLs.length] || LLs[0]) : (curL === "en" ? "zh" : "en");   // 換語言鍵：照設定的順序輪流
       const k123 = mode==="sym" ? key((LANGS[lastText]||LANGS.zh).s,"fn sw","mode:"+lastText) : key("123","fn sw","mode:sym");
       const kLang = key(LANGS[nxtL].s,"fn sw","mode:"+nxtL);
       const kPick = key(opt.kaomoji ? "^ω^" : "☺","fn sw"+(mode==="pick"?" on":""), mode==="pick" ? "mode:"+lastText : "mode:pick");
-      const en = (isText?mode:lastText)==="en";
+      const en = HALF(isText?mode:lastText);
       const kPunct = key(en?",":"，","fn punct","punct", en?",":"，", en?PUNCT_EN:PUNCT_ZH);
       const ks = KS(), kBack = mode==="zh"||mode==="pick" ? key("⌫","fn","back") : "", kMic = opt.plain ? "" : key(art("mic")||"🎤","fn mic","mic","");
       if(ks === "ios"){   // 像 iPhone（照站長給的 iOS 注音鍵盤）：123・表情・長空白（右下小字「注」）・傳送；下面一排地球（換注音／英文）和麥克風
         const kEmo = opt.plain ? "" : key(IOS_IC.emo,"fn sw"+(mode==="pick"?" on":""), mode==="pick" ? "mode:"+lastText : "mode:pick");
-        const zhNow = curL!=="en";
-        h += `<div class="row bottom">${k123}${kEmo}${key(`<i class="spL">${zhNow?(LANGS[curL]||LANGS.zh).s:""}</i>`,"space","space")}${mode==="pick"?kBack:""}${key(composing()?"確定":(opt.enterLabel||"傳送"),"send","enter")}</div>`;
+        const zhNow = curL!=="en", kSend = key(esc(sendTxt()),"send"+(sendTxt().length>3?" lng":""),"enter");
+        h += `<div class="row bottom">${k123}${kEmo}${key(`<i class="spL">${zhNow?(LANGS[curL]||LANGS.zh).s:""}</i>`,"space","space")}${mode==="pick"?kBack:""}${kSend}</div>`;
         h += `<div class="row iosx">${key(IOS_IC.globe,"ix","mode:"+nxtL)}<span class="ixSp"></span>${opt.plain ? "" : key(IOS_IC.mic,"ix","mic","")}</div>`;
       } else if(ks === "android"){   // 像 Android：?123・注／ABC・表情・空白（寫現在的語言）・句號（長按更多標點）・⌫・圓形送出
         const kDot = key(en?".":"。","fn punct","punct", en?".":"。", en?PUNCT_EN:PUNCT_ZH);
-        h += `<div class="row bottom">${mode==="sym" ? k123 : key("?123","fn sw","mode:sym")}${kLang}${opt.plain ? "" : kPick}${key((LANGS[curL]||LANGS.zh).n,"space","space")}${kDot}${kBack}${key(composing()?"確定":(opt.enterLabel||"➤"),"send","enter")}</div>`;
+        h += `<div class="row bottom">${mode==="sym" ? k123 : key("?123","fn sw","mode:sym")}${kLang}${opt.plain ? "" : kPick}${key((LANGS[curL]||LANGS.zh).n,"space","space")}${kDot}${kBack}${key(esc(sendTxt()),"send"+(sendTxt().length>3?" lng":""),"enter")}</div>`;
       } else
-      h += `<div class="row bottom">${k123}${kLang}${opt.plain ? "" : kPick}${kPunct}${kMic}${key("ฅ 空白 ฅ","space","space")}${kBack}${key(composing()?"確定":(opt.enterLabel||"傳送 ฅ"),"send","enter")}</div>`;
+      h += `<div class="row bottom">${k123}${kLang}${opt.plain ? "" : kPick}${kPunct}${kMic}${key(paw2(tk("空白"), 1),"space","space")}${kBack}${key(esc(sendTxt()),"send"+(sendTxt().length>3?" lng":""),"enter")}</div>`;
       body.innerHTML = h; kRects = null; likelyEls = []; keyMap = new Map(); zhKeys = [];
       for(const k of body.querySelectorAll(".k")){ if(k.closest(".row.bottom")){ if(k.dataset.a==="space") keyMap.set(" ", k); else if(k.dataset.a==="enter") enterEl = k; continue; } if(!k.dataset.a && k.closest(".row")){ keyMap.set(k.dataset.k, k); zhKeys.push(k); } }
-      body.querySelectorAll("[data-pt]").forEach(b=>b.addEventListener("click", ()=>{ pickTab = b.dataset.pt; opt.fx("key"); draw(); }));
-      body.querySelectorAll("[data-kc]").forEach(b=>b.addEventListener("click", ()=>{ kaoCat = b.dataset.kc; opt.fx("key"); draw(); const gr = body.querySelector(".grid"); if(gr) gr.scrollTop = 0; }));
+      if(mode==="pick"){ pickFill(); if(pickTab==="emo" && !kaoAll) kaoScroll(); }
+      setTimeout(updateProbs, 0);
+    }
+    // 重畫後留在原本捲到的地方，選到的分類一定看得到
+    function kaoScroll(){ const kcs = body.querySelector(".kcats"); if(!kcs) return; kcs.scrollLeft = kaoX; const on = kcs.querySelector(".on"); if(!on) return;
+      const l = on.offsetLeft - kcs.offsetLeft, w = kcs.clientWidth; if(l < kcs.scrollLeft + 8 || l + on.offsetWidth > kcs.scrollLeft + w - 8) kcs.scrollLeft = l - (w - on.offsetWidth) / 2; }
+    // 表情那頁的分頁、分類、▾：只換需要換的地方，不用整個鍵盤重畫
+    function pickClick(e){
+      const t = e.target.closest("[data-pt],[data-kc],[data-kcm]"); if(!t) return false; opt.fx("key");
+      const kcs = body.querySelector(".kcats"); if(kcs && !kaoAll) kaoX = kcs.scrollLeft;
+      if(t.dataset.pt){ pickTab = t.dataset.pt; draw(); return true; }
+      const W = body.querySelector(".kcatW"), was = kaoAll;
+      if(t.dataset.kc){ kaoCat = t.dataset.kc; kaoAll = false; kcs.querySelectorAll(".kc").forEach(x => x.classList.toggle("on", x === t)); pickFill(); } else kaoAll = !kaoAll;
+      if(was !== kaoAll){ W.classList.toggle("all", kaoAll); W.querySelector("[data-kcm]").textContent = kaoAll ? "▴" : "▾"; } if(!kaoAll) kaoScroll();
+      return true;
+    }
       const typeChar = ch => {
+        koReset();
         if(mode==="zh"){ if(composing()) commitAll(); assoc = null; opt.commit(ch); opt.fx("key"); refresh(); updEnter(); return; }
         if(ROM(mode)){ if(composing()) romCommitBest(); opt.commit(ch); opt.fx("key"); refresh(); updEnter(); return; }
         opt.commit(ch); opt.fx("key"); if(shift && !caps){ shift=false; caseVis(); } autoCap();
@@ -679,27 +767,24 @@ const IME = (function(){
         else if(a==="romsep"){ romSep(); }
         else if(a==="punct"){ typeChar(b.dataset.bub); }
         else if(a==="shift"){ const now = Date.now();
-          if(caps){ caps = false; shift = false; } else if(shift && now - lastShiftAt < 350){ caps = true; } else shift = !shift;
+          if(caps){ caps = false; shift = false; } else if(mode==="en" && shift && now - lastShiftAt < 350){ caps = true; } else shift = !shift;
           lastShiftAt = now; opt.fx("key"); caseVis(); }
         else if(a==="symk"){ typeChar(b.dataset.bub); }
         else if(a==="sympg"){ symPage = symPage ? 0 : 1; opt.fx("key"); draw(); }
         else if(a.startsWith("mode:")){ commitAll(); symPage = 0; const m = a.slice(5); if(TEXT(m)) lastText = m; mode = m; shift = false; caps = false; opt.fx("key"); draw(); refresh(); autoCap(); romEnsure(); }
-        else if(a==="ins"){ opt.commit(b.textContent); recentAdd(b.textContent); opt.fx("key", [...b.textContent].length); }
+        else if(a==="ins"){ koReset(); opt.commit(b.textContent); recentAdd(b.textContent); opt.fx("key", [...b.textContent].length); }
         else if(ROM(mode)) { romKey(k); }
+        else if(mode==="ko") { koKey(k); }
         else if(mode==="zh") { const rb = resolveKey(b); if(rb!==b){ rb.classList.add("down"); setTimeout(()=>rb.classList.remove("down"), 110); } zhKey(rb.dataset.k); updEnter(); }
         else { typeChar(k); }
       };
       if(!body._xy){ body._xy = 1; body.addEventListener("pointerdown", e=>{ const B = body.getBoundingClientRect(), I = imeEl.getBoundingClientRect(); geo = { bx: B.left - I.left, by: B.top - I.top }; lastXY = [e.clientX - B.left, e.clientY - B.top]; }, true);
         if(window.ResizeObserver) new ResizeObserver(()=>{ kRects = null; }).observe(body); }
-      setTimeout(updateProbs, 0);
-      body.querySelectorAll(".k").forEach(b=>{
-        if(b.dataset.a==="ins"){ // list keys: a tap must not fire while scrolling the list
-          b.addEventListener("pointerdown", ()=>pop(b));
-          b.addEventListener("click", ()=>act(b));
-          return;
-        }
+    // 按鍵的事件只在鍵盤本體掛一次（以前每次換鍵盤，四十幾顆鍵都要重新掛一遍）
+    body.addEventListener("pointerdown", e => {
+      const b = e.target.closest(".k"); if(!b || !body.contains(b)) return;
+      if(b.dataset.a==="ins"){ pop(b); return; }   // 清單裡的：捲動時不能算點到，等 click
         const alt = b.dataset.alt ? b.dataset.alt.split("\u0001") : null;
-        b.addEventListener("pointerdown", e=>{
           if(e.pointerType==="mouse" && e.button) return;
           e.preventDefault();
           b.classList.add("down"); setTimeout(()=>b.classList.remove("down"), 110);
@@ -707,7 +792,7 @@ const IME = (function(){
           if(alt){ // 有長按符號的鍵：跟手機一樣按下去就出字（以前放開才出字 → 慢半拍、快打時順序會亂）；按住 0.38 秒才收回這個字、改出長按的符號
             try{ b.setPointerCapture(e.pointerId); }catch(_){}
             b._lp = false; clearTimeout(b._lt);
-            b._snap = { zh: mode==="zh" && !b.dataset.a, rom: ROM(mode) && !b.dataset.a, raw: RS.raw, syl: st.syl.slice(), cur: Object.assign({}, st.cur), shift, caps };
+            b._snap = { zh: mode==="zh" && !b.dataset.a, rom: ROM(mode) && !b.dataset.a, raw: RS.raw, ko: mode==="ko" && !b.dataset.a, syl: st.syl.slice(), cur: Object.assign({}, st.cur), shift, caps };
             act(b);
             b._lt = setTimeout(()=>{ b._lp = true; undoTap(b); if(opt.haptic) opt.haptic(); if(alt.length===1) bubble(b, alt[0]); else altRow(b, alt); }, 380);
             return;
@@ -741,24 +826,22 @@ const IME = (function(){
                 if(!had){ stop(); return; }
                 back(); updEnter(); rep.i = setTimeout(tick, Date.now()-t0 > 1600 ? 35 : 75); }; tick(); }, 420);
           }
-        });
-        if(alt){
-          b.addEventListener("pointermove", e=>{ if(!b._lp || alt.length===1) return; const row = imeEl.querySelector(".altRow"); if(!row) return;
-            const el = document.elementFromPoint(e.clientX, e.clientY); row.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===el)); });
-          b.addEventListener("pointerup", e=>{
-            clearTimeout(b._lt); b._snap = null;
-            if(!b._lp) return;   /* 已經在按下時出過字了 */
-            b._lp = false;
-            if(alt.length===1){ act(b, alt[0]); return; }
-            const row = imeEl.querySelector(".altRow"), on = row && row.querySelector("button.on");
-            if(on){ act(b, on.dataset.v); row.remove(); }      // slid onto a choice
-          });
-          b.addEventListener("pointercancel", ()=>{ clearTimeout(b._lt); b._lp = false; b._snap = null; });
-        }
-        b.addEventListener("click", e=>{ if(e.detail===0) act(b); }); // keyboard/assistive "click" without a pointer
-      });
+        
+    });
+    body.addEventListener("click", e => { const b = e.target.closest(".k"); if(!b){ pickClick(e); return; } if(b.dataset.a==="ins" || e.detail===0) act(b); });   // detail 0＝鍵盤或輔助工具按的
+    const altOf = b => b.dataset.alt ? b.dataset.alt.split("\u0001") : null;
+    body.addEventListener("pointermove", e => { const b = e.target.closest(".k"); if(!b || !b._lp || altOf(b).length===1) return; const row = imeEl.querySelector(".altRow"); if(!row) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY); row.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===el)); });
+    body.addEventListener("pointerup", e => { const b = e.target.closest(".k"), alt = b && altOf(b); if(!alt) return;
+      clearTimeout(b._lt); b._snap = null; if(!b._lp) return;   /* 已經在按下時出過字了 */
+      b._lp = false;
+      if(alt.length===1){ act(b, alt[0]); return; }
+      const row = imeEl.querySelector(".altRow"), on = row && row.querySelector("button.on");
+      if(on){ act(b, on.dataset.v); row.remove(); } });      // slid onto a choice
+    body.addEventListener("pointercancel", e => { const b = e.target.closest(".k"); if(b && b.dataset.alt){ clearTimeout(b._lt); b._lp = false; b._snap = null; } });
       function undoTap(b){ const s = b._snap; b._snap = null; if(!s) return;
         if(s.zh && mode==="zh"){ st.syl = s.syl; st.cur = s.cur; refresh(); updEnter(); }
+        else if(s.ko && mode==="ko"){ const u = KO.un; if(u){ koPut(u.now, u.old); KO.o = u.o; KO.un = null; } shift = s.shift; caseVis(); }
         else if(s.rom && ROM(mode)){ RS.raw = s.raw; refresh(); updEnter(); }
         else { opt.backspace(); shift = s.shift; caps = s.caps; caseVis(); updEnter(); } }
       function altRow(b, list){
@@ -772,7 +855,6 @@ const IME = (function(){
         row.querySelectorAll("button").forEach(x=>x.addEventListener("click", ev=>{ ev.stopPropagation(); act(b, x.dataset.v); row.remove(); }));
         setTimeout(()=>{ const off = ev=>{ if(!row.contains(ev.target)){ row.remove(); document.removeEventListener("pointerdown", off, true); } }; document.addEventListener("pointerdown", off, true); }, 0);
       }
-    }
     const rep = {};
     const REP_EV = ["pointerup", "pointercancel", "touchend", "touchcancel"];
     const repStop = () => { clearTimeout(rep.t); clearTimeout(rep.i); if(rep.stop) rep.stop(); rep.stop = null;
@@ -783,17 +865,17 @@ const IME = (function(){
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     let rec = null;
     // 12/24：說話的語言可以直接在畫面上選（國語／廣東話／English／日本語），記在 mw_micLang
-    const MIC_L = [["zh-TW","國語"],["yue-Hant-HK","廣東話"],["en-US","English"],["ja-JP","日本語"]];
+    const MIC_L = [["zh-TW","國語"],["yue-Hant-HK","廣東話"],["en-US","English"],["ja-JP","日本語"],["ko-KR","한국어"]];
     function micLang(){ let v = ""; try{ v = localStorage.getItem("mw_micLang") || ""; }catch(e){}
       if(MIC_L.some(x => x[0] === v) || v === "zh-CN") return v;
-      return ({ py: wantHans() ? "zh-CN" : "zh-TW", yue: "yue-Hant-HK", ja: "ja-JP", en: "en-US" })[lastText] || "zh-TW"; }
+      return ({ py: wantHans() ? "zh-CN" : "zh-TW", yue: "yue-Hant-HK", ja: "ja-JP", ko: "ko-KR", en: "en-US" })[lastText] || "zh-TW"; }
     const micName = l => l === "zh-CN" ? "普通話" : (MIC_L.find(x => x[0] === l) || MIC_L[0])[1];
     function micUi(text, cls, sub){
       let ov = imeEl.querySelector(".micOv");
       if(!ov){ ov = document.createElement("div"); ov.className = "micOv";
         ov.innerHTML = `<div class="micLangs">${MIC_L.map(([l, n]) => `<button data-ml="${l}">${n}</button>`).join("")}</div>
           <div class="micCat">${art("cat")||"🐱"}<span class="micWave"><i></i><i></i><i></i></span></div><div class="micTxt"></div><div class="micSub"></div>
-          <div class="micBtns"><button class="micStop">✔ 說完了</button><button class="micX">取消</button></div>`;
+          <div class="micBtns"><button class="micStop">✔ ${tt("說完了")}</button><button class="micX">${tt("取消")}</button></div>`;
         ov.querySelector(".micStop").addEventListener("click", ()=>{ if(rec) rec.stop(); else closeMic(); });
         ov.querySelector(".micX").addEventListener("click", ()=>{ if(rec){ rec._cancel = true; rec.abort(); } closeMic(); });
         ov.querySelectorAll("[data-ml]").forEach(x => x.addEventListener("click", ev => { ev.stopPropagation();
@@ -811,32 +893,32 @@ const IME = (function(){
     function mic(again){
       if(!again) commitAll();
       if(rec && !again){ rec.stop(); return; }
-      if(!SR){ sysFallback(opt.toSys ? "這支手機的瀏覽器不支援直接說話打字，幫你換成手機自己的鍵盤，按鍵盤上的 🎤 麥克風就能說話" : "這裡不支援說話打字，可以到聊天室用手機鍵盤上的 🎤"); return; }
+      if(!SR){ sysFallback(opt.toSys ? tt("這支手機的瀏覽器不支援直接說話打字，幫你換成手機自己的鍵盤，按鍵盤上的 🎤 麥克風就能說話") : tt("這裡不支援說話打字，可以到聊天室用手機鍵盤上的 🎤")); return; }
       let finalText = "", shown = "";
-      try{ rec = new SR(); }catch(e){ sysFallback("說話打字開不起來，幫你換成手機鍵盤，按鍵盤上的 🎤 試試"); return; }
+      try{ rec = new SR(); }catch(e){ sysFallback(tt("說話打字開不起來，幫你換成手機鍵盤，按鍵盤上的 🎤 試試")); return; }
       const L = micLang();
       rec.lang = L; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
       rec.onresult = e => { let interim = ""; finalText = "";
         for(let i=0;i<e.results.length;i++){ const r = e.results[i]; if(r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
-        shown = finalText + interim; micUi(shown || "正在聽…", "on heard", "說完停一下會自動放進輸入框"); };
+        shown = finalText + interim; micUi(shown || tt("正在聽…"), "on heard", tt("說完停一下會自動放進輸入框")); };
       rec.onerror = e => { const er = e.error; rec && (rec._err = er);
-        if(er==="not-allowed" || er==="service-not-allowed"){ rec = null; sysFallback(opt.toSys ? "麥克風沒有開放，幫你換成手機鍵盤，按鍵盤上的 🎤 也能說話（或到手機設定允許麥克風）" : "麥克風沒有開放，請到手機設定允許這個 App／瀏覽器使用麥克風"); }
-        else if(er==="no-speech"){ micUi("沒聽到聲音", "info again", "靠近手機一點，再按一次 🎤 試試"); setTimeout(closeMic, 2600); }
-        else if(er==="network"){ micUi("說話打字需要網路", "info", "連上網路再試一次"); setTimeout(closeMic, 2400); }
-        else if(er==="language-not-supported"){ micUi(`這支手機不支援「${micName(L)}」`, "on", "換一個語言試試，或用手機鍵盤的 🎤"); rec = null; }
-        else if(er!=="aborted"){ micUi("沒聽清楚", "info", "再按一次 🎤 試試"); setTimeout(closeMic, 2200); } };
+        if(er==="not-allowed" || er==="service-not-allowed"){ rec = null; sysFallback(opt.toSys ? tt("麥克風沒有開放，幫你換成手機鍵盤，按鍵盤上的 🎤 也能說話（或到手機設定允許麥克風）") : tt("麥克風沒有開放，請到手機設定允許這個 App／瀏覽器使用麥克風")); }
+        else if(er==="no-speech"){ micUi(tt("沒聽到聲音"), "info again", tt("靠近手機一點，再按一次 🎤 試試")); setTimeout(closeMic, 2600); }
+        else if(er==="network"){ micUi(tt("說話打字需要網路"), "info", tt("連上網路再試一次")); setTimeout(closeMic, 2400); }
+        else if(er==="language-not-supported"){ micUi(tt("這支手機不支援「{n}」", { n: micName(L) }), "on", tt("換一個語言試試，或用手機鍵盤的 🎤")); rec = null; }
+        else if(er!=="aborted"){ micUi(tt("沒聽清楚"), "info", tt("再按一次 🎤 試試")); setTimeout(closeMic, 2200); } };
       rec.onend = () => { const r = rec; if(!r || r._err || r._cancel) return;
         const t = (finalText || shown).trim();
-        if(t){ opt.commit(t); opt.fx("pick", [...t].length); micUi("「" + t + "」", "done", "已經放進輸入框了，按「傳送」就會送出"); setTimeout(() => { if(!rec || rec === r) closeMic(); }, 1600); rec = null; }
-        else { micUi("沒聽到內容", "info", "再按一次 🎤 試試"); setTimeout(closeMic, 2000); rec = null; } };
+        if(t){ opt.commit(t); opt.fx("pick", [...t].length); micUi("「" + t + "」", "done", tt("已經放進輸入框了，按「傳送」就會送出")); setTimeout(() => { if(!rec || rec === r) closeMic(); }, 1600); rec = null; }
+        else { micUi(tt("沒聽到內容"), "info", tt("再按一次 🎤 試試")); setTimeout(closeMic, 2000); rec = null; } };
       // a little "meow" first, then start listening once it has finished (so the meow isn't transcribed)
-      micUi("喵～", "on", "");
+      micUi(tt("喵～"), "on", "");
       if(hooks.listen && !again) hooks.listen();
       const r0 = rec;
-      setTimeout(()=>{ if(rec!==r0 || r0._cancel) return; micUi(`請說${micName(L)}…`, "on", "說完停一下就好，也可以按「說完了」");
-        try{ r0.start(); }catch(e){ rec = null; sysFallback("說話打字開不起來，幫你換成手機鍵盤，按鍵盤上的 🎤 試試"); } }, hooks.listen && !again ? 480 : 120);
+      setTimeout(()=>{ if(rec!==r0 || r0._cancel) return; micUi(tt("請說{n}…", { n: micName(L) }), "on", tt("說完停一下就好，也可以按「說完了」"));
+        try{ r0.start(); }catch(e){ rec = null; sysFallback(tt("說話打字開不起來，幫你換成手機鍵盤，按鍵盤上的 🎤 試試")); } }, hooks.listen && !again ? 480 : 120);
     }
-    function updEnter(){ const e = enterEl && enterEl.isConnected ? enterEl : body.querySelector('.k[data-a="enter"]'); if(!e) return; const v = composing() ? "確定" : (opt.enterLabel||"傳送 ฅ"); if(e._v !== v){ e._v = v; (e.querySelector(".kv")||e).innerHTML = v; } }
+    function updEnter(){ const e = enterEl && enterEl.isConnected ? enterEl : body.querySelector('.k[data-a="enter"]'); if(!e) return; const v = sendTxt(); if(e._v !== v){ e._v = v; e.classList.toggle("lng", v.length > 3); (e.querySelector(".kv")||e).textContent = v; } }
     // key press animations (chosen in settings)
     const ANIMS = {
       jelly(b){ b.animate([{transform:"scale(1)"},{transform:"scale(1.32) translateY(-5px)",offset:.3},{transform:"scale(.88)",offset:.62},{transform:"scale(1.06)",offset:.82},{transform:"scale(1)"}],{duration:340,easing:"ease-out"}); },
@@ -868,18 +950,22 @@ const IME = (function(){
     function pop(b){ if(SKIN() !== "meow") return; const a = (opt.anim && opt.anim()) || "jelly"; (ANIMS[a]||ANIMS.jelly)(b.querySelector(".kv") || b); }
     function bubble(b, text){
       const t = text || b.dataset.bub; if(!t || (!text && opt.anim && opt.anim()==="peek")) return;
-      if(lastBub && lastBub.isConnected) lastBub.remove();
-      const r = keyPos(b);
-      const d = lastBub = document.createElement("div"); d.className = "keybub"; d.textContent = t;
-      d.style.left = (r.x + r.w/2) + "px"; d.style.top = r.y + "px";
-      imeEl.appendChild(d);
-      if(SKIN() !== "meow"){ d.classList.add("real"); d.animate([{opacity:1},{opacity:1,offset:.8},{opacity:0}],{duration:420,fill:"both"}); setTimeout(()=>d.remove(),430); return; }
-      d.animate([{transform:"translate(-50%,-30%) scale(.4)",opacity:0},{transform:"translate(-50%,-115%) scale(1.15)",opacity:1,offset:.35},{transform:"translate(-50%,-110%) scale(1)",opacity:1,offset:.7},{transform:"translate(-50%,-140%) scale(.8)",opacity:0}],{duration:420,easing:"ease-out",fill:"forwards"});
-      setTimeout(()=>d.remove(),450);
+      const r = keyPos(b), real = SKIN() !== "meow";
+      let d = lastBub;   // 同一個泡泡重複用（以前每按一下就新增、刪掉一個）
+      if(!d || !d.isConnected){ d = lastBub = document.createElement("div"); d.className = "keybub"; imeEl.appendChild(d); }
+      if(d._an) d._an.cancel(); clearTimeout(d._t);
+      d.classList.toggle("real", real); d.textContent = t; d.style.left = (r.x + r.w/2) + "px"; d.style.top = r.y + "px"; d.style.display = "";
+      d._t = setTimeout(() => { d.style.display = "none"; }, real ? 430 : 450);
+      d._an = real ? d.animate([{opacity:1},{opacity:1,offset:.8},{opacity:0}],{duration:420,fill:"both"})
+        : d.animate([{transform:"translate(-50%,-30%) scale(.4)",opacity:0},{transform:"translate(-50%,-115%) scale(1.15)",opacity:1,offset:.35},{transform:"translate(-50%,-110%) scale(1)",opacity:1,offset:.7},{transform:"translate(-50%,-140%) scale(.8)",opacity:0}],{duration:420,easing:"ease-out",fill:"forwards"});
     }
     function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+    if(imeEl) imeEl.style.setProperty("--slide", JSON.stringify(tt("◀ 移動游標 ▶")));
     draw(); refresh(); romEnsure();
     return { flush: commitAll, composing };
   }
-  return { mount, load, hooks, _test: { convert, lookup, parseSyl, ready: ()=>!!dict, ENG, toKana, zy2py, t2s, t2sLoad, romConv, setBase: b => { imeBase = b; } } };
+  // 鍵盤設定那一頁：整頁的字換成介面語言
+  function trRoot(root){ if(!window.T || uiL() === "zh") return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while((n = w.nextNode())){ const v = n.nodeValue, t = v.trim(); if(!t || !/[\u3400-\u9fff]/.test(t)) continue; const k = tt("鍵盤・" + t); n.nodeValue = v.replace(t, () => /^(鍵盤|键盘)・/.test(k) ? tt(t) : k); } }
+  return { mount, load, hooks, langsOn, wantHans, trRoot, _test: { koAdd, koDel, koStr, convert, lookup, parseSyl, ready: ()=>!!dict, ENG, toKana, zy2py, t2s, t2sLoad, romConv, setBase: b => { imeBase = b; } } };
 })();

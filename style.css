@@ -175,7 +175,7 @@ body.kbd .chat{height:calc(calc(100dvh / var(--z,1)) - 150px - env(safe-area-ins
 .ime .k{flex:1;min-width:0;height:52px;padding:3px 2px;border:0;background:none;display:flex;position:relative;color:var(--kb-text);-webkit-tap-highlight-color:transparent}
 .ime .kv{flex:1;min-width:0;border:2px solid var(--kb-line);background:var(--kb-key);font-size:21px;color:var(--kb-text);display:flex;align-items:center;justify-content:center;
   border-radius:var(--kb-radius);box-shadow:inset 0 -4px 0 var(--kb-inset),0 2px 0 var(--kb-line);position:relative;will-change:transform;pointer-events:none}
-.ime .k.down .kv{box-shadow:inset 0 -1px 0 var(--kb-inset),0 1px 0 var(--kb-line);filter:brightness(.93)}
+.ime .k.down .kv{box-shadow:inset 0 -1px 0 var(--kb-inset),0 1px 0 var(--kb-line);opacity:.86}
 .ime .row .k.tone .kv{background:var(--kb-tone);color:var(--kb-tone-text);font-size:22px}
 .ime .k.fn{flex:1.25}.ime .k.fn .kv{background:var(--kb-fn);font-size:13px}
 .ime .k.fn.on .kv{background:var(--kb-accent);color:var(--kb-accent-text)}
@@ -1041,7 +1041,7 @@ body[data-kbsize="l"] .ime .k{height:59px}body[data-kbsize="l"] .ime .kv{font-si
 .tog{width:52px;height:28px;border:2px solid var(--line);background:var(--card);position:relative;padding:0}
 .tog i{position:absolute;left:2px;top:2px;width:20px;height:20px;background:var(--muted);transition:left .15s}
 .tog.on{background:var(--pinkL)}.tog.on i{left:26px;background:var(--pink)}
-.ime .k.likely .kv{box-shadow:inset 0 -4px 0 var(--kb-inset),0 2px 0 var(--kb-line),0 0 0 2px var(--kb-accent);filter:brightness(1.03)}
+.ime .k.likely .kv{box-shadow:inset 0 -4px 0 var(--kb-inset),0 2px 0 var(--kb-line),0 0 0 2px var(--kb-accent)}
 
 /* custom pixel caret */
 .chat .bar{position:relative}
@@ -3777,7 +3777,7 @@ body.dockKb .careModal .cmBox{max-height:calc(calc(100dvh / var(--z,1)) - var(--
 /* 寫信：鍵盤打開時信紙縮短一點，「寄出」按鈕不會被擠到看不到 */
 body.dockKb .careModal .ltWrap .ltBody{height:clamp(56px,calc(calc(100dvh / var(--z,1)) - var(--dockH,300px) - 190px),140px);min-height:0}
 .ime .k[data-a="space"].sliding .kv{opacity:.45}
-.ime .k[data-a="space"].sliding::after{content:"◀ 移動游標 ▶";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--kb-text);pointer-events:none}
+.ime .k[data-a="space"].sliding::after{content:var(--slide,"◀ ▶");position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--kb-text);pointer-events:none}
 
 /* 單人小窩隨機配對喵友（更新 66） */
 .ptMatchBox{border-color:var(--pinkT);background:linear-gradient(#fff6f8,var(--card))}
@@ -5789,7 +5789,8 @@ body.dockKb .mnSh{max-height:calc(calc(100dvh / var(--z,1)) - var(--dockH,300px)
 @media (prefers-reduced-motion:reduce){.qsRvFlake,.qsRvFlash,.qsRvSp i,.qsCard.ready{animation:none}.qsRvCat,.qsRvTx{animation:none;opacity:1}}
 
 /* 鍵盤設定：輸入法（12/10） */
-.imeSet .isLang{grid-template-columns:repeat(5,1fr)}
+.imeSet .isLang{grid-template-columns:repeat(3,1fr)}
+.imeSet .seg button{white-space:nowrap}.imeSet .kbOpt>.seg{min-width:0}
 .imeSet .isLang button b{font-size:17px;line-height:1.1;font-weight:normal}
 .ime .k.sep .kv{font-size:13px;letter-spacing:0}
 /* 家人模式的聊天頁：全家的貓排在中間，左右留位置給搜尋／定時／語音／視訊按鈕（12/10） */
@@ -8176,3 +8177,25 @@ html.mq380 .fsAct{font-size:20px;letter-spacing:0}
 .fsDex .fsCell{min-width:0}.fsDex .fsCell b{overflow-wrap:anywhere;line-height:1.25}
 @media (max-width:380px){.fsDex{grid-template-columns:repeat(3,minmax(0,1fr))}}
 html.mq380 .fsDex{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* 12/27 顏文字加到 1,600 個：分類列、▾ 全部分類、長的佔兩格 */
+.ime .kcatW{display:flex;align-items:flex-start;gap:4px;padding-right:4px}.ime .kcatW .kcats{flex:1;min-width:0;position:relative}
+.ime .kcatW .kcats .kc{white-space:nowrap;line-height:1.5}
+.ime .kcM{flex:none;width:34px;height:26px;border:2px solid var(--kb-line);background:var(--kb-key);color:var(--kb-text);border-radius:999px;font:inherit;font-size:13px;padding:0;line-height:1}
+.ime .kcatW.all .kcats{flex-wrap:wrap;gap:5px;max-height:262px;overflow-y:auto}.ime .kcatW.all .kc{padding:3px 10px}.ime .kcatW.all + .grid{display:none}
+.ime .grid.kao{grid-auto-flow:row dense}.ime .grid.kao .k.w2{grid-column:span 2}.ime .grid.kao .k.w3{grid-column:1/-1}
+@media (orientation:landscape) and (max-height:500px){.ime .grid.kao{max-height:98px}.ime .kcatW.all .kcats{max-height:104px}}
+
+/* 12/27 鍵盤：傳送鍵的字比較長（外文）時小一點；韓文鍵盤第 2 排跟英文一樣置中 */
+.ime .k.send.lng .kv{font-size:12px;line-height:1.1;padding:0 2px;text-align:center}
+.ime .grid.fav.long .k.w2,.ime .grid.fav.long .k.w3{grid-column:1/-1}
+.ime .grid.fav .k .kv{font-size:14px!important}
+/* 12/27 鍵盤設定：外文比較長，放不下時換到下一行，不要超出去 */
+.imeSet .kbOpt{flex-wrap:wrap;row-gap:4px}.imeSet .kbOpt>span{white-space:normal;max-width:100%}
+.imeSet .kbOpt>.seg{max-width:100%;margin-left:auto;flex-wrap:wrap}
+.imeSet .kbOpt.kbSl{flex-wrap:nowrap}.imeSet .kbOpt>.tog{flex:none;margin-left:auto}
+.imeSet .kbOpt:has(>.tog){flex-wrap:nowrap}
+.imeSet .kbSnd,.kbSnd{grid-template-columns:repeat(4,minmax(0,1fr))}
+.imeSet .isThm,.imeSet .isAnm{grid-template-columns:repeat(4,minmax(0,1fr))}.imeSet .isLang{grid-template-columns:repeat(3,minmax(0,1fr))}.imeSet .isCar{grid-template-columns:repeat(5,minmax(0,1fr))}
+.imeSet .kbSnd button,.imeSet .isThm button,.imeSet .isAnm button{line-height:1.15;overflow-wrap:anywhere}
+html[lang]:not([lang^="zh"]) .imeSet .kbSnd,html[lang]:not([lang^="zh"]) .imeSet .isAnm:not(.isLang){grid-template-columns:repeat(3,minmax(0,1fr))}
+.ime .row.bottom .kv{white-space:nowrap}

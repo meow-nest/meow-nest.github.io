@@ -1331,11 +1331,13 @@ const App = (function(){
     drawList(true);
     const txt=$("txt"); let sysKb = false;
     const autoSize = () => { txt.style.height="44px"; txt.style.height=Math.max(44, Math.min(110,txt.scrollHeight))+"px";   /* 不要比空的時候矮（以前打第一個字框框會縮 6px，畫面跳一下） */ if(chatUpdSend) chatUpdSend(); };
+    let szRaf = 0; const sizeSoon = () => { if(!szRaf) szRaf = requestAnimationFrame(() => { szRaf = 0; if(txt.isConnected) autoSize(); }); };   // 量高度等下一格畫面一起做，打很快時不會每個字都重排
     const showKb = (on) => {
       $("kbd").classList.toggle("hidden", !on); document.body.classList.toggle("kbd", on);
       if(on){ $("stk").classList.add("hidden"); if(!kb) kb = IME.mount($("kbd"), { dictUrl:"zhuyin.txt", prefs: kbPrefs, settings: kbQuickSettings, haptic: ()=>{ if(kbVib()) haptic(); }, field: ()=>$("txt"), textBefore: ()=>txt.value.slice(0, txt.selectionStart==null ? txt.value.length : txt.selectionStart), mascot: sprite(me.cat||"orange","loaf"), anim: ()=>store.get("mw_anim")||"jelly", art: kbArt(), phrases: QK[MI().qk], kaomoji: window.KAOMOJI,
-        commit: t => { insertAt(t); autoSize(); },
-        backspace: () => { delBefore(); autoSize(); },
+        commit: t => { insertAt(t); sizeSoon(); },
+        backspace: () => { delBefore(); sizeSoon(); },
+        replace: (n, t) => { const a = caret()[0]; txt.setRangeText(t, Math.max(0, a - n), a, "end"); keepCaret(); sizeSoon(); },
         send: () => sendText(), toSys: () => toSys(), hide: () => showKb(false),
         fx: (k,n) => { typeFx(k, n||1); setTimeout(()=>chatUpdSend && chatUpdSend(), 0); } });
         const L=$("list"); setTimeout(()=>{ L.scrollTop=L.scrollHeight; }, 50); }
@@ -1359,7 +1361,7 @@ const App = (function(){
     txt.addEventListener("click", ()=>{ if(!sysKb){ showKb(true); keepCaret(); } });
     txt.addEventListener("input", ()=>{ if(!sysKb){ autoSize(); if(chatUpdSend) chatUpdSend(); } });
     $("bSend").addEventListener("click", ()=>{ if(!txt.value.trim() && !(kb && kb.composing())){ if(cfOn()) startVoice(); return; } if(kb && kb.composing()) kb.flush(); sendText(); });
-    const updSend = () => { const b=$("bSend"); if(!b) return; const voice = cfOn() && !txt.value.trim() && !(kb && kb.composing()); b.classList.toggle("mic", voice); b.innerHTML = voice ? icon("mic",{K:"#ffffff",W:"#ffd1dc"}) : "傳送"; };
+    const updSend = () => { const b=$("bSend"); if(!b) return; const voice = cfOn() && !txt.value.trim() && !(kb && kb.composing()); if(b._voice === voice) return; b._voice = voice; b.classList.toggle("mic", voice); b.innerHTML = voice ? icon("mic",{K:"#ffffff",W:"#ffd1dc"}) : "傳送"; };
     chatUpdSend = updSend; updSend();
     txt.addEventListener("input", e=>{ if(!sysKb) return; autoSize(); if(e.inputType && e.inputType.startsWith("delete")) typeFx("del"); else typeFx("key"); });
     // 12/12：電腦用實體鍵盤按 Enter 也要能送出（以前只有手機鍵盤模式才送，電腦按 Enter 只會換行 → 以為傳不出去）；Shift＋Enter 換行
@@ -1400,8 +1402,8 @@ const App = (function(){
   // typing sound + effects
   let combo = 0, comboT = null;
   const TYPE_ICONS = ["heart","star","spark","paw","fish","sq"];
+  const typeIco = {}, tIcon = k => typeIco[k] || (typeIco[k] = icon(k));
   // 打字的小特效：聲音馬上播，飄出來的小圖示等下一格畫面再畫（不要卡住打字）
-  const typeIco = {}; const tIcon = (k, c) => typeIco[k + (c||"")] || (typeIco[k + (c||"")] = c ? icon(k, {O:c}) : icon(k));
   let typeQ = 0, typeRaf = 0, typeRect = null, typeRectAt = 0;
   function typeFx(kind, n=1){
     SFX.kb(kind);
@@ -1417,25 +1419,29 @@ const App = (function(){
     const bar = document.querySelector(".chat .bar"), tx = $("txt"); if(!bar || !tx){ typeRect = null; return; }
     const now = performance.now(); if(!typeRect || now - typeRectAt > 400){ const r = bar.getBoundingClientRect(), t = tx.getBoundingClientRect(); typeRect = { top: r.top, l: t.left, w: t.width }; typeRectAt = now; }
     const T = typeRect;
+    if(!typePool) typePoolMake();
     for(let i=0;i<n;i++){
-      if(typeLive >= 10) break;   /* 打很快時畫面上最多 10 個小特效，不然手機會卡 */
-      typeLive++;
-      const d=document.createElement("div"); const k=TYPE_ICONS[(Math.random()*TYPE_ICONS.length)|0];
-      const sz = k==="spark"||k==="sq" ? 10 : 18;
-      d.style.cssText=`position:fixed;left:${T.l+20+Math.random()*(T.w-40)}px;top:${T.top-4}px;width:${sz}px;height:${sz}px;pointer-events:none;z-index:45`;
-      d.innerHTML = (k==="spark"||k==="sq") ? tIcon(k, SPARK_COLS[(Math.random()*6)|0]) : tIcon(k);
-      document.body.appendChild(d);
+      const free = typePool.filter(x => !x._on); if(!free.length) break;   /* 打很快時畫面上最多 12 個小特效，不然手機會卡 */
+      const d = free[(Math.random()*free.length)|0]; d._on = 1;
+      d.style.left = T.l+20+Math.random()*(T.w-40)+"px"; d.style.top = T.top-4+"px"; d.style.display = "block";
       const dx=(Math.random()-.5)*60, dy=-50-Math.random()*60;
-      d.animate([{transform:"translate(0,0) scale(.3)",opacity:0},{transform:`translate(${dx*.5}px,${dy*.6}px) scale(1.15)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy}px) scale(.7)`,opacity:0}],{duration:700,easing:"steps(8,end)",fill:"forwards"});
-      setTimeout(()=>{ d.remove(); typeLive--; },750);
+      d.animate([{transform:"translate(0,0) scale(.3)",opacity:0},{transform:`translate(${dx*.5}px,${dy*.6}px) scale(1.15)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy}px) scale(.7)`,opacity:0}],{duration:700,easing:"steps(8,end)"});
+      setTimeout(()=>{ d.style.display = "none"; d._on = 0; },700);
     }
   }
-  let typeLive = 0;
+  // 12/27 飄出來的小圖案先畫好 12 個、輪流用（以前每打一個字都新增一張向量圖再刪掉，佔打字三分之一的力氣）
+  let typePool = null;
+  function typePoolMake(){
+    typePool = Array.from({ length: 12 }, (_, i) => { const k = TYPE_ICONS[i % TYPE_ICONS.length], dot = k==="spark"||k==="sq", sz = dot ? 10 : 18;
+      const svg = dot ? icon(k, {O: SPARK_COLS[(i*5+1) % SPARK_COLS.length]}) : icon(k), d = document.createElement("img"); d.alt = "";
+      d.src = "data:image/svg+xml," + encodeURIComponent(/xmlns=/.test(svg) ? svg : svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'));
+      d.style.cssText = `position:fixed;display:none;width:${sz}px;height:${sz}px;pointer-events:none;z-index:45;will-change:transform,opacity`; document.body.appendChild(d); return d; });
+  }
   function showCombo(){
     const c=$("combo"); if(!c) return;
     clearTimeout(comboT);
     if(combo<3){ c.classList.add("hidden"); }
-    else { c.classList.remove("hidden"); c.innerHTML=`${tIcon("star")}<b>${combo}</b> 連擊！`; c.animate([{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:160,easing:"steps(2,end)"}); }
+    else { c.classList.remove("hidden"); const n = c.querySelector("b"); if(n) n.textContent = combo; else c.innerHTML=`${tIcon("star")}<b>${combo}</b> 連擊！`; c.animate([{transform:"scale(1.3)"},{transform:"scale(1)"}],{duration:160,easing:"steps(2,end)"}); }
     comboT=setTimeout(()=>{ combo=0; c.classList.add("hidden"); },1600);
   }
   async function sendText(){
@@ -1861,8 +1867,8 @@ const App = (function(){
   }
   const KB_TOGS = [["mw_kbvib","按鍵震動"],["mw_kbpop","按鍵放大預覽"],["mw_kbsmart","智慧觸控（猜下一個注音）"],["mw_kbhint","微微提示下一個注音"],["mw_kbnum","長按第一排打數字"]];
   /* 鍵盤的輸入法（12/10）：注音、拼音、粵拼、日文、英文，可以開好幾個（ime.js 讀 mw_kbLangs、mw_kbHans） */
-  const KB_LANGS = [["zh","注","注音"],["py","拼","拼音"],["yue","粵","粵拼"],["ja","あ","日文"],["en","A","英文"]];
-  const kbLangs = () => { const v = String(store.get("mw_kbLangs") || "zh,en").split(",").filter(x => KB_LANGS.some(l => l[0] === x)); return v.length ? v : ["zh","en"]; };
+  const KB_LANGS = [["zh","注","注音"],["py","拼","拼音"],["yue","粵","粵拼"],["ja","あ","日文"],["ko","가","韓文"],["en","A","英文"]];
+  const kbLangs = () => IME.langsOn();   // 沒選過的人跟著介面語言（ime.js DEF_L）
   function kbQuickSettings(host, close, redraw){
     const KST = [["meow","喵喵",["#fff0f3","#fff","#f28ba3"]],["ios","像 iPhone",["#d1d4da","#fff","#0a7aff"]],["android","像 Android",["#eef0f6","#fff","#0b57d0"]]];
     const ksPv = c => `<span class="ksPv" style="background:${c[0]}">${Array.from({length:10},()=>`<i style="background:${c[1]}"></i>`).join("")}<i style="background:${c[1]}"></i><i class="sp" style="background:${c[1]}"></i><i style="background:${c[2]}"></i></span>`;
@@ -1871,7 +1877,7 @@ const App = (function(){
       <div class="isTip" style="margin-top:4px">${kbLook()==="meow" ? "喵喵風：用這個排版，外觀跟網站一樣（下面的配色、背景照片都能用）" : "手機淺色／深色：看起來像手機內建的鍵盤"}</div>` : ""}
       <h4>輸入法</h4><div class="isAnm isLang" data-kblang>${KB_LANGS.map(([v,s,n])=>`<button data-v="${v}" class="${kbLangs().includes(v)?"on":""}"><b>${s}</b>${n}</button>`).join("")}</div>
       <div class="isTip" style="margin-top:4px">可以選好幾個，鍵盤下面換語言的那顆鍵會照這個順序輪流換</div>
-      ${kbLangs().some(v=>v==="py"||v==="yue") ? `<div class="kbOpt"><span>拼音、粵拼打出來的字</span><div class="seg" data-kbhans>${[["0","繁體"],["1","簡體"]].map(([v,n])=>`<button data-v="${v}" class="${(store.get("mw_kbHans")==="1"?"1":"0")===v?"on":""}">${n}</button>`).join("")}</div></div>` : ""}
+      ${kbLangs().some(v=>v==="py"||v==="yue") ? `<div class="kbOpt"><span>拼音、粵拼打出來的字</span><div class="seg" data-kbhans>${[["0","繁體"],["1","簡體"]].map(([v,n])=>`<button data-v="${v}" class="${(IME.wantHans()?"1":"0")===v?"on":""}">${n}</button>`).join("")}</div></div>` : ""}
       <h4>按鍵聲音</h4>${kbSndHtml()}
       <h4>游標樣式</h4><div class="isAnm isCar" data-kbcar>${CARETS.map(([v,n])=>`<button data-v="${v}" class="${(store.get("mw_caret")||"ear")===v?"on":""}">${n}</button>`).join("")}</div>
       <h4>手感</h4>
@@ -1885,6 +1891,7 @@ const App = (function(){
       <div class="kbOpt"><span>按鍵框線</span><button class="tog ${store.get("mw_kbline")!=="0"?"on":""}" data-tog="mw_kbline"><i></i></button></div>
       <h4>打字動畫</h4><div class="isAnm">${KB_ANIMS.map(([id,n])=>`<button data-a="${id}" class="${(store.get("mw_anim")||"jelly")===id?"on":""}">${n}</button>`).join("")}</div></div>
       <div class="isTip">長按「，」有更多標點・點兩下 ⇧ 鎖定大寫・按住 ⌫ 越刪越快・在空白鍵上左右滑可以移動游標</div>`;
+    IME.trRoot(host);   // 鍵盤裡面 i18n.js 不會翻，自己翻
     kbSndBind(host);
     { const again = () => { const sc = host.scrollTop; kbQuickSettings(host, close, redraw); host.scrollTop = sc; };
       host.querySelectorAll("[data-kbst] [data-v]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_kbstyle", b.dataset.v); applyKbStyle(); applyKbImg(); SFX.kb("pick"); redraw(); again(); }));
@@ -6055,6 +6062,7 @@ const App = (function(){
       insert(t){ const [a,b] = caret(); if(max){ const room = max - (input.value.length - (b-a)); if(room <= 0) return; t = [...t].slice(0, room).join(""); } input.setRangeText(t, a, b, "end"); keep(); fire(); },
       del(){ const [a,b] = caret(); if(a!==b){ input.setRangeText("", a, b, "end"); keep(); fire(); return; } if(a===0) return;
         const last = [...input.value.slice(0, a)].pop() || ""; input.setRangeText("", a - last.length, a, "end"); keep(); fire(); },
+      rep(n, t){ const a = caret()[0]; input.setRangeText(max ? t.slice(0, Math.max(0, max - input.value.length + n)) : t, Math.max(0, a - n), a, "end"); keep(); fire(); },   // 換掉游標前面 n 個字（韓文拼字用）
       focus: keep,
     };
     input._cf = fld; return fld;
@@ -6086,7 +6094,7 @@ const App = (function(){
       const host = document.createElement("div"); host.className = "dockKbHost"; document.body.appendChild(host);
       const kb = IME.mount(host, { dictUrl:"zhuyin.txt", prefs: kbPrefs, settings: kbQuickSettings, haptic: ()=>{ if(kbVib()) haptic(); }, textBefore: ()=>fld.before(), field: ()=>fld.el, mascot: sprite(me.cat||"orange","loaf"),
         anim: ()=>store.get("mw_anim")||"jelly", art: kbArt(), phrases: o.phrases || QK[MI().qk], kaomoji: window.KAOMOJI, enterLabel: o.enterLabel || "完成", startMode: o.startMode, startCaps: o.startCaps,
-        commit: t => fld.insert(t), backspace: () => fld.del(), send: () => { if(o.onEnter) o.onEnter(); else close(); },
+        commit: t => fld.insert(t), backspace: () => fld.del(), replace: (n, t) => fld.rep(n, t), send: () => { if(o.onEnter) o.onEnter(); else close(); },
         hide: () => close(), toSys: () => { sysKbSet(true); close(); applyMode(); sysFocus(fld.el); toast(onPC() ? "改用電腦鍵盤打字了" : "換成手機鍵盤了，想換回來按框框旁邊的 ⌨"); },
         fx: (k) => SFX.kb(k) });
       dock = { host, kb, fld, close };
