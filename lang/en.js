@@ -7427,5 +7427,7 @@ window.I18N_EN = {
   "能玩 {#n} 種遊戲，也能養貓": "Play {#n} games and raise a cat",
   "可以跟其他小窩的喵友連線玩": "Play online with cats from other nests",
   "沒有聊天和通話": "No chat or calls",
-  "之後不能邀請人，也不能改成雙人": "You can't invite anyone or switch to two players later"
+  "之後不能邀請人，也不能改成雙人": "You can't invite anyone or switch to two players later",
+  "跟別人一起玩": "Play with someone",
+  "我有小窩了": "I have a nest"
 };

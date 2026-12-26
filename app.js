@@ -7542,7 +7542,7 @@ const App = (function(){
       ${one ? `<button class="hiOne${G_CAT[one.id] === "fortune" ? " hiFz" : ""}" data-try="${one.id}">${hiArt(one)}</button>` : `<div class="hiG">${L.map(g => `<button data-try="${g.id}"${G_CAT[g.id] === "fortune" ? ' class="hiFz"' : ""}>${hiArt(g)}<span>${esc(g.name)}</span></button>`).join("")}</div>`}
       <button class="btn" data-try="${one ? one.id : ""}">${one ? "馬上玩" : "先自己玩玩看"}</button>
       <small>${`不用填資料，一個人就能玩 ${soloGames().length} 種`}</small></div>
-      <div class="hiOr"><span>想跟別人一起玩，在這裡開小窩</span></div>`;
+      <div class="hiTwo"><button class="btn sub" id="hiNew">跟別人一起玩</button><button class="btn sub" id="hiOld">我有小窩了</button></div>`;
   }
   let quickGo = null;   // null＝一般開小窩；""＝到遊戲頁；遊戲 id＝直接進遊戲
   async function quickPlay(id, name, cat, btn){
@@ -7556,14 +7556,14 @@ const App = (function(){
     $("nav").classList.add("hidden"); $("top").classList.add("hidden");
     let pick = me.cat||"orange";
     const v=$("view");
-    v.innerHTML = `<div class="title" style="margin-top:8px">喵<i class="ttlDe">的</i><b>小窩</b></div>${prefCode ? "" : hiHtml()}${inAppBanner()}
+    v.innerHTML = `<div class="title" style="margin-top:8px">喵<i class="ttlDe">的</i><b>小窩</b></div>${prefCode ? "" : hiHtml()}<div id="nestForm"${prefCode || errMsg ? "" : ' class="hidden"'}>${inAppBanner()}
       <div class="box form"><div class="preview" id="pv"></div><div>選一隻代表你的貓</div><div class="picks" id="pk"></div>
       <input id="nm" maxlength="10" placeholder="你的暱稱，例如：小橘" value="${esc(me.name)}">
       ${prefCode?`<div>你收到的邀請碼</div><input id="cd" maxlength="6" value="${esc(prefCode)}" style="letter-spacing:6px;text-transform:uppercase"><button class="btn" id="bJoin">加入小窩</button>`:
       `<div class="modePick four" id="mPick">${Object.keys(MODES).map(m=>`<button data-m="${m}" class="${m==="couple"?"on":""}">${modeArt(m)}<b>${MODES[m].name}</b><i>${MODES[m].desc}</i></button>`).join("")}</div>
        <button class="btn" id="bCreate">建立我們的小窩</button><button class="btn sub" id="bHave" style="width:100%">我有邀請碼／換手機</button><button class="btn sub" id="bLinkIn" style="width:100%">用已登入的裝置連結</button><button class="btn sub" id="bGIn" style="width:100%">用 Google 登入</button>${installBtn("bInstW","sub")}
        <div id="joinBox" class="hidden" style="display:flex;flex-direction:column;gap:10px"><input id="cd" maxlength="6" placeholder="輸入 6 碼邀請碼" style="letter-spacing:6px;text-transform:uppercase"><div class="k joinTip">📱 換手機的話：輸入原本的邀請碼，上面的暱稱要填得<b>跟原本一模一樣</b>，就能回到原本的小窩。</div><button class="btn" id="bJoin">加入小窩</button></div>`}
-      <div class="err" id="err">${esc(errMsg||"")}</div></div>
+      <div class="err" id="err">${esc(errMsg||"")}</div></div></div>
       <div class="privOnb"><div><span class="privHd">關於隱私</span>站長後台<b>不會顯示你們的聊天內容</b>，站長也不會去看。<button class="privMore" id="privMore">看完整說明</button></div><div id="privFull" class="hidden">${privacyList()}</div></div>`;
     const drawPk=()=>{ $("pv").innerHTML=sprite(pick,"wave"); $("pk").innerHTML=COLORS.map(c=>`<button class="${c===pick?"on":""}" data-c="${c}">${sprite(c,"normal")}</button>`).join(""); $("pk").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{pick=b.dataset.c;drawPk();})); };
     drawPk();
@@ -7581,6 +7581,12 @@ const App = (function(){
         o.querySelector("#swYes").addEventListener("click", ()=>{ o.remove(); pick(); });
       }));
     bindInApp(v);
+    // 12/26：表單先收起來，畫面才不會太擠；按「跟別人一起玩」才打開
+    const nf = $("nestForm"), openForm = () => { nf.classList.remove("hidden"); const n2 = $("hiNew"); if(n2) n2.classList.add("on"); setTimeout(() => nf.scrollIntoView({ block:"start", behavior:"smooth" }), 60); };
+    if($("hiNew")){ nf.classList.add("fromHi"); $("hiNew").addEventListener("click", openForm);
+      $("hiOld").addEventListener("click", () => { const o = modal(`<h3>回到我的小窩</h3><div class="hiBack"><button class="btn" data-k="bHave">我有邀請碼／換手機</button><button class="btn sub" data-k="bLinkIn">用已登入的裝置連結</button><button class="btn sub" data-k="bGIn">用 Google 登入</button></div>`);
+        o.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => { o.remove(); if(b.dataset.k === "bHave"){ openForm(); nf.classList.add("joinOnly"); } $(b.dataset.k).click(); })); }); 
+      $("hiNew").addEventListener("click", () => { nf.classList.remove("joinOnly"); $("joinBox").classList.add("hidden"); }); }
     v.querySelectorAll("[data-try]").forEach(b => b.addEventListener("click", () => quickPlay(b.dataset.try, $("nm").value.trim().slice(0,10), pick, b)));
     const pm=$("privMore"); if(pm) pm.addEventListener("click", ()=>{ $("privFull").classList.toggle("hidden"); pm.textContent = $("privFull").classList.contains("hidden") ? "看完整說明" : "收起來"; });
     let inAppOk = false;

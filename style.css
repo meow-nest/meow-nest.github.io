@@ -8070,3 +8070,14 @@ body.kbd #kbd .ime{margin-bottom:0}
 .box:is(.mdBox,.bgBox,.skBox,.raLobby,.ktLobby,.btLobby,.tdLobby){padding:12px}
 .box:is(.mdBox,.btLobby,.ktLobby,.tdLobby) :is(.mdHint,.btIntro,.ktIntro,.tdIntro){font-size:14px;margin-left:-6px;margin-right:-6px;letter-spacing:-.2px}
 .box.btLobby .btIntro{font-size:13px}
+/* 12/26 表單收起來：第一眼只有遊戲和兩顆按鈕 */
+.hiTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.hiTwo .btn{font-size:15px;padding:11px 4px}.hiTwo .btn.on{background:var(--pinkL)}
+#nestForm{scroll-margin-top:10px}#nestForm.joinOnly :is(#mPick,#bCreate,#bInstW){display:none!important}
+#nestForm.fromHi :is(#bHave,#bLinkIn,#bGIn){display:none!important}
+.hiBack{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+/* 電腦：開小窩的表單一個畫面放得下（模式排一排、貓小一點） */
+@media (min-width:900px) and (min-aspect-ratio:1/1){
+  #nestForm .modePick.four{grid-template-columns:repeat(5,1fr);gap:6px}#nestForm .modePick.four button:last-child{grid-column:auto}
+  #nestForm .modePick.four button{padding:8px 2px;min-width:0}#nestForm .modePick.four b{font-size:13px}#nestForm .modePick.four i{display:none}#nestForm .modePick.four .mpArt{zoom:.68}
+  #nestForm .form{gap:9px;padding-top:10px;padding-bottom:14px}#nestForm .preview{width:64px;height:64px;margin:0 auto}#nestForm .preview svg{width:64px;height:64px}
+}
