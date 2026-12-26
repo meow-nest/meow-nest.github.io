@@ -7403,5 +7403,16 @@ window.I18N_EN = {
   "打開喵喵鍵盤": "Open the Meow keyboard",
   "電腦打字更方便了": "Typing on a computer is easier",
   "用電腦時，喵喵鍵盤不會自己跳出來擋畫面，直接打字就可以": "On a computer, the Meow keyboard no longer pops up over the screen. Just type",
-  "想用喵喵鍵盤，按打字框旁邊的小鍵盤圖示": "To use the Meow keyboard, press the small keyboard icon next to the text box"
+  "想用喵喵鍵盤，按打字框旁邊的小鍵盤圖示": "To use the Meow keyboard, press the small keyboard icon next to the text box",
+  "餓了": "Hungry",
+  "髒髒": "Dirty",
+  "累了": "Tired",
+  "想玩": "Bored",
+  "身上黏黏的…": "I feel all sticky…",
+  "（抓抓抓）好癢喔": "(scratch scratch) So itchy",
+  "我想洗澡～": "I want a bath~",
+  "嗅嗅…是我臭臭的嗎？": "Sniff sniff… Is that smell me?",
+  "小狗的樣子更清楚了": "Your puppy's mood is easier to see",
+  "小狗髒了身上會有泥巴，幫牠洗澡就會變乾淨": "A dirty puppy gets muddy. Give it a bath to clean it up",
+  "餓了會流口水、累了有黑眼圈、不開心會掉眼淚": "Hungry puppies drool, tired ones get eye bags, and sad ones cry"
 };

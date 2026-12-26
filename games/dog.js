@@ -89,8 +89,31 @@ function setOf(k){ if(cache[k]) return cache[k]; const S = ART()[k] || (window.D
     f.head = o.top + by; f.dx = bx; });
   fr.forEach(f => { f.hx = o.hx + f.dx; const cx = Math.round(f.hx); f.ctop = S.h; for(let x=cx-1; x<=cx+1; x++) for(let y=0; y<S.h; y++) if(f.m[y*S.w+x]){ f.ctop = Math.min(f.ctop, y); break; } });
   fr.forEach(f => { f.hatY = f.ctop + (o.head - o.ctop); });   // 帽子：貼著頭頂正中間
-  return cache[k] = { S, fr, still: o.top };
+  // 眼睛的位置：張眼和閉眼那兩格不一樣的地方（髒髒、黑眼圈、眼淚都照這個放）
+  const zz = S.f[S.c.sleepy], eye = [S.w, S.h, -1, -1]; if(zz) for(let y=0; y<S.h; y++) for(let x=0; x<S.w; x++) if((O[y]||"")[x] !== (zz[y]||"")[x] && Math.abs(x - o.hx) < 9){ eye[0] = Math.min(eye[0],x); eye[1] = Math.min(eye[1],y); eye[2] = Math.max(eye[2],x); eye[3] = Math.max(eye[3],y); }
+  if(eye[2] < 0 || eye[3] - eye[1] > 6){ const h = Math.round(o.hx); eye[0] = h-5; eye[1] = o.top+7; eye[2] = h+5; eye[3] = o.top+8; }
+  { let bn = 0; eye[4] = eye[3]; if(zz) for(let y=eye[1]; y<=eye[3]; y++){ let n = 0; for(let x=eye[0]; x<=eye[2]; x++) if((O[y]||"")[x] !== (zz[y]||"")[x]) n++; if(n >= bn && n){ bn = n; eye[4] = y; } } }   // 閉眼那條線在哪一行
+  // 其他品種都是用橘橘的身形畫的（上面多幾行放耳朵），眼睛位置照橘橘的
+  if(!ART()[k]){ const B = setOf("shiba_" + k.split("_").pop()); if(B){ const up = S.h - B.S.h; for(let i=0;i<5;i++) eye[i] = B.eye[i] + (i === 0 || i === 2 ? 0 : up); } }
+  // 毛色深的小狗用淺色的泥巴，才看得出來
+  let lum = 0, ln = 0; const od = o.c.getContext("2d").getImageData(0, 0, S.w, S.h).data; for(let i=0;i<od.length;i+=4) if(od[i+3]){ const v = od[i]*.3 + od[i+1]*.59 + od[i+2]*.11; if(v > 45){ lum += v; ln++; } }
+  return cache[k] = { S, fr, still: o.top, eye, darkCoat: ln ? lum/ln < 105 : true };
 }
+// 12/26 站長：身體髒了看不出來 → 直接在身上畫泥巴。0 乾淨、1 腳腳髒、2 身上有泥巴、3 整隻髒髒
+const dirtLv = v => v < 25 ? 3 : v < 45 ? 2 : v < 70 ? 1 : 0;
+const MUD = [["#7d5434","#5f3d26","#9c7048"], ["#b08a5c","#8c6a42","#cfae80"]];
+const BLOB = [[".MMM.","MMHMM","MMMMM",".MDM.","..D.."], [".MM.","MHMM","MMMD",".D.."], ["MM.","MHM",".MD"]];
+// [第幾級開始, 哪個形狀, 從哪裡算(f 臉／b 身體), 左右, 上下]
+const SPOTS = [[1,2,"b",3,3],[2,1,"f",2,-4],[2,1,"b",-6,1],[2,2,"b",1,5],[3,0,"f",-9,-3],[3,2,"f",5,4],[3,0,"b",0,1],[3,2,"b",5,5],[3,2,"f",-4,5]];
+function mudOf(set, key, fi, lv){ const ck = "mud_"+key+"_"+fi+"_"+lv; if(cache[ck]) return cache[ck]; const F = set.fr[fi] || set.fr[0], O = set.fr[set.S.c.open], W = set.S.w, H = set.S.h;
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), P = MUD[set.darkCoat ? 1 : 0], col = { M:P[0], D:P[1], H:P[2] };
+  const dy = F.head - O.head, hx = Math.round(F.hx), E = set.eye, in_ = (x,y) => x > 0 && y > 0 && x < W-1 && y < H-1 && F.m[y*W+x] && F.m[y*W+x-1] && F.m[y*W+x+1] && F.m[(y-1)*W+x];   // 不蓋到外框
+  const eyeAt = (x,y) => { const ox = x - Math.round(F.hx - O.hx), oy = y - dy; return ox >= E[0]-1 && ox <= E[2]+1 && oy >= E[1]-1 && oy <= E[3] ; };
+  // 腳腳：最下面幾行都是泥巴，上緣一高一低
+  const base = [0,2,3,4][lv]; for(let x=Math.max(0,hx-10); x<=Math.min(W-1,hx+10); x++){ const h = base - [0,1,0,1,1][(x*7+3)%5]; for(let y=F.bot-h; y<F.bot; y++) if(in_(x,y)){ g.fillStyle = y === F.bot-h ? col.H : (x*3+y*5)%7 === 0 ? col.D : col.M; g.fillRect(x,y,1,1); } }
+  const by = E[3] + 7 + dy; for(const [l, b, w, sx, sy] of SPOTS){ if(lv < l) continue; const y0 = w === "f" ? E[1] + dy + sy : by + sy, x0 = hx + sx;
+    BLOB[b].forEach((r,j) => { for(let i=0;i<r.length;i++){ const x = x0+i, y = y0+j; if(r[i] === "." || !in_(x,y) || eyeAt(x,y)) continue; g.fillStyle = col[r[i]]; g.fillRect(x,y,1,1); } }); }
+  return cache[ck] = c; }
 function hatCanvas(k){ const key = "hat_"+k; if(cache[key]) return cache[key]; const h = HATS[k]; const w = Math.max(...h.r.map(r=>r.length));
   const c = document.createElement("canvas"); c.width = w; c.height = h.r.length; const g = c.getContext("2d");
   h.r.forEach((r,y)=>{ for(let x=0;x<r.length;x++){ const col = ICP[r[x]]; if(col){ g.fillStyle = col; g.fillRect(x,y,1,1); } } });
@@ -243,6 +266,7 @@ App.registerGame({
       if(s.hun < 30){ whine(); play("look"); say(pick(["嗚嗚…肚子餓了","汪…（看著碗）","想吃飯～"])); return; }
       if(s.joy < 25){ whine(true); say(pick(["嗚…陪我玩嘛","摸摸我好不好"])); return; }
       if(s.eng < 20){ snore(); play("look"); return; }
+      if(s.cln < 30){ whine(false, true); startBeh("scratch"); say(pick(["身上黏黏的…","（抓抓抓）好癢喔","我想洗澡～","嗅嗅…是我臭臭的嗎？"])); return; }
       const r = Math.random();
       if(Math.random() < .35) say(pick(P.say));
       if(pk === "calm"){ if(r < .5){ play("look"); whine(false, true); } else if(r < .8) play("bob"); else { play("paw"); smp("bark", vm()*0.95, 0.5); } return; }
@@ -308,9 +332,10 @@ App.registerGame({
         if(mode !== "home"){ play("look"); return frameIdx(set); }
         if(s.eng < 25){ startBeh(Math.random() < .5 ? "yawn" : "lie"); return frameIdx(set); }
         const W = P.b || P.w; let r = Math.random() * Object.values(W).reduce((a,b)=>a+b,0), k = "bob"; for(const [n, w] of Object.entries(W)){ if(r < w){ k = n; break; } r -= w; }
-        if(s.hun < 35 && Math.random() < .5) k = "bowl";
+        if(Math.min(s.hun, s.cln, s.joy) < 25 && /^(zoom|spin|hop|tail)$/.test(k)) k = s.cln < 25 ? "scratch" : "sniff";   // 不舒服的時候不會蹦蹦跳跳
+        if(s.hun < 35 && Math.random() < .5) k = "bowl"; else if(s.cln < 30 && Math.random() < .4) k = "scratch";
         startBeh(k); return frameIdx(set); }
-      if(s.eng < 25 && Math.floor(t/2500)%3 === 0) return c.sleepy;
+      if(s.eng < 25 && Math.floor(t/2500)%3 !== 1) return c.sleepy;
       return Math.floor(t/2600)%9 === 0 ? c.sleepy : c.open;   // 偶爾眨眼
     }
 
@@ -418,11 +443,12 @@ App.registerGame({
 
     // 小狗目前在畫面上的位置（給點擊和道具用）
     let geo = null;
+    const clnNow = s => mode === "bath" ? s.cln + (100 - s.cln) * Math.min(1, suds.length/24) : s.cln;   // 洗澡時越搓越乾淨
     let comp = null;
     function drawDog(g){ const d = dog(), set = setOf(setKey(d)); if(!set) return; const k = stage(d) === "ad" ? 4 : 3;
       if(!stats(d).zz && mode === "home"){ stepMove(); stepBeh(); } else if(mode !== "home"){ pos.x = pos.tx = CX; pos.face = -1; beh = null; } else { beh = null; pos.hop = 0; pos.face = -1; pos.x += (CX - pos.x) * 0.2; pos.tx = CX; }
       const fi = frameIdx(set), SW = set.S.w, SH = set.S.h;
-      const { F, hp, PX, PY, cw, chh } = buildComp(d, set, fi);
+      const s0 = stats(d), { F, hp, PX, PY, cw, chh } = buildComp(d, set, fi, null, dirtLv(clnNow(s0)), mode === "home" && !s0.zz && eatT < now() ? (s0.eng < 25 ? 2 : Math.min(s0.hun, s0.joy, s0.cln) < 25 ? 1 : 0) : 0);
       const W = SW*k, H = SH*k, flip = pos.face > 0;
       let x0 = Math.round(pos.x - W/2), y0 = BASE - H - pos.hop*k;
       if(shake > now()) x0 += (Math.floor(now()/50)%2 ? 2 : -2);
@@ -432,17 +458,20 @@ App.registerGame({
       g.drawImage(comp, x0 - PX*k, y0 - PY*k, cw*k, chh*k);
       if(hp && hp.r){ const q = hatRot(hp.c, hp.r, hp.f, k); g.drawImage(q.c, x0 + (hp.x + q.cx - q.R)*k, y0 + (hp.y + hp.c.height - q.R)*k); }
       g.restore();
-      geo = { x0, y0, k, W, H, top: y0 + F.top*k, hx: flip ? x0 + (SW - F.hx)*k : x0 + F.hx*k, F, flip, sw: SW };
+      geo = { E: [set.eye[0] + F.dx, set.eye[1] + F.head - set.fr[set.S.c.open].head, set.eye[2] + F.dx, set.eye[4] + F.head - set.fr[set.S.c.open].head], fi, x0, y0, k, W, H, top: y0 + F.top*k, hx: flip ? x0 + (SW - F.hx)*k : x0 + F.hx*k, F, flip, sw: SW };
       geo.hat = hp ? { x: flip ? x0 + (SW - (hp.x + hp.c.width))*k : x0 + hp.x*k, y: y0 + hp.y*k, w: hp.c.width*k, h: hp.c.height*k } : null;
     }
     // 先把小狗＋衣服＋項圈＋帽子畫在小畫布上（翻面時整個一起翻）
-    function buildComp(d, set, fi, cv0){ const F = set.fr[fi] || set.fr[0], SW = set.S.w, SH = set.S.h;
+    function buildComp(d, set, fi, cv0, mud, sad){ const F = set.fr[fi] || set.fr[0], SW = set.S.w, SH = set.S.h;
       const PX = 14, PY = 16, cw = SW + PX*2, chh = SH + PY; let cc = cv0;
       if(!cc){ if(!comp) comp = document.createElement("canvas"); cc = comp; } if(cc.width !== cw || cc.height !== chh){ cc.width = cw; cc.height = chh; }
       const cg = cc.getContext("2d"); cg.imageSmoothingEnabled = false; cg.clearRect(0, 0, cw, chh);
       cg.drawImage(F.c, PX, PY);
+      // 不舒服的時候不要瞇眼笑：把張眼（或睏睏眼）的眼睛貼上去
+      if(sad && fi !== set.S.c.open && fi !== set.S.c.sleepy){ const O = set.fr[set.S.c.open], Q = set.fr[sad === 2 ? set.S.c.sleepy : set.S.c.open], E = set.eye, ex = Math.max(0, E[0]-1), ey = Math.max(0, E[1]-1), ew = E[2]-ex+2, eh = E[3]-ey+1; cg.drawImage(Q.c, ex, ey, ew, eh, PX + ex + F.dx, PY + ey + F.head - O.head, ew, eh); }
       const w = d.w || {};
       if(w.c){ const des = findDes(w.c, "c"); if(des) clothes(cg, set, fi, F, PX, PY, 1, des); }
+      if(mud) cg.drawImage(mudOf(set, setKey(d), fi, mud), PX, PY);
       if(w.n) neck(cg, F, PX, PY, 1, NECKS[w.n], set);
       const hp = hatPos(d, F);
       if(hp){ if(hp.r){ /* 歪的頭飾畫在大畫布上（比較細，不會變形），見 draw */ }
@@ -510,10 +539,21 @@ App.registerGame({
       } }
     function moodFx(s){ const t = now(); if(!geo || Math.random() > 0.02) return;
       if(s.zz){ addFx("z", geo.hx + 10, geo.top - 2, { vx:0.25, vy:-0.35, life:1800, s: 3 + Math.floor(Math.random()*2) }); return; }
-      if(s.cln < 30) addFx("stink", geo.x0 + 10 + Math.random()*(geo.W-20), geo.top + 10, { vx:0, vy:-0.3, life:1400 });
     }
-    function drawBubble(g, s){ if(!geo || s.zz || mode !== "home") return; const want = s.hun < 30 ? "bone" : s.joy < 25 ? "heart" : s.eng < 20 ? "moon" : null; if(!want) return;
-      if(Math.floor(now()/3000)%3 === 2) return; const bx = geo.hx + 22, by = geo.top - 22;
+    // 狀態畫在小狗身上（12/26：以前只看上面的數字才知道）：髒＝臭味線和蒼蠅、餓＝流口水和肚子叫、累＝黑眼圈、不開心＝眼淚
+    const wave = (g, x, y, n, ph, c1, c2) => { for(let i=0;i<n;i++){ const w = Math.round(Math.sin(i/1.7 + ph)*1.6); g.fillStyle = c2; g.fillRect(x+w-1, y-i*2, 4, 2); } for(let i=0;i<n;i++){ const w = Math.round(Math.sin(i/1.7 + ph)*1.6); g.fillStyle = c1; g.fillRect(x+w, y-i*2, 2, 2); } };
+    function drawState(g, s){ if(!geo || s.zz || eatT > now()) return; const t = now(), k = geo.k, E = geo.E, X = x => geo.flip ? geo.x0 + (geo.sw - x)*k : geo.x0 + x*k, Y = y => geo.y0 + y*k, box = (x,y,w,h,c) => { g.fillStyle = c; g.fillRect(geo.flip ? X(x+w) : X(x), Y(y), w*k, h*k); };
+      const sit = mode === "home" && pos.hop < 2 && !(clip && clip.f.some(f => { const st = setOf(setKey(dog())), F = st.fr[f]; return !F || Math.abs(F.head - st.still) > 4; }));
+      const cl = clnNow(s), hw = 13*k/3*3 - 4, lx = Math.round(geo.hx - hw) - 10, rx = Math.round(geo.hx + hw) + 8;
+      if(cl < 45){ const ph = t/260, up = Math.round((t/90)%5); wave(g, lx, Y(E[1]) - 4 - up, 8, ph, "#a9c25c", "#6f8a3a"); if(cl < 25){ wave(g, rx, Y(E[1]) + 2 - up, 8, ph+2, "#a9c25c", "#6f8a3a"); } }
+      if(cl < 25 && mode !== "bath") for(let i=0;i<3;i++){ const a = t/(520+i*90) + i*2.1, fx_ = Math.round(geo.hx + Math.cos(a)*(26+i*5)), fy = Math.round(geo.top + 4 + Math.sin(a*1.7)*9 - i*4); g.fillStyle = Math.floor(t/60 + i)%2 ? "#dfe8f0" : "#aebccb"; g.fillRect(fx_-2, fy-2, 2, 2); g.fillRect(fx_+2, fy-2, 2, 2); g.fillStyle = "#2b2430"; g.fillRect(fx_-1, fy, 4, 2); }
+      if(s.eng < 25 && sit){ const w = Math.max(2, Math.round((E[2]-E[0]+1)/3)); box(E[0], E[3]+1, w, 1, "rgba(108,84,140,.75)"); box(E[2]-w+1, E[3]+1, w, 1, "rgba(108,84,140,.75)"); }
+      if(s.joy < 25 && sit){ for(const [x, o] of [[E[0]+1, 0], [E[2]-1, 700]]){ const a = ((t + o)%1400)/1400; box(x, E[3]+1, 1, 1, "#8fd0ff"); if(a < .85) { const y = E[3]+1 + a*7; g.fillStyle = "#4f9fe0"; g.fillRect(Math.round(X(x + (geo.flip?1:0))) , Math.round(Y(y)), k, k+2); g.fillStyle = "#dff3ff"; g.fillRect(Math.round(X(x + (geo.flip?1:0))), Math.round(Y(y)), 1, 2); } } }
+      if(s.hun < 30){ if(sit){ const mx = Math.round((E[0]+E[2])/2) + 2, l = 2 + Math.floor((t%2400)/800); box(mx, E[3]+4, 1, l, "#58b0ee"); box(mx, E[3]+4+l-1, 1, 1, "#c9ecff"); }
+        if(Math.floor(t/900)%3 !== 2 && sit && Math.abs(pos.tx - pos.x) < 1){ const j = Math.floor(t/120)%2, yy = Y(E[3]+7); for(const [x, d] of [[geo.hx - 11*k + 2, -1], [geo.hx + 11*k - 4, 1]]) for(const [q, len] of [[0,5],[5,3]]) for(let i=0;i<len;i++){ g.fillStyle = "#e07b2e"; g.fillRect(Math.round(x + d*(q + j) + (i%2 ? 2 : 0)), Math.round(yy + (5-len)*1.5 + i*3), 2, 3); } } }
+    }
+    function drawBubble(g, s){ if(!geo || s.zz || mode !== "home") return; const need = [["hun","bone",30],["cln","soap",30],["joy","heart",25],["eng","moon",25]].filter(x => s[x[0]] < x[2]); if(!need.length) return; const want = need[Math.floor(now()/3000/3) % need.length][1];   // 有好幾樣就輪流想
+      if(Math.floor(now()/3000)%3 === 2) return; const bx = Math.min(LW - 23, geo.hx + 22), by = Math.max(2, geo.top - 22);
       g.fillStyle = OL; g.fillRect(bx-1, by-1, 22, 16); g.fillStyle = "#fffaf2"; g.fillRect(bx, by, 20, 14); g.fillStyle = OL; g.fillRect(bx-4, by+15, 2, 2); g.fillRect(bx-7, by+18, 2, 2);
       const r = IC[want === "heart" ? "heart" : want]; pix(g, r, bx + Math.round((20 - r[0].length)/2), by + Math.round((14 - r.length)/2));
       if(want === "heart"){ g.fillStyle = OL; g.fillRect(bx+3, by+12, 14, 1); }   // 劃一條：不開心
@@ -526,7 +566,7 @@ App.registerGame({
       room(g2, s); drawDog(g2);
       if(mode === "bath") drawBath(g2);
       if(ball) drawBall(g2);
-      drawFx(g2); moodFx(s); drawBubble(g2, s); selfVoice(s);
+      drawState(g2, s); drawFx(g2); moodFx(s); drawBubble(g2, s); selfVoice(s);
       darkA += ((s.zz ? 0.62 : 0) - darkA) * 0.12; if(darkA < 0.01) darkA = 0;
       if(darkA > 0){ g2.fillStyle = `rgba(18,14,48,${darkA.toFixed(3)})`; g2.fillRect(0,0,LW,LH);
         const wp = wpos(rmOf(dog()), "win"); if(wp){ g2.fillStyle = `rgba(200,210,255,${(darkA*0.3).toFixed(3)})`; const ws = wp[2] || 1; g2.fillRect(wp[0]+Math.round(9*ws), wp[1]+Math.round(7*ws), Math.round(40*ws), Math.round(36*ws)); }   // 窗戶的月光
@@ -558,9 +598,9 @@ App.registerGame({
     function say(t, ms){ const b = el.querySelector("#dgSay"); if(!b) return; b.textContent = t; b.classList.add("on"); clearTimeout(say._t); say._t = setTimeout(()=>b.classList.remove("on"), ms||1800); }
     function paintTop(){ const d = dog(); if(!d || !el.querySelector("#dgName")) return; const s = stats(d), days = Math.floor((now()-d.born)/864e5)+1;
       el.querySelector("#dgName").innerHTML = `${esc(d.n)}<i>✎</i>`;
-      el.querySelector("#dgAge").textContent = `${(PERS[d.p]||PERS.act).n}・第 ${days} 天・${stage(d) === "ad" ? "長大了" : "小狗狗"}${s.zz ? "・睡覺中" : ""}`;
+      el.querySelector("#dgAge").innerHTML = [(PERS[d.p]||PERS.act).n, `第 ${days} 天`, stage(d) === "ad" ? "長大了" : "小狗狗", s.zz ? "睡覺中" : ""].filter(Boolean).map(x => `<span>${x}</span>`).join("・");   // 分開放，外文才翻得到
       const M = [["hun","肚子","bone"],["cln","乾淨","soap"],["eng","精神","moon"],["joy","開心","heart"]];
-      el.querySelector("#dgMeters").innerHTML = M.map(([k,n,ic])=>{ const v = Math.round(s[k]); return `<div class="dgM ${v<30?"low":""}"><span class="dgMi">${ico(ic)}</span><span class="dgMb"><i style="width:${v}%"></i></span><span class="dgMn">${n}</span></div>`; }).join("");
+      el.querySelector("#dgMeters").innerHTML = M.map(([k,n,ic])=>{ const v = Math.round(s[k]); return `<div class="dgM ${v<30?"low":""}"><span class="dgMi">${ico(ic)}</span><span class="dgMb"><i style="width:${v}%"></i></span><span class="dgMn">${v<30 ? { hun:"餓了", cln:"髒髒", eng:"累了", joy:"想玩" }[k] : n}</span></div>`; }).join("");
       const L = el.querySelector("#dgLog");
       const AN = { room:"佈置了房間", breed:"換了品種", pers:"改了性格", feed:"餵過飯", bath:"洗過澡", sleep:"哄睡過", wake:"叫醒過", play:"陪玩過", wear:"換過衣服", adopt:"把牠帶回家", pet:"摸過牠" };
       if(L) L.innerHTML = ro() ? `${esc(viewName())} 的小狗・只能看看喔` : "";
