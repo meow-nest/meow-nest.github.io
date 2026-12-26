@@ -3443,6 +3443,15 @@ const App = (function(){
       const cp = () => { const t = src.textContent.trim(); if(t && !/讀取中/.test(t)) dst.textContent = k === "nests" ? (dst.dataset.base || "") + "・" + t : t; };
       cp(); new MutationObserver(cp).observe(src, { childList:true, characterData:true, subtree:true }); });
   }
+  // 12/27 累計來過幾人（更新 143，admin_stats 的 ever）：只增不減，小窩被清掉也算；後端沒跑時不顯示
+  function admEver(st){
+    if(st.ever == null || !(+st.ever > 0)) return "";
+    const n = Math.max(+st.ever, +st.people || 0), sp = n < 1000 ? 100 : n < 10000 ? 1000 : 5000, lo = Math.floor(n / sp) * sp, hi = lo + sp, pc = Math.round((n - lo) / sp * 100);
+    return `<div class="box admEv"><div class="aeT">${icon("crown")}<span>累計來過的喵友</span>${lo ? `<em>破 ${lo.toLocaleString()} 了</em>` : ""}</div>
+      <div class="aeN"><b>${n.toLocaleString()}</b> 人</div>
+      <div class="aeW"><span class="aeC" style="left:${pc}%">${sprite(me.cat, "happy")}</span><div class="aeB"><i style="width:${pc}%"></i></div><div class="aeL"><span>${lo.toLocaleString()}</span><span>${hi.toLocaleString()}</span></div></div>
+      <div class="k">再 ${(hi - n).toLocaleString()} 人就到 ${hi.toLocaleString()}。只會增加，太久沒來被清掉的也算。<br>現在還留著的帳號：${(+st.people || 0).toLocaleString()} 人</div></div>`;
+  }
   function admHomeHtml(st, on, fbAll, nUse, max, cPct, dbMB, dbCap, dbPct){
     const M = st.modes || {}, need = fbAll.filter(fbNeed).length, newN = fbAll.filter(f => !f.done && !f.wip).length;
     const parts = ["couple", "bestie", "bro", "family", "solo"].map(k => [MODES[k].name.replace("模式", ""), M[k] || 0, ADM_MC[k]]);
@@ -3457,6 +3466,7 @@ const App = (function(){
         <div><b>${st.active1}</b><span>${st.people_based ? "今天上線" : "今天有動靜"}</span></div>
         <div><b>${st.active7}</b><span>這 7 天上線</span></div>
         <div><b>${on && on.now != null ? on.now : "－"}</b><span>現在在線</span></div></div>
+      ${admEver(st)}
       <div class="box admCard"><h3>${icon("star")}每天的變化</h3><div id="admDaily"><div class="k">讀取中…</div></div></div>
       <div class="box admCard"><h3>${icon("home")}小窩模式</h3><div class="admDW">${admDonut(parts, nUse, "個小窩")}
         <table class="admTbl"><tr><th></th><th>模式</th><th>數量</th><th>比例</th></tr>${parts.map(p => `<tr><td><i class="admSw" style="background:${p[2]}"></i></td><td>${p[0]}</td><td>${p[1]}</td><td>${mtot ? Math.round(p[1] / mtot * 100) : 0}%</td></tr>`).join("")}</table></div>
