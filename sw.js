@@ -1,6 +1,6 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 喵的小窩 service worker：負責跳通知、點通知打開 App
-const CACHE = "meow-pub-v576";
+const CACHE = "meow-pub-v577";
 const SHELL = ["./", "index.html"];   // 其他檔案用到時才存（帶版本號，存在 ASSET 裡，更新時沒改到的不用重新下載）
 const ASSET = "meow-pub-assets";
 // 英文通知（12/24）：語言存在 Cache 的 __lang（i18n.js 寫的），句子在 lang/push_en.js。讀不到就照中文
@@ -52,7 +52,7 @@ async function diag(fn) {
   } catch (_) {}
 }
 
-const CAT_RE = /^(orange|white|calico|black|gray|off|star|pj|bd[1-9]|pc([1-9]|1[0-2])|qn[1-6]|md[1-5]|ty([1-9]|10))$/;   // 加新的貓要一起加（還要重跑 tools/notif）
+const CAT_RE = /^(orange|white|calico|black|gray|off|star|pj|bd[1-9]|pc([1-9]|1[0-2])|qn[1-6]|md[1-5]|ty([1-9]|10)|lm[1-8])$/;   // 加新的貓要一起加（還要重跑 tools/notif）
 // 12/24 通知大圖（Android 才看得到）：背景 icons/nb/*.png，送出的人的貓在這裡畫上去
 // cx／by＝貓的中間、腳底，h／w＝貓最多多高、多寬（720x360 的座標；小貓圖已經切掉透明邊）
 const NB = { poke:{f:"surprised",cx:240,by:318,h:250,w:300}, letter:{f:"love",cx:186,by:336,h:260,w:300}, am:{f:"happy",cx:180,by:292,h:230,w:300},

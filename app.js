@@ -2459,7 +2459,7 @@ const App = (function(){
     return svg.replace("<svg ", '<svg style="overflow:visible" ').replace(/<\/svg>\s*$/, g + "</svg>");
   }
   // 小窩最上面、家人那排、聖誕樹旁邊的貓用這個：聖誕節期間戴聖誕帽
-  function xmSprite(c, kind, opts){ if(!xmOn() || (Pix.isQn && Pix.isQn(c)) || (Pix.isMd && Pix.isMd(c)) || (Pix.isTy && Pix.isTy(c)) || Pix.isWt(c)) return sprite(c, kind, opts);   // 雪之女王喵已經戴皇冠了，不戴聖誕帽
+  function xmSprite(c, kind, opts){ if(!xmOn() || (Pix.isQn && Pix.isQn(c)) || (Pix.isMd && Pix.isMd(c)) || (Pix.isTy && Pix.isTy(c)) || Pix.isLm(c) || Pix.isWt(c)) return sprite(c, kind, opts);   // 雪之女王喵已經戴皇冠了，不戴聖誕帽
     return xmHatIn(sprite(c, kind, Object.assign({}, opts, { xm: 1 })), c, kind); }
   if(window.__mock) window.__xmSprite = (c, k, o) => xmSprite(c, k, o);
   const xmLive = c => xmOn() ? { xm: true, wrap: (svg, f) => xmHatIn(svg, c, f) } : {};
@@ -3710,7 +3710,7 @@ const App = (function(){
     DP.since = Date.now();
     if(window.__mock) window.__dp = { beg: (x, y) => { DP.begNext = 0; DP.lastTap = Date.now() - 11 * 60e3; const r = Math.random; Math.random = () => 0; try{ dpSeeTap({ clientX: x, clientY: y, target: document.body }); } finally { Math.random = r; } }, fb: () => { DP.need = -1; return dpCheckFb(); }, tick: dpTick, st: () => DP };
   }
-  const dpSpr = (c, k) => { const hat = DP.st && DP.st.hat; return hat === "xm" && !(Pix.isQn && Pix.isQn(c)) && !(Pix.isMd && Pix.isMd(c)) && !(Pix.isTy && Pix.isTy(c)) && !Pix.isWt(c) ? xmHatIn(sprite(c, k, { xm: 1 }), c, k) : sprite(c, k); };
+  const dpSpr = (c, k) => { const hat = DP.st && DP.st.hat; return hat === "xm" && !(Pix.isQn && Pix.isQn(c)) && !(Pix.isMd && Pix.isMd(c)) && !(Pix.isTy && Pix.isTy(c)) && !Pix.isLm(c) && !Pix.isWt(c) ? xmHatIn(sprite(c, k, { xm: 1 }), c, k) : sprite(c, k); };
   function dpPose(k){ if(!DP.el) return; const c = DP.el.querySelector(".dpCat"); c.innerHTML = dpSpr(DP.st.c, k); c.dataset.k = k; }
   function dpName(){ if(DP.el) DP.el.querySelector(".dpName").textContent = DP.st.n || ""; }
   function dpPlace(){ if(!DP.el) return; DP.el.style.left = DP.x + "px"; DP.el.style.bottom = (route === "chat" ? Math.max(DP.y, 150) : DP.y) + "px"; /* 聊天頁別擋到輸入框 */ DP.el.classList.toggle("flip", DP.dir < 0); }
@@ -4032,9 +4032,39 @@ const App = (function(){
     { t:"想說的話", q:[["txt","text","有什麼想對小窩說的嗎？\n想要的功能、遇到的問題，或是單純打聲招呼都可以喔～（可以不填）"]] },
   ];
   const SV_NEED = 5;
-  async function svLoad(){ try{ const r = await B.rpc("survey_me"); SV.on = !!(r && r.on); SV.done = !!(r && r.done); SV.declines = +(r && r.declines) || 0; SV.today = !!(r && r.declined_today); SV.v = +(r && r.v) || 1; SV.ok = true; }catch(e){ SV.ok = false; } return SV; }
+  // 第二份問卷（12/26，要 update_141）：短一點、遊戲清單自動跟著遊戲列表走。兩份分開記，填過第一份的人也能再填。
+  // 送的是小羊喵（lm1～lm8，12/26 站長選的，8 款裡挑一隻、選了不能換）：要 update_142。伺服器還沒跑時 SV.s2.rdy 是 false，後台不能開始。
+  const SV2_GIFT = { cat:"lm1", catName:"小羊喵", catSay:"2027 羊年限定，8 款裡挑一隻你最喜歡的" };
+  const SV2_NEW = "mpet:寵物機|dog:領養小狗|fortune:貓貓占卜|winter:冬季喵喵（自己畫貓）|wolf:誰偷了小魚乾|poison:別吃那顆喵！|bowl:咪的小碗|voicedraw:聲音畫畫|squish:捏捏喵、脆皮捏捏|money:記帳存錢|files:傳照片和語音|rx:訊息放表情|lang:換語言|device:換手機、綁定 Google|none:都還沒試過";
+  const SV2_HARD = "mpet:寵物機怎麼養|match:小貓怎麼配對|wolf:誰偷了小魚乾的玩法|room:跟其他小窩的朋友一起玩|stock:貓貓股市|money:記帳存錢|coins:貓幣和小魚乾怎麼來|kb:喵喵鍵盤|device:換手機、綁定 Google|find:遊戲太多，找不到想玩的|none:都看得懂，沒問題";
+  // 遊戲選項：自己最近玩的排最前面，其他照遊戲頁的分類
+  function sv2Games(){
+    const all = games.filter(g => g.id !== "notes" && !g.owner && !g.wip && (!g.hidden || g.id === "mpet" || g.id === "pet") && (!isSolo() || g.solo || g.hidden || isAdmin)), rc = gRecent().map(id => all.find(g => g.id === id)).filter(Boolean), out = [];
+    const put = (list, sec) => list.forEach((g, i) => out.push([g.id, { mpet:"寵物機", pet:"養貓咪" }[g.id] || g.name, false, i ? "" : sec]));
+    put(rc, "你最近玩過的"); const rest = all.filter(g => !rc.includes(g));
+    put(rest.filter(g => g.hidden), "養小動物"); G_TABS.slice(1).forEach(([k]) => put(rest.filter(g => !g.hidden && gCatOf(g) === k), G_SEC[k]));
+    return out;
+  }
+  const SV2_PAGES = [
+    { t:"整體感覺", q:[["r1","star","整體來說，你喜歡喵的小窩嗎？"],
+      ["a5","one","接下來你比較希望站長做什麼？",SV_O("fix:先把現有的修好、弄順|both:一半修、一半出新的|new:多出新遊戲、新功能|event:多辦活動、送限定小貓|same:現在這樣就很好")]] },
+    { t:"最近在玩什麼", q:[["a2","many","你最近最常玩哪幾個？（最多選 3 個）",sv2Games,3]] },
+    { t:"新出的東西", q:[["a3","many","最近新出的，你最喜歡哪些？（最多選 3 個）",SV_O(SV2_NEW),3],
+      ["a4","many","有沒有找不到，或看不懂怎麼用的？（可以複選）",SV_O(SV2_HARD),5]] },
+    { t:"想說的話", q:[["txt","text","有什麼想對小窩說的嗎？\n想要的功能、遇到的問題，或是單純打聲招呼都可以喔～（可以不填）"]] },
+  ];
+  SV.s2 = { on:false, done:false, declines:0, today:false };
+  const SVD = { s1:{ id:"s1", pages:SV_PAGES, need:SV_NEED, cat:"star", face:"star", name:"博士貓" }, s2:{ id:"s2", pages:SV2_PAGES, need:3, cat:SV2_GIFT.cat, face:SV2_GIFT.cat || "white", name:SV2_GIFT.catName } };
+  const svCur = () => SV.s2.on ? SVD.s2 : SVD.s1, svSt = () => SV.s2.on ? SV.s2 : SV;   // 現在開著的那一份、它的狀態
+  const svOpen = () => svSt().on && !svSt().done;
+  // 1/9 開問卷前先不給 VIP 小窩看到小羊（站長可以），免得提早曝光
+  const lmOk = c => !Pix.isLm(c) || isAdmin || SV.s2.on || tpDay() >= "2027-01-09" || !!SV.s2.cat || me.cat === c;
+  const lmTodo = () => !!(SV.s2.rdy && SV.s2.done && !SV.s2.cat && !SV.s2.all);   // 填完了還沒挑小羊
+  const lmRow = () => `<div class="lmRow">${Pix.LM_IDS.map(c => sprite(c, "normal")).join("")}</div>`;
+  async function svLoad(){ try{ const r = await B.rpc("survey_me"); { const z = (r && r.s2) || {}; SV.s2 = { on:!!z.on, done:!!z.done, declines:+z.declines || 0, today:!!z.declined_today, rdy:"cat" in z, cat:(+z.cat >= 1 && +z.cat <= 8) ? +z.cat : 0, all:!!z.all }; } SV.on = !!(r && r.on); SV.done = !!(r && r.done); SV.declines = +(r && r.declines) || 0; SV.today = !!(r && r.declined_today); SV.v = +(r && r.v) || 1; SV.ok = true; }catch(e){ SV.ok = false; } return SV; }
   const svStar = on => `<svg viewBox="0 0 11 11" shape-rendering="crispEdges"><path d="M5 0h1v2h1v2h4v1h-1v1h-1v1h1v4h-1v-1h-1v-1h-1v-1h-3v1h-1v1h-1v1h-1v-4h1v-1h-1v-1h-1v-1h4v-2h1z" fill="${on?"#ffcf4a":"#ece3d8"}" stroke="${on?"#5a3b2e":"#cbbdb0"}" stroke-width=".6" paint-order="stroke"/></svg>`;
   function svIntro(){
+    const D = svCur(); if(D.id === "s2") return svIntro2(D);
     const o = modal(`<div class="svTop">${sprite("star","wave")}</div>
       <h3>嗨嗨～打擾一下下！</h3>
       <p class="svP">喵的小窩開張一段時間了，謝謝你一直來陪貓咪玩 💕<br>想聽聽你的想法，讓小窩變得更好。<br>只要點一點，大約 1～2 分鐘就好～</p>
@@ -4045,7 +4075,20 @@ const App = (function(){
     o.querySelector("#svLater").addEventListener("click", ()=>{ SFX.tap(); o.remove(); svDecline(); });
     o.addEventListener("click", e=>{ if(e.target===o) svDecline(); });
   }
-  function svForm(preview){
+  function svIntro2(D, preview){
+    const o = modal(`<div class="svTop">${sprite(D.cat,"wave")}</div>
+      <h3>又來打擾一下下！</h3>
+      <p class="svP">最近小窩多了好多新東西，<br>想知道你喜歡哪些、哪裡還不順手。<br>這次比較短，大約 1 分鐘就好～</p>
+      <div class="svGift lmGift"><div><b>填完送你一隻「${esc(D.name)}」</b><small>${esc(SV2_GIFT.catSay)}</small></div>${lmRow()}</div>
+      <button class="btn" id="svGo" style="width:100%">好呀，幫忙填一下</button><button class="btn sub" id="svLater" style="width:100%;margin-top:8px">${preview ? "關閉" : "下次再說"}</button>
+      <div class="k svK">想填的時候，可以到「設定」最上面找到問卷</div>`, "svModal");
+    o.querySelector("#svGo").addEventListener("click", ()=>{ SFX.select(); o.remove(); svForm(!!preview, D); });
+    o.querySelector("#svLater").addEventListener("click", ()=>{ SFX.tap(); o.remove(); if(!preview) svDecline(); });
+    o.addEventListener("click", e=>{ if(e.target===o && !preview) svDecline(); });
+  }
+  function svForm(preview, D = svCur()){
+    const SV_PAGES = D.pages, SV_NEED = D.need, two = D.id === "s2", face = m => two && !D.cat ? sprite("white", m) : sprite(D.face, m);
+    const OPT = {}; SV_PAGES.flatMap(p => p.q).forEach(q => OPT[q[0]] = typeof q[3] === "function" ? q[3]() : q[3] || []);
     const A = {}, O = {}; let pg = 0;
     const o = modal(`<div id="svB"></div>`, "svModal svForm");
     o.addEventListener("click", e=>{ if(e.target===o){ kbOff(); if(!preview) svDecline(); } });
@@ -4054,12 +4097,12 @@ const App = (function(){
     const cnt = () => SV_PAGES.flatMap(p=>p.q).filter(q=>q[1]!=="text" && ansd(q[0])).length;
     const skipBtn = k => `<button class="svSkip ${A[k]==="skip"?"on":""}" data-skip="${k}">不想回答</button>`;
     function qHtml(q){
-      const [k, type, label, opts0, max] = q, opts = (opts0 || []).filter(o => !o[2] || SV.v >= 2);
+      const [k, type, label, , max] = q, opts = OPT[k].filter(o => !o[2] || SV.v >= 2);
       let body = "";
       if(type==="star") body = `<div class="svStars">${[1,2,3,4,5].map(n=>`<button data-k="${k}" data-v="${n}" aria-label="${n} 顆星">${svStar(typeof A[k]==="number" && A[k]>=n)}</button>`).join("")}<span>${typeof A[k]==="number" ? ["","不太喜歡","普通","還不錯","喜歡","超喜歡！"][A[k]] : ""}</span></div>`;
       else if(type==="text") body = `<textarea id="svTxt" maxlength="300" rows="4" placeholder="寫在這裡～">${esc(A.txt||"")}</textarea><div class="svCnt"><span id="svTN">${(A.txt||"").length}</span> / 300</div>`;
       else { const sel = v => type==="one" ? A[k]===v : Array.isArray(A[k]) && A[k].includes(v);
-        body = `<div class="svOpts ${opts.length>8?"many":""}">${opts.map(([v,n])=>`<button class="${sel(v)?"on":""}" data-k="${k}" data-v="${v}">${esc(n)}</button>`).join("")}<button class="${sel("other")?"on":""}" data-k="${k}" data-v="other">其他（自己寫）</button></div>
+        body = `<div class="svOpts ${opts.length>8?"many":""}">${opts.map(([v,n,,sec])=>`${sec ? `<div class="svSec">${esc(sec)}</div>` : ""}<button class="${sel(v)?"on":""}" data-k="${k}" data-v="${v}">${esc(n)}</button>`).join("")}<button class="${sel("other")?"on":""}" data-k="${k}" data-v="other">其他（自己寫）</button></div>
           ${sel("other") ? `<input class="svOther" data-o="${k}" maxlength="60" placeholder="寫下你的想法（最多 60 字）" value="${esc(O[k]||"")}">` : ""}`; }
       return `<div class="svQ" data-q="${k}"><div class="svQH"><b>${esc(label).replace(/\n/g,"<br>")}</b>${type==="text" ? "" : skipBtn(k)}</div>${body}${max && type==="many" ? `<div class="svCnt">${Array.isArray(A[k]) ? A[k].length : 0} / ${max}</div>` : ""}</div>`;
     }
@@ -4073,7 +4116,7 @@ const App = (function(){
       box.innerHTML = `<div class="svHd"><span>${preview ? "預覽模式・" : ""}${pg+1} / ${SV_PAGES.length}</span><b>${P.t}</b><button class="svX" id="svClose" aria-label="關閉">✕</button></div>
         <div class="svBar"><i style="width:${Math.round((pg+1)/SV_PAGES.length*100)}%"></i></div>
         ${P.q.map(qHtml).join("")}
-        ${last ? `<div class="svNeed ${n>=SV_NEED?"ok":""}">${n>=SV_NEED ? `${sprite("star","happy")}已經回答 ${n} 題，可以送出拿博士貓囉！` : `已經回答 ${n} 題，至少回答 ${SV_NEED} 題才能送出喔<br><small>（選「不想回答」的不算）</small>`}</div>` : ""}
+        ${last ? `<div class="svNeed ${n>=SV_NEED?"ok":""}">${n>=SV_NEED ? `${face("happy")}${two ? `已經回答 ${n} 題，可以送出囉！` : `已經回答 ${n} 題，可以送出拿博士貓囉！`}` : `已經回答 ${n} 題，至少回答 ${SV_NEED} 題才能送出喔<br><small>（選「不想回答」的不算）</small>`}</div>` : ""}
         <div class="svNav">${pg ? `<button class="btn sub" id="svPrev">上一頁</button>` : `<span></span>`}${last ? `<button class="btn" id="svSend" ${n>=SV_NEED?"":"disabled"}>送出 💌</button>` : `<button class="btn" id="svNext">下一頁</button>`}</div>`;
       box.querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click", ()=>{
         const k = b.dataset.k, v = b.dataset.v, q = P.q.find(x=>x[0]===k); SFX.tap();
@@ -4094,21 +4137,55 @@ const App = (function(){
     }
     async function send(){
       const sd = box.querySelector("#svSend"); sd.disabled = true; sd.textContent = "送出中…";
-      const ans = {};
+      const ans = two ? { sid:"s2" } : {};
       SV_PAGES.flatMap(p=>p.q).forEach(([k,type])=>{ if(type==="text"){ const t = (A.txt||"").trim(); if(t) ans.txt = t.slice(0,300); return; }
         ans[k] = ansd(k) ? A[k] : "skip"; const oth = (O[k]||"").trim(); if(oth && (A[k]==="other" || (Array.isArray(A[k]) && A[k].includes("other")))) ans[k+"o"] = oth.slice(0,60); });
       kbOff();
-      if(preview){ o.remove(); svThanks(true); return; }
+      if(preview){ o.remove(); svThanks(true, D); return; }
       try{ const r = await B.rpc("survey_submit", { p_ans: ans });
-        if(r && r.ok){ SV.done = true; o.remove(); svThanks(false); return; }
+        if(r && r.ok){ (two ? SV.s2 : SV).done = true; o.remove(); svThanks(false, D); return; }
         toast(r && r.reason==="done" ? "你已經填過囉，謝謝你！" : r && r.reason==="off" ? "問卷已經結束了，謝謝你～" : r && r.reason==="few" ? `至少要回答 ${SV_NEED} 題喔` : "沒有送出成功，再試一次");
-        if(r && (r.reason==="done" || r.reason==="off")){ o.remove(); SV.done = r.reason==="done"; return; } }
+        if(r && (r.reason==="done" || r.reason==="off")){ o.remove(); (two ? SV.s2 : SV).done = r.reason==="done"; return; } }
       catch(e){ toast("連不上網路，再試一次"); }
       sd.disabled = false; sd.textContent = "送出 💌";
     }
     draw();
   }
-  function svThanks(preview){
+  // 挑小羊喵：8 選 1，選了不能換（按兩次才送出）。first＝剛填完問卷
+  function lambOpen(preview, first){
+    let p = 0, ask = 0, busy = false;
+    const o = modal(`<div id="lmB"></div>`, "svModal lmModal"), box = o.querySelector("#lmB");
+    const FACES = ["happy","love","wave","surprised","loaf"]; let fi = 0;
+    const draw = () => { box.innerHTML = `<h3>${first ? "收到了！謝謝你 💕" : "挑一隻小羊喵"}</h3>
+        <p class="svP">${first ? "每一則意見我們都會認真看～<br>挑一隻小羊喵帶回家吧！" : "8 款裡挑一隻你最喜歡的"}</p>
+        <div class="lmBig" id="lmBig" data-notap>${p ? sprite("lm" + p, FACES[fi]) : `<span>？</span>`}</div>
+        <div class="lmNm">${p ? esc(Pix.LM_N[p - 1]) : "點下面的小羊看看"}</div>
+        <div class="lmCats">${Pix.LM_IDS.map((id, i) => `<button class="${p === i + 1 ? "on" : ""}" data-c="${i + 1}">${sprite(id, "normal")}<i>${esc(Pix.LM_N[i])}</i></button>`).join("")}</div>
+        <button class="btn" id="lmGo" style="width:100%" ${p && !busy ? "" : "disabled"}>${busy ? "正在帶牠回家…" : ask ? "選了不能換，再按一次確定" : p ? "就選這隻！" : "先點一隻小羊"}</button>
+        <button class="btn sub" id="lmNo" style="width:100%;margin-top:8px">${preview ? "關閉（預覽不會送出）" : "晚點再挑"}</button>
+        <div class="k svK">${preview ? "預覽模式：不會真的選" : "還沒挑的話，「設定」最上面隨時可以回來挑"}</div>`;
+      box.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { if(busy) return; SFX.select(); const n = +b.dataset.c; if(n !== p) ask = 0; p = n; fi = 0; draw(); }));
+      box.querySelector("#lmBig").addEventListener("click", () => { if(!p || busy) return; SFX.tap(); fi = (fi + 1) % FACES.length; box.querySelector("#lmBig").innerHTML = sprite("lm" + p, FACES[fi]); });
+      box.querySelector("#lmNo").addEventListener("click", () => { if(busy) return; SFX.tap(); o.remove(); if(route === "settings") render(); });
+      box.querySelector("#lmGo").addEventListener("click", go1); };
+    async function go1(){ if(busy || !p) return; SFX.tap(); if(!ask){ ask = 1; draw(); return; }
+      if(preview){ done(p); return; }
+      busy = true; draw(); let r = null; try{ r = await B.rpc("lamb_pick", { p_c: p }); }catch(e){}
+      busy = false; ask = 0; if(!o.isConnected) return;
+      if(r && r.ok){ SV.s2.cat = +r.c || p; done(SV.s2.cat); return; }
+      if(r && r.error === "has"){ SV.s2.cat = +r.c || p; toast("你已經選過小羊喵了"); done(SV.s2.cat); return; }
+      toast(r && r.error === "not_done" ? "要先填完問卷才能挑喔" : "沒有選成功，請再試一次"); draw(); }
+    function done(c){ const id = "lm" + c; SFX.level(); burst && burst();
+      box.innerHTML = `<h3>${preview ? "預覽結束" : "小羊喵來了！"}</h3><div class="lmBig">${sprite(id, "love")}</div><div class="lmNm">${esc(Pix.CNAME[id])}</div>
+        <p class="svP">${preview ? "正式填寫要先在後台按「開始問卷」" : "牠會一直陪著你，<br>隨時可以到「設定」換成牠"}</p>
+        ${preview || me.cat === id ? "" : `<button class="btn" id="svUse" style="width:100%">現在就換上</button>`}<button class="btn sub" id="svOk" style="width:100%;margin-top:8px">${preview ? "關閉" : "好的"}</button>`;
+      const end = () => { o.remove(); if(route === "settings") render(); };
+      box.querySelector("#svOk").addEventListener("click", end);
+      const u = box.querySelector("#svUse"); if(u) u.addEventListener("click", async () => { u.disabled = true; if(!(await wearCat(id))){ u.disabled = false; return; } end(); }); }
+    draw();
+  }
+  function svThanks(preview, D = SVD.s1){
+    if(D.id === "s2"){ SFX.level(); burst && burst(); lambOpen(preview, true); return; }
     SFX.level(); burst && burst();
     const o = modal(`<div class="svTop big">${sprite("star","wave")}</div><h3>${preview ? "預覽結束" : "收到了！謝謝你 💕"}</h3>
       <p class="svP">每一則意見我們都會認真看，<br>一起讓小窩越來越好～</p>
@@ -4248,38 +4325,47 @@ const App = (function(){
       admReports();
     }); });
   }
+  let admSvTab = "s2";
   async function admSurvey(){
     const box = $("admSv"); if(!box) return; let r;
-    try{ r = await B.rpc("survey_results"); }catch(e){ box.innerHTML = `<div class="k">資料庫還沒加上問卷的設定（更新 38）</div>`; return; }
-    if(!$("admSv")) return;
+    // 第二份要 update_141；還沒跑的時候只能看題目
+    const two = admSvTab === "s2", D = two ? SVD.s2 : SVD.s1, SV_PAGES = D.pages, optOf = q => typeof q[3] === "function" ? q[3]() : q[3] || [];
+    const tabs = `<div class="admTabs"><button data-svt="s2" class="${two ? "on" : ""}">第二份（新）</button><button data-svt="s1" class="${two ? "" : "on"}">第一份</button></div>`;
+    const tabBind = () => box.querySelectorAll("[data-svt]").forEach(b => b.addEventListener("click", () => { if(admSvTab === b.dataset.svt) return; SFX.tap(); admSvTab = b.dataset.svt; admSurvey(); }));
+    if(two){ try{ r = await B.rpc("survey_results", { p_sid:"s2" }); }catch(e){ if(!$("admSv") || admSvTab !== "s2") return; const net = !/survey_results|function|argument|p_sid|schema/i.test(String(e && e.message || e));
+      box.innerHTML = tabs + `<div class="k admNote">${net ? "讀不到結果（可能是網路，或後端還沒跑更新 141），可以先預覽題目" : "後端還沒跑更新 141，還不能開始，可以先預覽題目"}</div><button class="btn sub" id="svPrev" style="width:100%">預覽問卷</button>`; tabBind(); box.querySelector("#svPrev").addEventListener("click", ()=>{ SFX.tap(); svIntro2(D, true); }); return; } }
+    else try{ r = await B.rpc("survey_results"); }catch(e){ box.innerHTML = `<div class="k">資料庫還沒加上問卷的設定（更新 38）</div>`; return; }
+    if(!$("admSv") || (admSvTab === "s2") !== two) return;
     const n = Math.max(0, +r.n || 0), C = r.cnt || {}, nEl = $("admSvN"); if(nEl) nEl.textContent = `${r.on ? "進行中・" : ""}${n} 人填了`;
     const LAB = {}; SV_PAGES.flatMap(p=>p.q).forEach(q=>{ LAB[q[0]] = q[2].replace(/（.*）/,"").split("\n")[0]; });
     const avg = k => { const c = C[k] || {}; let t = 0, m = 0; for(const v in c){ if(/^[1-5]$/.test(v)){ t += +v * c[v]; m += c[v]; } } return m ? (t/m).toFixed(1) : "—"; };
-    const bars = q => { const c = C[q[0]] || {}, opts = (q[3] || []).concat([["other","其他"],["skip","不想回答"]]), mx = Math.max(1, ...opts.map(o=>c[o[0]]||0));
+    const bars = q => { const c = C[q[0]] || {}, opts = optOf(q).concat([["other","其他"],["skip","不想回答"]]), mx = Math.max(1, ...opts.map(o=>c[o[0]]||0));
       return opts.map(o=>({ o, v:c[o[0]]||0 })).sort((a,b)=>(a.o[0]==="skip")-(b.o[0]==="skip") || b.v-a.v).filter(x=>x.v || (x.o[0]!=="skip" && opts.length <= 12)).map(x=>`<div class="admMode"><span>${esc(x.o[1])}</span><div class="admMB"><i style="width:${Math.round(x.v/mx*100)}%"></i></div><b>${x.v}</b></div>`).join(""); };
     const others = (r.other || []).slice(0, 100), txts = (r.txt || []).slice(0, 200);
-    box.innerHTML = `<div class="svAdmTop"><button class="btn ${r.on ? "sub" : ""}" id="svTog">${r.on ? "結束問卷" : "開始問卷"}</button><button class="btn sub" id="svPrev">預覽問卷</button></div>
-      <div class="k admNote">${r.on ? "問卷進行中：每個人打開小窩時會跳出一次，設定裡也找得到" : "問卷還沒開始（或已經結束），使用者看不到"}・結果是匿名的，看不到是誰填的</div>
-      ${n ? `<div class="svAvg">${["r1","r2","r3"].map(k=>`<div><small>${esc(LAB[k])}</small><b>${avg(k)}</b><i>${svStar(true)}</i></div>`).join("")}</div>
+    box.innerHTML = tabs + `<div class="svAdmTop"><button class="btn ${r.on ? "sub" : ""}" id="svTog" ${two && !SV.s2.rdy && !r.on ? "disabled" : ""}>${r.on ? "結束問卷" : "開始問卷"}</button><button class="btn sub" id="svPrev">預覽問卷</button></div>
+      <div class="k admNote">${r.on ? "問卷進行中：每個人打開小窩時會跳出一次，設定裡也找得到" : "問卷還沒開始（或已經結束），使用者看不到"}・結果是匿名的，看不到是誰填的${two && !SV.s2.rdy ? "<br>後端還沒跑更新 142（送小羊喵），跑好才能開始" : ""}${two && !r.on ? "<br>開始第二份時，第一份會自動結束" : ""}</div>
+      ${n ? `<div class="svAvg">${two ? `<div><small>這次的整體喜歡</small><b>${avg("r1")}</b><i>${svStar(true)}</i></div><div><small>第一份問卷的時候</small><b>${r.prev ? (+r.prev).toFixed(1) : "—"}</b><i>${svStar(true)}</i></div>` : ["r1","r2","r3"].map(k=>`<div><small>${esc(LAB[k])}</small><b>${avg(k)}</b><i>${svStar(true)}</i></div>`).join("")}</div>
         ${SV_PAGES.flatMap(p=>p.q).filter(q=>q[1]==="one"||q[1]==="many").map(q=>`<div class="svAdmQ"><b>${esc(LAB[q[0]])}</b>${bars(q)}</div>`).join("")}
         ${others.length ? `<div class="svAdmQ"><b>「其他」寫了什麼</b>${others.map(o=>`<div class="svAdmT"><i>${esc(LAB[o.q]||"")}</i>${esc(o.t)}</div>`).join("")}</div>` : ""}
         <div class="svAdmQ"><b>想說的話（${txts.length}）</b>${txts.length ? txts.map(t=>`<div class="svAdmT">${esc(t.t)}<i>${agoTxt(new Date(t.at*1000).toISOString())}</i></div>`).join("") : `<div class="k">還沒有人留言</div>`}</div>`
       : `<div class="k" style="text-align:center;padding:8px">還沒有人填</div>`}`;
-    box.querySelector("#svPrev").addEventListener("click", ()=>{ SFX.tap(); svForm(true); });
+    tabBind(); box.querySelector("#svPrev").addEventListener("click", ()=>{ SFX.tap(); two ? svIntro2(D, true) : svForm(true, D); });
     const tg = box.querySelector("#svTog"); tg.addEventListener("click", async ()=>{
       if(!tg.dataset.ok){ tg.dataset.ok = 1; tg.textContent = r.on ? "確定要結束？再按一次" : "確定開始？大家會看到，再按一次"; return; }
-      tg.disabled = true; try{ await B.rpc("survey_toggle", { p_on: !r.on }); toast(r.on ? "問卷結束了" : "問卷開始了！大家打開小窩就會看到"); }catch(e){ toast("沒有成功，再試一次"); } admSurvey(); });
+      tg.disabled = true; try{ await B.rpc("survey_toggle", two ? { p_on: !r.on, p_sid:"s2" } : { p_on: !r.on }); toast(r.on ? "問卷結束了" : "問卷開始了！大家打開小窩就會看到"); }catch(e){ toast("沒有成功，再試一次"); } admSurvey(); });
   }
   // 拒絕：每個帳號記在伺服器，拒絕兩次就不再自動跳出
+  const svSetHtml = () => { if(lmTodo()) return `${lmRow()}<div><b>你的小羊喵還沒挑！</b><small>8 款裡挑一隻，帶牠回家</small></div>`; const D = svCur(); return D.id === "s2" ? `${sprite(D.cat,"happy")}<div><b>填問卷，拿限定「${esc(D.name)}」</b><small>大約 1 分鐘，幫小窩變得更好～</small></div>` : `${sprite("star","happy")}<div><b>填問卷，拿限定「博士貓」</b><small>大約 1～2 分鐘，幫小窩變得更好～</small></div>`; };
   let svDeclined = false;
   async function svDecline(){
-    if(svDeclined || SV.done) return; svDeclined = true;
-    let n = SV.declines + 1; try{ const r = await B.rpc("survey_decline"); n = +(r && r.declines) || n; }catch(e){}
-    SV.declines = n; SV.today = true;
+    const S = svSt(); if(svDeclined || S.done) return; svDeclined = true;
+    let n = S.declines + 1; try{ const r = await B.rpc("survey_decline"); n = +(r && r.declines) || n; }catch(e){}
+    S.declines = n; S.today = true;
     if(n >= 2) setTimeout(svCry, 350);
   }
   function svCry(){
     SFX.miss && SFX.miss();
+    if(SV.s2.on){ const D = SVD.s2, o2 = modal(`<div class="svTop">${sprite(D.cat,"cry")}</div><h3>嗚嗚…好吧～</h3><p class="svP">之後不會再跳出來打擾你了。<br>如果哪天想填，到「設定」最上面就找得到喔！</p><button class="btn" id="svOk" style="width:100%">知道了</button>`, "svModal"); o2.querySelector("#svOk").addEventListener("click", ()=>o2.remove()); return; }
     const o = modal(`<div class="svTop">${sprite("star","cry")}</div><h3>嗚嗚…好吧～</h3>
       <p class="svP">博士貓之後不會再來打擾你了。<br>如果哪天回心轉意，<br>可以到「<b>設定</b>」最上面的<br>「填問卷，拿限定博士貓」找到問卷喔！</p>
       <button class="btn" id="svOk" style="width:100%">知道了</button>`, "svModal");
@@ -4290,8 +4376,8 @@ const App = (function(){
     // 剛加入的人先好好玩，加入滿 3 天後才問問卷（以前一進來就跳出來）
     const mine = members.find(m => m.user_id === me.uid), at = mine && mine.created_at ? new Date(mine.created_at).getTime() : 0;
     if(!at || Date.now() - at < 3 * 864e5) return;
-    await svLoad(); if(!SV.on || SV.done || SV.declines >= 2 || SV.today) return;
-    const tryShow = (n) => { if(SV.shown || SV.done) return; if(document.querySelector(".careModal")){ if(n < 40) setTimeout(()=>tryShow(n+1), 1500); return; }
+    await svLoad(); const S = svSt(); if(!S.on || S.done || S.declines >= 2 || S.today) return;
+    const tryShow = (n) => { if(SV.shown || svSt().done) return; if(document.querySelector(".careModal")){ if(n < 40) setTimeout(()=>tryShow(n+1), 1500); return; }
       SV.shown = true; svDeclined = false; svIntro(); };
     tryShow(0);
   }
@@ -4899,9 +4985,10 @@ const App = (function(){
     pcOwned().forEach(c => out.push(c));
     if(QS.got) Pix.QN_IDS.forEach(c => out.push(c));
     if(TY.all) Pix.TY_IDS.forEach(c => out.push(c)); else if(TY.c) out.push("ty" + TY.c);   // 冬至湯圓小貓（update_126）
+    if(SV.s2.all) Pix.LM_IDS.filter(lmOk).forEach(c => out.push(c)); else if(SV.s2.cat) out.push("lm" + SV.s2.cat);   // 小羊喵（update_142）
     if(isAdmin || MDG.ok) Pix.MD_IDS.forEach(c => out.push(c));   // 女僕貓：站長小窩＋站長送的家人小窩（update_121）
     if(wtCan() && WT.id) out.push(WT.id);   // 冬季喵喵（update_137）
-    if(MDG.vip) Pix.SPECIAL.forEach(c => out.push(c));   // VIP 小窩：全部限定貓（以後的新貓加進 Pix.SPECIAL 就會有）
+    if(MDG.vip) Pix.SPECIAL.filter(lmOk).forEach(c => out.push(c));   // VIP 小窩：全部限定貓（以後的新貓加進 Pix.SPECIAL 就會有）
     if(me.cat) out.push(me.cat);
     return [...new Set(out)];
   }
@@ -7003,7 +7090,7 @@ const App = (function(){
   const privacyBox = () => `<div class="box set"><h2>隱私說明</h2>${privacyList()}</div>`;
   function viewSettings(v){
     const ps=pushState();
-    v.innerHTML = `${appBox()}<div class="box set svSetBox ${SV.on && !SV.done ? "" : "hidden"}" id="svSet"><div class="svGift">${sprite("star","happy")}<div><b>填問卷，拿限定「博士貓」</b><small>大約 1～2 分鐘，幫小窩變得更好～</small></div></div><button class="btn" id="svOpen">去填問卷</button></div><div class="box set bdSetBox ${BD.ok ? "" : "hidden"}" id="bdSet"><h2>我的生日</h2><div id="bdIn"></div></div><div class="box set"><h2>我的貓</h2><div class="picks" id="pk"></div><input id="nm" maxlength="10" value="${esc(me.name)}" style="font-size:17px;padding:8px;border:3px solid var(--line);text-align:center;border-radius:0"><button class="btn" id="bSave">儲存</button></div>
+    v.innerHTML = `${appBox()}<div class="box set svSetBox ${svOpen() || lmTodo() ? "" : "hidden"}" id="svSet"><div class="svGift" id="svSetG">${svSetHtml()}</div><button class="btn" id="svOpen">${lmTodo() ? "挑小羊喵" : "去填問卷"}</button></div><div class="box set bdSetBox ${BD.ok ? "" : "hidden"}" id="bdSet"><h2>我的生日</h2><div id="bdIn"></div></div><div class="box set"><h2>我的貓</h2><div class="picks" id="pk"></div><input id="nm" maxlength="10" value="${esc(me.name)}" style="font-size:17px;padding:8px;border:3px solid var(--line);text-align:center;border-radius:0"><button class="btn" id="bSave">儲存</button></div>
       <div class="box set"><h2>小窩模式</h2><div class="modePick" id="mSet">${Object.keys(MODES).map(m=>`<button data-m="${m}" class="${roomMode===m?"on":""}">${modeArt(m)}<b>${MODES[m].name}</b></button>`).join("")}</div><div class="k">${isFam() ? "全家人會一起切換。" : "兩個人會一起切換。"}閨蜜／兄弟／家人模式會換掉情侶向的題目和用語${isFam() ? "<br>家人模式最多 6 個人，家裡超過 2 個人時不能換成其他模式" : ""}</div></div>
       <div class="box set"><h2>稱號翅膀</h2><div class="wingPick" id="wPick">${["angel","devil"].map(w=>`<button data-w="${w}" class="${roomWing===w?"on":""}"><span class="wpPrev">${ttlHtml(lvNeed(7), w, true)}</span><b>${w==="angel"?"小天使":"小惡魔"}</b></button>`).join("")}</div><div class="k">親密等級到 Lv7 就會長出小翅膀，兩個人會一起換。</div>
       <h3 class="wcH" id="dcH" ${roomWing==="devil"?"":"hidden"}>Lv40 惡魔翅膀・選顏色</h3><div class="wcPick g3" id="dcPick" ${roomWing==="devil"?"":"hidden"}>${Object.keys(D40C).map(k=>`<button data-dc="${k}" class="${roomDc===k?"on":""}"><span class="wcPrev dcPrev">${d40Html(40, "", true, k)}</span><b>${D40C[k].n}</b></button>`).join("")}</div>
@@ -7041,11 +7128,12 @@ const App = (function(){
           + (!TY.all && !TY.c && !Pix.isTy(me.cat) && TY.ok && TY.on ? `<button class="svPk lock" data-ty="1">${sprite("ty1","normal")}<i>冬至限定</i></button>` : "")
         + (wtCan() && WT.id ? `<button class="${pick===WT.id?"on":""} svPk" data-c="${WT.id}">${sprite(WT.id,"normal")}<i>冬季</i></button><button class="svPk wtPkE" data-wte="1"><b>畫畫</b><i>冬季喵喵</i></button>`
           : Pix.isWt(me.cat) ? `<button class="on svPk" data-c="${me.cat}">${sprite(me.cat,"normal")}<i>冬季</i></button>` : WT.ok && WT.on ? `<button class="svPk lock" data-wt="1">${Winter.draw(Winter.DEF,"normal")}<i>冬季限定</i></button>` : "")
+        + [...new Set((SV.s2.all ? Pix.LM_IDS.filter(lmOk) : SV.s2.cat ? ["lm" + SV.s2.cat] : []).concat(Pix.isLm(me.cat) ? [me.cat] : []))].map(c => `<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>小羊</i></button>`).join("")
         + (isAdmin || MDG.ok || Pix.isMd(me.cat) ? [...new Set((isAdmin || MDG.ok ? Pix.MD_IDS : []).concat(Pix.isMd(me.cat) ? [me.cat] : []))].map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>女僕</i></button>`).join("") : "");
       if(MDG.vip){ pk.querySelectorAll(".svPk.lock").forEach(b => b.remove()); const has = new Set([...pk.querySelectorAll("[data-c]")].map(b => b.dataset.c));   // VIP 小窩：上面沒列到的限定貓（以後的新貓）也放上來
-        pk.insertAdjacentHTML("beforeend", Pix.SPECIAL.filter(c => !has.has(c)).map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>VIP</i></button>`).join("")); }
+        pk.insertAdjacentHTML("beforeend", Pix.SPECIAL.filter(c => !has.has(c) && lmOk(c)).map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>VIP</i></button>`).join("")); }
       pk.querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>{pick=b.dataset.c;drawPk();}));
-      const lk=pk.querySelector("[data-sv]"); if(lk) lk.addEventListener("click", ()=>{ SFX.tap(); svDeclined = true; svForm(false); });
+      const lk=pk.querySelector("[data-sv]"); if(lk) lk.addEventListener("click", ()=>{ SFX.tap(); svDeclined = true; svForm(false, SVD.s1); });
       const pg=pk.querySelector("[data-pcg]"); if(pg) pg.addEventListener("click", ()=>{ SFX.tap(); pcGiftOpen(true); });
       const qg=pk.querySelector("[data-qs]"); if(qg) qg.addEventListener("click", ()=>{ SFX.tap(); questOpen(); });
       const tyg=pk.querySelector("[data-ty]"); if(tyg) tyg.addEventListener("click", ()=>{ SFX.tap(); tyOpen(); });
@@ -7058,9 +7146,9 @@ const App = (function(){
     qsLoad().then(()=>{ if($("pk")) drawPk(); });
     tyLoad().then(()=>{ if($("pk")) drawPk(); });
     wtLoad().then(()=>{ if($("pk")) drawPk(); });
-    drawPk(); svLoad().then(()=>{ if($("pk")) drawPk(); const sb=$("svSet"); if(sb) sb.classList.toggle("hidden", !(SV.on && !SV.done)); });
+    drawPk(); svLoad().then(()=>{ if($("pk")) drawPk(); const sb=$("svSet"); if(sb) sb.classList.toggle("hidden", !svOpen() && !lmTodo()); const sg=$("svSetG"); if(sg){ sg.innerHTML = svSetHtml(); sg.classList.toggle("lmGift", lmTodo()); } const so=$("svOpen"); if(so) so.textContent = lmTodo() ? "挑小羊喵" : "去填問卷"; });
     $("bSave").addEventListener("click", async()=>{ const n=$("nm").value.trim().slice(0,10); if(!n) return; const oc = me.cat; me.name=n; me.cat=pick; store.set("mw_name",n); store.set("mw_cat",pick); let ok = true; try{ await B.updateMe({name:n,cat:pick}); }catch(e){ ok = false; } if(!ok){ me.cat = oc; store.set("mw_cat", oc); } B.track({name:n,cat:me.cat}); lastHdr=""; renderHeader(); toast(ok ? `${sprite(pick,"wave")} 已儲存！` : "沒有存成功，請再按一次儲存"); });
-    const svo=$("svOpen"); if(svo) svo.addEventListener("click", ()=>{ SFX.select(); svDeclined = true; svForm(false); });
+    const svo=$("svOpen"); if(svo) svo.addEventListener("click", ()=>{ SFX.select(); if(lmTodo()){ lambOpen(false); return; } svDeclined = true; svForm(false); });
     const b2=$("bPush2"); if(b2) b2.addEventListener("click", ()=>enablePush().then(()=>render()));
     const bst=$("bSelfTest"); if(bst) bst.addEventListener("click", async ()=>{
       SFX.tap(); bst.disabled = true;
