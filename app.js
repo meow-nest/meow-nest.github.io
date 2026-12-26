@@ -906,9 +906,9 @@ const App = (function(){
       const pg = gl.filter(g => pins.includes(g.id));
       if(pg.length || pinEdit) h += `<div class="gSecH">${icon("star")}置頂</div>` + (pg.length ? grid(pg, "gMix") : `<p class="gEmpty">點下面的遊戲就能置頂</p>`);
       const sec = k => { const list = gl.filter(g => gCatOf(g) === k && !pins.includes(g.id)); return list.length ? `<div class="gSecH">${G_SEC[k]}<small>${list.length} 個</small></div>` + grid(list) : ""; };
-      h += sec("fortune");
       const rc = gRecent().map(id => gl.find(g => g.id === id)).filter(g => g && !pins.includes(g.id));
       if(rc.length && !pinEdit) h += `<div class="gSecH">最近玩的</div><div class="gRcRow" data-noswipe>${rc.map(g => gCard(g, 1)).join("")}</div>`;
+      h += sec("fortune");
       h += `<div class="gThxW">${thxCard()}</div>`;
       tabs.slice(1).forEach(([k]) => { if(k !== "fortune") h += sec(k); });
       return h;
