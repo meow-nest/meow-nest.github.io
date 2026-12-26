@@ -8081,3 +8081,13 @@ body.kbd #kbd .ime{margin-bottom:0}
   #nestForm .modePick.four button{padding:8px 2px;min-width:0}#nestForm .modePick.four b{font-size:13px}#nestForm .modePick.four i{display:none}#nestForm .modePick.four .mpArt{zoom:.68}
   #nestForm .form{gap:9px;padding-top:10px;padding-bottom:14px}#nestForm .preview{width:64px;height:64px;margin:0 auto}#nestForm .preview svg{width:64px;height:64px}
 }
+
+/* ---------- 遊戲檔案用到才載（12/27）：準備中、還沒載到的卡片圖 ---------- */
+.gWaitB{text-align:center;padding:34px 16px;animation:gWaitIn .2s .25s both}
+.gWaitB>span{display:block;width:84px;margin:0 auto 10px;animation:gWaitHop .7s ease-in-out infinite alternate}
+.gWaitB>span svg{display:block;width:100%}
+.gWaitB.no>span{animation:none}
+.gWaitB .btn{display:block;margin:16px auto 0}
+@keyframes gWaitIn{from{opacity:0}to{opacity:1}}
+@keyframes gWaitHop{from{transform:none}to{transform:translateY(-8px)}}
+.gaW{position:absolute;left:34%;top:30%;width:32%;height:40%;border-radius:50%;background:currentColor;opacity:.08}

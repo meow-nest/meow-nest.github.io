@@ -7429,5 +7429,7 @@ window.I18N_EN = {
   "沒有聊天和通話": "No chat or calls",
   "之後不能邀請人，也不能改成雙人": "You can't invite anyone or switch to two players later",
   "跟別人一起玩": "Play with someone",
-  "我有小窩了": "I have a nest"
+  "我有小窩了": "I have a nest",
+  "遊戲準備中…": "Getting the game ready…",
+  "遊戲沒有載到，可能是網路不穩": "The game didn't load. Your connection may be unstable"
 };
