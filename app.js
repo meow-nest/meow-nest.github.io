@@ -3444,13 +3444,91 @@ const App = (function(){
       cp(); new MutationObserver(cp).observe(src, { childList:true, characterData:true, subtree:true }); });
   }
   // 12/27 累計來過幾人（更新 143，admin_stats 的 ever）：只增不減，小窩被清掉也算；後端沒跑時不顯示
+  // 全家大合照：看台上 1 隻貓＝per 位喵友，白影子＝還沒到的；最前面戴皇冠的是站長自己的貓（不算在人數裡）。圖轉成 <img>，60 隻也不卡
+  // 背景 aevScene 是一張 180 格寬的像素畫布，照台灣時間換白天／傍晚／晚上
+  const AEV = { cats:["orange","white","calico","black","gray","bd2","pc1","orange","ty1","bd5","white","calico","pc5","gray","ty3","star","orange","black"], faces:["happy","normal","happy","wink","love","happy","normal"], in:false, t:0, ro:null };
+  const aevImg = {};
+  const aevSrc = (c, f) => aevImg[c + f] || (aevImg[c + f] = "data:image/svg+xml," + encodeURIComponent((h => /xmlns=/.test(h) ? h : h.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'))((sprite(c, f).match(/<svg[\s\S]*?<\/svg>/) || [""])[0])));
+  const aevPx = (rows, pal) => `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges">${rows.map((r, y) => [...r].map((c, x) => pal[c] ? `<rect x="${x}" y="${y}" width="1.03" height="1.03" fill="${pal[c]}"/>` : "").join("")).join("")}</svg>`;
+  const AEV_CROWN = aevPx(["..k.....k..", ".kyk.k.kyk.", ".kykkykkyk.", ".kyyyyyyyk.", ".kyrywyryk.", ".koooooook.", ".kkkkkkkkk."], { k:"#5a3b2e", y:"#ffd75e", o:"#e8a93a", r:"#f0718c", w:"#8fd3f0" });
+  const AEV_CAM = aevPx(["....kkkkk.......", "...kwwwwwk..kk..", ".kkkkkkkkkkkkkk.", "kppppkkkkkpppyyk", "kpppkddddekpppyk", "krrkddbbdddkrrrk", "krrkdbbwbddkrrrk", "krrkdbbbbddkrrrk", "krrkddbbdddkrrrk", "krrrkdddddkrrrrk", ".kkkkkkkkkkkkkk.", "......kttk......", ".....kttttk.....", "....ktk..ktk....", "...ktk....ktk...", "..ktk......ktk.."], { k:"#4a3027", w:"#fff6e4", p:"#ff9db0", r:"#f0718c", y:"#ffe27a", d:"#6b5a78", e:"#9d8bb0", b:"#4d86b8", t:"#b97a4c" });
+  const aevTod = () => { const h = new Date(Date.now() + 288e5).getUTCHours(); return h >= 6 && h < 16 ? "day" : h >= 16 && h < 19 ? "dusk" : "night"; };
+  function aevScene(box){
+    const cv = box.querySelector(".evBg"), w = cv.parentNode.clientWidth, h = cv.parentNode.clientHeight; if(!w || !h) return;
+    const u = w / 180, H = Math.ceil(h / u), key = H + aevTod() + w; if(cv.dataset.k === key) return; cv.dataset.k = key;
+    cv.width = 180; cv.height = H; cv.style.height = H * u + "px";
+    const x = cv.getContext("2d"), t = aevTod(), nt = t === "night", R = (X, Y, W, HH, c) => { x.fillStyle = c; x.fillRect(X | 0, Y | 0, W, HH); };
+    const P = { day:{ s:["#8fd0ee","#a6dcf2","#bfe7f4","#d8f1f3","#f3f4e2","#fff0d2"], h:["#b9e0b0","#94cd95","#74b67d"], g:["#8ccf7e","#6fb866","#58a055"], c:["#ffffff","#e4f3fa"] },
+      dusk:{ s:["#f08fa0","#f6a49d","#fab99c","#fdcd9f","#ffdfab","#ffeec4"], h:["#e3a9ab","#bd91a4","#87918c"], g:["#a3b876","#849f63","#698655"], c:["#fff0e0","#fbcfc0"] },
+      night:{ s:["#262a55","#30366a","#3d437e","#4d5291","#6262a0","#7d74ac"], h:["#5a679a","#47587f","#37506a"], g:["#4a7a6c","#3b665d","#2f544f"], c:["#6f76ae","#5d649c"] } }[t];
+    const gy = Math.round(box.querySelector(".evG").offsetTop / u), base = gy + 3, gr = H - 25;
+    // 天空：一層一層，交界用棋盤點
+    const bh = Math.ceil(base / 6); P.s.forEach((c, i) => { R(0, i * bh, 180, i === 5 ? H : bh, c); if(i) for(let X = 0; X < 180; X += 2){ R(X, i * bh - 1, 1, 1, c); R(X + 1, i * bh - 2, 1, 1, i % 2 ? c : P.s[i - 1]); } });
+    const disc = (cx, cy, r, c) => { for(let y = -r; y <= r; y++){ const k = Math.round(Math.sqrt(r * r + r * .6 - y * y)); R(cx - k, cy + y, k * 2 + 1, 1, c); } };
+    if(nt){ [[8,24],[22,33],[33,20],[47,28],[134,26],[146,38],[172,22],[166,47],[12,46],[60,18],[118,19],[40,42]].forEach(([a, b], i) => { R(a, b, 1, 1, "#fff6cf"); if(i % 3 === 0){ R(a - 1, b, 3, 1, "#fff6cf"); R(a, b - 1, 1, 3, "#fff6cf"); } }); disc(160, 25, 7, "#ffeeb0"); disc(163, 23, 6, P.s[1]); }
+    else if(t === "day"){ disc(161, 24, 9, "#ffeeb5"); disc(161, 24, 7, "#ffd866"); disc(160, 23, 4, "#ffe693"); }
+    else { disc(150, base - 14, 13, "#ffe9a8"); disc(150, base - 14, 10, "#ffcf6e"); }
+    const cloud = (a, b, s) => { R(a + 3, b, 6 * s, 2, P.c[0]); R(a + 1, b + 2, 11 * s, 2, P.c[0]); R(a, b + 4, 14 * s, 2, P.c[0]); R(a + 2, b + 6, 11 * s, 1, P.c[1]); R(a + 1, b + 5, 3, 1, P.c[1]); };
+    cloud(6, 25, 1.3); cloud(141, 43, 1.1); cloud(28, 41, 1);
+    // 遠山兩層＋近的草坡
+    const hill = (f, c, l) => { for(let X = 0; X < 180; X++){ const y = Math.round(f(X)); R(X, y, 1, H - y, c); if(l) R(X, y, 1, 1, l); } };
+    hill(X => base - 11 - 7 * Math.sin(X / 23 + 1) - 3 * Math.sin(X / 9), P.h[0]); hill(X => base - 5 - 6 * Math.sin(X / 31 + 3.4), P.h[1]); hill(X => base + 1 - 3 * Math.cos(X / 28), P.h[2], P.h[1]);
+    // 左邊：喵的小窩（貓耳朵屋頂、窗戶晚上會亮）
+    const K = "#5a3b2e", hx = 9, hy = base + 3, wl = nt ? "#d8c4b4" : "#fff4de", ws = nt ? "#bfa79c" : "#ecd7b6", rf = nt ? "#b85f78" : "#f0718c", rs = nt ? "#96485f" : "#d2566f", gl = t === "day" ? "#a8def2" : "#ffe07a";
+    R(hx + 2, hy - 17, 26, 17, K); R(hx + 3, hy - 17, 24, 16, wl); R(hx + 23, hy - 17, 4, 16, ws);
+    for(let i = 0; i < 9; i++){ R(hx + 5 - i * .7, hy - 27 + i, 20 + i * 1.4 + 1, 1, K); R(hx + 6 - i * .7, hy - 27 + i, 18 + i * 1.4 + 1, 1, i > 6 || i % 3 === 2 ? rs : rf); } R(hx - 1, hy - 18, 32, 1, K);
+    [[hx + 5, 1], [hx + 24, -1]].forEach(([a, d]) => { for(let i = 0; i < 7; i++){ const W = i + 1, X = d > 0 ? a : a - i; R(X - 1, hy - 34 + i, W + 2, 1, K); R(X, hy - 34 + i, W, 1, rf); if(i > 2) R(d > 0 ? X + 1 : X + 2, hy - 34 + i, Math.max(1, i - 3), 1, "#ffc3cd"); } });
+    R(hx + 6, hy - 14, 8, 8, K); R(hx + 7, hy - 13, 6, 6, gl); R(hx + 9, hy - 13, 1, 6, K); R(hx + 7, hy - 11, 6, 1, K); R(hx + 7, hy - 13, 2, 1, "#ffffff");
+    R(hx + 16, hy - 13, 8, 13, K); R(hx + 17, hy - 12, 6, 12, "#b97a4c"); R(hx + 18, hy - 11, 4, 4, gl); R(hx + 21, hy - 5, 1, 1, "#ffe07a");
+    // 右邊：大樹＋愛心果實
+    const tx = 158, ty = base + 4; R(tx - 3, ty - 15, 6, 15, K); R(tx - 2, ty - 15, 4, 15, "#a9703f"); R(tx + 1, ty - 15, 1, 15, "#8a5730");
+    [[0, -25, 11], [-9, -20, 7], [9, -20, 7]].forEach(q => disc(tx + q[0], ty + q[1], q[2] + 1, nt ? "#1f3f40" : "#3f6b46")); [[0, -25, 11], [-9, -20, 7], [9, -20, 7]].forEach(q => disc(tx + q[0], ty + q[1], q[2], P.g[1])); [[-2, -28, 7], [-10, -22, 4], [7, -23, 4]].forEach(q => disc(tx + q[0], ty + q[1], q[2], P.g[0]));
+    [[-6, -29], [4, -24], [-11, -19], [10, -20], [-1, -18]].forEach(([a, b]) => { R(tx + a, ty + b, 1, 1, "#ff8fa3"); R(tx + a + 2, ty + b, 1, 1, "#ff8fa3"); R(tx + a, ty + b + 1, 3, 1, "#f0607c"); R(tx + a + 1, ty + b + 2, 1, 1, "#f0607c"); });
+    // 前面的草地＋小花
+    hill(X => gr - 1.6 * Math.cos(X / 17), P.g[1], P.g[0]); for(let i = 0; i < 46; i++){ const a = i * 37 % 178, b = gr + 4 + i * 13 % 17; R(a, b, 1, 2, i % 2 ? P.g[2] : P.g[0]); R(a + 2, b + 1, 1, 1, P.g[2]); }
+    [[7,9,0],[19,14,1],[33,7,2],[47,15,0],[63,11,1],[118,8,2],[131,15,1],[171,8,0]].forEach(([a, b, k]) => { const c = ["#ffffff", "#ffb3c4", "#ffe27a"][k], y = gr + b; R(a, y - 1, 1, 3, c); R(a - 1, y, 3, 1, c); R(a, y, 1, 1, k === 2 ? "#f08a4a" : "#ffc94d"); R(a, y + 2, 1, 2, P.g[2]); });
+    // 三角旗：有繩子、垂成三段，晚上旗子中間有小燈
+    const rope = X => 3 + Math.round(7 * Math.sin(Math.PI * (X % 60) / 60)); for(let X = 0; X < 180; X++) R(X, rope(X), 1, 1, K);
+    for(let i = 0; i < 18; i++){ const X = i * 10 + 2, y = rope(X + 3) + 1, c = [["#f08aa0","#d86a84"],["#f9cc62","#e0a63e"],["#7cc9a6","#58a985"],["#8fbcec","#6b9ad0"]][i % 4]; for(let q = 0; q < 7; q++){ const W = 7 - q; R(X + (q >> 1), y + q, W, 1, c[0]); R(X + (q >> 1) + W - 1, y + q, 1, 1, c[1]); } R(X + 2, y + 2, 2, 1, "#ffffff"); if(nt && i < 17){ const b = rope(X + 8) + 1; R(X + 7, b, 2, 2, "#ffe88f"); R(X + 7, b + 2, 1, 1, "#fff8dc"); } }
+    [0, 60, 120, 179].forEach(X => R(X - 1, 2, 3, 3, "#ffd75e"));
+  }
   function admEver(st){
     if(st.ever == null || !(+st.ever > 0)) return "";
-    const n = Math.max(+st.ever, +st.people || 0), sp = n < 1000 ? 100 : n < 10000 ? 1000 : 5000, lo = Math.floor(n / sp) * sp, hi = lo + sp, pc = Math.round((n - lo) / sp * 100);
-    return `<div class="box admEv"><div class="aeT">${icon("crown")}<span>累計來過的喵友</span>${lo ? `<em>破 ${lo.toLocaleString()} 了</em>` : ""}</div>
-      <div class="aeN"><b>${n.toLocaleString()}</b> 人</div>
-      <div class="aeW"><span class="aeC" style="left:${pc}%">${sprite(me.cat, "happy")}</span><div class="aeB"><i style="width:${pc}%"></i></div><div class="aeL"><span>${lo.toLocaleString()}</span><span>${hi.toLocaleString()}</span></div></div>
-      <div class="k">再 ${(hi - n).toLocaleString()} 人就到 ${hi.toLocaleString()}。只會增加，太久沒來被清掉的也算。<br>現在還留著的帳號：${(+st.people || 0).toLocaleString()} 人</div></div>`;
+    const n = Math.max(+st.ever, +st.people || 0), left = +st.people || 0, sp = n < 1000 ? 500 : n < 10000 ? 1000 : 5000, lo = Math.floor(n / sp) * sp, hi = lo + sp;
+    const per = [25, 50, 100, 200, 250, 500, 1000].find(v => hi / v <= 60) || Math.ceil(hi / 60), full = Math.floor(n / per), total = Math.ceil(hi / per), cols = 10, rows = Math.ceil(total / cols);
+    const pool = tpDay() >= "2027-01-09" ? AEV.cats.concat("lm1", "lm3", "lm7") : AEV.cats, f = v => v.toLocaleString();
+    let g = "";
+    for(let r = rows - 1; r >= 0; r--){ g += `<div class="evR" style="z-index:${rows - r}">`;
+      for(let c = 0; c < cols; c++){ const i = r * cols + c; if(i >= total) break;
+        const on = i < full, k = on ? pool[(i * 5 + r) % pool.length] : "white", fc = on ? AEV.faces[(i * 5 + r) % AEV.faces.length] : "normal";
+        g += `<i class="${on ? "on" : "no"}" ${on ? `data-c="${esc(k)}" data-f="${fc}"` : ""} style="--d:${((r * 3 + Math.abs(c - 4.5)) * 45) | 0}ms"><img alt="" draggable="false" src="${aevSrc(k, fc)}"></i>`; }
+      g += `</div>`; }
+    const pc = Math.max(2, Math.min(100, (n - lo) / sp * 100));
+    return `<div class="admEv ${AEV.in ? "" : "in"}" data-lo="${lo}"><div class="evS"><canvas class="evBg"></canvas>
+      <div class="evSign"><small>累計來過的喵友</small><div class="evT">${f(n).split("").map(d => d === "," ? "<i>,</i>" : `<b>${d}</b>`).join("")}<span>人</span></div></div>
+      <div class="evG">${g}</div>
+      <div class="evMe"><u>${AEV_CROWN}</u><i class="on" data-c="${esc(me.cat)}" data-f="happy" style="--d:900ms"><img alt="" draggable="false" src="${aevSrc(me.cat, "happy")}"></i><em>站長</em></div>
+      <span class="evPer">1 隻貓貓<br>＝${f(per)} 位喵友</span><button class="evCam" aria-label="拍大合照">${AEV_CAM}</button></div>
+      <div class="evF"><div class="evB"><s style="width:${pc.toFixed(1)}%"></s>${[25, 50, 75].map(v => `<q style="left:${v}%"></q>`).join("")}</div>
+        <span>再 <b>${f(hi - n)}</b> 人就到 ${f(hi)}</span><span>現在還在 <b>${f(left)}</b> 人</span></div></div>`;
+  }
+  function aevHop(el, cls){ if(!el || el.classList.contains("hop")) return; const im = el.firstElementChild, k = el.dataset.c; el.classList.add("hop"); im.src = aevSrc(k, cls || "happy"); setTimeout(() => { el.classList.remove("hop"); im.src = aevSrc(k, el.dataset.f); }, 620); }
+  const aevAll = (box, fc) => box.querySelectorAll(".evS .on").forEach((e, i) => setTimeout(() => aevHop(e, fc), i % 10 * 40));
+  function aevParty(box){ const w = document.createElement("div"); w.className = "evCf"; w.innerHTML = Array.from({ length:54 }, (_, i) => `<i style="left:${Math.random() * 100}%;width:${[5, 7, 4][i % 3]}px;height:${[9, 7, 4][i % 3]}px;background:${["#f08aa0", "#f6c45f", "#7cc7a5", "#8fb8e8", "#c79be0", "#ffffff"][i % 6]};--x:${(Math.random() * 60 - 30) | 0}px;animation-delay:${(Math.random() * 1.4).toFixed(2)}s;animation-duration:${(2 + Math.random() * 1.6).toFixed(2)}s"></i>`).join(""); box.appendChild(w); setTimeout(() => w.remove(), 5200);
+    [0, 700, 1400].forEach(t => setTimeout(() => aevAll(box, "love"), t)); }
+  // 相機：閃一下、全部的貓一起跳
+  function aevSnap(box){ const s = box.querySelector(".evS"); if(s.querySelector(".evFx")) return; const w = document.createElement("div"); w.className = "evFx"; s.appendChild(w); setTimeout(() => w.remove(), 700); setTimeout(() => aevAll(box, "happy"), 260); }
+  // 每次後台重畫後呼叫：畫背景、數字滾動、貓貓輪流跳一下、點貓會跳、第一次看到新的整千撒彩帶
+  function admEverBind(){
+    clearInterval(AEV.t); if(AEV.ro){ AEV.ro.disconnect(); AEV.ro = null; } const box = document.querySelector("#admBody .admEv"); if(!box) return;
+    const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, S = box.querySelector(".evS");
+    aevScene(box); if(window.ResizeObserver){ AEV.ro = new ResizeObserver(() => aevScene(box)); AEV.ro.observe(S); }
+    S.addEventListener("click", e => { if(e.target.closest(".evCam")){ SFX.tap(); aevSnap(box); return; } const c = e.target.closest(".on"); if(c){ SFX.tap(); aevHop(c, "love"); } });
+    const first = !AEV.in; AEV.in = true; if(calm) return;
+    if(first){ const ds = [...box.querySelectorAll(".evT b")], to = ds.map(d => d.textContent); let k = 0; const iv = setInterval(() => { k++; ds.forEach((d, i) => { d.textContent = k >= 8 + i * 4 ? to[i] : Math.random() * 10 | 0; }); if(k >= 8 + ds.length * 4) clearInterval(iv); }, 45); }
+    AEV.t = setInterval(() => { if(!box.isConnected){ clearInterval(AEV.t); return; } if(document.hidden || !box.offsetParent) return; const on = box.querySelectorAll(".evS .on"); aevHop(on[Math.random() * on.length | 0]); }, 900);
+    const lo = +box.dataset.lo; let seen = 0; try{ seen = +localStorage.getItem("mw_evMs") || 0; }catch(e){}
+    if(lo > seen && box.offsetParent) setTimeout(() => { if(!box.isConnected) return; try{ localStorage.setItem("mw_evMs", lo); }catch(e){} aevParty(box); }, first ? 1800 : 300);
   }
   function admHomeHtml(st, on, fbAll, nUse, max, cPct, dbMB, dbCap, dbPct){
     const M = st.modes || {}, need = fbAll.filter(fbNeed).length, newN = fbAll.filter(f => !f.done && !f.wip).length;
@@ -3566,7 +3644,7 @@ const App = (function(){
     body.querySelectorAll(".admFH").forEach(h=>h.addEventListener("click", ()=>{ const box = h.closest(".admFold"), k = box.dataset.fold; if(box.dataset.pg !== "help") return; const open = !box.classList.contains("open");
       if(open) body.querySelectorAll('.admFold[data-pg="help"].open').forEach(o => { if(o !== box){ o.classList.remove("open"); admFoldSet(o.dataset.fold, false); } });
       box.classList.toggle("open", open); admFoldSet(k, open); SFX.tap(); }));
-    admPgApply(body); admMirror(body);
+    admPgApply(body); admEverBind(); admMirror(body);
     admSurvey(); admReports(); admNestWatch(); admNotice(); admKnock(); admMpet(); admDaily(); admPerk();
     /* 接回帳號（update_113）：舊帳號 → 現在的帳號 */
     { const q = $("admMgQ"); if(q) q.addEventListener("click", async () => { const c = $("admMgC").value.trim(), box = $("admMgR"); if(!c){ toast("先填邀請碼"); return; }
