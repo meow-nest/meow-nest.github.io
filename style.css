@@ -8116,3 +8116,7 @@ body.kbd #kbd .ime{margin-bottom:0}
 .fzFo button.on{color:#2a1248;background:linear-gradient(#ffe39a,#e8b04a);border-color:#ffe9b8}
 .fzCh2 small{display:block;margin:12px 0 6px}.fzOpt .fzCh2>div{display:flex;flex-wrap:wrap;gap:8px}.fzOpt .fzCh2 button{flex:0 0 auto;width:auto;min-height:44px;padding:7px 13px;font-size:15px}
 .fzRp:not(:empty){margin-top:14px;padding:12px 14px 5px;background:rgba(216,184,255,.12);border-left:3px solid #d9b8ff;animation:fzRp .4s}@keyframes fzRp{from{opacity:0;transform:translateY(6px)}}
+.fzDp>p{margin-top:12px}.fzDp section.an{margin-top:14px}.fzDp p b{font-weight:400;color:#ffd98a}
+.fzMr{margin-top:22px;border-top:1px solid rgba(232,176,74,.35)}.fzMr summary{min-height:44px;padding:12px 2px;font-size:16px;color:#d9b8ff;cursor:pointer}.fzMr h6{margin-top:14px}
+.fzOpt .fzCc{grid-template-columns:repeat(3,1fr)}.fzCc+.fzCh2{margin-top:14px;min-height:150px;align-content:start}
+.fzAl+small{margin-top:14px}.fzCh2.fzAl{min-height:0;margin:0 0 4px}
