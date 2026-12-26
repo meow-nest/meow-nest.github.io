@@ -7150,22 +7150,28 @@ const App = (function(){
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
   // 從脆、IG、LINE、FB 點連結進來時，是那個 App 裡面的瀏覽器，跟手機的 Chrome／Safari 是分開的（換過去小窩會找不到）
   const inAppName = (()=>{ const u=navigator.userAgent||""; return /Barcelona|Threads/i.test(u)?"脆":/Instagram/i.test(u)?"IG":/\bLine\//i.test(u)?"LINE":/FBAN|FBAV|FB_IAB/i.test(u)?"Facebook":/MicroMessenger/i.test(u)?"微信":""; })();
+  // 網址帶遊戲（12/26 宣傳用）：?g=ftarot 或 #game-ftarot → 開好小窩直接進那個遊戲
+  function wantGame(){ try{ const id = new URLSearchParams(location.search).get("g") || (/^#game-(\w+)$/.exec(location.hash) || [])[1]; return games.find(g => g.id === id && !g.hidden && !g.owner && !g.wip) || null; }catch(e){ return null; } }
+  // 換瀏覽器時把要玩的遊戲一起帶過去（# 後面的帶不過去，改放 ?g=）
+  const outSearch = () => { try{ const q = new URLSearchParams(location.search), g = wantGame(); if(g) q.set("g", g.id); const t = q.toString(); return t ? "?" + t : ""; }catch(e){ return location.search; } };
+  const outBtn = !isIOS || inAppName === "LINE";   // iPhone 只有 LINE 能一鍵換到外面的瀏覽器
   function openOutside(){
-    const url = location.origin + location.pathname + location.search;
-    if(inAppName==="LINE"){ location.href = url + (location.search ? "&" : "?") + "openExternalBrowser=1"; return true; }
-    if(!isIOS){ location.href = "intent://" + location.host + location.pathname + location.search + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(url) + ";end"; return true; }
+    const sr = outSearch(), url = location.origin + location.pathname + sr;
+    if(inAppName==="LINE"){ location.href = url + (sr ? "&" : "?") + "openExternalBrowser=1"; return true; }
+    if(!isIOS){ location.href = "intent://" + location.host + location.pathname + sr + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(url) + ";end"; return true; }
     return false;
   }
   function inAppBanner(){
     if(!inAppName) return "";
+    const br = isIOS ? "Safari" : "Chrome";
     return `<div class="inAppWarn"><b>你現在是在「${inAppName}」裡面打開的</b>
-      <div>這裡的小窩只存在 ${inAppName} 裡面。之後改用 ${isIOS?"Safari":"Chrome"} 打開、或加到主畫面時，會找不到這個小窩。<br>建議先換到 ${isIOS?"Safari":"Chrome"} 再開小窩。</div>
-      <div class="inAppBtns">${isIOS?"":`<button class="btn" id="bOut">用 Chrome 開</button>`}<button class="btn sub" id="bCopyUrl">複製網址</button></div>
-      ${isIOS?`<div class="k">複製網址後，打開 Safari 貼上；或點右上角的「⋯」選「在瀏覽器中開啟」。</div>`:""}</div>`;
+      <div>要認真開小窩的話，建議先換到 ${br}，不然之後會找不到。</div>
+      <div class="inAppBtns">${outBtn?`<button class="btn" id="bOut">用 ${br} 開</button>`:""}<button class="btn sub" id="bCopyUrl">複製網址</button></div>
+      ${outBtn?"":`<div class="k">複製網址後，打開 Safari 貼上；或點右上角的「⋯」選「在瀏覽器中開啟」。</div>`}</div>`;
   }
   function bindInApp(root){
     const o=root.querySelector("#bOut"); if(o) o.addEventListener("click", ()=>{ openOutside(); });
-    const c=root.querySelector("#bCopyUrl"); if(c) c.addEventListener("click", async()=>{ const url=location.origin+location.pathname+location.search; try{ await navigator.clipboard.writeText(url); c.textContent="已複製！"; }catch(e){ prompt("長按複製這個網址：", url); } });
+    const c=root.querySelector("#bCopyUrl"); if(c) c.addEventListener("click", async()=>{ const url=location.origin+location.pathname+outSearch(); try{ await navigator.clipboard.writeText(url); c.textContent="已複製！"; }catch(e){ prompt("長按複製這個網址：", url); } });
   }
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
   // ---------- 下載 App（加到主畫面） ----------
@@ -7525,19 +7531,40 @@ const App = (function(){
         o.remove(); done && done(); }; };
     paint(); document.body.appendChild(o);
   }
+  // 第一次進來最上面（12/26）：先讓人看到有什麼好玩、可以直接玩。點遊戲圖＝開單人小窩直接進那個遊戲
+  const HI_G = ["ftarot", "dog", "runaway", "bowl", "claw", "squish"];
+  const soloGames = () => games.filter(g => g.solo && !g.hidden && !g.owner && !g.wip);
+  const hiArt = g => `<span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span>`;
+  function hiHtml(){
+    const w = wantGame(), one = w && w.solo ? w : null, all = games.filter(g => !g.hidden && !g.owner && !g.wip).length;
+    const L = HI_G.map(id => games.find(g => g.id === id)).filter(Boolean);
+    return `<div class="box hiBox"><h2>${one ? esc(one.name) : "跟重要的人一起玩的小窩"}</h2><p>${one ? esc(one.desc || "") : `${all} 種小遊戲加聊天室，免費、不用下載`}</p>
+      ${one ? `<button class="hiOne${G_CAT[one.id] === "fortune" ? " hiFz" : ""}" data-try="${one.id}">${hiArt(one)}</button>` : `<div class="hiG">${L.map(g => `<button data-try="${g.id}"${G_CAT[g.id] === "fortune" ? ' class="hiFz"' : ""}>${hiArt(g)}<span>${esc(g.name)}</span></button>`).join("")}</div>`}
+      <button class="btn" data-try="${one ? one.id : ""}">${one ? "馬上玩" : "先自己玩玩看"}</button>
+      <small>${`不用填資料，一個人就能玩 ${soloGames().length} 種`}</small></div>
+      <div class="hiOr"><span>想跟別人一起玩，在這裡開小窩</span></div>`;
+  }
+  let quickGo = null;   // null＝一般開小窩；""＝到遊戲頁；遊戲 id＝直接進遊戲
+  async function quickPlay(id, name, cat, btn){
+    if(btn.disabled) return; document.querySelectorAll("[data-try]").forEach(b => b.disabled = true); SFX.tap();
+    me.name = name || "小貓"; me.cat = cat; store.set("mw_name", me.name); store.set("mw_cat", cat); pendingMode = "solo"; quickGo = id || "";
+    try{ await B.createCouple(me.name, cat); store.set("mw_tourNew", "1"); await enterNest(true); }
+    catch(e){ quickGo = null; pendingMode = "couple"; const mp = $("mPick"); if(mp) mp.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.m === "couple")); document.querySelectorAll("[data-try]").forEach(b => b.disabled = false); if(/site_full/.test(String(e.message||e))) siteFullShow(); else toast("建立失敗：" + esc(String(e.message||e))); }
+  }
   function onboarding(prefCode, errMsg){
     if(langAsk()) return langPick(() => onboarding(prefCode, errMsg));
     $("nav").classList.add("hidden"); $("top").classList.add("hidden");
     let pick = me.cat||"orange";
     const v=$("view");
-    v.innerHTML = `<div class="title" style="margin-top:8px">喵<i class="ttlDe">的</i><b>小窩</b></div>${inAppBanner()}<div class="privOnb"><div><span class="privHd">關於隱私</span>站長後台<b>不會顯示你們的聊天內容</b>，站長也不會去看。<button class="privMore" id="privMore">看完整說明</button></div><div id="privFull" class="hidden">${privacyList()}</div></div>
+    v.innerHTML = `<div class="title" style="margin-top:8px">喵<i class="ttlDe">的</i><b>小窩</b></div>${prefCode ? "" : hiHtml()}${inAppBanner()}
       <div class="box form"><div class="preview" id="pv"></div><div>選一隻代表你的貓</div><div class="picks" id="pk"></div>
       <input id="nm" maxlength="10" placeholder="你的暱稱，例如：小橘" value="${esc(me.name)}">
       ${prefCode?`<div>你收到的邀請碼</div><input id="cd" maxlength="6" value="${esc(prefCode)}" style="letter-spacing:6px;text-transform:uppercase"><button class="btn" id="bJoin">加入小窩</button>`:
       `<div class="modePick four" id="mPick">${Object.keys(MODES).map(m=>`<button data-m="${m}" class="${m==="couple"?"on":""}">${modeArt(m)}<b>${MODES[m].name}</b><i>${MODES[m].desc}</i></button>`).join("")}</div>
        <button class="btn" id="bCreate">建立我們的小窩</button><button class="btn sub" id="bHave" style="width:100%">我有邀請碼／換手機</button><button class="btn sub" id="bLinkIn" style="width:100%">用已登入的裝置連結</button><button class="btn sub" id="bGIn" style="width:100%">用 Google 登入</button>${installBtn("bInstW","sub")}
        <div id="joinBox" class="hidden" style="display:flex;flex-direction:column;gap:10px"><input id="cd" maxlength="6" placeholder="輸入 6 碼邀請碼" style="letter-spacing:6px;text-transform:uppercase"><div class="k joinTip">📱 換手機的話：輸入原本的邀請碼，上面的暱稱要填得<b>跟原本一模一樣</b>，就能回到原本的小窩。</div><button class="btn" id="bJoin">加入小窩</button></div>`}
-      <div class="err" id="err">${esc(errMsg||"")}</div></div>`;
+      <div class="err" id="err">${esc(errMsg||"")}</div></div>
+      <div class="privOnb"><div><span class="privHd">關於隱私</span>站長後台<b>不會顯示你們的聊天內容</b>，站長也不會去看。<button class="privMore" id="privMore">看完整說明</button></div><div id="privFull" class="hidden">${privacyList()}</div></div>`;
     const drawPk=()=>{ $("pv").innerHTML=sprite(pick,"wave"); $("pk").innerHTML=COLORS.map(c=>`<button class="${c===pick?"on":""}" data-c="${c}">${sprite(c,"normal")}</button>`).join(""); $("pk").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{pick=b.dataset.c;drawPk();})); };
     drawPk();
     const getName=()=>{ const n=$("nm").value.trim().slice(0,10); if(!n){ $("err").textContent="先取個暱稱吧～"; $("nm").focus(); return null; } return n; };
@@ -7547,13 +7574,14 @@ const App = (function(){
         if(b.dataset.m!=="solo" || pendingMode==="solo") return pick();
         SFX.tap();
         const o = modal(`<div class="soloWarn">${sprite("orange","cry")}</div><h3>真的要選單人模式嗎？</h3>
-          <ul class="soloList"><li>只能玩 <b>5 個</b>單人遊戲</li><li>沒有<b>聊天</b>和<b>通話</b></li><li>建好後<b>不能邀請</b>別人</li><li>之後也<b>不能改成</b>雙人</li></ul>
+<ul class="soloList"><li>${`能玩 ${soloGames().length} 種遊戲，也能養貓`}</li><li>可以跟其他小窩的喵友連線玩</li><li>沒有聊天和通話</li><li>之後不能邀請人，也不能改成雙人</li></ul>
           <p class="soloTip">兩個人一起玩會好玩很多喔 🥺<br>找朋友或另一半一起玩吧！</p>
           <button class="btn" id="swNo" style="width:100%">好，我找人一起玩</button><button class="btn sub" id="swYes" style="width:100%;margin-top:8px">還是要單人模式</button>`);
         o.querySelector("#swNo").addEventListener("click", ()=>{ SFX.tap(); o.remove(); });
         o.querySelector("#swYes").addEventListener("click", ()=>{ o.remove(); pick(); });
       }));
     bindInApp(v);
+    v.querySelectorAll("[data-try]").forEach(b => b.addEventListener("click", () => quickPlay(b.dataset.try, $("nm").value.trim().slice(0,10), pick, b)));
     const pm=$("privMore"); if(pm) pm.addEventListener("click", ()=>{ $("privFull").classList.toggle("hidden"); pm.textContent = $("privFull").classList.contains("hidden") ? "看完整說明" : "收起來"; });
     let inAppOk = false;
     const bc=$("bCreate"); if(bc) bc.addEventListener("click", async()=>{ const n=getName(); if(!n) return;
@@ -7961,15 +7989,20 @@ ${out.join("\n")}
     touchSeen(); setInterval(()=>{ if(document.visibilityState==="visible") touchSeen(); }, 1.2e5);
     document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") touchSeen(); });
     B.connect(); lobbyStart();
-    if(justCreated) location.hash = isSolo() ? "home" : "settings"; else if(!location.hash || location.hash==="#") location.hash="home";
+    const wg = justCreated || new URLSearchParams(location.search).has("g") ? (quickGo ? games.find(g => g.id === quickGo) : wantGame()) : null;
+    const wgOk = quickGo !== "" && wg && (wg.solo || (!justCreated && !isSolo()));   // 雙人遊戲要等另一半進來，剛開好的小窩先照舊給邀請碼
+    try{ const u = new URL(location.href); if(u.searchParams.has("g")){ u.searchParams.delete("g"); history.replaceState(null, "", u.pathname + u.search + u.hash); } }catch(e){}
+    if(wgOk) location.hash = "game-" + wg.id; else if(justCreated && quickGo === "") location.hash = "games";
+    else if(justCreated) location.hash = isSolo() ? "home" : "settings"; else if(!location.hash || location.hash==="#") location.hash="home";
     ptRefresh();
     { const rc = new URLSearchParams(location.search).get("room");
       if(rc){ try{ localStorage.setItem("mw_ptJoin", rc.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6)); }catch(e){}
         try{ const u = new URL(location.href); u.searchParams.delete("room"); history.replaceState(null, "", u.pathname + u.search + "#party"); }catch(e){}
         location.hash = "party"; } }
     render();
-    if(justCreated && isSolo()) setTimeout(showMoveTip, 900);
-    if(justCreated) setTimeout(()=>toast(isSolo() ? `${sprite(me.cat,"wave")} 小窩建好了！挑一個遊戲開始玩吧` : `${sprite(me.cat,"wave")} 小窩建好了！把邀請碼傳給${pw()}吧`, 5000), 300);
+    // 換手機的提醒：直接進遊戲的人先讓他玩，回到首頁再說
+    if(justCreated && isSolo()){ const mv = () => { if(onNest() && !document.querySelector(".careModal, .mwTour")) return showMoveTip(); setTimeout(mv, 700); }; setTimeout(mv, 900); }
+    if(justCreated && !wgOk) setTimeout(()=>toast(isSolo() ? `${sprite(me.cat,"wave")} 小窩建好了！挑一個遊戲開始玩吧` : `${sprite(me.cat,"wave")} 小窩建好了！把邀請碼傳給${pw()}吧`, 5000), 300);
     if(pushState()==="on") subscribePush().catch(()=>{});
     clearNotifs();
   }

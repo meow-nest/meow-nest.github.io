@@ -7414,5 +7414,18 @@ window.I18N_EN = {
   "嗅嗅…是我臭臭的嗎？": "Sniff sniff… Is that smell me?",
   "小狗的樣子更清楚了": "Your puppy's mood is easier to see",
   "小狗髒了身上會有泥巴，幫牠洗澡就會變乾淨": "A dirty puppy gets muddy. Give it a bath to clean it up",
-  "餓了會流口水、累了有黑眼圈、不開心會掉眼淚": "Hungry puppies drool, tired ones get eye bags, and sad ones cry"
+  "餓了會流口水、累了有黑眼圈、不開心會掉眼淚": "Hungry puppies drool, tired ones get eye bags, and sad ones cry",
+  "跟重要的人一起玩的小窩": "A cozy nest to share with your favorite people",
+  "{#n} 種小遊戲加聊天室，免費、不用下載": "{#n} mini games plus a chat room. Free, no download",
+  "馬上玩": "Play now",
+  "先自己玩玩看": "Try it by myself",
+  "不用填資料，一個人就能玩 {#n} 種": "No sign-up. {#n} games you can play solo",
+  "想跟別人一起玩，在這裡開小窩": "Want to play with someone? Open a nest here",
+  "要認真開小窩的話，建議先換到 Safari，不然之後會找不到。": "If you want to keep your nest, switch to Safari first or you may not find it later.",
+  "要認真開小窩的話，建議先換到 Chrome，不然之後會找不到。": "If you want to keep your nest, switch to Chrome first or you may not find it later.",
+  "用 Safari 開": "Open in Safari",
+  "能玩 {#n} 種遊戲，也能養貓": "Play {#n} games and raise a cat",
+  "可以跟其他小窩的喵友連線玩": "Play online with cats from other nests",
+  "沒有聊天和通話": "No chat or calls",
+  "之後不能邀請人，也不能改成雙人": "You can't invite anyone or switch to two players later"
 };
