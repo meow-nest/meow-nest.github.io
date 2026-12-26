@@ -68,8 +68,9 @@ function play(opts){
       const len = 70 + Math.random()*60 + (first ? 30 : 0), lvl = R ? Math.min(1, R.t/90) : 0;
       const dirs = Math.random() < .3 ? "LR" : Math.random() < .5 ? "L" : "R";
       const obs = [], fish = [], deco = [];
-      let p = first ? 22 : 12;
-      while(p < len - 10){
+      // 12/26 臼罪回報：轉彎後障礙物太近、來不及反應 → 照現在的速度留距離（轉完畫面約 1 秒才會碰到第一個；路口前最後一段也留空）
+      const v0 = R ? R.v : 7; let p = first ? 22 : Math.max(12, .85 + v0*1.35); const last_ = len - Math.max(10, v0*.95);
+      while(p < last_){
         const t = Math.random(), lane = (Math.random()*3)|0;
         if(t < .30) obs.push({ k:"box", p, lanes:[lane] });
         else if(t < .42){ const free = (Math.random()*3)|0; obs.push({ k:"box", p, lanes:[0,1,2].filter(l=>l!==free) }); }
@@ -88,7 +89,7 @@ function play(opts){
       return { len, dirs, obs, fish, deco };
     }
     function reset(){
-      R = { t:0, pos:0, v:7, dist:0, fish:0, gold:0, lane:1, lx:1, jump:0, slide:0, seg:null, dead:false, deadT:0, turnT:1, turnDir:0, chase:1, frame:0, msg:"", parts:[], dustT:0, shake:0 };
+      R = { t:0, pos:0, v:7, dist:0, fish:0, gold:0, lane:1, lx:1, jump:0, slide:0, seg:null, dead:false, deadT:0, want:"", auto:"", again:0, turnT:1, turnDir:0, chase:1, frame:0, msg:"", parts:[], dustT:0, shake:0 };
       R.seg = newSeg(true);
     }
     function size(){ const r = cv.getBoundingClientRect();
@@ -101,14 +102,18 @@ function play(opts){
       if(!R || R.dead) return;
       const cp = R.pos + CATZ, nearCorner = cp > R.seg.len - 4.5 && cp < R.seg.len + 1.7;
       if((dir==="L" || dir==="R") && nearCorner && R.seg.dirs.includes(dir)){ turn(dir); return; }
+      if(R.auto === dir && R.turnT < 1) return;   // 剛剛已經幫忙轉了，多滑的那一下不要變成換跑道
+      // 提早滑：紙箱都過了（只有紙箱要靠換跑道閃）、快到路口 → 先記住，到路口自動轉（以前會變成換跑道，然後直直撞上去）
+      if((dir==="L" || dir==="R") && R.seg.dirs.includes(dir) && cp > R.seg.len - Math.max(9, R.v*1.2) && !R.seg.obs.some(o => o.k === "box" && o.p + .55 > cp)){ if(R.want !== dir) snd("key", 1.2); R.want = dir; return; }
       if(dir==="L" && R.lane > 0){ R.lane--; snd("key", .9); }
       else if(dir==="R" && R.lane < 2){ R.lane++; snd("key", .9); }
+      else if(dir==="U" && R.jump > .55) R.again = 1;   // 快落地時又往上滑：落地馬上再跳
       else if(dir==="U" && R.jump <= 0){ R.jump = 1e-6; R.slide = 0; snd("jump"); puff(6); }
-      else if(dir==="D"){ R.slide = 1e-6; if(R.jump > 0) R.jump = Math.max(R.jump, .8); snd("tap"); puff(4); }
+      else if(dir==="D"){ R.again = 0; R.slide = 1e-6; if(R.jump > 0) R.jump = Math.max(R.jump, .8); snd("tap"); puff(4); }
     }
     function turn(dir){
       const cp = R.pos + CATZ, over = cp - R.seg.len;
-      R.seg = newSeg(false); R.pos = Math.max(0, over) + .85 - CATZ; R.turnT = 0; R.turnDir = dir==="L" ? -1 : 1; snd("select");
+      R.want = ""; R.auto = ""; R.seg = newSeg(false); R.pos = Math.max(0, over) + .85 - CATZ; R.turnT = 0; R.turnDir = dir==="L" ? -1 : 1; snd("select");
     }
     // 12/23 臼罪回報（iPad Chrome）滑了沒反應：快速一滑常常在移動到 26px 之前就放開了 → 門檻改 16px，
     // 放開／被取消時還沒算到的也補算（滑超過 8px 就算）；觸控事件擋掉，iPad 才不會把滑動當成捲動而取消
@@ -119,7 +124,7 @@ function play(opts){
     cv.addEventListener("pointerup", e=>{ swipeAt(e.clientX, e.clientY, 8); swiped = true; });
     cv.addEventListener("pointercancel", e=>{ swipeAt(e.clientX, e.clientY, 8); swiped = true; });
     ["touchstart", "touchmove"].forEach(t => cv.addEventListener(t, e => { if(e.cancelable) e.preventDefault(); }, { passive:false }));
-    if(window.__mock) window.__raDbg = () => R && { lane:R.lane, jump:R.jump, slide:R.slide, dead:R.dead };
+    if(window.__mock) window.__raDbg = () => R && { lane:R.lane, jump:R.jump, slide:R.slide, dead:R.dead, R, input, newSeg };
     const key = e => { const m = { ArrowLeft:"L", ArrowRight:"R", ArrowUp:"U", ArrowDown:"D", a:"L", d:"R", w:"U", s:"D", " ":"U" }[e.key]; if(m){ e.preventDefault(); input(m); } };
     window.addEventListener("keydown", key); window.addEventListener("resize", size);
 
@@ -140,11 +145,12 @@ function play(opts){
       R.t += dt; R.v = Math.min(16.5, 7 + R.t*.11);
       const d = R.v*dt; R.pos += d; R.dist += d;
       R.lx += (R.lane - R.lx) * Math.min(1, dt*16);
-      if(R.jump > 0){ R.jump += dt/.62; if(R.jump >= 1){ R.jump = 0; puff(5); } }
+      if(R.jump > 0){ R.jump += dt/.62; if(R.jump >= 1){ R.jump = 0; puff(5); if(R.again){ R.again = 0; input("U"); } } }
       if(R.slide > 0){ R.slide += dt/.62; if(R.slide >= 1) R.slide = 0; }
       R.chase = Math.max(0, R.chase - dt*.45);
       R.dustT -= dt; if(R.dustT <= 0 && R.jump <= 0){ R.dustT = .09; puff(1); }
       const cp = R.pos + CATZ, jh = R.jump > 0 ? 4*.58*R.jump*(1-R.jump) : 0, ln = Math.round(R.lx);
+      if(R.want && cp > R.seg.len - 4.4){ const w = R.want; turn(w); R.auto = w; return; }
       if(cp > R.seg.len + 1.5){ crash("撞到樹叢了！"); return; }
       for(const o of R.seg.obs){ const L = o.k==="puddle" ? .9 : o.k==="bar" ? .18 : .4;
         if(cp+.15 < o.p || cp-.15 > o.p+L) continue;
@@ -232,7 +238,8 @@ function play(opts){
       g.fillStyle = "#4fae6a"; const st = Math.max(3, k*.22); for(let x=l; x<r; x+=st){ g.fillRect(Math.round(x), Math.round(t - st*.3), Math.round(st*.8), Math.round(st*.6)); }
       g.fillStyle = "#6cc47f"; for(let x=l+st*.3; x<r; x+=st*1.7) g.fillRect(Math.round(x), Math.round(t + (b-t)*.25), Math.max(1,Math.round(st*.3)), Math.max(1,Math.round(st*.3)));
       g.fillStyle = "#f0708d"; for(let x=l+st*.8; x<r; x+=st*2.3) g.fillRect(Math.round(x), Math.round(t + (b-t)*.5), Math.max(1,Math.round(st*.25)), Math.max(1,Math.round(st*.25))); }
-    function drawArrow(z, dirs){ const bob = Math.sin(R.frame*6)*.05, bl = Math.floor(R.frame*5)%2;
+    function drawArrow(z, dirs, on){ const bob = Math.sin(R.frame*6)*.05, bl = Math.floor(R.frame*(on ? 14 : 5))%2;   // 已經記住要轉了：只留那個箭頭、閃快一點
+     
       if(dirs.includes("L")) bill(g, arrowL[bl], dirs==="LR" ? -.3 : 0, 1 + bob, z, .5);
       if(dirs.includes("R")) bill(g, arrowR[bl], dirs==="LR" ? .3 : 0, 1 + bob, z, .5); }
     function drawCat(){
@@ -262,7 +269,7 @@ function play(opts){
       for(const f of s.fish){ const z = f.p - R.pos; if(!f.got && z > .6 && z < 45) items.push({ z, f:()=>drawFish(f, z) }); }
       for(const d of s.deco){ const z = d.p - R.pos; if(z > .5 && z < 60) items.push({ z, f:()=>drawDeco(d, z) }); }
       const hz = s.len + 1.7 - R.pos; if(hz > .6 && hz < 70) items.push({ z:hz, f:()=>drawHedge(hz, s) });
-      const az = s.len - 6 - R.pos; if(az > 2 && az < 40) items.push({ z:az, f:()=>drawArrow(az, s.dirs) });
+      const az = s.len - 6 - R.pos; if(az > 2 && az < 40) items.push({ z:az, f:()=>drawArrow(az, R.want || s.dirs, !!R.want) });
       items.push({ z:CATZ, f:drawCat });
       items.sort((a,b)=>b.z-a.z).forEach(it=>it.f());
       drawParts(); drawDog();
