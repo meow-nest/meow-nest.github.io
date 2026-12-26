@@ -331,6 +331,10 @@ const App = (function(){
     d.querySelectorAll("[data-x]").forEach(b=>b.addEventListener("click", ()=>{ clearTimeout(tm); close(); }));
     const gb = d.querySelector("[data-go]"); if(gb) gb.addEventListener("click", ()=>{ clearTimeout(tm); close(); go("game-" + g.id); });
   });
+  // 12/26 電腦有實體鍵盤：預設直接打，喵喵鍵盤不自己跳出來（會蓋掉畫面 6 成），要用再按框框旁邊的鍵盤圖示；電腦和手機分開記
+  const onPC = () => !!(window.matchMedia && matchMedia("(hover:hover) and (pointer:fine)").matches);
+  const sysKbOn = () => onPC() ? store.get("mw_sysKbPc") !== "0" : store.get("mw_sysKb") === "1";
+  const sysKbSet = on => store.set(onPC() ? "mw_sysKbPc" : "mw_sysKb", on ? "1" : "0");
   ctx.keyboard = (host, o) => IME.mount(host, Object.assign({ dictUrl:"zhuyin.txt", prefs: kbPrefs, settings: kbQuickSettings, haptic: ()=>{ if(kbVib()) haptic(); }, anim: ()=>store.get("mw_anim")||"jelly", art: kbArt(), phrases: QK[MI().qk], kaomoji: window.KAOMOJI, mascot: sprite(me.cat||"orange","loaf"),
     fx: (k)=>SFX.kb(k) }, o));
 
@@ -1292,11 +1296,11 @@ const App = (function(){
     function keepCaret(){ if(document.activeElement!==txt){ try{ txt.focus({ preventScroll:true }); }catch(e){} } if(txt._caretUpdate) txt._caretUpdate(); }
     txt.addEventListener("pointerdown", ()=>{ txt._touched = true; });
     setupCaret(txt);
-    const toSys_ = () => { sysKb=true; store.set("mw_sysKb", "1"); showKb(false); txt.placeholder="手機鍵盤模式"; sysFocus(txt); $("bKb").classList.remove("hidden"); toast("換成手機鍵盤了，鍵盤沒跳出來就點一下輸入框"); };
-    const toMeow = () => { sysKb=false; store.set("mw_sysKb", "0"); txt.setAttribute("inputmode","none"); txt.placeholder="點這裡打字…"; txt.blur(); $("bKb").classList.add("hidden"); showKb(true); };
+    const toSys_ = () => { sysKb=true; sysKbSet(true); showKb(false); txt.placeholder=onPC() ? "點這裡打字…" : "手機鍵盤模式"; sysFocus(txt); $("bKb").classList.remove("hidden"); toast(onPC() ? "改用電腦鍵盤打字了" : "換成手機鍵盤了，鍵盤沒跳出來就點一下輸入框"); };
+    const toMeow = () => { sysKb=false; sysKbSet(false); txt.setAttribute("inputmode","none"); txt.placeholder="點這裡打字…"; txt.blur(); $("bKb").classList.add("hidden"); showKb(true); };
     txt.insertAdjacentHTML("beforebegin", `<button id="bKb" class="hidden" title="喵喵鍵盤">${icon("keys")}</button>`);
     $("bKb").addEventListener("click", toMeow);
-    if(store.get("mw_sysKb") === "1"){ sysKb = true; txt.removeAttribute("inputmode"); txt.placeholder = "手機鍵盤模式"; $("bKb").classList.remove("hidden"); }
+    if(sysKbOn()){ sysKb = true; txt.removeAttribute("inputmode"); txt.placeholder = onPC() ? "點這裡打字…" : "手機鍵盤模式"; $("bKb").classList.remove("hidden"); }
     txt.addEventListener("click", ()=>{ if(!sysKb){ showKb(true); keepCaret(); } });
     txt.addEventListener("input", ()=>{ if(!sysKb){ autoSize(); if(chatUpdSend) chatUpdSend(); } });
     $("bSend").addEventListener("click", ()=>{ if(!txt.value.trim() && !(kb && kb.composing())){ if(cfOn()) startVoice(); return; } if(kb && kb.composing()) kb.flush(); sendText(); });
@@ -5835,10 +5839,13 @@ const App = (function(){
     o = o || {};
     const wrap = fld.el.parentElement; if(wrap && getComputedStyle(wrap).position === "static") wrap.style.position = "relative";
     let swap = null;
-    const sysMode = () => store.get("mw_sysKb") === "1";
-    const showSwap = on => { if(on && !swap){ swap = document.createElement("button"); swap.type = "button"; swap.className = "kbSwap"; swap.title = "換回喵喵鍵盤"; swap.innerHTML = icon("keys");
-        swap.addEventListener("click", e => { e.preventDefault(); store.set("mw_sysKb", "0"); fld.el.setAttribute("inputmode", "none"); fld.el.blur(); showSwap(false); open(); }); wrap.appendChild(swap); }
+    const sysMode = () => sysKbOn();
+    const showSwap = on => { if(on && !swap){ swap = document.createElement("button"); swap.type = "button"; swap.className = "kbSwap"; swap.title = "打開喵喵鍵盤"; swap.innerHTML = icon("keys");
+        swap.addEventListener("click", e => { e.preventDefault(); sysKbSet(false); fld.el.setAttribute("inputmode", "none"); fld.el.blur(); showSwap(false); open(); }); wrap.appendChild(swap); swapAt(); }
       if(!on && swap){ swap.remove(); swap = null; } };
+    // 框框外面那層比框框高很多時（例如設定的改名字、記事本），按鈕對齊框框自己；電腦上正在打的那格才顯示
+    const swapAt = () => { const e = fld.el; if(!swap || e.closest(".drGuess") || e.offsetParent !== wrap || wrap.offsetHeight < e.offsetHeight * 1.4) return; swap.style.top = (e.offsetTop + (e.offsetHeight > 60 ? e.offsetHeight - 20 : e.offsetHeight / 2)) + "px"; swap.style.right = Math.max(4, wrap.clientWidth - e.offsetLeft - e.offsetWidth + 5) + "px"; };
+    if(onPC()){ fld.el.addEventListener("blur", () => setTimeout(() => { if(swap && document.activeElement !== fld.el) swap.style.display = "none"; }, 250)); fld.el.addEventListener("focus", () => { if(swap){ swap.style.display = ""; swapAt(); } }); }
     const applyMode = () => { if(sysMode()){ fld.el.removeAttribute("inputmode"); showSwap(true); } else { fld.el.setAttribute("inputmode", "none"); showSwap(false); } };
     function close(){ if(dock && dock.fld === fld){ dock.host.remove(); dock = null; document.body.classList.remove("dockKb"); document.body.style.removeProperty("--dockH"); if(o.onClose) o.onClose(); } }
     function open(){
@@ -5849,7 +5856,7 @@ const App = (function(){
       const kb = IME.mount(host, { dictUrl:"zhuyin.txt", prefs: kbPrefs, settings: kbQuickSettings, haptic: ()=>{ if(kbVib()) haptic(); }, textBefore: ()=>fld.before(), field: ()=>fld.el, mascot: sprite(me.cat||"orange","loaf"),
         anim: ()=>store.get("mw_anim")||"jelly", art: kbArt(), phrases: o.phrases || QK[MI().qk], kaomoji: window.KAOMOJI, enterLabel: o.enterLabel || "完成", startMode: o.startMode, startCaps: o.startCaps,
         commit: t => fld.insert(t), backspace: () => fld.del(), send: () => { if(o.onEnter) o.onEnter(); else close(); },
-        hide: () => close(), toSys: () => { store.set("mw_sysKb", "1"); close(); applyMode(); sysFocus(fld.el); toast("換成手機鍵盤了，想換回來按框框旁邊的 ⌨"); },
+        hide: () => close(), toSys: () => { sysKbSet(true); close(); applyMode(); sysFocus(fld.el); toast(onPC() ? "改用電腦鍵盤打字了" : "換成手機鍵盤了，想換回來按框框旁邊的 ⌨"); },
         fx: (k) => SFX.kb(k) });
       dock = { host, kb, fld, close };
       // 打字的框被關掉了（例如對話框關了），鍵盤也跟著收起來

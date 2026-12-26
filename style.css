@@ -7663,7 +7663,7 @@ html:not([lang="zh-Hant"]) .hTile i{overflow-wrap:anywhere}
 
 /* ===== 12/25 電腦橫螢幕：左邊主畫面＋右邊聊天室 ===== */
 body.desk #app{margin-left:calc(50% - 452px);margin-right:auto}
-.deskChat{position:fixed;z-index:20;top:12px;bottom:var(--deskBot,110px);left:calc(50% + 24px);width:428px;display:flex;flex-direction:column;background:var(--card);border:3px solid var(--line);box-shadow:5px 5px 0 var(--shadow);overflow:hidden}
+.deskChat{position:fixed;z-index:0;top:12px;bottom:var(--deskBot,110px);left:calc(50% + 24px);width:428px;display:flex;flex-direction:column;background:var(--card);border:3px solid var(--line);box-shadow:5px 5px 0 var(--shadow);overflow:hidden}
 .deskChat .dcHd{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:3px solid var(--line);background:var(--pink)}
 .deskChat .dcHd .dcC svg{width:34px;height:34px;display:block}
 .deskChat .dcHd b{flex:1;font-weight:400;font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -8032,3 +8032,17 @@ body.desk.tyPlaying #app{margin-left:auto}
   html body .ime .ime-body .row.iosx{height:32px!important;padding:0 14px}
   .ime .ime-body .grid{max-height:112px}
 }
+
+/* ===== 12/26 電腦：喵喵鍵盤打開時矮一點；左右分開時靠左邊，不蓋到右邊的聊天室 ===== */
+@media (hover:hover) and (pointer:fine) and (max-height:1000px){
+  :is(.dockKbHost,#kbd,#mkKb) .ime .ime-top.ime-top{display:flex;align-items:center}
+  :is(.dockKbHost,#kbd,#mkKb) .ime .ime-top .pre.pre{flex:none;max-width:42%;height:auto;min-height:0;min-width:0;padding:0 0 0 8px}
+  :is(.dockKbHost,#kbd,#mkKb) .ime .ime-top .pre:empty{display:none}
+  :is(.dockKbHost,#kbd,#mkKb) .ime .ime-top .cands.cands{flex:1;min-width:0;height:36px;min-height:0;padding:2px 40px 2px 6px}
+  html body :is(.dockKbHost,#kbd,#mkKb) .ime .ime-body .row .k{height:38px!important;padding:2px 2px}
+  html body :is(.dockKbHost,#kbd,#mkKb) .ime .ime-body .row .k .kv{font-size:17px}
+  html body :is(.dockKbHost,#kbd,#mkKb) .ime .ime-body .row :is(.k.fn,.k.space,.k.send,.k.sw) .kv{font-size:13px}
+}
+body.desk .dockKbHost{left:calc(50% - 452px);right:auto;width:460px;margin:0}
+body.kbd #kbd .ime{margin-bottom:0}
+@media (hover:hover) and (pointer:fine){ body.kbd:not(.desk) .chat{height:calc(calc(100dvh / var(--z,1)) - 190px)} }

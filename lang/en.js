@@ -7398,5 +7398,10 @@ window.I18N_EN = {
   "這個小窩的聊天、遊戲紀錄、記事本、養的貓會全部刪掉。": "This nest's chats, game records, notes and cats will all be deleted.",
   "邀請碼可以換了": "You can change your invite code",
   "覺得邀請碼被別人知道了，到設定就能換一組新的": "If someone else may know your invite code, get a new one in Settings",
-  "小窩裡還有別人時，不能一個人刪掉整個小窩，只能自己離開": "While others are still in the nest, no one can delete it alone. You can only leave it yourself"
+  "小窩裡還有別人時，不能一個人刪掉整個小窩，只能自己離開": "While others are still in the nest, no one can delete it alone. You can only leave it yourself",
+  "改用電腦鍵盤打字了": "Switched to your computer's keyboard",
+  "打開喵喵鍵盤": "Open the Meow keyboard",
+  "電腦打字更方便了": "Typing on a computer is easier",
+  "用電腦時，喵喵鍵盤不會自己跳出來擋畫面，直接打字就可以": "On a computer, the Meow keyboard no longer pops up over the screen. Just type",
+  "想用喵喵鍵盤，按打字框旁邊的小鍵盤圖示": "To use the Meow keyboard, press the small keyboard icon next to the text box"
 };
