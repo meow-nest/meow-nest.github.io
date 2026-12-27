@@ -1,6 +1,6 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：喵喵別亂碰（單人、11/28）
-// 小貓坐在中間，東西會從四面八方跑過來，在碰到小貓之前點掉它。被碰到就失敗，每種東西都有不同的「下場」小劇場可以收集（21 種）。
+// 小貓坐在中間，東西會從四面八方跑過來，在碰到小貓之前點掉它。被碰到就失敗，每種東西都有好幾種「下場」小劇場可以收集（121 種：原本 21 種在這裡，另外 100 種在 nobump_fate.js）。
 // 5 個世界 × 10 關（WORLDS：家、公園、獸醫院、海邊、夢境；每個世界第 10 關是魔王），出場順序用固定種子產生（每次一樣）。蝴蝶不能點；金魚乾＝全清、鈴鐺＝變慢 3 秒。
 // 三顆星：過關、沒用道具、連擊達標。打倒第一隻魔王（第 10 關）開無盡模式。魚幣 fc（第一次過關 +10、每多一顆星 +5、無盡每 10 秒 +1）可以在商店買帽子 HAT、拳頭特效 PAWFX（只有好看、沒有抽獎）。
 // 進度存在每個人自己的 game_state「nobump:自己 uid 前 8 碼」：{ v:2, lv 解鎖到第幾關, f:{關:失敗次數}, c:{關:破關時的失敗次數}, d:{下場:次數}, st:{關:星星}, ib 無盡最久×10, ip 無盡玩幾次, ic, all, ea 賺到的魚幣（fc＝ea－買過的東西）, own 買過的, eq:{hat,paw} }
@@ -440,6 +440,8 @@ const FATE = {
   flat:  { n:"被流星砸扁",   t:"從天而降，變成一張貓貓餅", say:"（扁）", art:"meteor" },
   trip:  { n:"追蝴蝶跌倒",   t:"蝴蝶不能打啦！撲空摔了一跤，眼冒金星", say:"蝴蝶……好漂亮……", art:"fly" },
 };
+const NF = window.NbFate;
+for(const k in NF.F) FATE[k] = NF.F[k];
 const FATE_IDS = Object.keys(FATE);
 const HINT = {
   cuke:"小黃瓜碰到小貓之前點它一下就好", drop:"水滴很快，從遠遠的地方就要點", yarn:"毛線球會繞圈圈，等它繞到你旁邊再點",
@@ -541,7 +543,7 @@ App.registerGame({
     function lobby(){
       stopGame(); sync();
       if(wTab < 0) wTab = Math.min(WORLDS.length - 1, Math.floor((S.lv - 1) / 10));
-      const got = FATE_IDS.filter(k => S.d[k]).length, Wd = WORLDS[wTab];
+      const got = fateSeen(), Wd = WORLDS[wTab];
       el.innerHTML = `<div class="box nbLob">
         <div class="nbTopBar">${coinTag()}<button class="nbShopB" id="nbShop">商店・換裝</button></div>
         <div class="nbHero"><i class="a">${ART.cuke}</i><i class="b">${ART.yarn}</i><i class="c">${ART.drop}</i><i class="d">${ART.dog}</i><span class="nbHc">${catHtml("angry")}</span></div>
@@ -571,12 +573,30 @@ App.registerGame({
       L.innerHTML = top.length ? `<div class="nbRks">${top.map(x => row(x, x.me)).join("")}${me && !top.some(x => x.me) ? `<div class="nbGap">⋯</div>${row(me, true)}` : ""}</div><div class="k" style="text-align:center">共 ${r.total || top.length} 人上榜</div>`
         : `<div class="k" style="text-align:center;padding:20px">還沒有人上榜，第一名就是你的！</div>`;
     }
+    // 下場場景：遊戲裡、圖鑑、點開看都用同一份（nobump_fate.js）
+    const fateHtml = (k, o) => NF.scene(k, cat(), Object.assign({ hat: hatHtml(S.eq.hat), art: ART }, o));
+    const fateBy = k => (NF.F[k] || NF.OLD[k] || {}).by;
+    const fateSeen = () => FATE_IDS.filter(k => S.d[k]).length;
     function album(){
-      el.innerHTML = `<div class="box nbLob"><h3 class="nbH">下場圖鑑（${FATE_IDS.filter(k => S.d[k]).length} / ${FATE_IDS.length}）</h3>
-        <div class="nbAlb">${FATE_IDS.map(k => { const F = FATE[k], n = S.d[k] || 0;
-          return `<div class="nbFa${n ? "" : " no"}"><i>${n ? ART[F.art] : ""}</i><b>${n ? esc(F.n) : "？？？"}</b><span>${n ? esc(F.t) : "還沒遇過"}</span>${n ? `<em>${n} 次</em>` : ""}</div>`; }).join("")}</div>
+      const cell = k => { const F = FATE[k], n = S.d[k] || 0, by = fateBy(k);
+        return n ? `<button class="nbFa" data-fa="${k}"><div class="nbTh" data-th="${k}"></div><b>${esc(F.n)}</b><em>${n} 次</em></button>`
+          : `<div class="nbFa no"><div class="nbTh"><i>${by ? ART[by] : ART.lock}</i></div><b>？？？</b><span>${F.hint ? esc(F.hint) : "還沒遇過"}</span></div>`; };
+      const group = (name, ks) => `<div class="nbAlH"><b>${esc(name)}</b><em>${ks.filter(k => S.d[k]).length} / ${ks.length}</em></div><div class="nbAlb">${ks.map(cell).join("")}</div>`;
+      el.innerHTML = `<div class="box nbLob"><h3 class="nbH">下場圖鑑（${fateSeen()} / ${FATE_IDS.length}）</h3><div class="k" style="text-align:center">點一下收集到的下場，可以再看一次</div>
+        ${WORLDS.map(Wd => { const ks = Wd.intro.map(i => i[1]); return group(Wd.n, FATE_IDS.filter(k => ks.includes(fateBy(k))).sort((a, b) => ks.indexOf(fateBy(a)) - ks.indexOf(fateBy(b)))); }).join("")}
+        ${group("隱藏的下場", NF.HID)}
         <button class="btn" id="nbBack">回去</button></div>`;
       el.querySelector("#nbBack").addEventListener("click", () => { SFX.tap(); lobby(); });
+      el.querySelectorAll("[data-fa]").forEach(b => b.addEventListener("click", () => { SFX.tap(); fateShow(b.dataset.fa); }));
+      const put = b => { if(!b.firstChild) b.innerHTML = fateHtml(b.dataset.th, { still: 1 }); }, ths = el.querySelectorAll("[data-th]"); // 看得到的才畫，種類多也不會卡
+      if(window.IntersectionObserver){ const ob = new IntersectionObserver(l => l.forEach(x => { if(x.isIntersecting){ ob.unobserve(x.target); put(x.target); } }), { rootMargin: "500px 0px" }); ths.forEach(b => ob.observe(b)); }
+      else ths.forEach(put);
+    }
+    function fateShow(k){
+      const F = FATE[k], d = document.createElement("div"); d.className = "nbShow";
+      d.innerHTML = `<div class="nbShBox"><div class="nbShPic">${fateHtml(k, { loop: 1 })}<span class="nbShSay">${esc(F.say)}</span></div><h3>${esc(F.n)}</h3><p>${esc(F.t)}</p><div class="k">${S.d[k] || 0} 次</div><button class="btn">關閉</button></div>`;
+      d.addEventListener("click", e => { if(e.target === d || e.target.closest(".btn")){ SFX.tap(); d.remove(); } });
+      el.appendChild(d);
     }
     // ---------- 商店・換裝（只有好看，不會讓遊戲變簡單；沒有抽獎）----------
     function shop(){
@@ -617,7 +637,7 @@ App.registerGame({
       el.querySelector("#nbQuit").addEventListener("click", () => { SFX.tap(); if(INF && !ended){ ended = true; cancelAnimationFrame(raf); endless(); } else lobby(); });
       let W = F.clientWidth, H = F.clientHeight, cx = W / 2, cy = H / 2;
       const things = [];
-      let gone = false, t0 = 0, last = 0, gt = 0, idx = 0, ended = false, raf = 0, face = "normal", combo = 0, maxCombo = 0, usedPow = false, slowUntil = 0, boss = null, faceHold = 0;
+      let gone = false, t0 = 0, last = 0, gt = 0, idx = 0, ended = false, raf = 0, face = "normal", combo = 0, maxCombo = 0, usedPow = false, tapN = 0, missN = 0, slowUntil = 0, boss = null, faceHold = 0;
       const intro = el.querySelector("#nbIntro"); const introT = intro ? 2.2 : 0; if(intro) setTimeout(() => intro && intro.classList.add("out"), 2000);
       const far = () => Math.hypot(W, H) / 2 + 30;
       const setFace = f => { if(f !== face){ face = f; C.innerHTML = catHtml(f); } };
@@ -663,7 +683,7 @@ App.registerGame({
         else if(D.mv === "tele"){ o.next -= dt; o.el.classList.toggle("ring", o.next < .3);
           if(o.next <= 0){ o.next = 1.05; o.r = o.r * .62 - 6; o.ang += (Math.random() < .5 ? 1 : -1) * (.6 + Math.random() * .9); o.x = cx + Math.cos(o.ang) * o.r; o.y = cy + Math.sin(o.ang) * o.r; o.el.classList.remove("tp"); void o.el.offsetWidth; o.el.classList.add("tp"); tone(1400, .04, { vol:.08, type:"square" }); } }
         else if(D.mv === "park"){ const stop = Math.min(W, H) * .36;
-          if(d > stop){ o.x += dx / d * D.v * dt; o.y += dy / d * D.v * dt; } else { o.cool = (o.cool == null ? .5 : o.cool) - dt; if(o.cool <= 0){ o.cool = 1.1; spawn("drop", 0, o.x + dx / d * 14, o.y + dy / d * 14); SFX.splash && SFX.splash(); } }
+          if(d > stop){ o.x += dx / d * D.v * dt; o.y += dy / d * D.v * dt; } else { o.cool = (o.cool == null ? .5 : o.cool) - dt; if(o.cool <= 0){ o.cool = 1.1; spawn("drop", 0, o.x + dx / d * 14, o.y + dy / d * 14).src = "spray"; SFX.splash && SFX.splash(); } }
           o.flip = dx < 0; }
         else if(D.mv === "flutter"){ const fx_ = o.tx - o.x, fy = o.ty - o.y, fd = Math.hypot(fx_, fy) || 1;
           o.x += fx_ / fd * D.v * dt + Math.cos(o.age * 5 + o.ph) * 38 * dt; o.y += fy / fd * D.v * dt + Math.sin(o.age * 7 + o.ph) * 55 * dt; o.flip = fx_ < 0;
@@ -714,11 +734,19 @@ App.registerGame({
         if(o.D.split && Math.floor((o.hits - dmg) / o.D.split) < Math.floor(o.hits / o.D.split) && o.hp > 0){ for(let i = 0; i < 2; i++) spawn("cuke", 0, o.x + (i ? 20 : -20), o.y); fx(o.x, o.y - 50, "生出來了！", "nbSay2", 700); }
         if(o.hp <= 0){ kill(o, true); shards(o.x, o.y, o.D.col, 30, true); SFX.boom && SFX.boom(true); shake(true); fx(cx, cy - 70, "打倒魔王！", "nbBig gold", 1200);
           things.forEach(x => { if(!x.dead && !x.D.friend) { kill(x, true); shards(x.x, x.y, x.D.col, 6); } }); boss = null; clear(); } }
+      // 選下場：先看隱藏的條件，再從「被這個東西碰到」的幾種裡挑，沒看過的優先
+      function pickFate(o){
+        const any = a => a[(Math.random() * a.length) | 0], un = a => a.filter(k => !S.d[k]), D = o.D;
+        const by = o.src || (D.boss ? (o.kind === "boct" ? "wave" : D.art) : D.art || o.kind), list = [D.fate].concat(NF.BY[by] || []);
+        const hid = []; if(gt < 3) hid.push("nap"); if(!INF && S.f[n] >= 10) hid.push("flag"); if(!INF && (L.boss ? boss && boss.hp <= 5 : L.dur - gt < 1.6)) hid.push("soul");
+        if(maxCombo >= 30) hid.push("melt"); const hr = new Date().getHours(); if(hr < 4) hid.push("owl"); if(hr >= 5 && hr < 7) hid.push("early");
+        if(!tapN && gt >= 3) hid.push("zen"); if(missN >= 12) hid.push("frantic"); if(usedPow) hid.push("broken"); if(totalF() >= 100) hid.push("hundred"); if(L.boss) hid.push("bosspet"); if(FATE_IDS.every(k => k === "actor" || S.d[k])) hid.push("actor");
+        const h = un(hid), u = un(list); return h.length ? any(h) : u.length ? any(u) : any(hid.length && Math.random() < .2 ? hid : list);
+      }
       function fail(o){
         if(ended) return; ended = true; cancelAnimationFrame(raf);
-        const fk = o.D.fate;
         if(!INF){ S.f[n] = (S.f[n] || 0) + 1; const e = el.querySelector("#nbF"); if(e) e.textContent = S.f[n]; }
-        S.d[fk] = (S.d[fk] || 0) + 1; keep();
+        const fk = pickFate(o); S.d[fk] = (S.d[fk] || 0) + 1; keep();
         SFX.miss && SFX.miss(); try{ navigator.vibrate && navigator.vibrate(80); }catch(e){}
         things.forEach(x => { if(x !== o && !x.dead) x.el.classList.add("freeze"); });
         scene(fk, o).then(() => { if(alive && !gone) INF ? endless(fk) : showEnd(false, fk); });
@@ -734,7 +762,11 @@ App.registerGame({
         const faceOf = { fly:"surprised", wet:"angry", wrap:"cry", suck:"surprised", foam:"cry", lick:"cry", vet:"cry", wake:"surprised", trip:"cry", ko:"cry", bump:"cry", peck:"surprised", shot:"cry", nail:"cry", pinch:"angry", wash:"surprised", snatch:"angry", clamp:"surprised", ride:"surprised", abduct:"surprised", flat:"cry" };
         setFace(faceOf[fk] || "cry");
         const F_ = FATE[fk];
-        if(fk === "fly"){ o.el.classList.add("fade"); P_("p_cuke", ART.cuke, cx + side * 40, cy + 20, 46); C.classList.add("sc_fly"); SFX.jump && SFX.jump(); setTimeout(() => { tone(180, .2, { vol:.3, type:"square" }); shake(true); }, 1150); say(F_.say, 1300); ms = 2300; }
+        if(NF.F[fk]){   // 新的下場：整個場景換成 nobump_fate.js 畫的
+          o.el.classList.add("fade"); shards(cx, cy, o.D.col, 16, true); fx(cx, cy, "", "nbPoof", 420); shake(true); SFX.jump && SFX.jump(); C.style.display = "none";
+          const d = document.createElement("div"); d.innerHTML = fateHtml(fk); Wl.appendChild(d.firstChild);
+          [523, 659, 494, 392].forEach((f, i) => tone(f, .09, { vol:.12, type:"square", delay:.15 + i * .13 })); say(F_.say, 750); ms = 2500; }
+        else if(fk === "fly"){ o.el.classList.add("fade"); P_("p_cuke", ART.cuke, cx + side * 40, cy + 20, 46); C.classList.add("sc_fly"); SFX.jump && SFX.jump(); setTimeout(() => { tone(180, .2, { vol:.3, type:"square" }); shake(true); }, 1150); say(F_.say, 1300); ms = 2300; }
         else if(fk === "wet"){ P_("p_cloud", ART.cloud, cx, cy - 58, 70); C.classList.add("sc_wet"); SFX.splash && SFX.splash(); say(F_.say, 700); ms = 2100; }
         else if(fk === "wrap"){ o.el.classList.add("fade"); P_("p_yarn", ART.yarn, cx, cy, 82); C.classList.add("sc_wrap"); say(F_.say, 300); ms = 2100; }
         else if(fk === "suck"){ const v = P_("p_vac", ART.vac, cx + side * 78, cy - 6, 96); if(side < 0) v.classList.add("flip"); o.el.classList.add("fade"); C.style.setProperty("--sd", side); C.classList.add("sc_suck");
@@ -787,7 +819,7 @@ App.registerGame({
               <div class="k">${fails ? `失敗了 ${fails} 次才過，辛苦了` : "一次就過，好厲害！"}</div>
               ${nextW ? `<div class="nbNew">新世界「${esc(nextW.n)}」打開了！${n === ENDLESS_AT ? "無盡模式也打開了！" : ""}</div>` : ""}
               ${n < NLV ? `<button class="btn" id="nbNext">下一關</button>` : `<div class="k">50 關全破！你是最強的喵！</div>`}${st < 3 ? `<button class="btn sub" id="nbAgain">再挑戰三顆星</button>` : ""}<button class="btn sub" id="nbLob">回到選關</button></div>`
-          : `<div class="m3EndBox"><i class="nbFaI">${ART[FATE[fk].art]}</i><h3>${esc(FATE[fk].n)}</h3><div class="k">${esc(FATE[fk].t)}</div><div class="k">這關失敗 ${fails} 次・這次連擊 ${maxCombo}</div>${S.d[fk] === 1 ? `<div class="nbNew">新的下場收進圖鑑了！（${FATE_IDS.filter(k => S.d[k]).length} / ${FATE_IDS.length}）</div>` : ""}${hint}
+          : `<div class="m3EndBox"><div class="nbFaP">${fateHtml(fk, { still: 1 })}</div><h3>${esc(FATE[fk].n)}</h3><div class="k">${esc(FATE[fk].t)}</div><div class="k">這關失敗 ${fails} 次・這次連擊 ${maxCombo}</div>${S.d[fk] === 1 ? `<div class="nbNew">新的下場收進圖鑑了！（${fateSeen()} / ${FATE_IDS.length}）</div>` : ""}${hint}
               <button class="btn" id="nbAgain">再來一次</button><button class="btn sub" id="nbLob">回到選關</button></div>`;
         host.appendChild(box);
         const go = (id, f) => { const b = box.querySelector(id); if(b) b.addEventListener("click", () => { SFX.tap(); f(); }); };
@@ -797,18 +829,18 @@ App.registerGame({
         const host = el.querySelector(".nbBox"); if(!host || gone) return;
         const secs = Math.min(600, gt), rec = Math.round(secs * 10) > S.ib, gain = Math.floor(secs / 10); S.ip++; S.ea += gain; S.fc += gain; if(rec){ S.ib = Math.round(secs * 10); S.ic = maxCombo; S.inf = S.ib / 10; } keep(); sync();
         const box = document.createElement("div"); box.className = "m3End nbEnd";
-        box.innerHTML = `<div class="m3EndBox">${fk ? `<i class="nbFaI">${ART[FATE[fk].art]}</i><h3>${esc(FATE[fk].n)}</h3>` : `<h3>結束了</h3>`}<div class="m3Big2">${secs.toFixed(1)} 秒</div>
-          <div class="k">${rec ? "新紀錄！" : `最久 ${S.inf.toFixed(1)} 秒`}・最高連擊 ${maxCombo}</div>${gain ? `<div class="nbGain"><i>${ART.coin}</i>＋${gain} 魚幣</div>` : ""}<button class="btn" id="nbAgain">再來一次</button><button class="btn sub" id="nbLob">回到選關</button></div>`;
+        box.innerHTML = `<div class="m3EndBox">${fk ? `<div class="nbFaP">${fateHtml(fk, { still: 1 })}</div><h3>${esc(FATE[fk].n)}</h3>` : `<h3>結束了</h3>`}<div class="m3Big2">${secs.toFixed(1)} 秒</div>
+          <div class="k">${rec ? "新紀錄！" : `最久 ${S.inf.toFixed(1)} 秒`}・最高連擊 ${maxCombo}</div>${fk && S.d[fk] === 1 ? `<div class="nbNew">新的下場收進圖鑑了！（${fateSeen()} / ${FATE_IDS.length}）</div>` : ""}${gain ? `<div class="nbGain"><i>${ART.coin}</i>＋${gain} 魚幣</div>` : ""}<button class="btn" id="nbAgain">再來一次</button><button class="btn sub" id="nbLob">回到選關</button></div>`;
         host.appendChild(box);
         box.querySelector("#nbAgain").addEventListener("click", () => { SFX.tap(); play(0); }); box.querySelector("#nbLob").addEventListener("click", () => { SFX.tap(); lobby(); });
       }
       F.addEventListener("pointerdown", e => {
-        if(ended) return; e.preventDefault();
+        if(ended) return; e.preventDefault(); tapN++;
         const r = F.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
         fx(x, y, pawArt(S.eq.paw), "nbPaw", 260);
         let best = null, bd = 1e9;
         things.forEach(o => { if(o.dead || o.wait > 0) return; const dd = Math.hypot(o.x - x, o.y - y); if(dd < o.D.s * .55 + 16 && dd < bd){ bd = dd; best = o; } });
-        if(!best){ if(combo >= 3) fx(x, y - 16, "斷了", "nbMiss", 600); combo = 0; comboUi(); tone(240, .05, { vol:.08, type:"triangle" }); return; }
+        if(!best){ missN++; if(combo >= 3) fx(x, y - 16, "斷了", "nbMiss", 600); combo = 0; comboUi(); tone(240, .05, { vol:.08, type:"triangle" }); return; }
         if(best.D.friend){ fail(best); return; }
         if(best.D.pow){ power(best); return; }
         if(best.hid){ fx(x, y - 16, best.D.mv === "blink" ? "看不到！" : "噹！點不到", "nbMiss", 600); tone(1200, .04, { vol:.1, type:"square" }); return; }
@@ -846,7 +878,7 @@ App.registerGame({
         raf = requestAnimationFrame(tick);
       }
       raf = requestAnimationFrame(tick);
-      window.__nbDbg = { spawn, fail: k => { const o = spawn(k, 0); o.wait = 0; o.x = cx + 40; o.y = cy; place(o); fail(o); } };   // 測試用
+      window.__nbDbg = { spawn, S, pick: pickFate, set: (a, b, o) => { gt = a; maxCombo = b; if(o){ tapN = o.tap || 0; missN = o.miss || 0; usedPow = !!o.pow; } }, fail: (k, src) => { const o = spawn(k, 0); if(src) o.src = src; o.wait = 0; o.x = cx + 40; o.y = cy; place(o); fail(o); } };   // 測試用
       stopGame = () => { ended = true; gone = true; cancelAnimationFrame(raf); };
     }
 
