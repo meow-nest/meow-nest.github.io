@@ -109,7 +109,7 @@ const RULE = {
   catlife: s => { setM(s, "best", "score", "plays");
     if(has(s, "bt")) s.bt = omap(s.bt);
     if(has(s, "lives")) s.lives = omap(s.lives, a => Array.isArray(a) ? a.filter(isO).map(l => { setN(l, "m", "s", "g", "at"); return l; }) : null);
-    if(has(s, "col")) s.col = omap(s.col, c => { if(!isO(c)) return null; ["t", "e", "b"].forEach(k => { if(has(c, k)) c[k] = arr(c[k]); }); if(has(c, "j")) c.j = nmap(c.j); return c; });
+    if(has(s, "col")) s.col = omap(s.col, c => { if(!isO(c)) return null; ["t", "e", "b", "m"].forEach(k => { if(has(c, k)) c[k] = arr(c[k]); }); if(has(c, "j")) c.j = nmap(c.j); return c; });
     return s; },
   moqi: s => { if(has(s, "cp")) s.cp = arr(s.cp); if(has(s, "hist")) s.hist = arr(s.hist, isO); s.ans = omap(s.ans); if(s.q && !isO(s.q)) s.q = null; if(has(s, "custom")) s.custom = arr(s.custom, isO); return s; },
   draw: s => {

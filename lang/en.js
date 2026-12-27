@@ -7975,6 +7975,11 @@ window.I18N_EN = {
   "輸給魔王": "Lose to a boss",
   "喵喵別亂碰：下場變成 121 種": "Don't Touch the Cat: now 121 fates",
   "還有 12 種隱藏的下場，圖鑑裡有提示": "There are also 12 hidden fates, with hints in the album",
+  "「貓貓的一生」大擴充！": "\"A Cat's Life\" just got much bigger!",
+  "結局從 13 種變成 60 種，走過的一生不同，結局就不同": "60 endings instead of 13. A different life leads to a different ending",
+  "新的回憶相簿：遇到特別的事會留下一張照片，總共 60 張": "New memory album: special moments leave a photo, 60 in all",
+  "天賦 60 種、職業 20 種，還多了夢境和海底的故事": "60 talents, 20 jobs, plus new dream and undersea stories",
+  "故事全部有英文、日文、韓文和廣東話了": "Every story now comes in English, Japanese, Korean and Cantonese",
   // ---- 深海魚 ----
   "圓罩魚": "Bristlemouth",
   "全世界數量最多的脊椎動物之一，小小一隻，肚子會發光。": "One of the most numerous vertebrates on Earth. Tiny, with a glowing belly.",

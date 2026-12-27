@@ -8244,3 +8244,27 @@ button.nbFa{font:inherit;color:inherit;cursor:pointer;min-width:0}button.nbFa:ac
 .nbShSay{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px);background:#fff;color:#3b2a24;border:3px solid #3b2a24;padding:3px 8px;font-size:14px;line-height:1.3}
 .nbFx.nbPoof{width:90px;height:90px;border-radius:50%;background:#fff;animation:nbPoof .42s ease-out forwards}@keyframes nbPoof{from{transform:translate(-50%,-50%) scale(.3);opacity:.95}to{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
 @media (orientation:landscape) and (max-height:500px){.nbShBox{max-width:560px;display:grid;grid-template-columns:200px 1fr;gap:4px 14px}.nbShPic{grid-row:1/5;padding:30px 20px 4px}.nbShBox h3{align-self:end}}
+/* ---------- 貓貓的一生：結局、回憶的小場景（12/27） ---------- */
+.clDexM{--o:#4a3228}
+.clDexM .clDexTab{flex-wrap:nowrap}.clDexM .clDexTab button{min-width:0;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+.clDexP{display:flex;align-items:center;gap:8px;margin:2px 3px 8px}.clDexP span{flex:1;height:12px;background:#f3e9da;box-shadow:0 0 0 3px var(--o)}.clDexP span i{display:block;height:100%;background:linear-gradient(#ffb7cb 50%,#ff8fab 50%)}.clDexP em{font-style:normal;font-size:12px;color:#7a5a48}
+.clDexM .clDexL{max-height:calc(56vh / var(--z,1))}
+.clPcG{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;padding:3px 3px 8px}
+.clPc{font:inherit;color:#4a3228;background:#fff;border:0;border-radius:0;padding:6px 6px 7px;margin:0;box-shadow:0 0 0 3px var(--o),0 6px 0 0 rgba(74,50,40,.16);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0;cursor:pointer}
+.clPc>i{display:block;width:100%;aspect-ratio:2/1;background:#f3e9da;overflow:hidden;box-shadow:0 0 0 2px #e0d2c0}.clPc>i img{display:block;width:100%;height:100%}
+.clPc b{font-weight:400;font-size:14px;line-height:1.25;overflow-wrap:anywhere}.clPc small{font-size:11px;line-height:1.35;color:#7d6a5c;overflow-wrap:anywhere}
+.clPc.hid{background:#fff6d6;box-shadow:0 0 0 3px var(--o),inset 0 0 0 3px #f0c84a,0 6px 0 0 rgba(74,50,40,.16)}
+.clPc.no{background:#f6f0e6;cursor:default;box-shadow:0 0 0 3px #c9b8a4}.clPc.no.hid{background:#fbf1d2;box-shadow:0 0 0 3px #d9bd74}.clPc.no>i{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#ece2d4 0 6px,#e4d8c6 6px 12px);box-shadow:none}.clPc.no>i .clI{width:26px;height:26px;filter:grayscale(1);opacity:.35}.clPc.no>i .clI svg{width:100%;height:100%}
+.clDexM .clDexR.lock{opacity:1;background:#f6f0e6;color:#8a7868}.clDexM .clDexR.lock .clI{filter:grayscale(1);opacity:.4}.clDexR small{text-align:right}
+.clLv{margin-left:auto;display:flex;gap:4px}.clLv i{width:10px;height:10px;background:#eadfcc;box-shadow:0 0 0 2px var(--o,#4a3228)}.clLv i.on{background:#ffcf4a}
+.clPhM{z-index:210}
+.clPh{--o:#4a3228;position:relative;width:min(340px,calc(90vw / var(--z,1)));max-height:calc(92vh / var(--z,1));overflow:auto;background:#fff;color:#4a3228;padding:14px 14px 16px;box-shadow:0 0 0 3px var(--o),0 9px 0 0 rgba(74,50,40,.25);text-align:center;animation:clPhI .32s steps(5) both}
+.clPh.hid{background:#fff6d6;box-shadow:0 0 0 3px var(--o),inset 0 0 0 4px #f0c84a,0 9px 0 0 rgba(74,50,40,.25)}
+.clPh img{display:block;width:100%;aspect-ratio:2/1;box-shadow:0 0 0 2px #e0d2c0}
+.clPh em{display:inline-block;font-style:normal;font-size:13px;color:#fff;background:#ff6f91;padding:3px 12px 4px;margin:0 0 10px;box-shadow:0 0 0 2px var(--o)}
+.clPh b{display:block;font-weight:400;font-size:20px;margin:12px 0 4px}.clPh p{margin:0 0 12px;font-size:14px;line-height:1.6;color:#6a5446}.clPh .btn{width:100%;margin:0}
+@keyframes clPhI{from{transform:translateY(24px) rotate(-3deg);opacity:0}}
+.clPolaI{position:absolute;inset:0;width:100%;height:100%;display:block}
+.clMeS{margin:12px 0}.clMeS>div:last-child{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px}.clMeS img{width:100%;aspect-ratio:2/1;display:block;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--o);cursor:pointer}
+@media (orientation:landscape) and (max-height:500px){.clPh{width:min(560px,calc(92vw / var(--z,1)));display:grid;grid-template-columns:1.2fr 1fr;column-gap:14px;text-align:left}.clPh em{grid-column:2;justify-self:start;margin:0}.clPh img{grid-column:1;grid-row:1/5;align-self:center}.clPh b,.clPh p,.clPh .btn{grid-column:2}.clPh b{margin:4px 0}}
+@media (min-width:700px){.clPcG{grid-template-columns:1fr 1fr}}

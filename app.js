@@ -949,7 +949,7 @@ const App = (function(){
     gl.sort((a,b)=>frontKey(b).localeCompare(frontKey(a)));
     const isNewG = g => gAge(g) < 14*86400e3;
     // 12/25 多語言：內容是中文的遊戲（題庫、詞庫、故事、新聞），外文介面在卡片上標「中文」
-    const zhOnlyG = g => { const L = window.I18N; return !!(L && L.on && !L.hans && !L.yue && { moqi:1, draw:1, meld:1, catlife:1, stock:1, fdaily:1, ftarot:1, fask:1, fduo:1 }[g.id]); };
+    const zhOnlyG = g => { const L = window.I18N; return !!(L && L.on && !L.hans && !L.yue && { moqi:1, draw:1, meld:1, stock:1, fdaily:1, ftarot:1, fask:1, fduo:1 }[g.id]); };
     if(waitingTa) gl.sort((a,b)=>(canAlone(b)?1:0)-(canAlone(a)?1:0));
     // 置頂（每個人存在自己的手機）：照置頂的先後排在最前面
     const pins = gPins(); gl.sort((a,b)=>{ const x = pins.indexOf(a.id), y = pins.indexOf(b.id); return (x<0?1e9:x) - (y<0?1e9:y); });

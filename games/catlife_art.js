@@ -97,7 +97,9 @@ const SEASON = ["春天", "夏天", "秋天", "冬天"];
 const TOD = a => a === 0 ? "morning" : a <= 6 ? "day" : a <= 11 ? "noon" : "dusk";
 const TAL_IC = { strong:"heart", cheer:"sun", clever:"star", sweet:"flower", appetite:"fish", curious:"spark", napper:"moon", study:"note", social:"bigpaw", sporty:"flame",
   fluffy:"yarn", quiet:"drop", longev:"heart", lucky:"gift", idol:"camera", iron:"check", brave:"flame", worker:"crown", charm:"flower", gourmet:"fish", healer:"heart", wise:"note",
-  nine:"paw", magic:"spark", stars:"star", meow:"moon", sage:"crown" };
+  nine:"paw", magic:"spark", stars:"star", meow:"moon", sage:"crown",
+  bigeyes:"star", belly:"bigpaw", longleg:"flame", early:"sun", player:"yarn", book:"note", needle:"heart", nofat:"fish", pal:"paw", puppy:"bigpaw", sunny:"sun", agile:"check", picky:"fish", crybaby:"drop", wild:"flame", poet:"note", youth:"heart",
+  beauty:"flower", zen:"moon", doctor:"heart", kin:"home", medic:"heart", boss:"crown", clover:"gift", oldfit:"sun", allround:"star", story:"note", time:"bell", gold:"crown", noage:"flower", rainbow:"spark", dream:"moon", sea:"drop" };
 window.ClArt = { scene, SEASON, TOD, TAL_IC };
 })();
 // ---------- 貓咪造型：各階段的配件＋階級（越來越華麗） ----------
@@ -114,7 +116,7 @@ const TIER = [
 ];
 // 階級：年紀、職業、成就一起算
 const tierOf = r => {
-  const lv = r.job ? r.job.lv : -1, f = r.f || [], hidden = ["envoy","astro","mage"].some(x => f.includes(x));
+  const lv = r.job ? r.job.lv : -1, f = r.f || [], hidden = ["envoy","astro","mage","dreamer","seaking"].some(x => f.includes(x));
   if(r.age >= 28 || hidden || (r.revived && r.age >= 22)) return 4;
   if(r.age >= 21 || lv >= 3 || f.includes("hero")) return 3;
   if(r.age >= 15 || lv >= 2 || f.includes("famous") || f.includes("model")) return 2;

@@ -22,7 +22,7 @@ App.setGames({ base:["games/petdeco.js?v=b9b7f544","games/petcatch.js?v=88b5c1f5
   {"id":"defense","name":"守護罐罐大作戰","desc":"一起擺貓咪守衛，擋住老鼠","f":["games/defense.js?v=93c29244"]},
   {"id":"tetris","solo":true,"name":"喵喵方塊","desc":"拖方塊排滿一行，喵～爆掉！","w":1,"f":["games/blocks.js?v=62f3a74e"]},
   {"id":"catstack","solo":true,"name":"疊貓貓","desc":"跳上滑過來的貓咪，越疊越高","w":1,"f":["games/stack.js?v=aaee9980"]},
-  {"id":"catlife","added":"2026-11-24","solo":true,"name":"貓貓的一生","desc":"選擇喵生，看你的貓能活多久","f":["games/catlife_more.js?v=5b79197d","games/catlife_data.js?v=c3d89436","games/catlife_art.js?v=ca3b3528","games/catlife.js?v=112125cd"]},
+  {"id":"catlife","added":"2026-11-24","solo":true,"name":"貓貓的一生","desc":"選擇喵生，看你的貓能活多久","f":["games/catlife_more.js?v=5b79197d","games/catlife_data.js?v=441001ff","games/catlife_plus.js?v=d0c3bae9","games/catlife_art.js?v=bbb9d9b8","games/catlife_pics.js?v=8fda852c","games/catlife.js?v=e6b45d8e"]},
   {"id":"pool","name":"喵喵撞球","desc":"貓貓 8 號球，輪流打不用同時在線","w":1,"f":["games/pool.js?v=7be687a3"]},
   {"id":"match3","solo":true,"name":"喵喵消消樂","desc":"三個連成一線就消掉，60 秒比分數","w":1,"f":["games/minikit.js?v=90cc3d40","games/match3.js?v=e178d256"]},
   {"id":"nobump","solo":true,"added":"2026-11-28","name":"喵喵別亂碰","desc":"東西跑過來就點掉，碰到小貓就完蛋","w":1,"f":["games/nobump_fate.js?v=819a1de4","games/nobump.js?v=d30f203d"]},
