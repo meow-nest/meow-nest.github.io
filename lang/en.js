@@ -8591,4 +8591,17 @@ window.I18N_EN = {
   "大王酸漿魷": "Colossal Squid",
   "許願星星": "Wishing Star",
   // ---- 深海魚 end ----
+  // 小狗拆家
+  "嗯？這是什麼…": "Hm? What's this…",
+  "（盯～）": "(stares)",
+  "嘿嘿…": "Hehe…",
+  "不是我弄的…": "It wasn't me…",
+  "它自己壞掉的！": "It broke by itself!",
+  "（裝無辜）": "(acts innocent)",
+  "沒有啦，我只是看看": "I was only looking!",
+  "…被發現了": "…Caught",
+  "啊！被抓到了": "Ah! Busted",
+  "Zzz…（裝睡）": "Zzz… (pretends to sleep)",
+  "收乾淨了～": "All cleaned up~",
+  "謝謝你幫我收拾": "Thanks for tidying up",
 };
