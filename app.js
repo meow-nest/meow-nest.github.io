@@ -3396,7 +3396,7 @@ const App = (function(){
     return `<div class="admCols">${rows.map(r => `<div class="acC"><b>${+r[1] || 0}</b><div class="acBar"><i style="height:${Math.round((+r[1] || 0) / mx * 100)}%;${r[2] ? `background:${r[2]}` : ""}"></i></div><span>${r[0]}</span></div>`).join("")}</div>`;
   }
   const ADM_DM = [["people", "每天上線的人", "人"], ["peak", "最多同時在線", "人"], ["msgs", "每天的訊息", "則"], ["nests", "每天新開的小窩", "個"]];
-  let admDailyData = null, admDailyAt = 0, admDailyErr = "", admDm = "people", admDailyN = 14;
+  let admSt = null, admOn = null, admDailyData = null, admDailyAt = 0, admDailyErr = "", admDm = "people", admDailyN = 14;
   // 12/21 上線人數（更新 124 那天才開始記）、最多同時在線（只留 14 天）：前面還沒記錄的日子不算 0
   const admDS0 = (rows, key) => { if(key !== "people" && key !== "peak") return 0; const i = rows.findIndex(r => +r[key] > 0); return i < 0 ? rows.length : i; };
   function admLine(rows, key, unit){
@@ -3415,14 +3415,19 @@ const App = (function(){
   }
   async function admDaily(force){
     const box = $("admDaily"); if(!box) return;
-    if(force || !admDailyData || Date.now() - admDailyAt > 300000){
+    if(force || !admDailyData || Date.now() - admDailyAt > 20000){
       try{ admDailyData = await B.rpc("admin_daily_stats", { p_days: admDailyN }); admDailyAt = Date.now(); admDailyErr = ""; }
       catch(e){ admDailyErr = /admin_daily_stats|function|not found|allow|404|PGRST/i.test(String(e.message || e)) ? "need" : "net"; }
     }
     if(!$("admDaily")) return;
     if(admDailyErr || !Array.isArray(admDailyData)){
       box.innerHTML = `<div class="admEmpty">${icon("hourglass")}<div>${admDailyErr === "need" ? "後端跑好「更新 124」以後，這裡會出現每天的折線圖" : "讀不到，等一下再按更新"}</div></div>`; return; }
-    const rows = admDailyData, M = ADM_DM.find(m => m[0] === admDm) || ADM_DM[0];
+    // 12/28 上面大數字和折線圖今天那格對不起來：上面只算「現在還在小窩的人」，折線圖連今天來過又離開的也算 → 兩邊都用比較完整的那個
+    const rows = admDailyData.map(r => ({ ...r })), td = rows[rows.length - 1];
+    if(td && admSt && admSt.people_based){ td.people = Math.max(+td.people || 0, +admSt.active1 || 0); document.querySelectorAll("[data-act1]").forEach(e => { e.textContent = td.people; });
+      const a7 = Math.max(+admSt.active7 || 0, td.people); document.querySelectorAll("[data-act7]").forEach(e => { e.textContent = a7; }); }
+    if(td && admOn && admOn.peak1 != null) td.peak = Math.max(+td.peak || 0, +admOn.peak1 || 0);
+    const M = ADM_DM.find(m => m[0] === admDm) || ADM_DM[0];
     const s0 = admDS0(rows, M[0]), n0 = rows.length;
     const last = rows[n0 - 1] || {}, prev = rows[n0 - 2] || {};
     const v = +last[M[0]] || 0, pv = +prev[M[0]] || 0, df = n0 - 2 >= s0 ? v - pv : 0, noPrev = n0 - 2 < s0;
@@ -3548,8 +3553,8 @@ const App = (function(){
       ${need ? `<button class="admAlert" data-go-adm="fb">${icon("mail")}<span>有 <b>${need}</b> 則回報在等你回覆</span><i>去看 ▶</i></button>` : ""}
       <div id="admThxA"></div>
       <div class="admBig">
-        <div><b>${st.active1}</b><span>${st.people_based ? "今天上線" : "今天有動靜"}</span></div>
-        <div><b>${st.active7}</b><span>這 7 天上線</span></div>
+        <div><b data-act1>${st.active1}</b><span>${st.people_based ? "今天上線" : "今天有動靜"}</span></div>
+        <div><b data-act7>${st.active7}</b><span>這 7 天上線</span></div>
         <div><b>${on && on.now != null ? on.now : "－"}</b><span>現在在線</span></div></div>
       ${admEver(st)}
       <div class="box admCard"><h3>${icon("star")}每天的變化</h3><div id="admDaily"><div class="k">讀取中…</div></div></div>
@@ -3580,6 +3585,7 @@ const App = (function(){
     try{ [st, fb, us, on] = await Promise.all([B.adminStats(), B.adminFeedback(admTab==="all" || admTab==="sug"), B.adminUsers ? B.adminUsers().catch(e=>{ console.error(e); return null; }) : null, B.adminOnline ? B.adminOnline().catch(()=>null) : null]); }
     catch(e){ console.error(e); if(!quiet) body.innerHTML = `<div class="box k" style="text-align:center">讀不到資料 🥺<br>${/admin_|function/i.test(String(e.message||e)) ? "資料庫還沒加上站長後台的設定（更新 11）" : "請檢查網路再按更新"}</div>`; return; }
     if(!$("admBody")) return;
+    admSt = st; admOn = on;
     // 每分鐘的自動更新：資料沒變就不重畫；正在打字／點開回覆框／鍵盤開著也先不重畫（不然打到一半會被洗掉）
     if(quiet && document.querySelector(".fbSheet")) return;   // 正在看某一則回報的對話：先不要重畫
     if(quiet){
@@ -3602,8 +3608,8 @@ const App = (function(){
     const bar = (pct) => `<div class="pbBar auBar"><i class="${pct>=.85?"low":pct>=.7?"mid":""}" style="width:${Math.round(pct*100)}%"></i></div>`;
     const modeRow = (k) => { const n = M[k]||0, tot = Math.max(1, st.total); return `<div class="admMode"><span>${MODES[k].name}</span><div class="admMB"><i style="width:${Math.round(n/tot*100)}%"></i></div><b>${n}</b></div>`; };
     body.innerHTML = admHomeHtml(st, on, fbAll, nUse, max, cPct, dbMB, dbCap, dbPct) + `<div class="admGrid" data-pg="nests">
-        ${tile(nUse, st.active != null ? "有在用的小窩" : "小窩", max ? `上限 ${max}${st.active != null ? `・全部 ${st.total}` : ""}` : "")}${tile(st.people, "使用人數")}${tile(st.active1, st.people_based ? "今天上線的人" : "今天有動靜的小窩", st.people_based ? "台灣時間 0 點起" : "")}
-        ${tile(st.active7, st.people_based ? "這 7 天上線的人" : "這 7 天有動靜的小窩")}${tile(st.new7, "這 7 天新開")}${tile(st.msgs7, "這 7 天訊息")}</div>
+        ${tile(nUse, st.active != null ? "有在用的小窩" : "小窩", max ? `上限 ${max}${st.active != null ? `・全部 ${st.total}` : ""}` : "")}${tile(st.people, "使用人數")}${tile(`<u data-act1 style="text-decoration:none">${st.active1}</u>`, st.people_based ? "今天上線的人" : "今天有動靜的小窩", st.people_based ? "台灣時間 0 點起" : "")}
+        ${tile(`<u data-act7 style="text-decoration:none">${st.active7}</u>`, st.people_based ? "這 7 天上線的人" : "這 7 天有動靜的小窩")}${tile(st.new7, "這 7 天新開")}${tile(st.msgs7, "這 7 天訊息")}</div>
       <div class="box admBox admFold ${admOpen("notice", false) || admPg !== "home" ? "open" : ""}" data-pg="notice" data-fold="notice" id="admNotice"><h3 class="admFH">📢 緊急公告／省電模式<small>讀取中…</small><i class="admArr">▾</i></h3><div class="admFB"></div></div>
       <div class="box admBox" data-pg="fb"><h3>📮 回報信箱 ${st.unread ? `<span class="admBadge">${st.unread}</span>` : ""}</h3>
         <div class="admTabs"><button data-t="new" class="${admTab==="new"?"on":""}">未處理${fbAll.filter(f=>!f.done&&!f.wip).length ? ` ${fbAll.filter(f=>!f.done&&!f.wip).length}` : ""}</button><button data-t="wip" class="${admTab==="wip"?"on":""}">處理中${fbAll.filter(f=>!f.done&&f.wip).length ? ` ${fbAll.filter(f=>!f.done&&f.wip).length}` : ""}</button><button data-t="bug" class="bugTab ${admTab==="bug"?"on":""}">六日回報${nBug ? ` ${nBug}` : ""}</button><button data-t="all" class="${admTab==="all"?"on":""}">全部</button><button data-t="sug" class="sugTab ${admTab==="sug"?"on":""}">建議箱</button></div>
@@ -8236,7 +8242,7 @@ ${out.join("\n")}
     clearInterval(truceTimer); truceTimer = setInterval(tickTruce, 1000);
     B.track({ name: me.name, cat: me.cat });
     // 回報「我還在」：打開、回到畫面時一次，開著的話每 2 分鐘一次（後台的上線人數、現在在線用）
-    let seenT = 0; const touchSeen = () => { if(!B.touchSeen || Date.now() - seenT < 2.9e5 * LF()) return; seenT = Date.now(); B.touchSeen().catch(e=>{ seenT = /touch_seen|function|404/i.test(String(e&&e.message||e)) ? Date.now() + 36e5 : 0; }); };   // 資料庫還沒更新的話，1 小時後再試
+    let seenT = 0; const touchSeen = () => { if(!B.touchSeen || Date.now() - seenT < 1.1e5 * LF()) return; seenT = Date.now(); B.touchSeen().catch(e=>{ seenT = /touch_seen|function|404/i.test(String(e&&e.message||e)) ? Date.now() + 36e5 : 0; }); };   // 資料庫還沒更新的話，1 小時後再試
     touchSeen(); setInterval(()=>{ if(document.visibilityState==="visible") touchSeen(); }, 1.2e5);
     document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") touchSeen(); });
     B.connect(); lobbyStart();

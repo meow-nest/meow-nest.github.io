@@ -706,24 +706,27 @@ App.registerGame({
 
     // ---------- 接球 ----------
     let streak = 0, best = 0, jumpAt = 0;
-    function openBall(){ const s = stats(dog()); if(s.eng < 12){ say("好累…想先睡一下"); return; } setMode("ball"); streak = 0;
+    function openBall(){ jumpAt = 0; const s = stats(dog()); if(s.eng < 12){ say("好累…想先睡一下"); return; } setMode("ball"); streak = 0;
       el.querySelector("#dgTray").innerHTML = `<div class="dgTrayH">球飛到頭上的時候，按小狗跳起來接！</div><div class="dgRow"><span class="dgStreak" id="dgStk">連續接到 0 次</span><button class="dgBtn ghost" id="dgBallX">不玩了</button></div>`;
       el.querySelector("#dgBallX").addEventListener("click", endBall); setTimeout(throwBall, 600); }
+    // 長大的狗比較高，球要丟高一點，不然飛不到嘴巴（12/28 使用者回報長大後接不到）
     function throwBall(){ if(mode !== "ball" || !alive) return; const fromR = Math.random() < .5, sp = 0.92 + Math.random()*0.16;
-      const vy = 1.8 + Math.random()*0.25, fr = vy / 0.045, vx = (CX + 6 + (Math.random()-.5)*16) / fr * sp;
+      const vy = (stage(dog()) === "ad" ? 2.25 : 1.8) + Math.random()*0.22, fr = vy / 0.045, vx = (CX + 6 + (Math.random()-.5)*16) / fr * sp;
       ball = { x: fromR ? LW+6 : -6, y: BASE - 22, vx: (fromR ? -1 : 1) * vx, vy: -vy, t: now(), caught: false, gone: false }; blip(500, 0.06); }
-    function drawBall(g){ const b = ball; if(!b) return;
-      if(!b.caught){ b.x += b.vx; b.y += b.vy; b.vy += 0.045; if(b.y > BASE - 4){ b.y = BASE - 4; b.vy *= -0.4; b.vx *= 0.8; if(!b.gone){ b.gone = true; streak = 0; stk(); say(pick(["沒接到～","再來一次！","哎呀"])); setTimeout(()=>{ if(mode==="ball"){ ball = null; throwBall(); } }, 1100); } } }
-      else { b.x = geo.hx; b.y = geo.top + geo.k*11; }
+    function drawBall(g){ const b = ball; if(!b) return; const dt = Math.min(3, (now() - (b.lt || now() - 33)) / 33.3); b.lt = now();   // 照時間走，手機慢的時候球也不會變慢
+      if(!b.caught){ b.x += b.vx*dt; b.y += b.vy*dt; b.vy += 0.045*dt; tryCatch(b); if(b.y > BASE - 4){ b.y = BASE - 4; b.vy *= -0.4; b.vx *= 0.8; if(!b.gone){ b.gone = true; streak = 0; stk(); say(pick(["沒接到～","再來一次！","哎呀"])); setTimeout(()=>{ if(mode==="ball"){ ball = null; throwBall(); } }, 1100); } } }
+      else { b.x = geo.hx; b.y = headY() + geo.k*11; }
       pix(g, IC.ball, b.x - 4, b.y - 4);
       // 提示圈：球快到頭上時
-      if(!b.caught && !b.gone && geo && Math.abs(b.x - geo.hx) < 18 && b.y < geo.top + 10){ g.fillStyle = "rgba(255,210,74,.5)"; g.fillRect(b.x-7, b.y+6, 14, 1); }
+      if(!b.caught && !b.gone && geo && Math.abs(b.x - geo.hx) < 18 && b.y < headY() + 10){ g.fillStyle = "rgba(255,210,74,.5)"; g.fillRect(b.x-7, b.y+6, 14, 1); }
     }
-    function jumpCatch(){ if(now() - jumpAt < 700) return; jumpAt = now(); play("jump"); const b = ball; if(!b || b.caught || b.gone) return;
-      // 跳起來最高時看球在不在嘴巴附近
-      setTimeout(() => { if(!ball || ball !== b || b.caught || b.gone || !geo) return; const mx = geo.hx, my = geo.top + geo.k*9;
-        if(Math.abs(b.x - mx) < 16 && Math.abs(b.y - my) < 22){ b.caught = true; streak++; best = Math.max(best, streak); stk(); bark(1, true); addFx("star", mx-8, my-6); addFx("star", mx+8, my-6); say(streak >= 5 ? `好厲害！連續 ${streak} 次` : pick(["接到了！","汪！","再丟一次！"]));
-          setTimeout(()=>{ if(mode === "ball"){ ball = null; throwBall(); } }, 900); } }, 260); }
+    const headY = () => geo.y0 + (geo.E[1] - 7) * geo.k;   // 頭頂：從眼睛往上算，立起來的耳朵才不會算進去
+    function jumpCatch(){ if(now() - jumpAt < 700) return; jumpAt = now(); play("jump"); }
+    // 跳起來的整段時間，球碰到頭或胸口就算接到（以前只看跳起來那一瞬間，看起來碰到了卻沒接到）
+    function tryCatch(b){ const a = now() - jumpAt; if(b.gone || a < 60 || a > 620 || !geo || mode !== "ball") return; const k = geo.k, mx = geo.hx, hy = headY(), my = hy + k*9;
+      if(Math.abs(b.x - mx) > k*5.5 + 3 || b.y < hy - 9 || b.y > hy + k*17) return;
+      b.caught = true; streak++; best = Math.max(best, streak); stk(); bark(1, true); addFx("star", mx-8, my-6); addFx("star", mx+8, my-6); say(streak >= 5 ? `好厲害！連續 ${streak} 次` : pick(["接到了！","汪！","再丟一次！"]));
+      setTimeout(()=>{ if(mode === "ball"){ ball = null; throwBall(); } }, 900); }
     function stk(){ const e = el.querySelector("#dgStk"); if(e) e.textContent = `連續接到 ${streak} 次`; }
     async function endBall(){ const n = best; setMode("home"); if(n > 0) pant(6); if(n > 0){ await commit("play", d => { d.s.joy += Math.min(20, 4 + n*2); d.s.eng -= Math.min(15, 3 + n); }); say("好好玩！"); } best = 0; }
 
