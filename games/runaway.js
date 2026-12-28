@@ -17,11 +17,14 @@ const lighten = (h, a) => mix(h, [255,255,255], a);
 // fog-tinted colour lookup (no string building inside the per-row loop)
 const fogTab = {};
 const fogc = (h, a) => { let t = fogTab[h]; if(!t){ t = fogTab[h] = []; for(let i=0;i<=16;i++) t.push(mix(h, FOG, i/16)); } return t[Math.max(0, Math.min(16, Math.round(a*16)))]; };
+// 12/28 使用者回報（Android Chrome）背景和角色破圖：路面用 putImageData 直接寫像素、貓和樹用 drawImage，兩種混在一起時有些 Android 顯示晶片會畫壞
+// → 小畫布全部請瀏覽器用 CPU 畫（willReadFrequently），不經過顯示晶片；畫面很小（240×426），一樣很快
+const SOFT = { willReadFrequently: true };
 // pre-rendered sprite canvases
 const sprCache = {};
 function spr(name, rows, pal){
   const k = name + JSON.stringify(pal); if(sprCache[k]) return sprCache[k];
-  const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length; const x = c.getContext("2d");
+  const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length; const x = c.getContext("2d", SOFT);
   rows.forEach((r,j)=>[...r].forEach((ch,i)=>{ const col = pal[ch]; if(col){ x.fillStyle = col; x.fillRect(i,j,1,1); } }));
   return sprCache[k] = c;
 }
@@ -58,10 +61,10 @@ function play(opts){
 
     const ov = document.createElement("div"); ov.className = "raGame";
     ov.innerHTML = `<div class="raBox"><div class="raHud"><span class="raPill" id="raD">0 m</span><span class="raPill" id="raF"><i>${fishSvg()}</i><b>0</b></span><button id="raX">✕</button></div>
-      <canvas id="raC"></canvas><div class="raMsg hidden" id="raM"></div><div class="raTip" id="raTip">左右滑：換跑道・上滑：跳・下滑：滑過去<br>看到箭頭的路口：往箭頭方向滑就會轉彎</div></div>`;
+      <div id="raC"><canvas class="raV"></canvas></div><div class="raMsg hidden" id="raM"></div><div class="raTip" id="raTip">左右滑：換跑道・上滑：跳・下滑：滑過去<br>看到箭頭的路口：往箭頭方向滑就會轉彎</div></div>`;
     document.body.appendChild(ov);
-    const cv = ov.querySelector("#raC"), out = cv.getContext("2d"), $ = q => ov.querySelector(q);
-    const lc = document.createElement("canvas"); lc.width = RW; lc.height = RH; const g = lc.getContext("2d"); g.imageSmoothingEnabled = false;
+    const cv = ov.querySelector("#raC"), $ = q => ov.querySelector(q);   // cv＝整個畫面（收手指的滑動），lc＝真正畫圖的小畫布
+    const lc = ov.querySelector(".raV"); lc.width = RW; lc.height = RH; const g = lc.getContext("2d", SOFT); g.imageSmoothingEnabled = false;
     let raf = 0, last = 0, done = false, R = null;
 
     function newSeg(first){
@@ -92,9 +95,12 @@ function play(opts){
       R = { t:0, pos:0, v:7, dist:0, fish:0, gold:0, lane:1, lx:1, jump:0, slide:0, seg:null, dead:false, deadT:0, want:"", auto:"", again:0, turnT:1, turnDir:0, chase:1, frame:0, msg:"", parts:[], dustT:0, shake:0 };
       R.seg = newSeg(true);
     }
+    let vw = 0, tf = "";
     function size(){ const r = cv.getBoundingClientRect();
       const w = r.width || ov.clientWidth || window.innerWidth, h = r.height || ov.clientHeight || window.innerHeight;
-      cv.width = Math.max(1, Math.round(w)); cv.height = Math.max(1, Math.round(h)); out.imageSmoothingEnabled = false; }
+      // 小畫布直接用 CSS 放大到蓋滿（以前先放大到另一張畫布、手機再放大一次，格子會忽大忽小）
+      const sc = Math.max(w/RW, h/RH), dw = Math.ceil(RW*sc), dh = Math.ceil(RH*sc), t = lc.style; vw = w;
+      t.width = dw + "px"; t.height = dh + "px"; t.left = Math.round((w-dw)/2) + "px"; t.top = Math.round((h-dh)/2) + "px"; }
 
     // ---------- controls ----------
     let sx = 0, sy = 0, swiped = true;
@@ -167,9 +173,9 @@ function play(opts){
     // ---------- drawing ----------
     // static sky + the two parallax strips are drawn once into their own canvases
     const skyC = document.createElement("canvas"); skyC.width = RW; skyC.height = HOR+1;
-    { const x = skyC.getContext("2d"), sky = x.createLinearGradient(0,0,0,HOR); sky.addColorStop(0,"#7cc6f2"); sky.addColorStop(.65,"#bfe6f7"); sky.addColorStop(1,"#f6e8ee"); x.fillStyle = sky; x.fillRect(0,0,RW,HOR+1);
+    { const x = skyC.getContext("2d", SOFT), sky = x.createLinearGradient(0,0,0,HOR); sky.addColorStop(0,"#7cc6f2"); sky.addColorStop(.65,"#bfe6f7"); sky.addColorStop(1,"#f6e8ee"); x.fillStyle = sky; x.fillRect(0,0,RW,HOR+1);
       x.fillStyle = "rgba(255,246,200,.35)"; x.fillRect(178,22,36,36); x.fillStyle = "rgba(255,240,170,.6)"; x.fillRect(184,28,24,24); x.fillStyle = "#fff4b8"; x.fillRect(188,32,16,16); x.fillStyle = "#ffffff"; x.fillRect(190,34,5,5); }
-    const strip = (heights, fn) => { const c = document.createElement("canvas"); c.width = RW*2; c.height = 60; const x = c.getContext("2d"); for(let i=0;i<RW*2;i++) fn(x, i, heights[i]); return c; };
+    const strip = (heights, fn) => { const c = document.createElement("canvas"); c.width = RW*2; c.height = 60; const x = c.getContext("2d", SOFT); for(let i=0;i<RW*2;i++) fn(x, i, heights[i]); return c; };
     const mtnC = strip(MTN, (x, i, h) => { x.fillStyle = "#b7c9e8"; x.fillRect(i, 60-h, 1, h); if(h > 34){ x.fillStyle = "#ffffff"; x.fillRect(i, 60-h, 1, Math.min(4, h-34)); } });
     const hillC = strip(HILL, (x, i, h) => { x.fillStyle = "#9fd6a6"; x.fillRect(i, 60-h, 1, h); if(i % 14 === 3){ const hh = h; x.fillStyle = "#7fc48d"; x.fillRect(i, 60-hh-4, 4, 5); x.fillRect(i+1, 60-hh-6, 2, 2); } });
     const scrollStrip = (c, off) => { const o = ((off % (RW*2)) + RW*2) % (RW*2); g.drawImage(c, -o, HOR-60); if(o > RW) g.drawImage(c, RW*2 - o, HOR-60); };
@@ -292,16 +298,14 @@ function play(opts){
       if(R.fish !== hudF){ hudF = R.fish; elF.textContent = R.fish; } }
     function render(){
       draw();
-      const W = cv.width, H = cv.height, sc = Math.max(W/RW, H/RH), dw = RW*sc, dh = RH*sc;
-      let off = 0; if(R.turnT < 1) off = R.turnDir * Math.pow(1 - R.turnT, 2) * W * .7;
+      let off = 0; if(R.turnT < 1) off = R.turnDir * Math.pow(1 - R.turnT, 2) * vw * .7;
       const sh = R.shake > 0 ? (Math.random()-.5)*R.shake*30 : 0;
-      out.imageSmoothingEnabled = false; out.fillStyle = "#9cd998"; out.fillRect(0,0,W,H);
-      out.drawImage(lc, Math.round((W-dw)/2 - off + sh), Math.round((H-dh)/2 + sh*.5), Math.round(dw), Math.round(dh));
+      const m = off || sh ? `translate(${Math.round(sh - off)}px,${Math.round(sh*.5)}px)` : ""; if(m !== tf) lc.style.transform = tf = m;
       hud();
     }
     function loop(t){ if(done) return; const dt = Math.max(0, Math.min(.05, (t - last)/1000 || 0)); last = t;
       try{
-        if(cv.width < 4 || cv.height < 4) size();   // 不再每一格都問 clientWidth（會強迫瀏覽器排版，手機很慢）；大小改變由 resize 處理
+        if(vw < 4) size();   // 不再每一格都問 clientWidth（會強迫瀏覽器排版，手機很慢）；大小改變由 resize 處理
         if(R) step(dt); if(R) render();
       }catch(e){ console.error(e); }   // keep running even if one frame fails
       raf = requestAnimationFrame(loop); }

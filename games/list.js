@@ -9,7 +9,7 @@ App.setGames({ base:["games/petdeco.js?v=b9b7f544","games/petcatch.js?v=88b5c1f5
   {"id":"quickdraw","name":"西部快槍手","desc":"看到訊號誰先按誰贏！","f":["games/quickdraw.js?v=72eb9009"]},
   {"id":"fishing","solo":true,"name":"釣魚大賽","desc":"60 秒釣魚，收集 511 種魚","f":["games/fishing_deep.js?v=3f1fab71","games/fishing.js?v=cd7a36f8"]},
   {"id":"runner","solo":true,"name":"跳跳貓","desc":"每日同一關，比誰跑得遠","f":["games/runner.js?v=e4e43f1e"]},
-  {"id":"runaway","solo":true,"name":"喵喵大逃亡","desc":"被狗狗追！滑動閃開障礙","f":["games/runaway.js?v=2f659873"]},
+  {"id":"runaway","solo":true,"name":"喵喵大逃亡","desc":"被狗狗追！滑動閃開障礙","f":["games/runaway.js?v=d5f39820"]},
   {"id":"banqi","name":"喵喵暗棋","desc":"翻翻棋！小奶貓可以吃貓王","w":1,"f":["games/banqi.js?v=133243e2"]},
   {"id":"chess","name":"喵喵西洋棋","desc":"白貓隊對黑貓隊，輪流下不用同時在線","w":1,"f":["games/chess.js?v=6344fe80"]},
   {"id":"stars","name":"等你的星星罐","desc":"ta 忙的時候，摺星星藏悄悄話","w":1,"f":["games/stars.js?v=a04f29db"]},
