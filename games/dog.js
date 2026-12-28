@@ -638,19 +638,20 @@ App.registerGame({
     function bindStage(){ let down = null, moved = 0, last = null, rubT = 0;
       let drag = null;
       cv.addEventListener("pointerdown", e => { const p = toRoom(e); down = { p, t: now(), z: zone(p) }; moved = 0; last = p; if(mode === "bath") scrub(p);
+        if(mode === "ball" && !ro()){ jumpCatch(); try{ cv.setPointerCapture(e.pointerId); }catch(x){} return; }   // 接球：手指一碰到就跳，不等放開（12/28：以前放開才跳、滑到一點就不算，常常接不到）
         if(mode === "room" && !ro()){ const it = itemAt(p); if(it){ rdrag = { k: it.k, it, dx: p.x - it.x, dy: p.y - it.y }; if(rsel !== it.k){ rsel = it.k; paintSz(); } try{ cv.setPointerCapture(e.pointerId); }catch(x){} } return; }
         const h = geo && geo.hat; if(mode === "wear" && h && p.x > h.x-4 && p.x < h.x+h.w+4 && p.y > h.y-4 && p.y < h.y+h.h+4){ const o = Object.assign({ x:0, y:0, f:0 }, dog().w.ho); drag = { p, o }; try{ cv.setPointerCapture(e.pointerId); }catch(x){} } });
       cv.addEventListener("pointermove", e => { if(!down) return; const p = toRoom(e); moved += Math.hypot(p.x-last.x, p.y-last.y); last = p;
         if(rdrag){ setItemPos(rdrag.it, p.x - rdrag.dx, p.y - rdrag.dy); return; }
         if(drag){ const k = geo.k, d = dog(); d.w = Object.assign({}, d.w); d.w.ho = { x: Math.max(-10, Math.min(10, drag.o.x + Math.round((p.x - drag.p.x)/k) * (geo.flip ? -1 : 1))), y: Math.max(-10, Math.min(10, drag.o.y + Math.round((p.y - drag.p.y)/k))), f: drag.o.f, r: drag.o.r || 0 }; return; }
         if(mode === "bath"){ scrub(p); return; }
+        if(mode === "ball"){ const b = ball; if(b && !b.gone && !ro() && Math.hypot(p.x-b.x, p.y-b.y) < 12) jumpCatch(); return; }   // 手指追著球碰到也算
         if(mode === "home" && zone(p) && moved > 14 && now() - rubT > 220){ rubT = now(); rub(p); } });
       const up = e => { if(!down) return; const d = down; down = null; if(rdrag){ rdrag = null; if(moved > 1) saveRoom(); return; } if(mode === "room") return; if(drag){ drag = null; if(moved > 2) saveHo(); return; } if(moved > 10) return; tapAt(d.p, d.z); };
       cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", () => { down = null; if(rdrag){ rdrag = null; saveRoom(); } });
     }
     function tapAt(p, z){ if(z && beh){ beh = null; pos.tx = pos.x; } const s = stats(dog()); if(ro()){ if(z){ play("look"); say(pick(["（歪頭看你）","你是誰呀？","汪？"])); } return; }
-      if(mode === "ball"){ jumpCatch(); return; }
-      if(mode === "bath" || mode === "talk" || !z) return;
+      if(mode === "ball" || mode === "bath" || mode === "talk" || !z) return;
       if(s.zz){ snore(); holdF = setOf(setKey(dog())).S.c.look[4] ?? -1; faceHold = now() + 500; say("Zzz…（翻個身繼續睡）"); return; }
       if(z === "head"){ play("happy"); addFx("heart", geo.hx, geo.top+2); addFx("heart", geo.hx+6, geo.top+6); bark(1, true); addJoy(1); say(pick(["嘿嘿～","最喜歡摸頭了","汪！"])); }
       else if(z === "belly"){ play("paw"); giggle(); addFx("note", geo.hx+12, geo.top+20); addJoy(1); say(pick(["好癢喔哈哈","肚肚不要啦～","嘻嘻嘻"])); }
@@ -721,9 +722,9 @@ App.registerGame({
       if(!b.caught && !b.gone && geo && Math.abs(b.x - geo.hx) < 18 && b.y < headY() + 10){ g.fillStyle = "rgba(255,210,74,.5)"; g.fillRect(b.x-7, b.y+6, 14, 1); }
     }
     const headY = () => geo.y0 + (geo.E[1] - 7) * geo.k;   // 頭頂：從眼睛往上算，立起來的耳朵才不會算進去
-    function jumpCatch(){ if(now() - jumpAt < 700) return; jumpAt = now(); play("jump"); }
+    function jumpCatch(){ if(now() - jumpAt < 420) return; jumpAt = now(); play("jump"); }
     // 跳起來的整段時間，球碰到頭或胸口就算接到（以前只看跳起來那一瞬間，看起來碰到了卻沒接到）
-    function tryCatch(b){ const a = now() - jumpAt; if(b.gone || a < 60 || a > 620 || !geo || mode !== "ball") return; const k = geo.k, mx = geo.hx, hy = headY(), my = hy + k*9;
+    function tryCatch(b){ const a = now() - jumpAt; if(b.gone || a < 40 || a > 620 || !geo || mode !== "ball") return; const k = geo.k, mx = geo.hx, hy = headY(), my = hy + k*9;
       if(Math.abs(b.x - mx) > k*5.5 + 3 || b.y < hy - 9 || b.y > hy + k*17) return;
       b.caught = true; streak++; best = Math.max(best, streak); stk(); bark(1, true); addFx("star", mx-8, my-6); addFx("star", mx+8, my-6); say(streak >= 5 ? `好厲害！連續 ${streak} 次` : pick(["接到了！","汪！","再丟一次！"]));
       setTimeout(()=>{ if(mode === "ball"){ ball = null; throwBall(); } }, 900); }
