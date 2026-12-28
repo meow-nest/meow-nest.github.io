@@ -8604,4 +8604,8 @@ window.I18N_EN = {
   "Zzz…（裝睡）": "Zzz… (pretends to sleep)",
   "收乾淨了～": "All cleaned up~",
   "謝謝你幫我收拾": "Thanks for tidying up",
+  "小狗會趴著睡，還會拆家": "Puppies lie down to sleep, and wreck the house",
+  "睡覺時會趴在狗窩裡，點牠一下還會翻身": "They now sleep lying in their bed. Tap one and it rolls over",
+  "偶爾會咬枕頭、咬拖鞋、拖衛生紙，拆完還會裝無辜": "Now and then they chew a pillow or slipper, or drag toilet paper around, then act innocent",
+  "拆完的時候點牠看看，會有反應喔": "Tap your puppy after it makes a mess and see what happens",
 };
