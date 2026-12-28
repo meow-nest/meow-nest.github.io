@@ -7218,7 +7218,7 @@ const App = (function(){
         </div>`;
     let pick = me.cat||"orange";
     const drawPk=()=>{ const pk=$("pk"); if(!pk) return; const star = SV.done || me.cat==="star" || PC.cats;
-      pk.innerHTML=COLORS.map(c=>`<button class="${c===pick?"on":""}" data-c="${c}">${sprite(c,"normal")}</button>`).join("")
+      const pkH=COLORS.map(c=>`<button class="${c===pick?"on":""}" data-c="${c}">${sprite(c,"normal")}</button>`).join("")
         + (star ? `<button class="${pick==="star"?"on":""} svPk" data-c="star">${sprite("star","normal")}<i>限定</i></button>` : SV.on ? `<button class="svPk lock" data-sv="1">${sprite("star","normal")}<i>填問卷</i></button>` : "")
         + (GIFT.has.has("pj") || me.cat==="pj" || PC.cats ? `<button class="${pick==="pj"?"on":""} svPk" data-c="pj">${sprite("pj","normal")}<i>限定</i></button>` : "")
         + [...new Set((PC.cats ? [1,2,3,4,5,6,7,8,9] : BD.cols).map(i=>"bd"+i).concat(Pix.isBd(me.cat) ? [me.cat] : []))].map(c=>`<button class="${pick===c?"on":""} svPk bdPk" data-c="${c}">${sprite(c,"normal")}<i>壽星</i></button>`).join("")
@@ -7233,6 +7233,7 @@ const App = (function(){
           : Pix.isWt(me.cat) ? `<button class="on svPk" data-c="${me.cat}">${sprite(me.cat,"normal")}<i>冬季</i></button>` : WT.ok && WT.on ? `<button class="svPk lock" data-wt="1">${Winter.draw(Winter.DEF,"normal")}<i>冬季限定</i></button>` : "")
         + [...new Set((SV.s2.all ? Pix.LM_IDS.filter(lmOk) : SV.s2.cat ? ["lm" + SV.s2.cat] : []).concat(Pix.isLm(me.cat) ? [me.cat] : []))].map(c => `<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>小羊</i></button>`).join("")
         + (isAdmin || MDG.ok || Pix.isMd(me.cat) ? [...new Set((isAdmin || MDG.ok ? Pix.MD_IDS : []).concat(Pix.isMd(me.cat) ? [me.cat] : []))].map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>女僕</i></button>`).join("") : "");
+      const pkK = pkH + (MDG.vip ? "V" : ""); if(pk._k === pkK) return; pk._k = pkK; pk.innerHTML = pkH;   // 一樣就不重畫（打開設定時會問好幾樣東西，每樣回來都畫一次）
       if(MDG.vip){ pk.querySelectorAll(".svPk.lock").forEach(b => b.remove()); const has = new Set([...pk.querySelectorAll("[data-c]")].map(b => b.dataset.c));   // VIP 小窩：上面沒列到的限定貓（以後的新貓）也放上來
         pk.insertAdjacentHTML("beforeend", Pix.SPECIAL.filter(c => !has.has(c) && lmOk(c)).map(c=>`<button class="${pick===c?"on":""} svPk" data-c="${c}">${sprite(c,"normal")}<i>VIP</i></button>`).join("")); }
       pk.querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>{pick=b.dataset.c;drawPk();}));
@@ -7306,7 +7307,6 @@ const App = (function(){
     $("bReload").addEventListener("click", ()=>location.reload());
     $("bNews").addEventListener("click", ()=>{ SFX.tap(); showNews(true); });
     setTimeout(newsDot, 0);
-    setTimeout(()=>collapseSettings(v), 0);
     $("mSet").querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click", async ()=>{ const m=b.dataset.m; if(m===roomMode) return;
       if(roomMode==="family" && members.length > 2){ SFX.miss(); toast(`家裡有 ${members.length} 個人，其他模式最多 2 個人，所以不能換喔`); return; }
       SFX.select();
@@ -7344,6 +7344,7 @@ const App = (function(){
     $("fszPick").querySelectorAll("[data-fsz]").forEach(b=>b.addEventListener("click", ()=>{ const v=b.dataset.fsz; if(v===fszCur()) return; store.set("mw_fsz", v); SFX.select(); if(window.__zoomApply) window.__zoomApply(); $("fszPick").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); toast(v==="1"?"字體改回標準":"字體變大了"); }));
     $("fPick").querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_font", b.dataset.f); applyFont(); SFX.select(); $("fPick").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); }));
     $("sthm").querySelectorAll("[data-st]").forEach(b=>b.addEventListener("click", ()=>{ store.set("mw_theme", b.dataset.st); applyTheme(); SFX.select(); $("sthm").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); }));
+    collapseSettings(v);   // 12/28：一定要在畫面畫出來之前收好（以前用 setTimeout，慢的手機會先看到全部攤開的樣子一下）；要放在最後面，單人模式會拿掉幾個區塊
   }
   // settings: every section folds away behind its title; tap the title to open it
   const setOpen = new Set();
