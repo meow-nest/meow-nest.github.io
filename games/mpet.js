@@ -684,9 +684,18 @@ App.registerGame({
       if(st < 3) return "長成大貓（3 天）才能配對"; if(st === 4) return "老貓不能配對了";
       if(S.kid){ const kb = stageOf({ born: S.kid.born }, now) >= 3; return kb ? "小貓長大了，先選好要留哪一隻才能再配對" : `正在帶小貓，小貓長大（${Math.max(1, Math.ceil((S.kid.born + 3 * DAY - now) / HR))} 小時後）才能再配對`; }
       if(S.egg) return "有一顆蛋還沒孵，先回寵物機把它孵出來"; if(now - p.lastBreed < BREED_GAP) return `剛生完蛋，${Math.ceil((BREED_GAP - (now - p.lastBreed)) / HR)} 小時後才能再配對`; return ""; };
+    const kidBig = () => !!(S.kid && P() && !P().dead && stageOf({ born: S.kid.born }, Date.now()) >= 3);
     const pzNew = (k, a, b) => { const co = x => { const r = kindParse(x); return r && r.q.coat; }; const c = co(k); return !!c && c !== co(a) && c !== co(b); };
+    // 12/29 使用者回報：換成小貓當主角後，配對還是用第一代。登記和收到的邀請都記著「當時那隻貓」→ 換貓以前的都不算
+    const pzSwapAt = () => { const p = P(); return Math.max(p && !p.par ? +p.born || 0 : 0, ...(S.album || []).filter(a => a.dead || a.why === "去貓咪村生活了").map(a => +a.at || 0)); };
+    const pzOld = x => { const t = Date.parse(x && x.at); return isFinite(t) && t < pzSwapAt(); };
+    async function pzFix(ib){ const p = P(), m = ib.mine;
+      const old = (ib.ins || []).filter(pzOld); if(old.length){ ib.ins = ib.ins.filter(x => !pzOld(x)); old.forEach(x => { ctx.rpc("mpet_answer", { p_id: x.id, p_ok: false }).catch(() => {}); }); }
+      if(!m) return; const n = (p && p.n) || "小喵"; if(p && !p.dead && m.kind === p.k && m.color === p.c && +m.gen === +p.g && m.name === n) return;
+      let ok = null; if(p && !pzCan()) try{ ok = await ctx.rpc("mpet_post", { p_name: n, p_color: p.c, p_kind: p.k, p_gen: p.g }); }catch(e){}
+      if(ok && ok.ok) ib.mine = Object.assign({}, m, { name: n, color: p.c, kind: p.k, gen: p.g }); else { await unpost(true); ib.mine = null; } }
     async function pzBadge(){ const e = el.querySelector("#mpPzN"); if(!e) return; let ib = null; try{ ib = await ctx.rpc("mpet_inbox", {}); }catch(x){}
-      const n = ib && !ib.error ? (ib.ins || []).length + (ib.eggs || []).length : 0; e.hidden = !n; e.textContent = n > 9 ? "9+" : n; }
+      const n = ib && !ib.error ? (ib.ins || []).filter(x => !pzOld(x)).length + (ib.eggs || []).length : 0; e.hidden = !n; e.textContent = n > 9 ? "9+" : n; }
     async function plazaPage(){
       if(PZ.o) return; const o = document.createElement("div"); o.className = "mpz"; PZ.o = o; document.body.appendChild(o); document.body.classList.add("mpzOn");
       o.innerHTML = `<div class="mpzSky"><div class="mpzHd"><button class="mpzBk" data-x>◀ 回寵物機</button><h2>配對廣場<small>找別的小窩的貓，一起生小貓</small></h2></div>
@@ -698,15 +707,16 @@ App.registerGame({
       o.querySelector("#pzMask").onclick = e => { if(e.target.id === "pzMask") pzMd(false); };
       await pzLoad(); }
     function plazaClose(){ if(!PZ.o) return; PZ.o.remove(); PZ.o = null; document.body.classList.remove("mpzOn"); hud(); paint(); pzBadge(); }
-    async function pzLoad(drawNew){ const ib = await call("mpet_inbox"); if(!PZ.o) return; PZ.ib = ib || { ins:[], outs:[], eggs:[] };
+    async function pzLoad(drawNew){ const ib = await call("mpet_inbox"); if(!PZ.o) return; if(ib) await pzFix(ib); if(!PZ.o) return; PZ.ib = ib || { ins:[], outs:[], eggs:[] };
       if(!PZ.draw || drawNew != null){ const d = await call("mpet_draw", { p_new: !!drawNew }); if(!PZ.o) return; if(d){ PZ.draw = Array.isArray(d.cats) ? d.cats : []; PZ.left = +d.left || 0; } else if(!PZ.draw) PZ.draw = []; }
       if(!PZ.npc){ try{ const r = await ctx.rpc("mpet_npcs", {}); PZ.npc = Array.isArray(r) ? r : []; }catch(e){ PZ.npc = []; } if(!PZ.o) return; }   // 後端還沒跑 136 就不顯示
       pzPaint(); }
     function pzMd(on, html){ const m = PZ.o && PZ.o.querySelector("#pzMask"); if(!m) return; if(html != null) m.querySelector("#pzMd").innerHTML = html; m.classList.toggle("on", !!on); }
     function pzPaint(){ const o = PZ.o; if(!o) return; const p = P(), ib = PZ.ib || {}, mine = ib.mine, why = pzCan();
-      o.querySelector("#pzMe").innerHTML = p && !p.dead ? `<img src="${pzImg(p.k, "happy", p.c)}" alt=""><div><b>${pzEsc(p.n || "小喵")}</b><span>${pzEsc(kindName(p.k))}・第 ${p.g} 代<br>${why ? pzEsc(why) : mine ? "在廣場上，別的小窩看得到" : "沒有登記，別人看不到"}</span></div>${why ? "" : `<div class="mpzTg"><button class="mpzSw ${mine ? "on" : ""}" id="pzSw" aria-label="登記到廣場"></button>${mine ? "登記中" : "沒登記"}</div>`}`
+      o.querySelector("#pzMe").innerHTML = p && !p.dead ? `<img src="${pzImg(p.k, "happy", p.c)}" alt=""><div><b>${pzEsc(p.n || "小喵")}</b><span>${pzEsc(kindName(p.k))}・第 ${p.g} 代<br>${why ? pzEsc(why) : mine ? "在廣場上，別的小窩看得到" : "沒有登記，別人看不到"}</span>${kidBig() ? `<button class="mpzBtn" id="pzKid" style="display:block">選要留哪一隻</button>` : ""}</div>${why ? "" : `<div class="mpzTg"><button class="mpzSw ${mine ? "on" : ""}" id="pzSw" aria-label="登記到廣場"></button>${mine ? "登記中" : "沒登記"}</div>`}`
         : `<div><b>還沒有貓</b><span>回寵物機孵一顆蛋吧</span></div>`;
       const sw = o.querySelector("#pzSw"); if(sw) sw.onclick = pzToggle;
+      const kb = o.querySelector("#pzKid"); if(kb) kb.onclick = () => { plazaClose(); if(mode === "plaza") plazaLeaveTo(kidAskOpen); else kidAskOpen(); };
       const ni = (ib.ins || []).length, ne = (ib.eggs || []).length, setN = (id, n) => { const e = o.querySelector(id); e.textContent = n || ""; e.style.display = n ? "" : "none"; };
       setN("#pzInv", ni); setN("#pzEgg", ne);
       o.querySelectorAll(".mpzTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === PZ.tab));

@@ -30,7 +30,7 @@ App.setGames({ base:["games/petdeco.js?v=b9b7f544","games/petcatch.js?v=88b5c1f5
   {"id":"squish","solo":true,"added":"2026-12-08","name":"捏捏喵","desc":"按扁、拉長、揉一揉，QQ 的貓咪最舒壓","f":["games/squish.js?v=c007e9ca"]},
   {"id":"crispy","solo":true,"added":"2026-12-09","name":"脆皮捏捏","desc":"逛超市挑捏捏，放到桌上喀嚓喀嚓捏碎","w":1,"f":["games/crispy.js?v=b6529b11"]},
   {"id":"bowl","solo":true,"added":"2026-12-14","name":"咪的小碗","desc":"跟對面的貓輪流掀碗，玩偶要推給對方！","w":1,"f":["games/bowl.js?v=ff2b5c14"]},
-  {"id":"mpet","hidden":true,"solo":true,"added":"2026-12-21","name":"喵喵電子寵物","desc":"蛋形寵物機養一隻自己的小貓，餵飯、洗澡、玩遊戲，陪牠長大","w":1,"f":["games/mpet_art.js?v=a5eddc01","games/mpet.js?v=c2cd7f84"]},
+  {"id":"mpet","hidden":true,"solo":true,"added":"2026-12-21","name":"喵喵電子寵物","desc":"蛋形寵物機養一隻自己的小貓，餵飯、洗澡、玩遊戲，陪牠長大","w":1,"f":["games/mpet_art.js?v=a5eddc01","games/mpet.js?v=a770cb83"]},
   {"id":"whack","solo":true,"name":"打老鼠","desc":"老鼠冒出來就拍下去，30 秒比分數","w":1,"f":["games/minikit.js?v=90cc3d40","games/whack.js?v=293b5163"]},
   {"id":"memory","solo":true,"name":"貓貓翻牌配對","desc":"翻出兩張一樣的貓咪，考考記憶力","w":1,"f":["games/minikit.js?v=90cc3d40","games/memory.js?v=76f6ea2f"]},
   {"id":"guess","name":"終極密碼","desc":"1～100 猜數字，猜中炸彈的人輸","w":1,"f":["games/guess.js?v=fdbe87b2"]},
