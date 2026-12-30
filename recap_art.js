@@ -242,6 +242,13 @@
     const ks = d.cats.slice(0, 4), n = ks.length, gap = n > 2 ? 18 : 30, x0 = 52 - (n - 1) * gap / 2;
     ks.forEach((k, i) => cat(c, k, x0 + i * gap, 96 + Math.abs(i - (n - 1) / 2) * 2, n > 2 ? 1 : 2, i < n / 2 - .5));
     [[16, 62], [88, 60], [30, 44]].forEach(([x, y]) => c.tw(x, y, "#fff6cf", true)); };
+  // 一起的晚上：屋頂上兩隻貓靠在一起看月亮
+  SC.together = (c, d) => { c.grad(R(0, 0, W, H), ["#0e0c30", "#24205e", "#4a3a86", "#8a5aa0"], 16, 106); c.stars(17, 70, 18, 74, 10, 94);
+    const mo = E(52, 42, 17, 17); c.fill(E(52, 42, 23, 23), "#2e2a6e"); c.fill(E(52, 42, 20, 20), "#3e3888"); c.ob(mo, "#fff3c0", null, "#f0d080", "#ffffff"); c.px("#f0d080", [46, 36], [47, 36], [57, 46], [58, 47], [55, 34]);
+    const roof = P([[0, 106], [0, 88], [52, 78], [104, 88], [104, 106]]); c.fill(roof, "#3a2a4e"); c.fill(and(roof, sub(roof, sh(roof, 0, 1))), "#7a5a8a"); for(let x = 4; x < 100; x += 8) c.fill(and(roof, R(x, 84, 1, 22)), "#2e2240");
+    const ks = d.cats.slice(0, 4), n = ks.length, gap = n > 2 ? 17 : 32, x0 = 52 - (n - 1) * gap / 2;
+    ks.forEach((k, i) => cat(c, k, x0 + i * gap, 84 - Math.abs(i - (n - 1) / 2) * 1.5, n > 2 ? 1 : 2, i < n / 2 - .5));
+    heartS(c, 52, 58 - (d.t > .5 ? 1 : 0), 3, "#ff8fb0"); [[18, 30], [86, 28], [24, 60], [84, 62]].forEach(([x, y]) => c.tw(x, y, "#fff6cf", true)); };
   const WINF = R(10, 16, 84, 90);
   // 只畫畫面（沒有卡框），t＝0～1 循環
   function scene(o, t){ t = t || 0; TWK = Math.floor(t * 16); const c = new Pt(); c.clip = WINF; c.fill(WINF, "#000000"); SC[o.sc](c, Object.assign({ t }, o.d)); c.clip = null; TWK = 0;

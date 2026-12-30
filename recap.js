@@ -50,9 +50,48 @@
     const c0 = A.members.map(m => m.created_at ? new Date(m.created_at).getTime() : 0).filter(Boolean);
     r.born = c0.length ? Math.min(...c0) : 0;
     r.age = r.born ? Math.max(1, Math.floor((Date.now() - r.born) / 864e5) + 1) : 0;
+    people(rows, r);
     r.hearts = A.hearts; r.cats = A.cats;
     r.award = award(r);
     return r;
+  }
+  // 每個人的小統計：誰先開口、誰晚睡、誰回得快、口頭禪
+  function people(rows, r){
+    const ids = new Set(A.members.map(m => m.user_id)), P = {}, nights = new Set();
+    const per = u => P[u] || (P[u] = { n:0, late:0, first:0, stk:0, poke:0, len:0, txt:0, gaps:[], w:{} });
+    let lastDay = 0, prev = null;
+    rows.map(m => ({ m, t:new Date(m.created_at).getTime() })).filter(x => x.t >= Y0 && x.t < Y1 && !SKIP[x.m.kind] && (!A.members.length || ids.has(x.m.sender)))
+      .sort((a, b) => a.t - b.t).forEach(({ m, t }) => {
+        const u = m.sender, p = per(u), h = hOf(t); p.n++;
+        if(h >= 23 || h < 4) p.late++;
+        if(h >= 21 || h < 4) nights.add(kOf(t - 4 * 3600e3));
+        const dk = kOf(t - 4 * 3600e3); if(dk !== lastDay){ p.first++; lastDay = dk; }
+        if(prev && prev.u !== u && t - prev.t < 6 * 3600e3) p.gaps.push(t - prev.t);
+        prev = { u, t };
+        if(m.kind === "sticker") p.stk++; else if(m.kind === "poke") p.poke++;
+        else if(m.kind === "text"){ const b = String(m.body || "").trim().toLowerCase().replace(/(.)\1{2,}/gu, "$1$1$1"); p.len += [...b].length; p.txt++;
+          if(b && [...b].length <= 10 && !/https?:|[<>]/.test(b)) p.w[b] = (p.w[b] || 0) + 1; }
+      });
+    Object.values(P).forEach(p => { const g = p.gaps.sort((a, b) => a - b); p.med = g.length >= 5 ? g[Math.floor(g.length / 2)] / 6e4 : 0;
+      let bw = "", bn = 1; for(const k in p.w) if(p.w[k] > bn){ bn = p.w[k]; bw = k; } p.word = bn >= 3 ? bw : ""; p.wordN = bn; p.avg = p.txt ? p.len / p.txt : 0; delete p.w; delete p.gaps; });
+    r.P = P; r.nights = nights.size;
+    // 每個人一個稱號（分數＝跟大家平均比，一人一個不重複）
+    const ms = A.members.filter(m => P[m.user_id] && P[m.user_id].n >= 10), k = ms.length, sum = f => ms.reduce((a, m) => a + f(P[m.user_id]), 0) || 1;
+    const avgMed = ms.filter(m => P[m.user_id].med).reduce((a, m, _, l) => a + P[m.user_id].med / l.length, 0), avgLen = sum(p => p.avg) / (k || 1);
+    const T = [
+      ["first", "每天先開口", p => `一年裡有 ${p.first} 天，第一句話是你說的`, p => p.first / sum(q => q.first) * k],
+      ["late", "深夜話癆", p => `晚上 11 點以後還講了 ${p.late.toLocaleString()} 句`, p => p.late / sum(q => q.late) * k * 1.05],
+      ["fast", "秒回小天使", p => `回訊息平均只要 ${Math.max(1, Math.round(p.med))} 分鐘`, p => p.med && avgMed ? avgMed / p.med * 1.1 : 0],
+      ["stk", "貼圖製造機", p => `傳了 ${p.stk.toLocaleString()} 張貼圖`, p => p.stk / sum(q => q.stk) * k],
+      ["poke", "戳戳狂魔", p => `戳了 ${p.poke.toLocaleString()} 下`, p => p.poke / sum(q => q.poke) * k],
+      ["n", "話最多的那個", p => `一年說了 ${p.n.toLocaleString()} 句`, p => p.n / sum(q => q.n) * k * .95],
+      ["long", "小作文家", p => `一則平均 ${Math.round(p.avg)} 個字`, p => avgLen ? p.avg / avgLen : 0],
+      ["short", "一句話高手", p => `一則平均只有 ${Math.max(1, Math.round(p.avg))} 個字`, p => p.avg ? avgLen / p.avg * .95 : 0],
+    ];
+    const cand = []; ms.forEach(m => T.forEach(t => cand.push([t[3](P[m.user_id]) || 0, m.user_id, t])));
+    cand.sort((a, b) => b[0] - a[0]); const done = new Set(), used = new Set();
+    cand.forEach(([sc, u, t]) => { if(done.has(u) || used.has(t[0]) || sc <= 0) return; done.add(u); used.add(t[0]); P[u].role = [t[1], t[2](P[u])]; });
+    A.members.forEach(m => { const p = per(m.user_id); if(!p.role) p.role = ["安靜的守護者", "話不多，但一直都在"]; });
   }
   // 年度稱號：由上往下找第一個符合的
   function award(r){
@@ -91,6 +130,13 @@
         s:`那天聊了 ${fmt(r.bestDayN)} 則・${r.bestMon + 1} 月是最愛聊天的月份` });
       L.push({ sc:"time", d:{ cats:pc, hr:r.bestHr }, k:"最常聊天的時間", pre:`${we}是`, num:hrTxt(r.bestHr), u:"的小窩", short:"最常聊天", v:hrTxt(r.bestHr),
         s:r.night ? `半夜 0～4 點還聊了 ${fmt(r.night)} 則` : "晚上都有乖乖睡覺" });
+      const ms = ppl.filter(m => r.P[m.user_id]), V = f => ms.map(m => ({ m, v:f(r.P[m.user_id]) }));
+      if(ms.length >= 2){
+        L.push({ vs:1, best:"max", rows:V(p => p.first), fmtV:v => `${v} 天`, k:"每天誰先開口", short:"誰先開口", s:"一天裡第一句話是誰說的（凌晨 4 點換一天）" });
+        if(ms.some(m => r.P[m.user_id].late)) L.push({ vs:1, best:"max", rows:V(p => p.late), fmtV:v => `${v.toLocaleString()} 句`, k:"誰比較晚睡", short:"誰比較晚睡", s:"晚上 11 點到凌晨 4 點說的話" });
+        if(ms.filter(m => r.P[m.user_id].med).length >= 2) L.push({ vs:1, best:"min", rows:V(p => p.med).filter(x => x.v), fmtV:v => v < 1 ? "不到 1 分鐘" : `${Math.round(v)} 分鐘`, k:"誰回得比較快", short:"誰回得快", s:"對方傳完，平均多久回（6 小時內）" });
+        if(ms.some(m => r.P[m.user_id].word)) L.push({ words:1, rows:ms.filter(m => r.P[m.user_id].word).map(m => ({ m, w:r.P[m.user_id].word, n:r.P[m.user_id].wordN })), k:"最常說的話", short:"口頭禪", s:"只在你的手機上算，不會上傳，也不會放進分享圖" });
+      }
       const K = [["poke", "戳了", "下", "戳一下"], ["letter", "寫了", "封情書", "情書"], ["sticker", "傳了", "張貼圖", "貼圖"]].filter(x => r.k[x[0]] > 0).sort((a, b) => r.k[b[0]] / (b[0] === "letter" ? .1 : 1) - r.k[a[0]] / (a[0] === "letter" ? .1 : 1))[0];
       if(K){ const v = r.k[K[0]]; L.push({ sc:"heart", d:{ cats:pc.slice(1).concat(pc[0]), kind:K[0] }, k:"小小的心意", pre:K[1], num:fmt(v), u:K[2], short:K[3],
         s:K[0] === "poke" ? (v > 30 ? "手指很忙喔" : "每一下都是想念") : K[0] === "letter" ? "每一封都好好收著" : "能用貼圖說的就不打字" }); }
@@ -98,8 +144,10 @@
       L.push({ sc:"house", d:{ cats:pc.length > 1 ? pc : [pc[0], mine[1] || "gray"] }, k:"我們的小窩", pre:"小窩成立第", num:fmt(r.age), u:"天", short:"小窩的天數", s:"謝謝你們一直回來" });
     }
     if(!A.solo && r.streak) L.push({ sc:"streak", d:{ cats:pc, streak:r.streak }, k:"最長連續打卡", num:fmt(r.streak), u:"天", short:"連續打卡", s:"早安晚安，一天都沒漏" });
-    if(r.hearts > 0) L.push({ sc:"fish", d:{ cats:pc }, k:A.solo ? "小魚乾" : "親密小魚乾", num:fmt(r.hearts), u:"條", short:A.solo ? "小魚乾" : "親密小魚乾", s:A.ttl ? `現在的稱號：${A.ttl.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}` : "一條一條存起來的" });
-    L.push({ sc:"shelf", d:{ cats:mine }, k:"收集的小貓", num:fmt(r.cats), u:"隻", short:"收集的小貓", s:"每一隻都是寶貝" });
+    if(r.hearts > 0 && (A.solo || !r.total)) L.push({ sc:"fish", d:{ cats:pc }, k:A.solo ? "小魚乾" : "親密小魚乾", num:fmt(r.hearts), u:"條", short:A.solo ? "小魚乾" : "親密小魚乾", s:A.ttl ? `現在的稱號：${A.ttl.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}` : "一條一條存起來的" });
+    if(!A.solo && r.P && ppl.filter(m => r.P[m.user_id] && r.P[m.user_id].n >= 10).length >= 2) L.push({ roles:1, rows:ppl.filter(m => r.P[m.user_id]).map(m => ({ m, t:r.P[m.user_id].role })), k:"你們各自的稱號", short:"各自的稱號", s:"照這一年聊天的樣子分的" });
+    if(!A.solo && r.nights >= 3) L.push({ sc:"together", d:{ cats:pc }, k:"一起的晚上", pre:"這一年一起聊過", num:fmt(r.nights), u:"個晚上", short:"一起的晚上", s:"晚上 9 點以後還有話想說的日子" });
+    if(A.solo || !r.total) L.push({ sc:"shelf", d:{ cats:mine }, k:"收集的小貓", num:fmt(r.cats), u:"隻", short:"收集的小貓", s:"每一隻都是寶貝" });
     L.push({ sc:"award", d:{ cats:pc }, k:"2026 年度稱號", num:r.award.t, u:"", short:"年度稱號", s:r.award.d, ur:1 });
     return L;
   }
@@ -110,7 +158,7 @@
 
   // 畫面的底色（跟每一頁的畫面搭）
   const BG = { open:["#141238", "#3a2a6e"], msgs:["#4a2a5e", "#a0507a"], day:["#5a3a3a", "#c0786a"], time:["#1c2a5e", "#4a5aa0"], heart:["#5a2a4a", "#b05a8a"],
-    streak:["#2a2458", "#8a6aa0"], fish:["#1e4a6a", "#4a9ac0"], house:["#141238", "#4a3a7a"], shelf:["#4a3020", "#a07050"], award:["#2a1a5a", "#8a3a8a"] };
+    streak:["#2a2458", "#8a6aa0"], vs:["#3a1e4e", "#a0466e"], words:["#1e3a5a", "#5a7ab0"], roles:["#3a2a14", "#a07a3a"], together:["#141238", "#3a2a6e"], fish:["#1e4a6a", "#4a9ac0"], house:["#141238", "#4a3a7a"], shelf:["#4a3020", "#a07050"], award:["#2a1a5a", "#8a3a8a"] };
   function show(){
     const L = cards(), RA = window.RecapArt;
     const o = document.createElement("div"); o.className = "rcp ry"; o.setAttribute("data-notap", "");
@@ -125,7 +173,8 @@
     o.querySelector(".rcX").onclick = e => { e.stopPropagation(); snd(); close(); };
     function go(k){ clear(); if(k < 0) k = 0; if(k > L.length) return; i = k; bars.forEach((b, j) => b.className = j < i ? "done" : j === i ? "on" : "");
       if(i === L.length) return endView();
-      const c = L[i], col = BG[c.sc] || BG.open; bg.style.background = `linear-gradient(${col[0]},${col[1]})`;
+      const c = L[i], col = BG[c.sc] || (c.vs ? BG.vs : c.words ? BG.words : c.roles ? BG.roles : BG.open); bg.style.background = `linear-gradient(${col[0]},${col[1]})`;
+      if(c.vs || c.words || c.roles) return boxPage(c);
       const numeric = /^[\d,]+$/.test(c.num || "");
       stage.innerHTML = `<div class="ryPg ${c.ur ? "ur" : ""} ${c.open ? "op" : ""}"><i class="ryDrop"></i><i class="ryFlash"></i>${c.ur ? `<i class="ryRays"></i>` : ""}
         <div class="ryPic"><canvas width="84" height="90"></canvas><i class="ryShine"></i></div>
@@ -143,6 +192,24 @@
       later(() => { pg.classList.add("s4"); countUp(stage); }, T[3]);
       later(() => { pg.classList.add("s5"); done = true; if(c.ur) sparkle(stage.querySelector(".ryPic")); }, T[4]);
     }
+    // 對比、口頭禪、稱號：用網站的貓畫成卡片
+    const cat = (c, k) => `<span class="ryCat">${A.sprite(c || "orange", k || "happy")}</span>`;
+    function boxPage(c){
+      let body = "", big = "", sub = c.s;
+      if(c.vs){ const rows = c.rows.slice().sort((a, b) => c.best === "min" ? a.v - b.v : b.v - a.v), win = rows[0], tie = rows[1] && c.fmtV(rows[1].v) === c.fmtV(win.v);
+        if(rows.length === 2){ const [a, b] = c.rows, tot = (c.best === "min" ? 1 / (a.v || 1) + 1 / (b.v || 1) : a.v + b.v) || 1, wa = Math.round((c.best === "min" ? 1 / (a.v || 1) : a.v) / tot * 100);
+          const side = (x, l) => `<div class="ryVsS ${!tie && x === win ? "win" : ""} ${l ? "l" : "r"}">${!tie && x === win ? `<i class="ryCrown">${A.icon("crown")}</i>` : ""}${cat(x.m.cat, !tie && x === win ? "happy" : "normal")}<b>${E(x.m.name)}</b><em>${c.fmtV(x.v)}</em></div>`;
+          body = `<div class="ryVs">${side(a, 1)}<span class="ryVsX">VS</span>${side(b, 0)}</div><div class="ryTug"><i style="--w:${Math.max(6, Math.min(94, wa))}%"></i><span>${wa}%</span><span>${100 - wa}%</span></div>`; }
+        else { const mx = Math.max(...rows.map(x => c.best === "min" ? 1 / (x.v || 1) : x.v), 1e-9);
+          body = `<div class="ryRank">${rows.map((x, j) => `<div class="${j ? "" : "win"}">${j ? `<b class="n">${j + 1}</b>` : `<i class="ryCrown s">${A.icon("crown")}</i>`}${cat(x.m.cat, j ? "normal" : "happy")}<span class="nm">${E(x.m.name)}</span><i class="bar" style="--w:${Math.max(6, (c.best === "min" ? 1 / (x.v || 1) : x.v) / mx * 100)}%"></i><em>${c.fmtV(x.v)}</em></div>`).join("")}</div>`; }
+        big = tie ? "平手！" : `${E(win.m.name)}`; }
+      if(c.words) body = `<div class="ryWords">${c.rows.map((x, j) => `<div class="ryW ${j % 2 ? "r" : ""}">${cat(x.m.cat)}<div class="ryBub"><b>「${E(x.w)}」</b><small>${E(x.m.name)}・說了 ${x.n} 次</small></div></div>`).join("")}</div>`;
+      if(c.roles) body = `<div class="ryRoles">${c.rows.map(x => `<div class="ryRole">${cat(x.m.cat, "happy")}<div><small>${E(x.m.name)}</small><b>${E(x.t[0])}</b><span>${E(x.t[1])}</span></div></div>`).join("")}</div>`;
+      stage.innerHTML = `<div class="ryPg bx"><i class="ryDrop"></i><i class="ryFlash"></i><div class="ryTxt"><span class="ryK">${E(c.k)}</span></div>
+        <div class="ryPic bx">${body}</div><div class="ryTxt">${big ? `<div class="ryBig w"><b>${big}</b>${big === "平手！" ? "" : "<small>贏了</small>"}</div>` : ""}<p class="ryS">${sub}</p></div></div>`;
+      const pg = stage.querySelector(".ryPg"); done = false; snd("tap");
+      [[60, "s1"], [380, "s2"], [600, "s3"], [1000, "s4"], [1300, "s5"]].forEach(([ms, k]) => later(() => { pg.classList.add(k); if(k === "s5"){ done = true; if(c.vs) snd("glow"); } }, ms));
+    }
     function finish(){ timers.forEach(clearTimeout); timers = []; const pg = stage.querySelector(".ryPg"); if(pg){ pg.classList.add("s1", "s2", "s3", "s4", "s5", "now"); countUp(stage, 1); } done = true; }
     function sparkle(el){ if(!el) return; for(let k = 0; k < 16; k++){ const s = document.createElement("i"); s.className = "rySp"; s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${Math.random() * 1.6}s`; el.appendChild(s); } }
     function endView(){ bg.style.background = "linear-gradient(#141238,#4a3478)"; done = true;
@@ -150,7 +217,7 @@
         <div class="rcBtns"><button class="rcB" data-share>存圖片・分享</button>${A.solo ? "" : `<button class="rcB m" data-chat>傳到聊天室</button>`}</div>
         <button class="ryAgain" data-again>再看一次</button><p class="ryS">2027 也請多多指教</p></div>`;
       stage.querySelector("[data-again]").onclick = e => { e.stopPropagation(); snd(); go(0); };
-      endPage(stage, L.filter(c => !c.open)); }
+      endPage(stage, L.filter(c => !c.open && (c.sc || c.vs || c.roles))); }
     o.addEventListener("click", e => { if(e.target.closest("button,.rcPrev,.ryEnd")) return; const x = e.clientX / innerWidth;
       if(x < .28){ go(i - 1); return; } if(!done){ finish(); return; } go(i + 1); });
     go(0);
@@ -179,7 +246,7 @@
       g.fillStyle = "#ffffff"; g.font = F(aw.num.length > 7 ? 46 : 58); g.fillText(aw.num, bx + big + 50, by + 150);
       g.fillStyle = "#d9ccff"; g.font = F(28); const ds = aw.s; g.fillText(ds.length > 14 ? ds.slice(0, 14) : ds, bx + big + 50, by + 205); if(ds.length > 14) g.fillText(ds.slice(14, 28), bx + big + 50, by + 245); }
     // 其他的：小圖＋數字
-    const rest = L.filter(c => !c.ur).slice(0, 6), cols = 3, sw = 200, sh = sw * 90 / 84, gx = 80, y0 = 630;
+    const rest = L.filter(c => !c.ur && c.sc).slice(0, 6), cols = 3, sw = 200, sh = sw * 90 / 84, gx = 80, y0 = 630;
     rest.forEach((c, j) => { const row = Math.floor(j / cols), rn = Math.min(cols, rest.length - row * cols), ox = (W - (rn * sw + (rn - 1) * gx)) / 2, x = ox + (j % cols) * (sw + gx), y = y0 + row * (sh + 104); frame(x, y, sw, sh); g.drawImage(RA.scene(c, .2), x, y, sw, sh);
       g.textAlign = "center"; g.fillStyle = "#d9ccff"; g.font = F(24); g.fillText(c.short || c.k, x + sw / 2, y + sh + 40); g.fillStyle = "#ffffff"; g.font = F(30); g.fillText((c.v || c.num) + (c.v ? "" : " " + (c.u || "")), x + sw / 2, y + sh + 78); });
     g.textAlign = "center"; g.fillStyle = "#ffffff"; g.font = F(40); g.fillText("喵", W / 2 - 60, 1320); g.fillStyle = "#7fd1a8"; g.font = F(30); g.fillText("的", W / 2 - 14, 1320); g.fillStyle = "#ffb3c6"; g.font = F(40); g.fillText("小窩", W / 2 + 46, 1320);
