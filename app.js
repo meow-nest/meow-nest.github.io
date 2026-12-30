@@ -86,7 +86,7 @@ const App = (function(){
     solo:   { name:"單人模式", desc:"一個人慢慢玩", pw:"你", qk:"常用語", love:"喵～", a:["orange","happy"], b:["orange","happy"], mid:"star", solo:true },
   };
   const MI = () => MODES[roomMode] || MODES.couple;
-  const validMode = m => MODES[m] ? m : "couple";
+  const validMode = m => typeof m === "string" && Object.prototype.hasOwnProperty.call(MODES, m) ? m : "couple";
   const isBestie = () => roomMode==="bestie" || roomMode==="bro";      // any friends mode (閨蜜 / 兄弟)
   const isSolo = () => roomMode==="solo";
   const isFam = () => roomMode==="family";
@@ -7196,7 +7196,7 @@ const App = (function(){
   function viewSettings(v){
     const ps=pushState();
     v.innerHTML = `${appBox()}<div class="box set svSetBox ${svOpen() || lmTodo() ? "" : "hidden"}" id="svSet"><div class="svGift" id="svSetG">${svSetHtml()}</div><button class="btn" id="svOpen">${lmTodo() ? "挑小羊喵" : "去填問卷"}</button></div><div class="box set bdSetBox ${BD.ok ? "" : "hidden"}" id="bdSet"><h2>我的生日</h2><div id="bdIn"></div></div><div class="box set"><h2>我的貓</h2><div class="picks" id="pk"></div><input id="nm" maxlength="10" value="${esc(me.name)}" style="font-size:17px;padding:8px;border:3px solid var(--line);text-align:center;border-radius:0"><button class="btn" id="bSave">儲存</button></div>
-      <div class="box set"><h2>小窩模式</h2><div class="modePick" id="mSet">${Object.keys(MODES).map(m=>`<button data-m="${m}" class="${roomMode===m?"on":""}">${modeArt(m)}<b>${MODES[m].name}</b></button>`).join("")}</div><div class="k">${isFam() ? "全家人會一起切換。" : "兩個人會一起切換。"}閨蜜／兄弟／家人模式會換掉情侶向的題目和用語${isFam() ? "<br>家人模式最多 6 個人，家裡超過 2 個人時不能換成其他模式" : ""}</div></div>
+      ${isSolo() ? `<div class="box set"><h2>小窩模式</h2><div class="k">想跟別人一起住？可以換成多人小窩，寵物、貓幣、等級和遊戲紀錄都會留著。</div><button class="btn" id="bLive">邀請別人一起住</button></div>` : `<div class="box set"><h2>小窩模式</h2><div class="modePick" id="mSet">${Object.keys(MODES).map(m=>`<button data-m="${m}" class="${roomMode===m?"on":""}">${modeArt(m)}<b>${MODES[m].name}</b></button>`).join("")}</div><div class="k">${isFam() ? "全家人會一起切換。" : "兩個人會一起切換。"}閨蜜／兄弟／家人模式會換掉情侶向的題目和用語${isFam() ? "<br>家人模式最多 6 個人，家裡超過 2 個人時不能換成其他模式" : ""}</div>${canSoloBack() ? `<div class="k">還沒有人加入，可以換回單人小窩。</div><button class="btn sub" id="bLiveBack">換回單人小窩</button>` : ""}</div>`}
       <div class="box set"><h2>稱號翅膀</h2><div class="wingPick" id="wPick">${["angel","devil"].map(w=>`<button data-w="${w}" class="${roomWing===w?"on":""}"><span class="wpPrev">${ttlHtml(lvNeed(7), w, true)}</span><b>${w==="angel"?"小天使":"小惡魔"}</b></button>`).join("")}</div><div class="k">親密等級到 Lv7 就會長出小翅膀，兩個人會一起換。</div>
       <h3 class="wcH" id="dcH" ${roomWing==="devil"?"":"hidden"}>Lv40 惡魔翅膀・選顏色</h3><div class="wcPick g3" id="dcPick" ${roomWing==="devil"?"":"hidden"}>${Object.keys(D40C).map(k=>`<button data-dc="${k}" class="${roomDc===k?"on":""}"><span class="wcPrev dcPrev">${d40Html(40, "", true, k)}</span><b>${D40C[k].n}</b></button>`).join("")}</div>
       <h3 class="wcH" id="wcH" ${roomWing==="devil"?"hidden":""}>Lv40 熾天使翅膀・選顏色</h3><div class="wcPick g3" id="wcPick" ${roomWing==="devil"?"hidden":""}>${Object.keys(S40C).map(k=>`<button data-wc="${k}" class="${roomWc===k?"on":""}"><span class="wcPrev">${s40Html(40, "", true, k)}</span><b>${S40C[k].n}</b></button>`).join("")}</div>
@@ -7309,10 +7309,12 @@ const App = (function(){
     $("bReload").addEventListener("click", ()=>location.reload());
     $("bNews").addEventListener("click", ()=>{ SFX.tap(); showNews(true); });
     setTimeout(newsDot, 0);
-    $("mSet").querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click", async ()=>{ const m=b.dataset.m; if(m===roomMode) return;
+    $("bLive") && $("bLive").addEventListener("click", ()=>{ SFX.tap(); liveOpen(); });
+    $("bLiveBack") && $("bLiveBack").addEventListener("click", liveBack);
+    $("mSet") && $("mSet").querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click", async ()=>{ const m=b.dataset.m; if(m===roomMode) return;
       if(roomMode==="family" && members.length > 2){ SFX.miss(); toast(`家裡有 ${members.length} 個人，其他模式最多 2 個人，所以不能換喔`); return; }
       SFX.select();
-      await update("room", st=>Object.assign(st||{}, { mode:m })); roomMode = m; $("mSet").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); toast(`換成${MODES[m].name}了`); }));
+      if(!await update("room", st=>Object.assign(st||{}, { mode:m }))){ toast("沒有換成功，請再試一次"); return; } roomMode = m; $("mSet").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); toast(`換成${MODES[m].name}了`); }));
     $("wBook") && $("wBook").addEventListener("click", ()=>{ SFX.tap(); lvBook(); });
     $("wPick") && $("wPick").querySelectorAll("[data-w]").forEach(b=>b.addEventListener("click", async ()=>{ const w = b.dataset.w; if(w===roomWing) return; SFX.select();
       roomWing = w; $("wPick").querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on", x===b)); lastHdr = ""; renderHeader();
@@ -7358,10 +7360,31 @@ const App = (function(){
   }
   const SET_ICON = { "稱號翅膀":()=>WING_SVG[roomWing]("#8a7cf0"), "我的生日":()=>sprite(Pix.isBd(me.cat) ? me.cat : "bd1","happy",{plain:true}), "我的貓":()=>sprite(me.cat||"orange","happy"), "小窩模式":()=>icon("heart"), "整體風格":()=>icon("star"), "字體":()=>icon("chat"), "鍵盤設定":()=>icon("keys"), "鍵盤配色":()=>icon("star",{Y:"#f0708d"}),
     "打字動畫":()=>icon("spark"), "聊天背景":()=>icon("paw"), "聊天紀錄":()=>icon("chat"), "通知":()=>icon("bell"), "邀請碼":()=>icon("home"), "換手機":()=>icon("phone"), "Google 帳號":()=>icon("lock"), "下載 App":()=>icon("home"), "密碼鎖":()=>icon("lock"), "其他":()=>icon("gear") };
+  // 單人小窩換成多人（12/30）：同一個小窩只改模式，紀錄都在。room.so＝以前是單人，還沒人加入時可以換回去。伺服器看模式決定能不能加人，不用後端
+  const canSoloBack = () => !isSolo() && members.length === 1 && !!(stateCache.room && stateCache.room.state && stateCache.room.state.so === 1);
+  const liveGo = msg => { toast(msg); setTimeout(()=>{ location.hash = "#home"; location.reload(); }, 900); };
+  function liveOpen(){
+    let m = ""; const ks = Object.keys(MODES).filter(k => !MODES[k].solo);
+    const o = modal(`<h3>邀請別人一起住</h3><div class="modePick lvPick">${ks.map(k=>`<button data-m="${k}">${modeArt(k)}<b>${MODES[k].name}</b><i>${MODES[k].fam ? "最多 6 個人" : "2 個人"}</i></button>`).join("")}</div>
+      <div class="lvNote"><p>寵物、貓幣、等級和遊戲紀錄都會留著。</p><p>對方加入後，看得到小窩裡的記事、記帳和存錢。</p><p>換了以後 14 天都沒人加入、你也沒打開的話，小窩會自動刪除。</p><p>有人加入以後，就不能換回單人小窩了。</p></div>
+      <div class="exAct lvAct"><button class="btn sub" data-no>先不要</button><button class="btn" data-yes disabled>選一個模式</button></div>`);
+    const y = o.querySelector("[data-yes]");
+    o.querySelectorAll("[data-m]").forEach(b => b.onclick = ()=>{ SFX.select(); m = b.dataset.m; o.querySelectorAll("[data-m]").forEach(x=>x.classList.toggle("on", x===b)); y.disabled = false; y.textContent = "換成" + MODES[m].name; });
+    o.querySelector("[data-no]").onclick = ()=>{ SFX.tap(); o.remove(); };
+    y.onclick = async ()=>{ if(!m || y.disabled) return; y.disabled = true; SFX.select();
+      if(!await update("room", st=>Object.assign(st||{}, { mode:m, so:1 }))){ y.disabled = false; toast("沒有換成功，請再試一次"); return; }
+      o.remove(); liveGo("換好了！把邀請碼傳給對方吧"); };
+  }
+  async function liveBack(){ SFX.tap();
+    if(!await askConfirm("換回單人小窩？", "紀錄都會留著。邀請碼會先不能用，之後想邀請別人再換一次就好。", "換回單人")) return;
+    let n = 9; try{ n = ((await B.members()) || []).length; }catch(e){ toast("沒有換成功，請再試一次"); return; }
+    if(n > 1){ toast("已經有人加入了，不能換回單人小窩"); return; }
+    if(!await update("room", st=>{ st = Object.assign(st||{}, { mode:"solo" }); delete st.so; return st; })){ toast("沒有換成功，請再試一次"); return; }
+    liveGo("換回單人小窩了"); }
   function collapseSettings(v){
-    // 單人模式：沒有模式切換、邀請碼、聊天背景；其他模式不能切成單人
+    // 單人模式：沒有邀請碼、聊天背景；其他模式不能切成單人
     v.querySelectorAll(".box.set").forEach(box=>{ const h = box.querySelector("h2"), t = h ? I18N.zh(h) : "";
-      if(isSolo() && ["小窩模式","邀請碼","聊天背景","聊天紀錄"].includes(t)) box.remove(); });
+      if(isSolo() && ["邀請碼","聊天背景","聊天紀錄"].includes(t)) box.remove(); });
     if(!isSolo()) v.querySelectorAll('#mSet [data-m="solo"]').forEach(x=>x.remove());
     v.querySelectorAll(".box.set").forEach(box=>{
       if(box.dataset.folded) return; box.dataset.folded = "1";
@@ -7828,7 +7851,7 @@ const App = (function(){
         if(b.dataset.m!=="solo" || pendingMode==="solo") return pick();
         SFX.tap();
         const o = modal(`<div class="soloWarn">${sprite("orange","cry")}</div><h3>真的要選單人模式嗎？</h3>
-<ul class="soloList"><li>${`能玩 ${soloGames().length} 種遊戲，也能養貓`}</li><li>可以跟其他小窩的喵友連線玩</li><li>沒有聊天和通話</li><li>之後不能邀請人，也不能改成雙人</li></ul>
+<ul class="soloList"><li>${`能玩 ${soloGames().length} 種遊戲，也能養貓`}</li><li>可以跟其他小窩的喵友連線玩</li><li>沒有聊天和通話</li><li>之後想邀請別人，可以到設定換成多人小窩</li></ul>
           <p class="soloTip">兩個人一起玩會好玩很多喔 🥺<br>找朋友或另一半一起玩吧！</p>
           <button class="btn" id="swNo" style="width:100%">好，我找人一起玩</button><button class="btn sub" id="swYes" style="width:100%;margin-top:8px">還是要單人模式</button>`);
         o.querySelector("#swNo").addEventListener("click", ()=>{ SFX.tap(); o.remove(); });

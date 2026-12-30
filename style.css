@@ -2328,8 +2328,8 @@ body.solo #nav [data-go=chat],body.solo #top .duo .mid,body.solo #top .duo .who:
 .mpArt.solo .mpMid{margin-left:2px}
 .soloWarn{width:64px;margin:0 auto}.soloWarn svg{width:100%;display:block}
 .careModal .cmBox:has(.soloWarn){text-align:center}
-.soloList{display:inline-block;text-align:left;list-style:none;margin:4px 0 2px;padding:0;font-size:15px;line-height:1.9}
-.soloList li{white-space:nowrap;padding-left:22px;position:relative}
+.soloList{max-width:100%;box-sizing:border-box;display:inline-block;text-align:left;list-style:none;margin:4px 0 2px;padding:0;font-size:15px;line-height:1.45}
+.soloList li{padding:4px 0 4px 22px;overflow-wrap:anywhere;position:relative}
 .soloList li::before{content:"🐾";position:absolute;left:0;font-size:13px}
 .soloList b{font-weight:400;color:var(--pinkT)}
 .soloTip{margin:6px 0 12px;font-size:14px;line-height:1.7;color:var(--muted)}
@@ -8291,3 +8291,9 @@ button.nbFa{font:inherit;color:inherit;cursor:pointer;min-width:0}button.nbFa:ac
 @media (max-height:600px){.raMsg,.skCard,.bbCard,.btMsg,.tdMsg,.m3EndBox,.pcgMsg{max-height:calc(94dvh / var(--z,1));overflow-y:auto}.raEndDog{display:none}}
 .careModal.icModal{z-index:172}
 .ptSRow .btn{min-width:0;white-space:normal}
+
+/* 單人小窩換成多人（12/30） */
+.lvPick button{min-width:0}.modePick.lvPick{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lvNote{margin:12px 0 4px;padding:4px 12px;background:#fff6d6;color:#5a3a2a;border:3px solid #e7c98a;text-align:left;font-size:14px;line-height:1.55}.lvNote p{margin:0;padding:8px 0}.lvNote p+p{border-top:2px dotted #e7c98a}
+.exAct .btn:disabled{opacity:.5}
+.lvAct .btn{min-width:0;padding-left:4px;padding-right:4px;font-size:15px;letter-spacing:0;white-space:nowrap}.lvAct .btn[data-yes]{flex:1.5}
