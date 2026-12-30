@@ -334,7 +334,7 @@ const App = (function(){
 
   const ctx = { get me(){return me}, partner, isOnline, nameOf, catOf, players, sprite, icon, SFX, burst, toast, floatSvg, esc,
     lvHearts: () => { const s = stateCache.moqi && stateCache.moqi.state; return s ? (+s.hearts || 0) : 0; }, getState: g => gameSave(gk(g)), update: (g, fn) => { soloPlayed(g); return update(gk(g), fn); }, updErr: () => updErr, onState: (g, h) => onState(gk(g), h), notifyPartner, back: ()=>go("games") };
-  ctx.rawGetState = gameSave; ctx.rawOnState = onState;
+  ctx.rawGetState = gameSave; ctx.rawOnState = onState; ctx.rawUpdate = update;
   // 只補還沒問過的（設定頁問過就不再問伺服器）
   ctx.myCats = async () => { try{ await Promise.all([MDG.ld ? 0 : mdgLoad(), SV.ok ? 0 : svLoad(), GIFT.ok ? 0 : giftLoad(), PC.ok ? 0 : pcLoad(), BD.ok ? 0 : bdLoad(), QS.ok ? 0 : qsLoad(), TY.ok ? 0 : tyLoad(), WT.ok ? 0 : wtLoad()].map(p => Promise.resolve(p).catch(() => {}))); }catch(e){} return ownedCats(); };
   // 用自己的名字在聊天室說一句話（例如轉盤結果「傳給 ta」）；成功回傳 true

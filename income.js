@@ -101,7 +101,7 @@ function paint(){
         + (lvWk(r) ? plus("連續 7 天都有來", 5) : row("連續 7 天都有來 +5", `第 ${Math.min(r.streak % 7, 7)} 天`, "no")); } }
   else if(wk) fish = plus(solo ? "打開小窩" : "兩個人都有來", wk.both, "0") + (many ? plus("全家到齊", wk.all, "0") : "") + (solo ? "" : plus("默契大考驗 答得一樣", wk.moqi, "0")) + plus(solo ? "玩遊戲" : "你畫我猜 猜對", wk.play, "0") + plus("連續 7 天都有來", wk.week, "0");
   else fish = plus("這幾天一共", F[0], "0");
-  const food = plus("釣魚大賽 每 5 條", F[1]) + (solo ? "" : plus("早安、晚安一起打卡", F[2] * 2)) + (solo || fam ? "" : plus("你畫我猜 猜對", F[3])) + (F[0] || tab === 1 ? plus(solo ? "拿到小魚乾時一起送" : "拿到親密小魚乾時一起送", F[0]) : "") + (F[4] ? plus("領養禮、用貓幣換", F[4]) : "") + (F[5] ? row("餵貓", `−${fmt(F[5])}`, "out") : "");
+  const food = plus("釣魚大賽 每 5 條", F[1]) + (solo ? "" : plus("早安、晚安一起打卡", F[2] * 2)) + (solo ? "" : plus("你畫我猜 猜對", F[3])) + (F[0] || tab === 1 ? plus(solo ? "拿到小魚乾時一起送" : "拿到親密小魚乾時一起送", F[0]) : "") + (F[4] ? plus("領養禮、用貓幣換", F[4]) : "") + (F[5] ? row("餵貓", `−${fmt(F[5])}`, "out") : "");
   const left = Math.max(0, T[0] + T[1] + T[2] * 2 + T[3] + T[4] - T[5]), at = S.since.split("-");
   box.querySelector(".icBody").innerHTML = `<section class="icC coin">${head("coin", "買家具、飾品", S.coins)}${coin}</section><section class="icC fish">${head("fish", "升等級用，只會變多", T[0])}${fish}</section><section class="icC food">${head("food", "餵貓用，餵了會變少", left)}${food}</section>`
     + (tab > 1 && at.length === 3 ? `<p class="icN">從 ${+at[1]}/${+at[2]} 開始記的，之前的沒有紀錄</p>` : "");
@@ -133,7 +133,7 @@ function tags(id){
   if(!A) return ""; const t = [], solo = A.solo(), T = (k, n) => `<i class="icTag ${k}">${IC[k] || ""}<span>${n}</span></i>`;
   if(COIN.includes(id)) t.push(T("coin", "貓幣")); if(id === "claw" || id === "claw3d") t.push(T("coin", "用貓幣玩"));
   if(solo ? SOLO.includes(id) : id === "moqi" || id === "draw") t.push(T("fish", "小魚乾"));
-  if(id === "fishing" || (id === "draw" && !solo && !A.fam())) t.push(T("food", "貓糧"));
+  if(id === "fishing" || (id === "draw" && !solo)) t.push(T("food", "貓糧"));
   return `<span class="icTags">${t.join("") || T("fun", "純好玩")}</span>`;
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ic-open]"); if(!b || !A) return; e.preventDefault(); e.stopPropagation(); A.tap(); open(); }, true);
