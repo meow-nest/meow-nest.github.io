@@ -5057,6 +5057,9 @@ const App = (function(){
   const newsSeen = () => { try{ return JSON.parse(localStorage.getItem(NEWS_K)||"null"); }catch(e){ return null; } };
   // 更新通知可以寫 from:"YYYY-MM-DD"：那天（台灣時間）以前不顯示、也不算看過（例如聖誕活動 12/15 才出現）
   const newsLog = () => (window.CHANGELOG||[]).filter(n => !n.from || n.from <= tpDay());
+  // 外文介面只列整則都有翻譯的（12/30，舊的 137 則沒翻）；簡體、廣東話照舊全部。禮物判斷和「看過」還是用完整的 newsLog
+  const newsView = () => { const L = window.I18N && I18N.lang, D = /^(en|ja|ko)$/.test(L || "") && window["I18N_" + L.toUpperCase()], has = x => Object.prototype.hasOwnProperty.call(D, x);
+    return D ? newsLog().filter(n => has(n.title) && n.items.every(has)) : newsLog(); };
   const markNews = () => { try{ const old = newsSeen() || []; localStorage.setItem(NEWS_K, JSON.stringify([...new Set(old.concat(newsLog().map(n=>n.id)))])); }catch(e){} };
   // ---- 限定禮物（例如睡衣小貓）：看到那則通知就送 ----
   const GIFT = { has: new Set(), ok: false };
@@ -5541,7 +5544,7 @@ const App = (function(){
     });
   }
   function showNews(all){
-    const log = newsLog(); if(!log.length) return;
+    const log = newsView(); if(!log.length) return;
     const seen = new Set(newsSeen()||[]);
     const fresh = all ? log : log.filter(n=>!seen.has(n.id));
     if(!fresh.length) return;
@@ -5555,7 +5558,7 @@ const App = (function(){
     const a = o.querySelector("#nwAll"); if(a) a.addEventListener("click", ()=>{ o.remove(); showNews(true); });
   }
   // 12/23 站長：更新不再跳視窗，只在「設定」和「更新紀錄」上放紅點，點進去看過就消失
-  const newsUnseen = () => { const sn = newsSeen(); if(sn === null) return 0; const seen = new Set(sn); return newsLog().filter(n => !seen.has(n.id)).length; };
+  const newsUnseen = () => { const sn = newsSeen(); if(sn === null) return 0; const seen = new Set(sn); return newsView().filter(n => !seen.has(n.id)).length; };
   function newsDot(){
     const on = newsUnseen() > 0;
     [document.querySelector('#nav [data-go="settings"]'), document.getElementById("bNews"), document.querySelector('.setHd[data-t="其他"]')].forEach(el => {
