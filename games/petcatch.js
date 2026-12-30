@@ -28,7 +28,7 @@ function play(opts){
     ov.innerHTML = `<div class="pcgBox">
       <div class="pcgHud"><span id="pcgS">0</span><span id="pcgL"></span><span id="pcgT">45</span><button id="pcgX">✕</button></div>
       <canvas id="pcgC"></canvas>
-      <div class="pcgMsg" id="pcgM"><b>🐟 接小魚乾</b><p>手指左右滑動，讓貓咪接住掉下來的東西！<br>小魚乾 +1・金魚 +5・愛心 +3・時鐘 +5 秒<br>小心水滴和毛線球，碰到 3 次就結束</p><p class="pcgSm">接到幾分就拿到幾個貓幣 🪙（兩個人共用）</p><button class="btn" id="pcgGo">開始！</button></div>
+      <div class="pcgMsg" id="pcgM"><b>接小魚</b><p>手指左右滑動，讓貓咪接住掉下來的東西！<br>小魚 +1・金魚 +5・愛心 +3・時鐘 +5 秒<br>小心水滴和毛線球，碰到 3 次就結束</p><p class="pcgSm">接到幾分就拿到幾個貓幣 🪙（兩個人共用）</p><button class="btn" id="pcgGo">開始！</button></div>
     </div>`;
     document.body.appendChild(ov);
     const cv = ov.querySelector("#pcgC"), g = cv.getContext("2d"), $ = q => ov.querySelector(q);
@@ -79,7 +79,7 @@ function play(opts){
     function end(){
       running = false; cancelAnimationFrame(raf); draw(); hud(); snd(score>0?"level":"miss");
       const best = Math.max(opts.best||0, score);
-      $("#pcgM").innerHTML = `<b>${lives<=0?"喵嗚～被打到 3 次了":"時間到！"}</b><p class="pcgBig">🪙 ${score}</p><p>拿到 ${score} 個貓幣${score>(opts.best||0)&&score>0?"・🎉 新紀錄！":`・最高紀錄 ${best}`}</p><button class="btn" id="pcgAgain">再玩一次</button><button class="btn sub" id="pcgDone">回房間</button>`;
+      $("#pcgM").innerHTML = `<b>${lives<=0?"喵嗚～被打到 3 次了":"時間到！"}</b><p class="pcgBig">🪙 ${score}</p><p>${score>(opts.best||0)&&score>0?"🎉 新紀錄！":`最高紀錄 ${best}`}</p>${window.Income ? Income.got("coin", score, "接到幾分就是幾個貓幣") : ""}<button class="btn" id="pcgAgain">再玩一次</button><button class="btn sub" id="pcgDone">回房間</button>`;
       $("#pcgM").style.display = "";
       const give = score; opts.best = best;
       Promise.resolve(opts.onScore && opts.onScore(give)).catch(()=>{});

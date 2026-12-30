@@ -660,7 +660,7 @@ App.registerGame({
         ${run.tal.length ? `<div class="clTals">${tals(run).map(talChip).join("")}</div>` : ""}
         ${bd.length ? `<div class="clBdg">${bd.map(x => `<span>${I(BICON[x[0]])}${e2(x[1])}</span>`).join("")}</div>` : ""}
         <details class="clMem"><summary>${e2("完整的喵生回憶（{x}）", { x: run.mem.length })}</summary><ol>${run.mem.map(x => `<li>${memT(x)}</li>`).join("")}</ol></details>
-        <div class="k" style="text-align:center">得到 ${coins} 個貓幣，送進養貓房間了</div>
+        ${window.Income ? Income.got("coin", coins, "每活 2 歲 1 個貓幣，最多 12 個") : ""}
         ${kids.length ? `<div class="clHeir"><div class="clPH">傳承：接著玩孩子的一生</div>${kids.map(k => `<button data-kid="${k.id}"><span>${Pix.sprite(k.c || run.c, "happy")}</span><b>${e2(k.n)}</b><small>${e2("第 {g} 代", { g: run.gen + 1 })}・${e2("好感度 {x}", { x: k.a })}</small></button>`).join("")}<div class="k">孩子會繼承一個天賦，好感度越高，出生時屬性越好。</div></div>` : ""}
         <button class="btn sub" id="clSave">${I("camera")}${e2("把相簿存成圖片")}</button>
         <button class="btn" id="clAgain">再活一次</button><button class="btn sub" id="clHome">回到大廳</button></div>`;

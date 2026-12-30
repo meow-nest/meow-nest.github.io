@@ -296,7 +296,7 @@ const App = (function(){
     return stateCache[game] || null;
   }
   const gameSave = async k => { const c = await getState(k); return c && c.state == null ? null : c; };   // 給遊戲用：整份壞掉就當作沒有存檔，遊戲會自己重新開一局
-  function emitState(game){ (stateSubs[game]||[]).forEach(h=>{ try{ h(stateCache[game] ? clone(stateCache[game].state) : null); }catch(e){ console.error(e); } }); if(game==="moqi") renderMeter(); if(game==="notes") refreshTiles(); }
+  function emitState(game){ (stateSubs[game]||[]).forEach(h=>{ try{ h(stateCache[game] ? clone(stateCache[game].state) : null); }catch(e){ console.error(e); } }); if(game==="moqi") renderMeter(); if(game==="notes") refreshTiles(); if(window.Income && (game==="pet" || game==="moqi" || game==="daily" || game==="fishing" || game==="draw")) Income.refresh(); }
   let updErr = "";   // 最近一次 update 失敗的原因（"too_big"＝存檔超過 20KB、"net"＝連不上）
   async function update(game, fn){
     updErr = "";
@@ -304,6 +304,7 @@ const App = (function(){
       const cur = await getState(game);
       const ns = fn(clone(cur ? cur.state : null));
       if(ns===undefined) return null;
+      if(game === "pet" && window.Income){ try{ Income.book(cur && cur.state, ns); }catch(e){ console.error(e); } }   // 記下貓幣從哪來（income.js）
       let v;
       // 以前存檔失敗（太大、網路斷掉）會直接丟錯誤，畫面上什麼都不說、剛寫的東西也不見 → 改成回傳 null 並記下原因
       try{ v = await B.casState(game, cur ? cur.version : 0, ns); }
@@ -313,7 +314,7 @@ const App = (function(){
         updErr = "net"; toast("連不上伺服器，這次沒有存到，等一下再試"); return null; }
       if(v){
         // 貓幣由伺服器檢查（超過上限會被扣回去），所以存完再讀一次伺服器上真正的樣子
-        if(game==="pet"){ const real = await B.getState(game).catch(()=>null); if(real && real.version===v){ stateCache[game] = { version:v, state:real.state }; emitState(game);
+        if(game==="pet"){ const real = await B.getState(game).catch(()=>null); if(real && real.version===v){ stateCache[game] = { version:v, state:real.state }; if(window.Income) Income.credited(real.state); emitState(game);
             // 伺服器有每日上限：沒有全部入帳就要老實告訴玩家，不然會以為壞掉
             const c0 = Math.floor(+(cur && cur.state && cur.state.coins) || 0), want = Math.floor(+(ns && ns.coins) || 0) - c0, got = Math.floor(+(real.state && real.state.coins) || 0) - c0;
             if(want > 0 && got < want) setTimeout(() => toast(got <= 0 ? "今天的貓幣已經賺滿 1,500 個囉！<br>這次沒有入帳，半夜 12 點後就能繼續賺" : want > 100 && got === 100 ? "一場遊戲最多入帳 100 個貓幣，<br>這次入帳 100 個" : `今天的貓幣快賺滿了（每天最多 1,500 個）<br>這次只入帳 ${got} 個，半夜 12 點後重新計算`, 5200), 600);
@@ -566,6 +567,7 @@ const App = (function(){
     if(document.body) go2(); else document.addEventListener("DOMContentLoaded", go2);
   })();
   // 首頁：稱號自己佔一整行（點一下可以放大看）；下面是「今日簽到」和「小魚乾」左右並排
+  const fishI = () => window.Income ? Income.IC.fish : icon("fish");   // 親密小魚乾的圖示（12/30 起粉紅色，跟貓糧分開）
   function renderMeter(){
     const s = stateCache.moqi && stateCache.moqi.state; const h = s ? (+s.hearts||0) : 0; const L=lvInfo(h);
     const frac = L.next ? (h-L.cur)/(L.next-L.cur) : 1;
@@ -573,8 +575,8 @@ const App = (function(){
     if(tr){ const sig = h + roomWing + roomWc + roomDc + roomMode + "|" + roomTl; if(tr.dataset.sig !== sig){ tr.dataset.sig = sig; tr.innerHTML = `<span class="ttlBig">${myTtl(h)}</span><span class="ttlTap">點一下放大看</span>`; }
       if(!tr.dataset.b){ tr.dataset.b = "1"; tr.addEventListener("click", ()=>{ SFX.tap(); ttlZoom(); }); } }
     const el=$("meter"); if(!el) return;
-    el.innerHTML = `<div class="fcH">${icon("fish")}<b>${h}</b></div><div class="fcT">${isSolo() ? "小魚乾" : "親密小魚乾"}</div><span class="segs">${[...Array(8)].map((_,i)=>`<i class="${i<Math.round(frac*8)?'f':''}"></i>`).join("")}</span><div class="fcN">再 <b>${L.next-h}</b> 條升 Lv${L.n+1}</div><div class="fcR">${icon("crown")}排行榜</div>`;
-    if(!el.dataset.rk){ el.dataset.rk = "1"; el.addEventListener("click", ()=>{ SFX.tap(); lvRank(); }); window.addEventListener("resize", ()=>meterFit(el)); }
+    el.innerHTML = `<div class="fcH">${fishI()}<b>${h}</b><i class="fcQ">?</i></div><div class="fcT">${isSolo() ? "小魚乾" : "親密小魚乾"}</div><span class="segs">${[...Array(8)].map((_,i)=>`<i class="${i<Math.round(frac*8)?'f':''}"></i>`).join("")}</span><div class="fcN">再 <b>${L.next-h}</b> 條升 Lv${L.n+1}</div><div class="fcR">${icon("crown")}排行榜</div>`;
+    if(!el.dataset.rk){ el.dataset.rk = "1"; el.addEventListener("click", e=>{ SFX.tap(); if(e.target.closest(".fcR") || !window.Income) lvRank(); else Income.open(); }); window.addEventListener("resize", ()=>meterFit(el)); }
     meterFit(el);
   }
   // 小魚乾那一條：「親密小魚乾」放不下整個字就整個藏起來（不要被切一半）
@@ -582,7 +584,7 @@ const App = (function(){
   function ttlZoom(){
     const s = stateCache.moqi && stateCache.moqi.state; const h = s ? (+s.hearts||0) : 0; const L = lvInfo(h);
     const o = modal(`<div class="tzStage"><span class="tzBadge">${myTtl(h)}</span></div>
-      <div class="tzInfo"><b>${esc(L.name)}</b><span>${icon("fish")} ${h} 條・再 ${L.next-h} 條升 Lv${L.n+1}</span></div>
+      <div class="tzInfo"><b>${esc(L.name)}</b><span>${fishI()} ${h} 條・再 ${L.next-h} 條升 Lv${L.n+1}</span></div>
       <div class="tzBtns"><button class="btn sub" id="tzBook">${icon("star")} 稱號圖鑑</button><button class="btn sub" id="tzRank">${icon("crown")} 排行榜</button></div><button class="btn sub tzOwn" id="tzOwn">${icon("crown")} 看站長小窩的稱號</button>
       <button class="btn" id="tzOk" style="width:100%;margin-top:8px">關閉</button>`, "tzModal");
     o.querySelector("#tzOk").addEventListener("click", ()=>o.remove());
@@ -955,7 +957,7 @@ const App = (function(){
     const pins = gPins(); gl.sort((a,b)=>{ const x = pins.indexOf(a.id), y = pins.indexOf(b.id); return (x<0?1e9:x) - (y<0?1e9:y); });
     const gCard = (g, sm) => g.wip && !isAdmin ? `<div class="gcard soon wip" data-wip="1"><span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span><span class="gd">🚧 待開發中</span></div>`
       : sm ? `<button class="gRc" data-g="${g.id}"><span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span><span class="gn">${esc(g.name)}</span></button>`
-      : `<button class="gcard${G_CAT[g.id] === "fortune" ? " fzCard" : ""}${waitingTa && !canAlone(g) ? " needTa" : ""}${pins.includes(g.id) ? " pinned" : ""}" data-g="${g.id}">${pins.includes(g.id) || pinEdit ? `<span class="gPin">${pins.includes(g.id) ? "置頂" : "＋置頂"}</span>` : ""}<span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span>${isNewG(g) ? `<span class="gNew">NEW</span>` : ""}${zhOnlyG(g) ? `<span class="gZh">中文</span>` : ""}<span class="gn">${esc(g.name)}</span><span class="gd">${esc(g.desc)}</span>${waitingTa && !canAlone(g) ? `<span class="gb gWait">等 ta 加入</span>` : g.wip?`<span class="gb">🚧 測試中</span>`:g.badge&&g.badge()?`<span class="gb">${esc(g.badge())}</span>`:""}</button>`;
+      : `<button class="gcard${G_CAT[g.id] === "fortune" ? " fzCard" : ""}${waitingTa && !canAlone(g) ? " needTa" : ""}${pins.includes(g.id) ? " pinned" : ""}" data-g="${g.id}">${pins.includes(g.id) || pinEdit ? `<span class="gPin">${pins.includes(g.id) ? "置頂" : "＋置頂"}</span>` : ""}<span class="gi">${window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon()}</span>${isNewG(g) ? `<span class="gNew">NEW</span>` : ""}${zhOnlyG(g) ? `<span class="gZh">中文</span>` : ""}<span class="gn">${esc(g.name)}</span>${window.Income && G_CAT[g.id] !== "fortune" ? Income.tags(g.id) : ""}<span class="gd">${esc(g.desc)}</span>${waitingTa && !canAlone(g) ? `<span class="gb gWait">等 ta 加入</span>` : g.wip?`<span class="gb">🚧 測試中</span>`:g.badge&&g.badge()?`<span class="gb">${esc(g.badge())}</span>`:""}</button>`;
     const tabs = G_TABS.filter(([k]) => k === "all" || gl.some(g => gCatOf(g) === k));
     if(!tabs.some(([k]) => k === gTab)) gTab = "all";
     const gPanel = () => {
@@ -4511,12 +4513,12 @@ const App = (function(){
     ckRefresh();
     if(!r || !r.got) return;
     const t = r.all ? (r.week ? `全家都到齊，還連續 ${r.streak} 天！小魚乾 +${r.got}` : `全家今天都到齊了！小魚乾 +${r.got}`) : isSolo() ? (r.week ? `連續 ${r.streak} 天都有來！小魚乾 +${r.got}` : `今天來小窩了！小魚乾 +${r.got}`) : r.week ? `兩個人連續 ${r.streak} 天都有來！親密小魚乾 +${r.got}` : `兩個人今天都來了！親密小魚乾 +${r.got}`;
-    setTimeout(()=>{ toast(`${icon("fish")} ${t}`); SFX.coin && SFX.coin(); }, 2500);
+    setTimeout(()=>{ toast(`${fishI()} ${t}`); SFX.coin && SFX.coin(); }, 2500);
   }
   let lvPlayBusy = false;
   ctx.lvPlay = async (game) => {
     if(lvPlayBusy || (!partner() && !isSolo())) return; lvPlayBusy = true;
-    try{ const r = await B.rpc("lv_play", { p_game: String(game || "").slice(0, 20) }); if(r && r.ok) setTimeout(()=>toast(`${icon("fish")} ${isSolo() ? "玩遊戲，小魚乾" : "一起玩遊戲，親密小魚乾"} +1（今天 ${r.n}/3）`), 1200); }catch(e){}
+    try{ const r = await B.rpc("lv_play", { p_game: String(game || "").slice(0, 20) }); if(r && r.ok) setTimeout(()=>toast(`${fishI()} ${isSolo() ? "玩遊戲，小魚乾" : "一起玩遊戲，親密小魚乾"} +1（今天 ${r.n}/3）`), 1200); }catch(e){}
     lvPlayBusy = false;
   };
 
@@ -4566,7 +4568,7 @@ const App = (function(){
     const old = roomMode; roomMode = validMode(o.mode); const nm = lvName(L.n); roomMode = old;
     const m = modal(`<div class="ownHd">${icon("crown")}<b>站長小窩</b></div><div class="ownCats">${cats}</div>
       <div class="tzStage"><span class="tzBadge" id="owBadge">${ownerTtl(o)}</span></div>${ownSw(o)}
-      <div class="tzInfo"><b>${esc(nm)}</b><span>${icon("fish")} ${o.h} 條小魚乾</span></div>
+      <div class="tzInfo"><b>${esc(nm)}</b><span>${fishI()} ${o.h} 條小魚乾</span></div>
       <div class="k" style="text-align:center;margin-top:6px">每天來小窩、一起玩遊戲就能拿小魚乾升等級，總有一天也能長出這樣的翅膀！<br>站長小窩不參加排名，把名次留給大家～</div>
       <button class="btn" id="owOk" style="width:100%;margin-top:10px">我也要努力！</button>`, "tzModal ownModal");
     m.querySelector("#owOk").addEventListener("click", ()=>m.remove());
@@ -4600,7 +4602,7 @@ const App = (function(){
       const names = me ? mine.map(esc).join(sep) : w.map(m=>esc(m.name)).join(sep);
       const cats = cl.slice(0, 2).map(c=>`<span>${sprite(c||"orange",isFam() ? "happy" : "love",{plain:true})}</span>`).join("") + (cl.length > 2 ? `<em class="lrMore">+${cl.length - 2}</em>` : "");
       const th = (wk || (r && r.season)) ? (x.tot || 0) : x.h;   // 家人總排行換季（update_120）：排名用 h，稱號照舊用全部的小魚乾 tot
-      return `<div class="lrRow ${me?"me":""} ${x.rk<=3?"top"+x.rk:""}"><b class="lrRk">${x.rk<=3 ? icon("crown") : ""}<i>${x.rk}</i></b><span class="lrCats">${cats}</span><span class="lrWho"><b>${names}</b><span class="lrT">${(() => { const dv = me ? roomWing === "devil" : x.wing === "devil"; return ttlHtml(th, dv ? "devil" : "angel", true, dv ? { dc: me ? roomDc : validDc(x.dc) } : (me ? roomWc : validWc(x.wc))); })()}</span></span><span class="lrH">${icon("fish")}${wk ? "+" : ""}${x.h}</span></div>`; };
+      return `<div class="lrRow ${me?"me":""} ${x.rk<=3?"top"+x.rk:""}"><b class="lrRk">${x.rk<=3 ? icon("crown") : ""}<i>${x.rk}</i></b><span class="lrCats">${cats}</span><span class="lrWho"><b>${names}</b><span class="lrT">${(() => { const dv = me ? roomWing === "devil" : x.wing === "devil"; return ttlHtml(th, dv ? "devil" : "angel", true, dv ? { dc: me ? roomDc : validDc(x.dc) } : (me ? roomWc : validWc(x.wc))); })()}</span></span><span class="lrH">${fishI()}${wk ? "+" : ""}${x.h}</span></div>`; };
     const top = (r && r.top) || [], me = r && r.mine;
     o.querySelector("#lrL").innerHTML = (top.length ? top.map(x=>row(x, x.me)).join("") : `<div class="k" style="text-align:center;padding:20px">還沒有人上榜，快去玩默契大考驗！</div>`)
       + (me && !top.some(x=>x.me) ? `<div class="lrGap">⋯</div>${row(me, true)}` : "")
@@ -5957,7 +5959,7 @@ const App = (function(){
     else { const x = (st && st.days && st.days[k] && st.days[k][slot]) || {};
       btn = x[me.uid] ? `<button class="btn sub" disabled>${SLOT[slot][0]} 你今天說過${SLOT[slot][1]}了${x[p.user_id]?" 💗":"，等 ta"}</button>`
                       : `<button class="btn" id="dyBtn">${SLOT[slot][0]} 跟 ${esc(p.name)} 說${SLOT[slot][1]}</button>`; }
-    return `<div class="box daily" id="dailyBox"><div class="careHd">📅 早安晚安打卡<span>兩個人都說了才算一天 · 每次 +2 🐟</span></div>${row("m")}${row("n")}${dyWhen(slot)}${btn}</div>`;
+    return `<div class="box daily" id="dailyBox"><div class="careHd">📅 早安晚安打卡<span>兩個人都說了才算一天 · 每次貓糧 +2</span></div>${row("m")}${row("n")}${dyWhen(slot)}${btn}</div>`;
   }
   function famDailyCard(st, k, slot){
     const ps = famGreeters(k), x = (st && st.days && st.days[k] && st.days[k][slot]) || {}, said = ps.filter(m => x[m.user_id]).length;
@@ -5988,10 +5990,10 @@ const App = (function(){
     SFX.select();
     const [ic, word] = SLOT[slot];
     const fam = isFam(), left = fam ? famGreeters(k).filter(m => !(ns.days[k][slot]||{})[m.user_id]).length : 0;
-    const body = completed ? (fam ? `${ic} ${me.name} 也說${word}了！全家都到齊，${word}連續 🔥${n} 天` : `${ic} ${me.name} 也說${word}了！${word}連續 🔥${n} 天・小魚乾 +2 🐟`)
+    const body = completed ? (fam ? `${ic} ${me.name} 也說${word}了！全家都到齊，${word}連續 🔥${n} 天` : `${ic} ${me.name} 也說${word}了！${word}連續 🔥${n} 天・貓糧 +2`)
       : `${ic} ${me.name} 說${word}！${slot==="m"?"今天也要加油喔":"好好睡喔"} 💗${fam && left ? `（還差 ${left} 人）` : ""}`;
     try{ const row = await B.send(body, "greet", me.name, me.cat); addMessage(row); }catch(e){}
-    if(completed){ SFX.level(); burst(); toast(fam ? `${sprite(me.cat||"orange","love")} 全家都說${word}了！連續 ${n} 天` : `${sprite(me.cat||"orange","love")} ${word}連續 ${n} 天！我們的貓多了 2 條小魚乾`, 3500); }
+    if(completed){ SFX.level(); burst(); toast(fam ? `${sprite(me.cat||"orange","love")} 全家都說${word}了！連續 ${n} 天` : `${sprite(me.cat||"orange","love")} ${word}連續 ${n} 天！貓糧 +2`, 3500); }
     else toast(fam ? `${sprite(me.cat||"orange", slot==="m"?"wave":"sleep")} 已經跟全家說${word}，還差 ${left} 人就算一天` : `${sprite(me.cat||"orange", slot==="m"?"wave":"sleep")} 已經跟 ${esc(p.name)} 說${word}，等 ta 也說就算一天`);
   }
   function onMood(st){
@@ -8218,6 +8220,14 @@ ${out.join("\n")}
     onState("room", st=>{ const m = validMode(st && st.mode), w = st && st.wing === "devil" ? "devil" : "angel", wc = validWc(st && st.wc), dc = validDc(st && st.dc), tl = validTl(st && st.tl); if(m!==roomMode || w!==roomWing || wc!==roomWc || dc!==roomDc || tl!==roomTl){ roomMode = m; roomWing = w; roomWc = wc; roomDc = dc; roomTl = tl; render(); } });
     for(const g of ["daily","pet","fishing","album","notes"]) await getState(g).catch(()=>{});
     onState("album", onAlbumState);
+    // 我們的收入（income.js，12/30）
+    if(window.Income){ const stt = k => stateCache[k] && stateCache[k].state; let incRd = false;
+      Income.init({ uid: () => me.uid, solo: isSolo, fam: isFam, people: () => members.length, modal, tap: () => SFX.tap(), rpc: (f, a) => B.rpc(f, a), pet: () => stt("pet"), update: f => update("pet", f),
+        totals: () => { if(!incRd) return null; let fish = 0; const f = stt("fishing") || {}, dx = f.dex || {}, dp = f.deep || {}; for(const u in dx) for(const i in dx[u]) fish += +dx[u][i] || 0; for(const u in dp) fish += +dp[u] || 0;
+          return [(stt("moqi") || {}).hearts, Math.floor(fish / 5), (stt("daily") || {}).done, (stt("draw") || {}).solved]; },
+        ready: async () => { try{ for(const g of ["moqi", "daily", "fishing", "draw", "pet"]) await getState(g); incRd = true; await gNeed("pet"); return true; }catch(e){ return false; } } });
+      const incSnap = () => { if(document.visibilityState === "visible" && !curGame) Income.snap().catch(() => {}); };
+      setTimeout(incSnap, 7000); setInterval(incSnap, 6e5); document.addEventListener("visibilitychange", () => setTimeout(incSnap, 3000)); }
     await getState("voice").catch(()=>{});
     onState("voice", ()=>{ if(chatVisible()) drawList(false); });
     await getState("pins").catch(()=>{});

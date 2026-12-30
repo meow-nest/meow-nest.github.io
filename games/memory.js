@@ -70,7 +70,7 @@ App.registerGame({
       if(!alive || view !== "solo") return;
       const end = document.createElement("div"); end.className = "m3End";
       end.innerHTML = `<div class="m3EndBox">${Pix.sprite(ctx.me.cat || "orange", rec ? "love" : "happy")}<h3>${rec ? "🎉 新紀錄！" : "全部配對完成！"}</h3><div class="m3Big2">${moves} 步</div>
-        <div class="k">花了 ${(sec/60)|0} 分 ${sec%60} 秒</div>${foe != null ? `<div class="k">${esc(p.name)} 的最佳：${foe} 步</div>` : ""}<div class="k">得到 ${coins} 個貓幣 🪙</div>
+        <div class="k">花了 ${(sec/60)|0} 分 ${sec%60} 秒</div>${foe != null ? `<div class="k">${esc(p.name)} 的最佳：${foe} 步</div>` : ""}${window.Income ? Income.got("coin", coins, "越少步拿越多，最多 3 個") : ""}
         <button class="btn" id="mmAgain">再玩一次</button><button class="btn sub" id="mmLob">回到大廳</button></div>`;
       el.querySelector(".mm").appendChild(end);
       end.querySelector("#mmAgain").addEventListener("click", solo);

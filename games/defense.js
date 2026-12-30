@@ -161,7 +161,8 @@ App.registerGame({
     }
     function showEnd(won, wave){
       if(!G) return; G.ended = true; const m = el.querySelector("#tdMsg"); if(!m) return; m.classList.remove("hidden");
-      m.innerHTML = won ? `<b>🏆 守住罐罐了！</b><p>撐過全部 ${WAVES} 波，老鼠王也被打跑了</p><p>${wave*3 + 30} 個貓幣送進養貓房間 🪙</p>` : `<b>罐罐被偷光了 (´；ω；\`)</b><p>撐到第 ${wave} 波</p><p>${wave*3} 個貓幣送進養貓房間 🪙</p>`;
+      m.innerHTML = won ? `<b>🏆 守住罐罐了！</b><p>撐過全部 ${WAVES} 波，老鼠王也被打跑了</p>` : `<b>罐罐被偷光了 (´；ω；\`)</b><p>撐到第 ${wave} 波</p>`;
+      if(window.Income) m.innerHTML += Income.got("coin", wave*3 + (won ? 30 : 0), won ? "撐過一波 3 個，全部守住再加 30 個" : "撐過一波 3 個貓幣");
       m.innerHTML += `<button class="btn" id="tdAgain">再守一次</button><button class="btn sub" id="tdHome">回大廳</button>`;
       won ? (SFX.match(), ctx.burst()) : SFX.miss();
       el.querySelector("#tdAgain").addEventListener("click", ()=>{ if(!partnerOn()){ ctx.toast("對方不在線上了"); return; } ctx.update("defense", st=>{ st = st || {}; st.run = Date.now(); st.live = true; return st; }); });

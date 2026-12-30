@@ -51,7 +51,7 @@ App.registerGame({
       el.innerHTML = `<div class="box btLobby">
         <div class="btHero"><canvas id="btHero" width="200" height="90"></canvas></div>
         <p class="btIntro">兩隻貓坐上同一條龍舟！<b>${side()==="L" ? "你划左邊" : "你划右邊"}</b>，${esc(ctx.partner() ? ctx.partner().name : "ta")} 划另一邊。<br>只划一邊船會轉彎，<b>兩個人一起划</b>才會直直往前衝！</p>
-        <div class="btHow"><span>點「划！」划一下槳</span><span>兩個人差不多同時划：同步加速</span><span>撞到石頭和河岸會變慢</span><span>撿小魚乾：每 2 條換 1 個貓幣</span></div>
+        <div class="btHow"><span>點「划！」划一下槳</span><span>兩個人差不多同時划：同步加速</span><span>撞到石頭和河岸會變慢</span><span>撿到的魚每 2 條換 1 個貓幣</span></div>
         <div class="cpOn">${ctx.partner() ? (partnerOn() ? `🟢 ${esc(ctx.partner().name)} 在線上，可以出發！` : `⚪ ${esc(ctx.partner().name)} 不在線上，要兩個人一起划`) : "等 ta 加入小窩"}</div>
         <div class="btCourses">${COURSES.map((c,i)=>`<button data-c="${i}" ${open(i)?"":"disabled"} class="th-${c.theme}"><b>${esc(c.n)}</b><span>${esc(c.desc)}</span><i>${best[i]!=null ? `最快 ${fmt(best[i])}` : open(i) ? "▶ 出發" : "🔒 先划完上一條"}</i></button>`).join("")}</div></div>`;
       // little boat picture
@@ -152,7 +152,7 @@ App.registerGame({
     function showEnd(t, fish, sync){
       if(!G) return; G.ended = true; const m = el.querySelector("#btMsg"); if(!m) return; m.classList.remove("hidden");
       const best = s && s.best && s.best[G.c.id];
-      m.innerHTML = `<b>🏁 抵達終點！</b><p class="btBig">${fmt(t)}</p><p>同步划了 ${sync} 次・撿到 🐟 ${fish}${Math.floor(fish/2) ? `<br>${Math.floor(fish/2)} 個貓幣送進養貓房間 🪙` : ""}</p>${best==null || t <= best ? "<p>🎉 新紀錄！</p>" : `<p>最快 ${fmt(best)}</p>`}
+      m.innerHTML = `<b>🏁 抵達終點！</b><p class="btBig">${fmt(t)}</p><p>同步划了 ${sync} 次・撿到 🐟 ${fish}</p>${best==null || t <= best ? "<p>🎉 新紀錄！</p>" : `<p>最快 ${fmt(best)}</p>`}${window.Income ? Income.got("coin", Math.floor(fish/2), `撿到 ${fish} 條魚，每 2 條換 1 個貓幣`) : ""}
         <button class="btn" id="btAgain">再划一次</button><button class="btn sub" id="btHome">回大廳</button>`;
       SFX.match(); ctx.burst();
       el.querySelector("#btAgain").addEventListener("click", ()=>{ if(!partnerOn()){ ctx.toast("對方不在線上了"); return; } ctx.update("boat", st=>{ st = st || {}; st.run = Date.now(); st.seed = (Math.random()*1e9)|0; st.live = true; return st; }); });

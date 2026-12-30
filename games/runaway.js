@@ -314,7 +314,7 @@ function play(opts){
     function end(){
       const score = Math.floor(R.dist) + R.fish*10, coins = Math.floor(R.fish/2), best = Math.max(opts.best||0, score), rec = score > (opts.best||0);
       $("#raM").innerHTML = `<div class="raEndDog">${dogSvg()}</div><b>${R.msg}</b><p>狗狗追上來舔你了 🐶💦</p><p class="raSc">${score} 分</p><p>跑了 ${Math.floor(R.dist)} m・撿到 🐟 ${R.fish}${R.gold?`（金魚 ${R.gold}）`:""}</p>
-        <p>${rec ? "🎉 新紀錄！" : `最高紀錄 ${best} 分`}${coins && opts.hasPet ? `<br>${coins} 個貓幣送進養貓房間了 🪙` : ""}</p>
+        <p>${rec ? "🎉 新紀錄！" : `最高紀錄 ${best} 分`}</p>${window.Income ? Income.got("coin", coins, `撿到 ${R.fish} 條魚，每 2 條換 1 個貓幣`) : ""}
         <button class="btn" id="raAgain">再跑一次</button><button class="btn sub" id="raHome">回大廳</button>`;
       $("#raM").classList.remove("hidden"); opts.best = best; snd(rec ? "level" : "miss");
       Promise.resolve(opts.onEnd && opts.onEnd({ score, dist:Math.floor(R.dist), fish:R.fish, coins, rec })).catch(()=>{});
@@ -350,7 +350,7 @@ App.registerGame({
         <div class="raBest"><div><b>${esc(ctx.me.name)}</b><span>${best[me()]||0} 分</span></div>${p?`<div><b>${esc(p.name)}</b><span>${best[p.user_id]||0} 分</span></div>`:""}</div>
         <button class="btn raGo" id="raGo">🏃 開始逃跑！</button>
         <button class="skRkB" id="raRk">${ctx.icon("crown")}全站排行榜</button>
-        <div class="k" style="text-align:center">撿到的小魚乾每 2 條換 1 個貓幣，會送進養貓房間 🪙</div></div>`;
+        <div class="k" style="text-align:center">撿到的魚每 2 條換 1 個貓幣</div></div>`;
       el.querySelector("#raGo").addEventListener("click", go);
       el.querySelector("#raRk").addEventListener("click", rank);
     }

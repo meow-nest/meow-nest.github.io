@@ -630,7 +630,8 @@ App.registerGame({
       clearT(); game.phase = "end";
       const prevBest = (s && s.best && s.best[me()]) || 0, bk = game.deep ? s2 : s, prevDex = Object.keys((bk && bk.dex && bk.dex[me()])||{});
       const newOnes = [...new Set(game.caught)].filter(id=>!prevDex.includes(String(id)));
-      await save({ final:true });
+      const fishTot = () => { let n = 0; const d = (s && s.dex) || {}, p = (s && s.deep) || {}; for(const u in d) for(const i in d[u]) n += +d[u][i] || 0; for(const u in p) n += +p[u] || 0; return n; }, fd0 = Math.floor(fishTot()/5);
+      const sv = await save({ final:true }); if(sv) s = sv;
       const rec = game.score > prevBest, rr = game.race, mySc = game.score;
       if(rr) await ctx.update("fishrace", r => { if(!r || r.round !== rr) return undefined; r.done = r.done || {}; r.scores = r.scores || {}; r.done[me()] = true; r.scores[me()] = mySc; return r; });
       if(rec && game.score>0){ ctx.notifyPartner(`${ctx.me.name} 在「釣魚大賽」刷新紀錄：${game.score} 分！`); }
@@ -638,6 +639,7 @@ App.registerGame({
         <div class="fsScore">${game.score} 分${rec&&game.score?`<em>新紀錄！</em>`:""}</div>
         <div><span>釣到 ${game.caught.length} 條魚</span>${newOnes.length?`<span>・</span><b>新圖鑑 +${newOnes.length}</b>`:""}</div>
         <div class="fsGot">${game.caught.map(id=>`<span title="${esc(byId(id).n)}">${artOf(byId(id))}</span>`).join("")||"（今天魚都不太餓…）"}</div>
+        ${window.Income ? Income.got("food", Math.floor(fishTot()/5) - fd0, `每釣 5 條魚 1 份貓糧`, `再釣 ${5 - fishTot()%5} 條就有下一份`) : ""}
         ${rr ? `<div class="fsRank big" id="fsRaceEnd"></div>` : ""}
         <button class="btn" id="fsAgain">${rr ? "自己再練習一場" : "再釣一場"}</button><button class="btn sub" id="fsHome" style="width:100%;margin-top:8px">回釣魚池</button></div>`;
       if(rec && game.score){ SFX.level(); ctx.burst(); } else SFX.next();

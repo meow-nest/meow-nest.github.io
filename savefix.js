@@ -119,7 +119,7 @@ const RULE = {
     if(s.phase === "pick" && !s.opts.length || s.phase === "draw" && !s.word) return null;
     return s; },
   claw: s => { if(has(s, "col")) s.col = omap(s.col, c => isO(c) ? nmap(c) : null); setM(s, "luck"); if(has(s, "tries")) s.tries = omap(s.tries, t => isO(t) ? Object.assign(t, { n: num(t.n, 0) }) : null); return s; },
-  pet: s => { ["coins", "gift", "spent", "earned"].forEach(k => { if(has(s, k)) s[k] = num(s[k], 0); }); if(has(s, "log")) s.log = arr(s.log, isO).map(l => { if(has(l, "n")) l.n = num(l.n, 0); return l; }); if(has(s, "cats")) s.cats = arr(s.cats); return s; },
+  pet: s => { ["coins", "gift", "spent", "earned"].forEach(k => { if(has(s, k)) s[k] = num(s[k], 0); }); if(has(s, "log")) s.log = arr(s.log, isO).map(l => { if(has(l, "n")) l.n = num(l.n, 0); return l; }); if(has(s, "cats")) s.cats = arr(s.cats); if(has(s, "inc") && !(s.inc && typeof s.inc === "object" && !Array.isArray(s.inc))) delete s.inc; return s; },
   wheel: s => { if(has(s, "list")) s.list = arr(s.list, w => isO(w) && Array.isArray(w.opts)); if(has(s, "hist") && !isO(s.hist)) s.hist = {}; return s; },
   pins: listOf, notes: listOf,
   fight: s => isO(s.hp) && isO(s.en) ? s : null,   // 其他欄位 fight.js 的 clean() 會整理

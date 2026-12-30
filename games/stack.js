@@ -181,7 +181,7 @@ function play(opts){
       const E = $("#skEnd"); E.classList.remove("hidden");
       E.innerHTML = `<div class="skCard"><div class="skCardCats">${["orange","calico","gray"].map(c=>`<span>${Pix.sprite(c, "loaf")}</span>`).join("")}</div>
         <h3>${rec ? "🎉 新紀錄！" : "掉下去了～"}</h3><p class="skBig">${score} 分</p>
-        <p>疊了 <b>${floors}</b> 層・完美 <b>${perfects}</b> 次${!rec && opts.best ? `<br>最高紀錄 ${opts.best} 分` : ""}${coins && opts.hasPet ? `<br>${coins} 個貓幣送進養貓房間了 🪙` : ""}</p>
+        <p>疊了 <b>${floors}</b> 層・完美 <b>${perfects}</b> 次${!rec && opts.best ? `<br>最高紀錄 ${opts.best} 分` : ""}</p>${window.Income ? Income.got("coin", coins, "每疊 5 層 1 個，完美 4 次再多 1 個") : ""}
         <div class="skBtns"><button class="btn sub" id="skBack">回去</button><button class="btn" id="skAgain">再玩一次</button></div></div>`;
       if(rec) snd("level");
       Promise.resolve(opts.onEnd && opts.onEnd(r)).catch(()=>{});

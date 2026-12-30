@@ -184,7 +184,7 @@ App.registerGame({
       const p = ctx.partner(), theirs = p ? (((s.daily||{})[day]||{})[p.user_id]) : null;
       const beat = theirs!=null && meters > theirs;
       if(rec && p && theirs!=null && beat) ctx.notifyPartner(`${ctx.me.name} 在「跳跳貓」跑了 ${meters} 公尺，超過你了！`);
-      overlay(`<div class="rnMenu"><div class="rnScore">${meters} 公尺</div><div class="rnSmall">距離 ${Math.floor(run.dist/10)} ＋ 小魚乾 ${run.fish}×10</div>
+      overlay(`<div class="rnMenu"><div class="rnScore">${meters} 公尺</div><div class="rnSmall">距離 ${Math.floor(run.dist/10)} ＋ 小魚 ${run.fish}×10</div>
         ${rec?`<div class="rnRec">今日新紀錄！</div>`:""}${theirs!=null?`<div class="rnSmall">${esc(p.name)} 今天：${theirs} 公尺${beat?"・<b>你領先！</b>":""}</div>`:""}
         <div style="display:flex;gap:8px"><button class="btn sub" id="rnQuit" style="flex:1">離開</button><button class="btn" id="rnGo" style="flex:2">再跑一次</button></div></div>`);
       $("#rnQuit").addEventListener("click", e=>{ e.stopPropagation(); closeFull(); });

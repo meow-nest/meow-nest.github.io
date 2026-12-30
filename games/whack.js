@@ -101,7 +101,7 @@ App.registerGame({
         if(!alive) return;
         const end = document.createElement("div"); end.className = "m3End";
         end.innerHTML = `<div class="m3EndBox">${Pix.sprite(ctx.me.cat || "orange", rec ? "love" : "happy")}<h3>${rec ? "🎉 新紀錄！" : "時間到！"}</h3><div class="m3Big2">${score} 分</div>
-          <div class="k">拍到 ${hits} 隻老鼠</div>${foe != null ? `<div class="k">${esc(p.name)} 的最高分：${foe} 分</div>` : ""}${coins ? `<div class="k">得到 ${coins} 個貓幣 🪙</div>` : ""}
+          <div class="k">拍到 ${hits} 隻老鼠</div>${foe != null ? `<div class="k">${esc(p.name)} 的最高分：${foe} 分</div>` : ""}${window.Income ? Income.got("coin", coins, "每 10 分 1 個貓幣") : ""}
           <button class="btn" id="wkAgain">再玩一次</button><button class="btn sub" id="wkLob">回到大廳</button></div>`;
         el.querySelector(".wk").appendChild(end);
         end.querySelector("#wkAgain").addEventListener("click", () => { playing = false; start(); });

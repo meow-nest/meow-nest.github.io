@@ -812,7 +812,7 @@ App.registerGame({
         }).join("") + `</div>`;
       if(done){
         let tip;
-        if(match) tip = "喵！完全一樣～小魚乾 +1";
+        if(match) tip = "喵！完全一樣～親密小魚乾 +1";
         else tip = "這題不一樣！<div class='muted' style='font-size:13px;margin-top:4px'>" + (Qn.type==="t" ? (Qn.target===me ? `跟 ${esc(p.name)} 說說為什麼是「${esc(lab(Qn.opts[mi]))}」吧` : `原來是「${esc(lab(Qn.opts[ti]))}」！又多認識 ${esc(p.name)} 一點了`) : "不一樣也很可愛喵～聊聊彼此的想法吧") + "</div>";
         html += `<div style="display:flex;justify-content:center;gap:4px;margin-top:12px">${sprite(ctx.me.cat, match?"wave":"surprised").replace("<svg ",'<svg width="90" height="90" ')}${sprite(p.cat, match?"love":"surprised").replace("<svg ",'<svg width="90" height="90" ')}</div>
           <div style="font-size:18px;color:${match?"#3f9c76":"#8a72d8"}">${tip}</div><button class="btn" id="mqNext" style="margin-top:14px">下一題 ▶</button>`;

@@ -177,7 +177,7 @@ function play(opts){
       setTimeout(() => {
         const E = $("#bbEnd"); E.classList.remove("hidden");
         E.innerHTML = `<div class="bbCard"><div class="bbCats">${[0,1,6,2].map(c=>`<img src="${cellUrl(c, "happy")}">`).join("")}</div><h3>${rec ? "🎉 新紀錄！" : "放不下了～"}</h3>
-          <p class="bbBig">${score}</p><p>消了 <b>${lines}</b> 行${rec ? "" : `<br>最高紀錄 ${best}`}${coins && opts.hasPet ? `<br>${coins} 個貓幣送進養貓房間了 🪙` : ""}</p>
+          <p class="bbBig">${score}</p><p>消了 <b>${lines}</b> 行${rec ? "" : `<br>最高紀錄 ${best}`}</p>${window.Income ? Income.got("coin", coins, `消了 ${lines} 行，每行 1 個貓幣`) : ""}
           <div class="bbBtns"><button class="btn sub" id="bbBack">回去</button><button class="btn" id="bbAgain">再玩一次</button></div></div>`;
         Promise.resolve(opts.onEnd && opts.onEnd({ score, lines, coins, rec })).catch(()=>{});
         $("#bbBack").addEventListener("click", () => close("back"));
