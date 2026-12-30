@@ -5117,10 +5117,10 @@ const App = (function(){
       <span class="rcCx"><b>${isSolo() ? "我的 2026" : "我們的 2026"}</b><i>${isSolo() ? "看看這一年的小窩" : "一起回顧這一年的小窩"}</i><small>${isAdmin && !RC_OPEN ? "站長先看・還沒開放給大家" : "12/31～1/7・做成圖卡分享"}</small></span></button>`;
     $("rcCard").addEventListener("click", () => { SFX.tap(); rcOpen(); }); }
   async function rcOpen(){
-    let daily = null, hearts = 0, cats = 0;
+    let daily = null, hearts = 0, cats = 0, catList = [];
     try{ const [d, q] = await Promise.all([getState("daily"), getState("moqi")]); daily = d && d.state; hearts = q && q.state ? (+q.state.hearts || 0) : 0; }catch(e){}
-    try{ cats = (await ctx.myCats()).length; }catch(e){ try{ cats = ownedCats().length; }catch(x){} }
-    Recap.open({ B, me, members: members.slice(), mode: roomMode, solo: isSolo(), daily, dayDone, hearts, cats, ttl: myTtl(hearts), sprite, icon, esc, SFX, toast, say: ctx.say });
+    try{ catList = (await ctx.myCats()).map(c => typeof c === "string" ? c : c && (c.id || c.c)).filter(Boolean); cats = catList.length; }catch(e){ try{ catList = ownedCats(); cats = catList.length; }catch(x){} }
+    Recap.open({ B, me, members: members.slice(), mode: roomMode, solo: isSolo(), daily, dayDone, hearts, cats, catList, ttl: myTtl(hearts), sprite, icon, esc, SFX, toast, say: ctx.say });
   }
   // 一顆湯圓（像素 SVG）：dough 粉的顏色、fill 內餡（有餡的前面開一個小缺口）
   function tyBallSvg(dough, fill, cls){ const c = tyCol(dough), f = (TY_FILL.find(t => t[0] === fill) || TY_FILL[0])[2] || c.A;
