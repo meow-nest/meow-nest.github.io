@@ -54,9 +54,11 @@
   Pt.prototype.ob = function(m, f, l, sd, hi){ if(l) this.fill(sub(dil(m), m), l); this.fill(m, f);
     if(sd) this.fill(sub(m, sh(m, -1, -1)), sd); if(hi) this.fill(and(sub(m, sh(m, 1, 1)), sh(m, -1, -1)), hi); return this; };
   Pt.prototype.line = function(x0, y0, x1, y1, c, w){ return this.fill(T([[x0, y0, w || .6], [x1, y1, w || .6]]), c); };
-  Pt.prototype.tw = function(x, y, c, big){ c = c || "#ffffff"; this.px(c, [x, y], [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]); if(big) this.px(c, [x - 2, y], [x + 2, y], [x, y - 2], [x, y + 2]); return this; };
+  Pt.prototype.tw = function(x, y, c, big){ c = c || "#ffffff"; if(TWK && (x * 3 + y + TWK) % 3 === 0) big = !big; this.px(c, [x, y], [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]); if(big) this.px(c, [x - 2, y], [x + 2, y], [x, y - 2], [x, y + 2]); return this; };
+  let TWK = 0;
   Pt.prototype.stars = function(seed, n, y0, y1, x0, x1){ let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280; x0 = x0 || 0; x1 = x1 || W;
     for(let k = 0; k < n; k++){ const x = x0 + Math.floor(rnd() * (x1 - x0)), y = y0 + Math.floor(rnd() * (y1 - y0)), r = rnd();
+      if((k * 5 + TWK) % 7 === 0) continue;
       if(r < .12) this.tw(x, y, rnd() < .5 ? "#fff6cf" : "#ffffff"); else this.px(r < .5 ? "#ffffff" : r < .8 ? "#ffe9b0" : "#d9ccff", [x, y]); } return this; };
   Pt.prototype.toCanvas = function(k){ k = k || 1; const c = document.createElement("canvas"); c.width = W; c.height = H; c.getContext("2d").putImageData(new ImageData(this.d, W, H), 0, 0);
     if(k === 1) return c; const o = document.createElement("canvas"); o.width = W * k; o.height = H * k; const g = o.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, W * k, H * k); return o; };
@@ -232,6 +234,19 @@
     ks.forEach((k, i) => { const r = cat(c, k, x0 + i * gap, 93, k2, i < n / 2 - .5, n > 2 ? 18 : 40, n > 2 ? 26 : 50); if(r) crown(c, Math.round(r.x), r.top + 1); });
     [[18, 24], [86, 40], [26, 70], [80, 76]].forEach(([x, y], k) => c.tw(x, y, "#ffffff", (k + Math.floor(t * 4)) % 2 === 0)); };
 
+  // 開場：夜空、大月亮、2026、大家坐在山坡上
+  SC.open = (c, d) => { c.grad(R(0, 0, W, H), ["#141238", "#2a2464", "#5a3c8c", "#9a5aa0"], 16, 106); c.stars(3, 60, 18, 80, 10, 94);
+    const mo = E(82, 50, 8, 8); c.fill(E(82, 50, 11, 11), "#3a3070"); c.ob(mo, "#fff3c0", null, "#f0d080", "#ffffff"); c.px("#f0d080", [79, 48], [80, 48], [84, 53], [85, 52]);
+    digits(c, "2026", 52, 22, 2, ["#fff6cf", "#ffd76a", "#e8a93c"]);
+    const hill = E(52, 118, 62, 26); c.fill(hill, "#2e4a6e"); c.fill(and(hill, sub(hill, sh(hill, 0, 1))), "#5a7aa8"); for(let x = 14; x < 92; x += 9) c.px("#7a9ac8", [x, 98 + (x % 3)]);
+    const ks = d.cats.slice(0, 4), n = ks.length, gap = n > 2 ? 18 : 30, x0 = 52 - (n - 1) * gap / 2;
+    ks.forEach((k, i) => cat(c, k, x0 + i * gap, 96 + Math.abs(i - (n - 1) / 2) * 2, n > 2 ? 1 : 2, i < n / 2 - .5));
+    [[16, 62], [88, 60], [30, 44]].forEach(([x, y]) => c.tw(x, y, "#fff6cf", true)); };
+  const WINF = R(10, 16, 84, 90);
+  // 只畫畫面（沒有卡框），t＝0～1 循環
+  function scene(o, t){ t = t || 0; TWK = Math.floor(t * 16); const c = new Pt(); c.clip = WINF; c.fill(WINF, "#000000"); SC[o.sc](c, Object.assign({ t }, o.d)); c.clip = null; TWK = 0;
+    const cv = document.createElement("canvas"); cv.width = 84; cv.height = 90; cv.getContext("2d").putImageData(new ImageData(c.d, W, H), -10, -16); return cv; }
+
   // ---------- 一張卡 ----------
   function draw(o, t){ const c = new Pt(); frame(c, o.q, cc => SC[o.sc](cc, Object.assign({ t:t || 0 }, o.d)));
     if(o.sc === "award") plaque(c, "2026", ["#fff6cf", "#ff9ec8", "#c9a6ff"]); else plaque(c, o.num); return c; }
@@ -258,5 +273,5 @@
     [[20, 34], [84, 38], [18, 96], [86, 100]].forEach(([x, y]) => c.tw(x, y, "#fff6cf", true));
     return c; }
 
-  window.RecapArt = { W, H, loadCat, draw, back, pack, mixc };
+  window.RecapArt = { W, H, loadCat, draw, back, pack, mixc, scene };
 })();

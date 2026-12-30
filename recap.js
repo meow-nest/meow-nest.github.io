@@ -78,29 +78,29 @@
   const fmtD = k => `${Math.floor(k / 100) % 100} 月 ${k % 100} 日`;
   const hrTxt = h => (h < 5 ? "半夜 " : h < 11 ? "早上 " : h < 13 ? "中午 " : h < 18 ? "下午 " : "晚上 ") + (h % 12 || 12) + " 點";
   const everyone = () => [{ user_id:A.me.uid, name:A.me.name, cat:A.me.cat }].concat(A.members.filter(m => m.user_id !== A.me.uid));
-  const qOf = (v, a) => v >= a[2] ? "SSR" : v >= a[1] ? "SR" : v >= a[0] ? "R" : "N";
   const fmt = n => (n || 0).toLocaleString();
-  const QN = { N:"普通", R:"稀有", SR:"超稀有", SSR:"特別稀有", UR:"超級無敵稀有" };
+  // 每一頁：sc＝畫面、k＝小標、num／u＝大數字、s＝說明
   function cards(){
     const r = R, ppl = everyone(), we = WE[A.mode] || "你們", pc = ppl.slice(0, 5).map(m => m.cat || "orange"), L = [];
     const mine = (A.catList && A.catList.length ? A.catList : pc).slice(0, 12);
+    L.push({ sc:"open", d:{ cats:pc }, k:A.solo ? "我的 2026" : "我們的 2026", num:r.age ? fmt(r.age) : "", u:r.age ? "天" : "", pre:r.age ? "小窩成立第" : "", s:"一起來看看這一年", open:1 });
     if(!A.solo && r.total){
-      L.push({ sc:"msgs", q:qOf(r.total, [300, 1500, 5000]), num:fmt(r.total), d:{ cats:pc }, short:"一起傳的訊息",
-        t:`一起傳了 ${fmt(r.total)} 則訊息`, s:ppl.slice(0, 6).map(m => `${E(m.name)} ${fmt(r.per[m.user_id])}`).join("・") + (r.first > Y0 + 864e5 * 3 ? `<br><small>從 ${fmtD(kOf(r.first))} 開始的紀錄</small>` : "") });
-      L.push({ sc:"day", q:qOf(r.bestDayN, [40, 120, 300]), num:fmt(r.bestDayN), d:{ cats:pc, mon:Math.floor(r.bestDay / 100) % 100, day:r.bestDay % 100 }, short:"最熱鬧的一天",
-        t:`最熱鬧的一天：${fmtD(r.bestDay)}`, s:`那天聊了 ${fmt(r.bestDayN)} 則・${r.bestMon + 1} 月是最愛聊天的月份` });
-      L.push({ sc:"time", q:qOf(r.hr[r.bestHr], [150, 500, 1500]), num:String(r.bestHr).padStart(2, "0") + ":00", d:{ cats:pc, hr:r.bestHr }, short:"最常聊天的時間",
-        t:`${we}是「${hrTxt(r.bestHr)}」的小窩`, s:r.night ? `半夜 0～4 點還聊了 ${fmt(r.night)} 則` : "晚上都有乖乖睡覺" });
+      L.push({ sc:"msgs", d:{ cats:pc }, k:"這一年", pre:`${we}一共傳了`, num:fmt(r.total), u:"則訊息", short:"一起傳的訊息",
+        s:ppl.slice(0, 6).map(m => `${E(m.name)} ${fmt(r.per[m.user_id])}`).join("・") + (r.first > Y0 + 864e5 * 3 ? `<br><small>從 ${fmtD(kOf(r.first))} 開始的紀錄</small>` : "") });
+      L.push({ sc:"day", d:{ cats:pc, mon:Math.floor(r.bestDay / 100) % 100, day:r.bestDay % 100 }, k:"最熱鬧的一天", num:fmtD(r.bestDay), u:"", short:"最熱鬧的一天", v:fmtD(r.bestDay),
+        s:`那天聊了 ${fmt(r.bestDayN)} 則・${r.bestMon + 1} 月是最愛聊天的月份` });
+      L.push({ sc:"time", d:{ cats:pc, hr:r.bestHr }, k:"最常聊天的時間", pre:`${we}是`, num:hrTxt(r.bestHr), u:"的小窩", short:"最常聊天", v:hrTxt(r.bestHr),
+        s:r.night ? `半夜 0～4 點還聊了 ${fmt(r.night)} 則` : "晚上都有乖乖睡覺" });
       const K = [["poke", "戳了", "下", "戳一下"], ["letter", "寫了", "封情書", "情書"], ["sticker", "傳了", "張貼圖", "貼圖"]].filter(x => r.k[x[0]] > 0).sort((a, b) => r.k[b[0]] / (b[0] === "letter" ? .1 : 1) - r.k[a[0]] / (a[0] === "letter" ? .1 : 1))[0];
-      if(K){ const v = r.k[K[0]]; L.push({ sc:"heart", q:qOf(v, [10, 50, 200]), num:fmt(v), d:{ cats:pc.slice(1).concat(pc[0]), kind:K[0] }, short:K[3],
-        t:`${K[1]} ${fmt(v)} ${K[2]}`, s:K[0] === "poke" ? (v > 30 ? "手指很忙喔" : "每一下都是想念") : K[0] === "letter" ? "每一封都好好收著" : "能用貼圖說的就不打字" }); }
-    } else {
-      L.push({ sc:"house", q:qOf(r.age, [30, 100, 200]), num:fmt(r.age), d:{ cats:pc.length > 1 ? pc : [pc[0], mine[1] || "gray"] }, short:"小窩的第幾天", t:`小窩成立第 ${fmt(r.age)} 天`, s:"謝謝你一直回來" });
+      if(K){ const v = r.k[K[0]]; L.push({ sc:"heart", d:{ cats:pc.slice(1).concat(pc[0]), kind:K[0] }, k:"小小的心意", pre:K[1], num:fmt(v), u:K[2], short:K[3],
+        s:K[0] === "poke" ? (v > 30 ? "手指很忙喔" : "每一下都是想念") : K[0] === "letter" ? "每一封都好好收著" : "能用貼圖說的就不打字" }); }
+    } else if(!A.solo){
+      L.push({ sc:"house", d:{ cats:pc.length > 1 ? pc : [pc[0], mine[1] || "gray"] }, k:"我們的小窩", pre:"小窩成立第", num:fmt(r.age), u:"天", short:"小窩的天數", s:"謝謝你們一直回來" });
     }
-    if(!A.solo && r.streak) L.push({ sc:"streak", q:qOf(r.streak, [3, 10, 30]), num:fmt(r.streak), d:{ cats:pc, streak:r.streak }, short:"連續打卡", t:`連續 ${r.streak} 天打卡`, s:"早安晚安，一天都沒漏" });
-    else if(r.hearts > 0) L.push({ sc:"fish", q:qOf(r.hearts, [100, 500, 1500]), num:fmt(r.hearts), d:{ cats:pc }, short:A.solo ? "小魚乾" : "親密小魚乾", t:`${A.solo ? "小魚乾" : "親密小魚乾"} ${fmt(r.hearts)} 條`, s:A.ttl ? "現在的稱號就是證明" : "一條一條存起來的" });
-    if(A.solo || !r.total || (!r.streak && !(r.hearts > 0))) L.push({ sc:"shelf", q:qOf(r.cats, [3, 6, 12]), num:fmt(r.cats), d:{ cats:mine }, short:"收集的小貓", t:`收集了 ${r.cats} 隻小貓`, s:"每一隻都是寶貝" });
-    L.push({ sc:"award", q:"UR", num:"2026", d:{ cats:pc }, short:"年度稱號", t:r.award.t, s:r.award.d, ur:1 });
+    if(!A.solo && r.streak) L.push({ sc:"streak", d:{ cats:pc, streak:r.streak }, k:"最長連續打卡", num:fmt(r.streak), u:"天", short:"連續打卡", s:"早安晚安，一天都沒漏" });
+    if(r.hearts > 0) L.push({ sc:"fish", d:{ cats:pc }, k:A.solo ? "小魚乾" : "親密小魚乾", num:fmt(r.hearts), u:"條", short:A.solo ? "小魚乾" : "親密小魚乾", s:A.ttl ? `現在的稱號：${A.ttl.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}` : "一條一條存起來的" });
+    L.push({ sc:"shelf", d:{ cats:mine }, k:"收集的小貓", num:fmt(r.cats), u:"隻", short:"收集的小貓", s:"每一隻都是寶貝" });
+    L.push({ sc:"award", d:{ cats:pc }, k:"2026 年度稱號", num:r.award.t, u:"", short:"年度稱號", s:r.award.d, ur:1 });
     return L;
   }
   const img = cv => { const i = document.createElement("img"); i.src = cv.toDataURL(); i.alt = ""; i.draggable = false; return i; };
@@ -108,74 +108,55 @@
     if(k === "tear"){ S.tone(1800, .18, { to:300, vol:.18, type:"sawtooth", lp:2400 }); S.tone(600, .3, { to:1400, vol:.12, type:"triangle", delay:.12 }); }
     else if(k === "flip") S.next(); else if(k === "glow") S.select(); else if(k === "ur") S.match(); else S.tap(); }catch(e){} }
 
+  // 畫面的底色（跟每一頁的畫面搭）
+  const BG = { open:["#141238", "#3a2a6e"], msgs:["#4a2a5e", "#a0507a"], day:["#5a3a3a", "#c0786a"], time:["#1c2a5e", "#4a5aa0"], heart:["#5a2a4a", "#b05a8a"],
+    streak:["#2a2458", "#8a6aa0"], fish:["#1e4a6a", "#4a9ac0"], house:["#141238", "#4a3a7a"], shelf:["#4a3020", "#a07050"], award:["#2a1a5a", "#8a3a8a"] };
   function show(){
-    const L = cards(), RA = window.RecapArt, K = Math.max(2, Math.min(3, Math.floor(Math.min(innerWidth * .82 / 104, innerHeight * .56 / 144))));
-    const o = document.createElement("div"); o.className = "rcp rx"; o.setAttribute("data-notap", "");
-    o.innerHTML = `<div class="rxSky"></div><button class="rcX" aria-label="關閉">×</button><div class="rxDots">${L.map(() => "<i></i>").join("")}</div><div class="rxStage"></div><div class="rxHint"></div>`;
-    document.body.appendChild(o); document.body.classList.add("rcOn"); mark(o); o.style.setProperty("--k", K);
-    const stage = o.querySelector(".rxStage"), hint = o.querySelector(".rxHint"), dots = [...o.querySelectorAll(".rxDots i")];
-    let i = -1, busy = 0, timers = [], anim = 0, idle = 0;
+    const L = cards(), RA = window.RecapArt;
+    const o = document.createElement("div"); o.className = "rcp ry"; o.setAttribute("data-notap", "");
+    o.innerHTML = `<div class="ryBg"></div><div class="rySky"></div><div class="rcTop">${L.concat([0]).map(() => `<i><b></b></i>`).join("")}</div><button class="rcX" aria-label="關閉">×</button><div class="ryStage"></div>`;
+    document.body.appendChild(o); document.body.classList.add("rcOn"); mark(o);
+    const stage = o.querySelector(".ryStage"), bg = o.querySelector(".ryBg"), bars = [...o.querySelectorAll(".rcTop i")];
+    let i = -1, timers = [], anim = 0, done = true;
     const later = (f, ms) => timers.push(setTimeout(f, ms));
     const clear = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(anim); anim = 0; };
-    const close = () => { clear(); clearTimeout(idle); o.remove(); document.body.classList.remove("rcOn"); };
+    const close = () => { clear(); o.remove(); document.body.classList.remove("rcOn"); };
     new MutationObserver((_, ob) => { if(!o.isConnected){ clear(); document.body.classList.remove("rcOn"); ob.disconnect(); } }).observe(document.body, { childList:true });
     o.querySelector(".rcX").onclick = e => { e.stopPropagation(); snd(); close(); };
-    const tip = (t, ms) => { hint.classList.remove("on"); clearTimeout(idle); if(!t) return; idle = setTimeout(() => { hint.textContent = t; hint.classList.add("on"); }, ms); };
-    // 1. 卡包
-    const pk = RA.pack().toCanvas(K), pu = pk.toDataURL(), cut = 23 * K;
-    stage.innerHTML = `<div class="rxIntro"><b>${A.solo ? "我的 2026" : "我們的 2026"}</b><span>${R.age ? `小窩成立第 ${fmt(R.age)} 天` : "這一年的回憶"}・裡面有 ${L.length} 張卡</span></div>
-      <div class="rxPack" style="width:${104 * K}px;height:${144 * K}px"><img class="t" draggable="false" src="${pu}" style="clip-path:inset(0 0 calc(100% - ${cut}px) 0)"><img class="b" draggable="false" src="${pu}" style="clip-path:inset(${cut}px 0 0 0)"><i class="rxSlit" style="top:${cut}px"></i><em class="rxArrow" style="top:${cut - 14}px">往右滑開 ▸▸</em></div>`;
-    const P = stage.querySelector(".rxPack"), top = P.querySelector(".t");
-    let x0 = null, dx = 0;
-    P.addEventListener("dragstart", e => e.preventDefault()); P.addEventListener("pointerdown", e => { e.preventDefault(); x0 = e.clientX; dx = 0; P.setPointerCapture(e.pointerId); top.style.transition = "none"; tip(""); });
-    P.addEventListener("pointermove", e => { if(x0 === null) return; dx = Math.max(0, e.clientX - x0); top.style.transform = `translate(${dx * .9}px,${-dx * .08}px) rotate(${dx / 14}deg)`; P.style.setProperty("--g", Math.min(1, dx / 120)); });
-    const up = () => { if(x0 === null) return; x0 = null; top.style.transition = "";
-      if(dx > Math.min(110, 104 * K * .35)){ snd("tear"); P.classList.add("open"); top.style.transform = ""; later(() => { P.classList.add("gone"); stage.querySelector(".rxIntro").classList.add("gone"); }, 650); later(() => next(), 1150); }
-      else { top.style.transform = ""; P.style.setProperty("--g", 0); tip("用手指往右滑，把卡包撕開", 1500); } };
-    P.addEventListener("pointerup", up); P.addEventListener("pointercancel", up);
-    tip("用手指往右滑，把卡包撕開", 3500);
-    // 2. 一張一張翻
-    function next(){ clear(); if(i >= L.length - 1) return album(); i++; const c = L[i]; dots.forEach((d, j) => d.className = j < i ? "done" : j === i ? "on" : "");
-      if(c.ur) return urCut(c);
-      busy = 1; const front = img(RA.draw(c).toCanvas(K)), bk = img(RA.back().toCanvas(K));
-      stage.innerHTML = `<div class="rxCard q${c.q}" style="width:${104 * K}px;height:${144 * K}px"><div class="rxIn"><div class="rxF"></div><div class="rxB"></div></div></div>
-        <div class="rxTxt"><span class="rxQ q${c.q}">${c.q}・${QN[c.q]}</span><b>${E(c.t)}</b><p>${c.s}</p></div>`;
-      stage.querySelector(".rxF").appendChild(front); stage.querySelector(".rxB").appendChild(bk);
-      const card = stage.querySelector(".rxCard"), big = c.q === "SR" || c.q === "SSR";
-      requestAnimationFrame(() => card.classList.add("in"));
-      later(() => { if(big){ card.classList.add("glow"); snd("glow"); } }, 420);
-      later(() => { card.classList.add("flip"); snd("flip"); }, big ? 1250 : 650);
-      later(() => { stage.querySelector(".rxTxt").classList.add("on"); busy = 0; tip("點畫面任何地方，看下一張", 3500); if(c.q === "SSR") sparkle(card); }, big ? 1850 : 1200);
+    function go(k){ clear(); if(k < 0) k = 0; if(k > L.length) return; i = k; bars.forEach((b, j) => b.className = j < i ? "done" : j === i ? "on" : "");
+      if(i === L.length) return endView();
+      const c = L[i], col = BG[c.sc] || BG.open; bg.style.background = `linear-gradient(${col[0]},${col[1]})`;
+      const numeric = /^[\d,]+$/.test(c.num || "");
+      stage.innerHTML = `<div class="ryPg ${c.ur ? "ur" : ""} ${c.open ? "op" : ""}"><i class="ryDrop"></i><i class="ryFlash"></i>${c.ur ? `<i class="ryRays"></i>` : ""}
+        <div class="ryPic"><canvas width="84" height="90"></canvas><i class="ryShine"></i></div>
+        <div class="ryTxt"><span class="ryK">${E(c.k)}</span>${c.pre ? `<p class="ryPre">${E(c.pre)}</p>` : ""}
+          <div class="ryBig ${numeric ? "" : "w"}">${numeric ? `<b class="rcNum" data-n="${(c.num || "").replace(/,/g, "")}">0</b>` : `<b>${E(c.num)}</b>`}${c.u ? `<small>${E(c.u)}</small>` : ""}</div>
+          <p class="ryS">${c.s}</p>${i === 0 ? `<p class="ryTip">點一下畫面看下一頁</p>` : ""}</div></div>`;
+      const pg = stage.querySelector(".ryPg"), cv = stage.querySelector("canvas"), g = cv.getContext("2d");
+      let f = 0, last = 0; const loop = t => { if(t - last > (c.ur ? 110 : 260)){ last = t; f++; g.clearRect(0, 0, 84, 90); g.drawImage(RA.scene(c, (f % 48) / 48), 0, 0); } anim = requestAnimationFrame(loop); };
+      g.drawImage(RA.scene(c, 0), 0, 0); anim = requestAnimationFrame(loop);
+      done = false; snd(c.ur ? "glow" : "tap");
+      const T = c.ur ? [80, 820, 1250, 1900, 2500] : [60, 420, 640, 900, 1150];
+      later(() => pg.classList.add("s1"), T[0]);
+      later(() => { pg.classList.add("s2"); if(c.ur) snd("ur"); }, T[1]);
+      later(() => pg.classList.add("s3"), T[2]);
+      later(() => { pg.classList.add("s4"); countUp(stage); }, T[3]);
+      later(() => { pg.classList.add("s5"); done = true; if(c.ur) sparkle(stage.querySelector(".ryPic")); }, T[4]);
     }
-    function finish(){ clear(); const card = stage.querySelector(".rxCard"); if(card) card.classList.add("in", "flip", "now"); const t = stage.querySelector(".rxTxt"); if(t) t.classList.add("on"); busy = 0; }
-    function sparkle(el){ for(let k = 0; k < 14; k++){ const s = document.createElement("i"); s.className = "rxSp"; s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${Math.random() * 1.4}s`; el.appendChild(s); } }
-    // 3. UR 全螢幕動畫：一滴光掉下來→炸開→光芒轉→卡片出現（卡片會動）
-    function urCut(c){ busy = 1; snd("glow");
-      stage.innerHTML = `<div class="rxCut"><i class="rxDrop"></i><i class="rxRays"></i><i class="rxFlash"></i>
-        <div class="rxCard qUR ur" style="width:${104 * K}px;height:${144 * K}px"><div class="rxIn"><div class="rxF"><canvas></canvas></div></div><i class="rxSheen"></i></div>
-        <div class="rxTxt"><span class="rxQ qUR">UR・${QN.UR}</span><small>2026 年度稱號</small><b class="aw">${E(c.t)}</b><p>${E(c.s)}</p></div></div>`;
-      const cut = stage.querySelector(".rxCut"), cv = stage.querySelector(".rxF canvas"), g = cv.getContext("2d"); cv.width = 104 * K; cv.height = 144 * K; g.imageSmoothingEnabled = false;
-      let f = 0, last = 0; const loop = t => { if(t - last > 140){ last = t; f++; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(RA.draw(c, f / 24).toCanvas(1), 0, 0, cv.width, cv.height); } anim = requestAnimationFrame(loop); };
-      anim = requestAnimationFrame(loop);
-      requestAnimationFrame(() => cut.classList.add("s1"));
-      later(() => { cut.classList.add("s2"); snd("ur"); }, 900);
-      later(() => { cut.classList.add("s3"); sparkle(stage.querySelector(".rxCard")); }, 1300);
-      later(() => { cut.classList.add("s4"); busy = 0; tip("點畫面任何地方，看收藏冊", 4000); }, 2300);
-      finish = () => { timers.forEach(clearTimeout); timers = []; cut.classList.add("s1", "s2", "s3", "s4"); busy = 0; };
-    }
-    // 4. 收藏冊＋分享圖卡
-    function album(){ clear(); i = L.length; dots.forEach(d => d.className = "done"); tip("");
-      stage.innerHTML = `<div class="rxAlb"><b class="rxAT">${A.solo ? "我的 2026" : "我們的 2026"}・收藏冊</b><div class="rxGrid"></div>
-        <div class="rcPrev" id="rcPrev"><span>做圖卡中…</span></div>
+    function finish(){ timers.forEach(clearTimeout); timers = []; const pg = stage.querySelector(".ryPg"); if(pg){ pg.classList.add("s1", "s2", "s3", "s4", "s5", "now"); countUp(stage, 1); } done = true; }
+    function sparkle(el){ if(!el) return; for(let k = 0; k < 16; k++){ const s = document.createElement("i"); s.className = "rySp"; s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${Math.random() * 1.6}s`; el.appendChild(s); } }
+    function endView(){ bg.style.background = "linear-gradient(#141238,#4a3478)"; done = true;
+      stage.innerHTML = `<div class="ryEnd"><b class="ryET">${A.solo ? "我的 2026" : "我們的 2026"}</b><div class="rcPrev" id="rcPrev"><span>做圖卡中…</span></div>
         <div class="rcBtns"><button class="rcB" data-share>存圖片・分享</button>${A.solo ? "" : `<button class="rcB m" data-chat>傳到聊天室</button>`}</div>
-        <button class="rxAgain" data-again>再看一次</button><p class="rcS">2027 也請多多指教</p></div>`;
-      const gr = stage.querySelector(".rxGrid"); L.forEach(c => { const d = document.createElement("div"); d.className = "rxMini q" + c.q; d.appendChild(img(RA.draw(c).toCanvas(2))); d.insertAdjacentHTML("beforeend", `<span>${E(c.short)}</span>`); gr.appendChild(d); });
-      stage.querySelector("[data-again]").onclick = e => { e.stopPropagation(); snd(); i = -1; next(); };
-      endPage(stage, L);
-    }
-    let finishOrig = finish;
-    o.addEventListener("click", e => { if(e.target.closest("button,.rcPrev,.rxPack,.rxAlb")) return; if(i < 0) return; if(busy){ finish(); return; } finish = finishOrig; snd(); next(); });
+        <button class="ryAgain" data-again>再看一次</button><p class="ryS">2027 也請多多指教</p></div>`;
+      stage.querySelector("[data-again]").onclick = e => { e.stopPropagation(); snd(); go(0); };
+      endPage(stage, L.filter(c => !c.open)); }
+    o.addEventListener("click", e => { if(e.target.closest("button,.rcPrev,.ryEnd")) return; const x = e.clientX / innerWidth;
+      if(x < .28){ go(i - 1); return; } if(!done){ finish(); return; } go(i + 1); });
+    go(0);
   }
+  function countUp(el, now){ el.querySelectorAll(".rcNum").forEach(b => { const n = +b.dataset.n || 0; if(now){ b.textContent = n.toLocaleString(); return; } const t0 = performance.now(), d = Math.min(1200, 400 + n);
+    const f = t => { const p = Math.min(1, (t - t0) / d), v = Math.round(n * (1 - Math.pow(1 - p, 3))); b.textContent = v.toLocaleString(); if(p < 1 && b.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
 
   // 開著回顧時，其他禮物、問卷彈窗先不要跳（它們會等畫面上沒有 .careModal）
   function mark(host){ const m = document.createElement("div"); m.className = "careModal rcMark"; m.style.display = "none"; host.appendChild(m); }
@@ -185,21 +166,23 @@
     const RA = window.RecapArt, W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
     try{ await document.fonts.load('40px "Cubic11"'); }catch(e){}
     const F = s => `${s}px "Cubic11","PingFang TC","Noto Sans TC",sans-serif`;
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#1c1a4a"); gr.addColorStop(.6, "#2e2a6e"); gr.addColorStop(1, "#5a3c8c"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#141238"); gr.addColorStop(.6, "#2a2464"); gr.addColorStop(1, "#5a3c8c"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
     for(let k = 0; k < 140; k++){ const x = Math.floor(rnd() * W / 6) * 6, y = Math.floor(rnd() * H / 6) * 6, r = rnd(); g.fillStyle = r < .3 ? "#ffe9a8" : r < .5 ? "#d9ccff" : "#ffffff"; g.globalAlpha = .35 + rnd() * .5;
       if(r < .1){ g.fillRect(x - 6, y, 18, 6); g.fillRect(x, y - 6, 6, 18); } else g.fillRect(x, y, 6, 6); } g.globalAlpha = 1;
-    const n = L.length, cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), k = n <= 4 ? 3 : 3, cw = 104 * k, ch = 144 * k, gx = cols === 2 ? 60 : 24, lab = 54;
-    const avail = H - 210 - 100, sc = Math.min(1, avail / (rows * (ch + lab) + (rows - 1) * 16)), w2 = cw * sc, h2 = ch * sc;
-    g.textAlign = "center"; g.fillStyle = "#ffe9a8"; g.font = F(92); g.fillText("2026", W / 2, 110);
-    g.fillStyle = "#ffffff"; g.font = F(44); g.fillText((A.solo ? "我的" : "我們的") + "回憶收藏冊", W / 2, 172);
-    const ox = (W - (cols * w2 + (cols - 1) * gx)) / 2;
-    for(let j = 0; j < n; j++){ const c = L[j], col = j % cols, row = Math.floor(j / cols), last = row === rows - 1, rowN = last ? n - row * cols : cols;
-      const x = (W - (rowN * w2 + (rowN - 1) * gx)) / 2 + col * (w2 + gx), y = 210 + row * (h2 + lab + 16);
-      if(c.ur){ g.fillStyle = "rgba(255,215,106,.25)"; g.fillRect(x - 12, y - 12, w2 + 24, h2 + 24); }
-      g.drawImage(RA.draw(c, .3).toCanvas(1), x, y, w2, h2);
-      g.fillStyle = c.ur ? "#ffd76a" : "#ffffff"; g.font = F(c.ur ? 34 : 30); g.fillText(c.ur ? c.t : c.short, x + w2 / 2, y + h2 + 40); }
-    g.fillStyle = "#ffffff"; g.font = F(44); g.fillText("喵", W / 2 - 66, 1306); g.fillStyle = "#7fd1a8"; g.font = F(32); g.fillText("的", W / 2 - 16, 1306); g.fillStyle = "#ffb3c6"; g.font = F(44); g.fillText("小窩", W / 2 + 50, 1306);
+    const frame = (x, y, w, h, gold) => { g.fillStyle = "#14102e"; g.fillRect(x - 12, y - 12, w + 24, h + 24); g.fillStyle = gold ? "#ffc84a" : "#8a7ac8"; g.fillRect(x - 6, y - 6, w + 12, h + 12); g.fillStyle = "#14102e"; g.fillRect(x - 2, y - 2, w + 4, h + 4); };
+    g.textAlign = "center"; g.fillStyle = "#ffe9a8"; g.font = F(84); g.fillText("2026", W / 2, 100); g.fillStyle = "#ffffff"; g.font = F(40); g.fillText(A.solo ? "我的小窩" : "我們的小窩", W / 2, 156);
+    // 年度稱號：大圖
+    const aw = L.find(c => c.ur), big = 336, bx = 84, by = 200;
+    if(aw){ frame(bx, by, big, big * 90 / 84, true); g.drawImage(RA.scene(aw, .2), bx, by, big, big * 90 / 84);
+      g.textAlign = "left"; g.fillStyle = "#ffd76a"; g.font = F(30); g.fillText("2026 年度稱號", bx + big + 50, by + 70);
+      g.fillStyle = "#ffffff"; g.font = F(aw.num.length > 7 ? 46 : 58); g.fillText(aw.num, bx + big + 50, by + 150);
+      g.fillStyle = "#d9ccff"; g.font = F(28); const ds = aw.s; g.fillText(ds.length > 14 ? ds.slice(0, 14) : ds, bx + big + 50, by + 205); if(ds.length > 14) g.fillText(ds.slice(14, 28), bx + big + 50, by + 245); }
+    // 其他的：小圖＋數字
+    const rest = L.filter(c => !c.ur).slice(0, 6), cols = 3, sw = 200, sh = sw * 90 / 84, gx = 80, y0 = 630;
+    rest.forEach((c, j) => { const row = Math.floor(j / cols), rn = Math.min(cols, rest.length - row * cols), ox = (W - (rn * sw + (rn - 1) * gx)) / 2, x = ox + (j % cols) * (sw + gx), y = y0 + row * (sh + 104); frame(x, y, sw, sh); g.drawImage(RA.scene(c, .2), x, y, sw, sh);
+      g.textAlign = "center"; g.fillStyle = "#d9ccff"; g.font = F(24); g.fillText(c.short || c.k, x + sw / 2, y + sh + 40); g.fillStyle = "#ffffff"; g.font = F(30); g.fillText((c.v || c.num) + (c.v ? "" : " " + (c.u || "")), x + sw / 2, y + sh + 78); });
+    g.textAlign = "center"; g.fillStyle = "#ffffff"; g.font = F(40); g.fillText("喵", W / 2 - 60, 1320); g.fillStyle = "#7fd1a8"; g.font = F(30); g.fillText("的", W / 2 - 14, 1320); g.fillStyle = "#ffb3c6"; g.font = F(40); g.fillText("小窩", W / 2 + 46, 1320);
     return cv;
   }
   async function endPage(stage, L){
