@@ -982,10 +982,10 @@ const App = (function(){
     const gArt = g => window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon();
     const gSeen = !!store.get("mw_gSeen"), gNew = gl.find(isNewG);
     // 12/20 首頁整理（A 版）：「來玩遊戲」卡拿掉（下面有遊戲按鈕）；聖誕樹、冬日任務、六日修 bug 放進同一格「活動」左右滑
-    html = html.replace('<div class="hTiles" id="hTiles">', () => `<div class="hSec">活動<span id="hActN"></span></div><div class="hAct" id="hAct" data-noswipe><div class="hActS" id="wtCardW"></div><div class="hActS" id="tyCardW"></div><div class="hActS">${xmCardHtml()}</div><div class="hActS" id="qsCardW"></div><div class="hActS">${bugCardHtml()}</div></div><div class="hActDots" id="hActDots"></div><div class="hSec">小工具</div><div class="hTiles" id="hTiles">`);
+    html = html.replace('<div class="hTiles" id="hTiles">', () => `<div class="hSec">活動<span id="hActN"></span></div><div class="hAct" id="hAct" data-noswipe><div class="hActS" id="rcCardW"></div><div class="hActS" id="wtCardW"></div><div class="hActS" id="tyCardW"></div><div class="hActS">${xmCardHtml()}</div><div class="hActS" id="qsCardW"></div><div class="hActS">${bugCardHtml()}</div></div><div class="hActDots" id="hActDots"></div><div class="hSec">小工具</div><div class="hTiles" id="hTiles">`);
     hMode = route === "games" ? "games" : "home";
     v.innerHTML = homePagesHtml(html, gamesHtml + gNote);
-    xmCardBind(); qsCardRefresh(); tyCardRefresh(); wtCardRefresh(); bugCardBind(); iaHomeBind(); hActBind();
+    xmCardBind(); qsCardRefresh(); tyCardRefresh(); wtCardRefresh(); rcCardRefresh(); bugCardBind(); iaHomeBind(); hActBind();
     renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
     const bfh=$("bFbH"); if(bfh) bfh.addEventListener("click", ()=>askFeedback());
     const gpBind = () => {
@@ -5107,6 +5107,21 @@ const App = (function(){
   const tyPrev = () => (isAdmin || !!window.__mock) && store.get("mw_tyPrev") === "1";
   async function tyLoad(){ try{ const r = await B.rpc("ty_me"); if(r && typeof r === "object" && "c" in r){ TY.ok = true; TY.on = !!r.on; TY.c = (+r.c >= 1 && +r.c <= 10) ? +r.c : 0; TY.dough = String(r.dough || ""); TY.fill = String(r.fill || ""); TY.all = !!r.all; } }catch(e){ TY.ok = false; } return TY; }
   const tyCol = d => { const x = TY_DOUGH.find(t => t[0] === d) || TY_DOUGH[0], p = Pix.TY_COL[x[2]][1]; return { A:p.A, Z:p.Z, O:p.O }; };
+  // ---- 年度回顧「我們的 2026」（recap.js，12/31）：先只給站長小窩看，RC_OPEN 改 true＝大家 12/31～1/7 都看得到 ----
+  const RC_OPEN = false;
+  const rcOn = () => !!window.Recap && (isAdmin || (RC_OPEN && tpDay() >= "2026-12-31" && tpDay() <= "2027-01-07"));
+  function rcCardRefresh(){ const w = $("rcCardW"); if(!w) return;
+    if(!rcOn()){ w.innerHTML = ""; return; }
+    const ppl = [me.cat].concat(others().map(m => m.cat)).slice(0, isSolo() ? 1 : 2);
+    w.innerHTML = `<button class="box rcCard" id="rcCard"><span class="rcCc">${ppl.map(c => `<span>${sprite(c || "orange", "happy")}</span>`).join("")}</span>
+      <span class="rcCx"><b>${isSolo() ? "我的 2026" : "我們的 2026"}</b><i>${isSolo() ? "看看這一年的小窩" : "一起回顧這一年的小窩"}</i><small>${isAdmin && !RC_OPEN ? "站長先看・還沒開放給大家" : "12/31～1/7・做成圖卡分享"}</small></span></button>`;
+    $("rcCard").addEventListener("click", () => { SFX.tap(); rcOpen(); }); }
+  async function rcOpen(){
+    let daily = null, hearts = 0, cats = 0;
+    try{ const [d, q] = await Promise.all([getState("daily"), getState("moqi")]); daily = d && d.state; hearts = q && q.state ? (+q.state.hearts || 0) : 0; }catch(e){}
+    try{ cats = (await ctx.myCats()).length; }catch(e){ try{ cats = ownedCats().length; }catch(x){} }
+    Recap.open({ B, me, members: members.slice(), mode: roomMode, solo: isSolo(), daily, dayDone, hearts, cats, ttl: myTtl(hearts), sprite, icon, esc, SFX, toast, say: ctx.say });
+  }
   // 一顆湯圓（像素 SVG）：dough 粉的顏色、fill 內餡（有餡的前面開一個小缺口）
   function tyBallSvg(dough, fill, cls){ const c = tyCol(dough), f = (TY_FILL.find(t => t[0] === fill) || TY_FILL[0])[2] || c.A;
     const R = ["..OOOO..",".OAHAAO.","OAHAAAAO","OAAAFFAO","OAAAFFZO",".OAZZZO."], P = { O:c.O, A:c.A, H:"#ffffff", Z:c.Z, F:f };
@@ -8237,7 +8252,7 @@ ${out.join("\n")}
     try{ const q = await B.quotaMB(); if(q) albumLimit = q*1e6; }catch(e){}
     setTimeout(loadSite, 5000); setInterval(loadSite, 6*3600e3);
     if(B.touch){ B.touch(); setInterval(()=>B.touch(), 3*3600e3); }
-    B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); try{ dpInit(); }catch(e){ console.error(e); } if(!$("admFab")){ const af = document.createElement("button"); af.id = "admFab"; af.innerHTML = icon("wrench") + "後台"; af.addEventListener("click", () => { SFX.tap(); lastGame = null; go("home"); }); document.body.appendChild(af); } xmasApply(); renderBadge(); if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
+    B.isOwner && B.isOwner().then(async o=>{ if(!o) return; isAdmin = true; document.body.classList.add("admin"); try{ dpInit(); }catch(e){ console.error(e); } if(!$("admFab")){ const af = document.createElement("button"); af.id = "admFab"; af.innerHTML = icon("wrench") + "後台"; af.addEventListener("click", () => { SFX.tap(); lastGame = null; go("home"); }); document.body.appendChild(af); } xmasApply(); renderBadge(); try{ rcCardRefresh(); }catch(e){} if(B.adminRole) admRole = await B.adminRole(); document.body.classList.toggle("admsolo", isSolo());
       const hb = document.querySelector('#nav [data-go="home"]'); if(hb) hb.lastChild.textContent = "後台"; if($("niHome")) $("niHome").innerHTML = icon("wrench");
       if(route==="home" || route==="settings") render(); }).catch(()=>{});
     try{ const rm = await getState("room"); roomMode = validMode(rm && rm.state && rm.state.mode); roomWing = rm && rm.state && rm.state.wing === "devil" ? "devil" : "angel"; roomWc = validWc(rm && rm.state && rm.state.wc); roomDc = validDc(rm && rm.state && rm.state.dc); roomTl = validTl(rm && rm.state && rm.state.tl); }catch(e){}
