@@ -249,6 +249,58 @@
     const ks = d.cats.slice(0, 4), n = ks.length, gap = n > 2 ? 17 : 32, x0 = 52 - (n - 1) * gap / 2;
     ks.forEach((k, i) => cat(c, k, x0 + i * gap, 84 - Math.abs(i - (n - 1) / 2) * 1.5, n > 2 ? 1 : 2, i < n / 2 - .5));
     heartS(c, 52, 58 - (d.t > .5 ? 1 : 0), 3, "#ff8fb0"); [[18, 30], [86, 28], [24, 60], [84, 62]].forEach(([x, y]) => c.tw(x, y, "#fff6cf", true)); };
+  // 對決：兩個人拔河（3 人以上＝頒獎台）
+  SC.vs = (c, d) => { const t = d.t || 0, ks = d.cats.slice(0, 5), n = ks.length;
+    if(n <= 2){ const lm = R(0, 0, 52, H), rm = R(52, 0, 52, H), cl = c.clip;
+      c.clip = and(cl, lm); c.grad(R(0, 0, W, H), ["#ffd0e0", "#ffb0cc", "#f08ab4"], 16, 92); c.clip = and(cl, rm); c.grad(R(0, 0, W, H), ["#cce4ff", "#a8ccff", "#86a8f0"], 16, 92); c.clip = cl;
+      for(let y = 20; y < 90; y += 10) for(let x = 14; x < 94; x += 10) c.px("#ffffff", [x + (y % 20 ? 5 : 0), y]);
+      const bolt = P([[55, 18], [47, 40], [53, 40], [46, 62], [60, 34], [54, 34], [60, 18]]); c.ob(bolt, "#ffe27a", "#14102e", "#e8a93c", "#fffbe0");
+      c.fill(R(0, 90, W, 20), "#8a5a4a"); c.fill(R(0, 90, W, 2), "#c08a6a"); for(let x = 12; x < 94; x += 10) c.r(x, 94, 6, 1, "#6a4038");
+      const sh2 = d.share == null ? .5 : d.share, kx = Math.round(52 - (sh2 - .5) * 36 + Math.sin(t * Math.PI * 4) * 1.5);
+      c.fill(T([[30, 82, .9], [kx, 83, .9], [74, 82, .9]]), "#e8c890"); c.fill(T([[30, 81, .4], [74, 81, .4]]), "#fff0c8");
+      c.ob(R(kx - 2, 79, 5, 8, 1), "#ff5a7a", "#14102e", "#c83a5a"); c.fill(R(52, 88, 1, 3), "#ffffff");
+      const xs = n === 1 ? [52] : [26, 78];
+      ks.forEach((k, i) => { const lean = i === 0 ? -1 : 1, win = d.win === i; if(win){ const cone = P([[xs[i] - 4, 16], [xs[i] + 4, 16], [xs[i] + 16, 92], [xs[i] - 16, 92]]); for(let y = 16; y < 92; y++) for(let x = 10; x < 94; x++){ const j = y * W + x; if(cone[j] && (x + y) % 2) c.tint(j, "#fffbe0", .45); } }
+        const r = cat(c, k, xs[i] + (win ? 0 : lean * 2), 92, 2, i === 0, 36, 46); if(r && win){ crown(c, Math.round(r.x), r.top + 1); c.tw(xs[i] - 14, r.top + 4, "#ffffff", TWK % 2 === 0); c.tw(xs[i] + 14, r.top + 10, "#ffffff", TWK % 2 === 1); } });
+      return; }
+    c.grad(R(0, 0, W, H), ["#2a1e5a", "#5a3a8a", "#a05a9a"], 16, 106); c.stars(13, 30, 18, 60, 10, 94);
+    const H3 = [26, 18, 12, 8, 6], order = n === 3 ? [1, 0, 2] : n === 4 ? [3, 1, 0, 2] : [3, 1, 0, 2, 4], bw = Math.floor(80 / n);
+    order.forEach((rk, slot) => { const x = 12 + slot * bw, h = H3[rk], blk = R(x, 104 - h, bw - 1, h); c.ob(blk, rk ? "#c9a6ff" : "#ffd76a", "#14102e", rk ? "#9a7ad8" : "#c88a2a", rk ? "#ece0ff" : "#fff6cf");
+      if(rk < 3) digits(c, String(rk + 1), x + bw / 2, 104 - h + 3, 1, ["#ffffff", "#fff6cf", "#14102e"]);
+      const r = cat(c, ks[rk], x + bw / 2, 104 - h, 1, slot < n / 2 - .5, bw - 2, 26); if(r && rk === 0) crown(c, Math.round(r.x), r.top + 1); });
+    [[20, 24], [84, 30]].forEach(([x, y], k) => c.tw(x, y, "#fff6cf", (TWK + k) % 2 === 0)); };
+  // 口頭禪：兩隻貓面對面，頭上的泡泡在冒點點
+  SC.words = (c, d) => { const t = d.t || 0, ks = d.cats.slice(0, 4), n = ks.length;
+    c.grad(R(0, 0, W, H), ["#e0f0ff", "#c8e0ff", "#b0ccf0"], 16, 88); for(let y = 20; y < 86; y += 8) c.fill(R(10, y, 84, 1), "#d4e6fa");
+    const win = R(38, 22, 28, 22, 2); c.ob(win, "#2a3a7a", "#5a3b2e", "#1e2a5e"); c.stars(5, 6, 23, 43, 39, 65); c.r(51, 22, 1, 22, "#5a3b2e"); c.r(38, 32, 28, 1, "#5a3b2e");
+    c.fill(R(10, 86, 84, 20), "#9ab0d8"); c.fill(R(10, 86, 84, 1), "#7a90c0"); const rug = E(52, 96, 38, 7); c.ob(rug, "#fff3f7", "#7a6aa8", "#e8e0f6");
+    const xs = n === 1 ? [52] : n === 2 ? [26, 78] : n === 3 ? [22, 52, 82] : [19, 41, 63, 85], k2 = n > 2 ? 1 : 2;
+    ks.forEach((k, i) => { const r = cat(c, k, xs[i], 98, k2, i < n / 2 - .5, n > 2 ? 22 : 36, n > 2 ? 28 : 44); if(!r) return;
+      const bw = n > 3 ? 15 : n > 2 ? 18 : 26, bh = n > 2 ? 11 : 14, bx = Math.round(Math.min(92 - bw, Math.max(12, xs[i] - bw / 2 + (n > 3 ? 0 : i < n / 2 - .5 ? 4 : -4)))), by = Math.max(18, r.top - bh - 6 - (n > 3 && i % 2 ? 13 : 0)), ph = (t * 2 + i * .5) % 1;
+      bubble(c, bx, by, bw, bh, i < n / 2 - .5, (x, y, w, h) => { const dots = Math.floor(ph * 4); for(let q = 0; q < 3; q++) if(q < dots) c.r(Math.round(x + w / 2 - 5 + q * 4), Math.round(y + h / 2 - 1), 2, 2, "#5a6aa8"); if(dots === 0) heartS(c, x + w / 2, y + h / 2 + .5, 2.5, "#ff7aa0"); }); }); };
+  // 各自的稱號：小舞台，每隻貓頭上一顆星星勳章
+  SC.roles = (c, d) => { const ks = d.cats.slice(0, 5), n = ks.length;
+    c.grad(R(0, 0, W, H), ["#3a1e3e", "#6a2a4e", "#9a3a5a"], 16, 90);
+    for(let y = 16; y < 92; y++) for(let x = 10; x < 94; x++){ const a = Math.abs(x - 52) / ((y - 10) * .55 + 1); if(a < 1 && (x + y) % 2) c.tint(y * W + x, "#ffe9b0", .3); }
+    [[10, 22], [80, 94]].forEach(([x0, x1]) => { const cur = R(x0, 16, x1 - x0, 76); c.grad(cur, ["#d8304a", "#a01e38"], 16, 92); for(let x = x0 + 2; x < x1; x += 4) c.r(x, 16, 1, 76, "#7a1428"); });
+    c.fill(R(10, 16, 84, 6), "#d8304a"); for(let x = 10; x < 94; x += 6) c.fill(E(x + 3, 22, 3, 2), "#a01e38"); c.r(10, 16, 84, 1, "#ffd76a");
+    c.fill(R(10, 92, 84, 14), "#8a5a3a"); c.fill(R(10, 92, 84, 2), "#ffd76a"); for(let x = 14; x < 94; x += 9) c.r(x, 97, 5, 1, "#6a4028");
+    const gap = n > 3 ? 15 : n > 2 ? 20 : n > 1 ? 30 : 0, x0 = 52 - (n - 1) * gap / 2, k2 = n > 2 ? 1 : 2;
+    ks.forEach((k, i) => { const r = cat(c, k, x0 + i * gap, 93, k2, i < n / 2 - .5, n > 2 ? 15 : 28, n > 2 ? 26 : 40); if(!r) return;
+      const sy = r.top - 6, s = ST(r.x, sy, n > 2 ? 4 : 5, .45);       c.ob(s, "#ffd76a", "#14102e", "#e8a93c", "#fff6cf"); c.tw(r.x + 7, sy - 2, "#ffffff", (TWK + i) % 2 === 0); }); };
+  // 結尾：屋頂上一起看 2027 的煙火
+  SC.end = (c, d) => { const t = d.t || 0; c.grad(R(0, 0, W, H), ["#0e0c30", "#24205e", "#4a3a86", "#8a5aa0"], 16, 106); c.stars(29, 50, 18, 70, 10, 94);
+    const FW = [[28, 38, 0, "#ff8fb0"], [74, 32, .33, "#ffd76a"], [52, 50, .66, "#9ef0c8"], [86, 56, .5, "#9ecbff"], [18, 60, .15, "#c9a6ff"]];
+    FW.forEach(([x, y, o, col]) => { const p = (t * 1.5 + o) % 1; if(p < .12){ c.r(x, Math.round(y + 30 - p / .12 * 30), 1, 3, "#fff6cf"); return; } const q = (p - .12) / .88, rr = 2 + q * 11; if(q > .85) return;
+      for(let k = 0; k < 12; k++){ const a = k / 12 * Math.PI * 2, px = Math.round(x + Math.sin(a) * rr), py = Math.round(y - Math.cos(a) * rr + q * q * 4); c.px(q > .6 ? mixc(col, "#24205e", .5) : col, [px, py]); if(q < .5) c.px("#ffffff", [Math.round(x + Math.sin(a) * rr * .6), Math.round(y - Math.cos(a) * rr * .6)]); } });
+    digits(c, "2027", 52, 20, 2, ["#fff6cf", "#ffd76a", "#e8a93c"]);
+    const roof = P([[0, 106], [0, 90], [52, 80], [104, 90], [104, 106]]); c.fill(roof, "#3a2a4e"); c.fill(and(roof, sub(roof, sh(roof, 0, 1))), "#7a5a8a"); for(let x = 4; x < 100; x += 8) c.fill(and(roof, R(x, 86, 1, 22)), "#2e2240");
+    const ks = d.cats.slice(0, 4), n = ks.length, gap = n > 2 ? 17 : 26, x0 = 52 - (n - 1) * gap / 2;
+    ks.forEach((k, i) => cat(c, k, x0 + i * gap, 86 - Math.abs(i - (n - 1) / 2) * 1.5, n > 2 ? 1 : 2, i < n / 2 - .5, n > 2 ? 16 : 30, n > 2 ? 26 : 40));
+    if(n > 1) heartS(c, 52, 62 - (t * 4 % 2 > 1 ? 1 : 0), 3, "#ff8fb0"); };
+  // 分享圖用：一隻貓的小畫布
+  function catCv(key, k){ const r = CAT[key]; if(!r) return null; k = k || 4; const cv = document.createElement("canvas"); cv.width = r.w * k; cv.height = r.h * k; const g = cv.getContext("2d");
+    for(const p of r.px){ g.fillStyle = `rgb(${p[2]},${p[3]},${p[4]})`; g.fillRect(p[0] * k, p[1] * k, k, k); } return cv; }
   const WINF = R(10, 16, 84, 90);
   // 只畫畫面（沒有卡框），t＝0～1 循環
   function scene(o, t){ t = t || 0; TWK = Math.floor(t * 16); const c = new Pt(); c.clip = WINF; c.fill(WINF, "#000000"); SC[o.sc](c, Object.assign({ t }, o.d)); c.clip = null; TWK = 0;
@@ -280,5 +332,5 @@
     [[20, 34], [84, 38], [18, 96], [86, 100]].forEach(([x, y]) => c.tw(x, y, "#fff6cf", true));
     return c; }
 
-  window.RecapArt = { W, H, loadCat, draw, back, pack, mixc, scene };
+  window.RecapArt = { W, H, loadCat, catCv, draw, back, pack, mixc, scene };
 })();
