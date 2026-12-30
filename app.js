@@ -5114,7 +5114,7 @@ const App = (function(){
     if(!rcOn()){ w.innerHTML = ""; return; }
     const ppl = [me.cat].concat(others().map(m => m.cat)).slice(0, isSolo() ? 1 : 2);
     w.innerHTML = `<button class="box rcCard" id="rcCard"><span class="rcCc">${ppl.map(c => `<span>${sprite(c || "orange", "happy")}</span>`).join("")}</span>
-      <span class="rcCx"><b>${isSolo() ? "我的 2026" : "我們的 2026"}</b><i>${isSolo() ? "看看這一年的小窩" : "一起回顧這一年的小窩"}</i><small>${isAdmin && !RC_OPEN ? "站長先看・還沒開放給大家" : "12/31～1/7・做成圖卡分享"}</small></span></button>`;
+      <span class="rcCx" data-noi18n><b>${Recap.tt(isSolo() ? "我的 2026" : "我們的 2026")}</b><i>${Recap.tt(isSolo() ? "看看這一年的小窩" : "一起回顧這一年的小窩")}</i><small>${Recap.tt(isAdmin && !RC_OPEN ? "站長先看・還沒開放給大家" : "12/31～1/7・做成圖卡分享")}</small></span></button>`;
     $("rcCard").addEventListener("click", () => { SFX.tap(); rcOpen(); }); }
   async function rcOpen(){
     let daily = null, hearts = 0, cats = 0, catList = [];
