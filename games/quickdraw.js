@@ -2,6 +2,18 @@
 // 遊戲：西部快槍手（兩人同時在線，看到「開槍！」誰先按誰贏；太早按犯規）
 // 公平性：每支手機各自從收到開始訊號起算同樣的隨機等待時間，比的是各自的反應毫秒數。
 (function(){
+// 像素圖示（12/31：取代 emoji）
+const PX = (rows, pal) => { const w = Math.max(...rows.map(r => r.length)), h = rows.length, S = Math.max(w, h); let r = "";
+  rows.forEach((row, y) => [...row].forEach((c, x) => { const col = pal[c]; if(col) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col}"/>`; }));
+  return `<svg class="pxi" viewBox="${-(S - w) / 2} ${-(S - h) / 2} ${S} ${S}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`; };
+const C = { O:"#5a3b2e", W:"#ffffff", P:"#f2a1ae", K:"#f0708d", L:"#ffd1dc", Y:"#f6c45f", y:"#fff0b0", R:"#e8604c", r:"#f59a4a", B:"#8fc4e8", b:"#cfe9fb", D:"#4f86b8", G:"#7cc576", g:"#4f9a4b", N:"#c98a52", n:"#9b6236", S:"#b8bfc8", s:"#e3e7ec" };
+const ART = {
+  bolt:  ["...OOOO","..OYYO.",".OYYO..","OYYYOOO","OOOYYYO","..OYYO.",".OYYO..","OYO....","OO....."],
+  trophy:["OOOOOOOOOO","OOYYYYYYOO","OYOYyYYOYO","OYOYyYYOYO",".OOYYYYOO.","..OYYYYO..","...OYYO...","....OO....","...OYYO...","..OOOOOO..","..ONNNNO..","..OOOOOO.."],
+  cactus:["....OO.....","...OGGO....","...OGgO.OO.",".OOOGgO.OGO","OGO.OGgOOGO","OGO.OGgGGgO","OGGOOGgOOO.",".OGGGGgO...","..OOOGgO...","....OGgO...","....OGgO...","...ONNNNO..","...OOOOOO.."],
+  hat:   [".....OOOOOO.....","....ONNNNNNO....","...ONNnNNNNNO...","...ONNnNNNNNO...","...ORRRRRRRRO...","OOOOOOOOOOOOOOOO","ONNNNNNNNNNNNNNO",".OOOOOOOOOOOOOO."],
+};
+const ic = k => PX(ART[k], C);
 const fresh = (sc, best) => ({ round:1, phase:"idle", ready:{}, delay:0, res:{}, sc: sc||{}, best: best||{}, hist:[] });
 
 App.registerGame({
@@ -13,7 +25,7 @@ App.registerGame({
     const { sprite, esc, SFX } = ctx;
     let s = null, armedRound = 0, signalAt = 0, timer = null, myShot = null, practice = null;
     el.innerHTML = `<div class="box qd">
-      <div class="qdScene" id="qdScene"><div class="qdSun"></div><div class="qdCats" id="qdCats"></div><div class="qdSign" id="qdSign"></div><div class="qdWeed">🌵</div></div>
+      <div class="qdScene" id="qdScene"><div class="qdSun"></div><div class="qdCats" id="qdCats"></div><div class="qdSign" id="qdSign"></div><div class="qdWeed">${ic("cactus")}</div></div>
       <button class="qdBtn" id="qdBtn">準備好了</button>
       <div class="qdMsg" id="qdMsg"></div>
       <div class="qdStats" id="qdStats"></div></div>`;
@@ -23,15 +35,15 @@ App.registerGame({
 
     function cats(faceMe, faceOpp){
       const p = ctx.partner();
-      $("#qdCats").innerHTML = `<div class="qdC l"><i class="hat">🤠</i>${sprite(ctx.catOf(me()), faceMe||"normal")}<b>${esc(ctx.me.name)}</b></div>
-        <div class="qdC r"><i class="hat">🤠</i>${p ? sprite(p.cat, faceOpp||"normal") : ""}<b>${p?esc(p.name):"？？？"}</b></div>`;
+      $("#qdCats").innerHTML = `<div class="qdC l"><i class="hat">${ic("hat")}</i>${sprite(ctx.catOf(me()), faceMe||"normal")}<b>${esc(ctx.me.name)}</b></div>
+        <div class="qdC r"><i class="hat">${ic("hat")}</i>${p ? sprite(p.cat, faceOpp||"normal") : ""}<b>${p?esc(p.name):"？？？"}</b></div>`;
     }
     function stats(){
       if(!s) return;
       const p = ctx.partner(), b = s.best||{};
-      const h = (s.hist||[]).slice(-5).reverse().map(x=>`<li>${x.w==="draw"?"平手":x.w===me()?"🏆 你贏":"😿 "+esc(ctx.nameOf(x.w))+" 贏"}・${x.t}</li>`).join("");
+      const h = (s.hist||[]).slice(-5).reverse().map(x=>`<li>${x.w==="draw"?"平手":x.w===me()?`${ic("trophy")}<span>你贏</span>`:`<span>${esc(ctx.nameOf(x.w))} 贏</span>`}・${x.t}</li>`).join("");
       $("#qdStats").innerHTML = `<div class="qdScore"><span>${esc(ctx.me.name)} <b>${s.sc[me()]||0}</b></span> : <span><b>${p?(s.sc[p.user_id]||0):0}</b> ${p?esc(p.name):""}</span></div>
-        <div class="qdBest">⚡ 最快紀錄：你 ${b[me()]?fmt(b[me()]):"—"}${p?`・${esc(p.name)} ${b[p.user_id]?fmt(b[p.user_id]):"—"}`:""}</div>${h?`<ul>${h}</ul>`:""}`;
+        <div class="qdBest">${ic("bolt")}<span>最快紀錄：你 ${b[me()]?fmt(b[me()]):"—"}${p?`・${esc(p.name)} ${b[p.user_id]?fmt(b[p.user_id]):"—"}`:""}</span></div>${h?`<ul>${h}</ul>`:""}`;
     }
     function sign(text, cls){ const sg=$("#qdSign"); sg.className = "qdSign "+(cls||""); sg.innerHTML = text; }
     function render(){
@@ -141,7 +153,7 @@ App.registerGame({
       const now = performance.now(); clearTimeout(timer); SFX.bang();
       if(!signalAt){ sign("犯規！","foul"); }
       else { const ms = Math.round(now-signalAt); sign(fmt(ms),"go"); if(!practice.best || ms<practice.best) practice.best = ms;
-        if(!s.best[me()] || ms < s.best[me()]){ ctx.toast(`⚡ 新紀錄 ${fmt(ms)}！`); await ctx.update("quickdraw", st=>{ if(!st) return undefined; if(!st.best[me()] || ms<st.best[me()]) st.best[me()] = ms; return st; }); } }
+        if(!s.best[me()] || ms < s.best[me()]){ ctx.toast(`新紀錄 ${fmt(ms)}！`); await ctx.update("quickdraw", st=>{ if(!st) return undefined; if(!st.best[me()] || ms<st.best[me()]) st.best[me()] = ms; return st; }); } }
       btn.textContent="再練一次"; btn.className="qdBtn";
     }
     $("#qdBtn").addEventListener("pointerdown", e=>{ e.preventDefault(); shoot(); });

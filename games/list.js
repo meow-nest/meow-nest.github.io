@@ -3,10 +3,10 @@
 App.setGames({ base:["games/petdeco.js?v=b9b7f544","games/petcatch.js?v=99b42062","games/pet.js?v=07b5da26"], list:[
   {"id":"moqi","name":"默契大考驗","desc":"一起答題，收集小魚乾","f":["games/moqi_more.js?v=3fea273d","games/moqi.js?v=32cfb0d1"]},
   {"id":"gomoku","name":"五子棋","desc":"黑貓白貓，先連成五顆就贏","f":["games/gomoku.js?v=90348870"]},
-  {"id":"fight","name":"貓咪格鬥","desc":"同時出招，猜透對方！","f":["games/fight.js?v=556e1b4b"]},
+  {"id":"fight","name":"貓咪格鬥","desc":"同時出招，猜透對方！","f":["games/fight.js?v=1d97c0a8"]},
   {"id":"draw","name":"你畫我猜","desc":"一個畫一個猜，猜對一起拿獎勵","f":["games/draw.js?v=b64d3e59"]},
   {"id":"battleship","name":"喵喵海戰","desc":"擺好艦隊，猜座標開砲","f":["games/battleship.js?v=7b7a9e6f"]},
-  {"id":"quickdraw","name":"西部快槍手","desc":"看到訊號誰先按誰贏！","f":["games/quickdraw.js?v=72eb9009"]},
+  {"id":"quickdraw","name":"西部快槍手","desc":"看到訊號誰先按誰贏！","f":["games/quickdraw.js?v=2b03da2c"]},
   {"id":"fishing","solo":true,"name":"釣魚大賽","desc":"60 秒釣魚，收集 511 種魚","f":["games/fishing_deep.js?v=3f1fab71","games/fishing.js?v=5cec9b52"]},
   {"id":"runner","solo":true,"name":"跳跳貓","desc":"每日同一關，比誰跑得遠","f":["games/runner.js?v=2e19a418"]},
   {"id":"runaway","solo":true,"name":"喵喵大逃亡","desc":"被狗狗追！滑動閃開障礙","f":["games/runaway.js?v=0536949c"]},

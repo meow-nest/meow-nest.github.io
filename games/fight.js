@@ -1,14 +1,32 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：貓咪格鬥對決（同時出招、互相剋制）
 (function(){
+// 像素圖示（12/31：取代 emoji）
+const PX = (rows, pal) => { const w = Math.max(...rows.map(r => r.length)), h = rows.length, S = Math.max(w, h); let r = "";
+  rows.forEach((row, y) => [...row].forEach((c, x) => { const col = pal[c]; if(col) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col}"/>`; }));
+  return `<svg class="pxi" viewBox="${-(S - w) / 2} ${-(S - h) / 2} ${S} ${S}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`; };
+const C = { O:"#5a3b2e", W:"#ffffff", P:"#f2a1ae", K:"#f0708d", L:"#ffd1dc", Y:"#f6c45f", y:"#fff0b0", R:"#e8604c", r:"#f59a4a", B:"#8fc4e8", b:"#cfe9fb", D:"#4f86b8", G:"#7cc576", g:"#4f9a4b", N:"#c98a52", n:"#9b6236", S:"#b8bfc8", s:"#e3e7ec" };
+const ART = {
+  paw:   ["....OO.OO....","...OPPOPPO...","...OPPOPPO...",".OO.OOOOO.OO.","OPPO.....OPPO","OPPO.OOO.OPPO",".OO.OPPPO.OO.","...OPPPPPO...","..OPPLPPPPO..","..OPPPPPPPO..","...OOOOOOO..."],
+  burst: ["O....O....O.",".O..OYO..O..","..OOYyYOO...","..OyyWyyO..O","OOYyWWWyYOO.",".OYyWWWyYO..","..OYyWyYO...",".OYYOyOYYO..","OYO..O..OYO.","O....O....O."],
+  shield:["OOOOOOOOOO","OBBBBBBBDO","ObbWBBBBDO","ObWBBBBBDO","OBBBBBBBDO","OBBBBBBBDO",".OBBBBBDO.",".OBBBBBDO.","..OBBBDO..","...OBDO...","....OO...."],
+  spark: ["....O....","...OYO...","...OYO...","..OYyYO..","OOOYWYOOO","OYYyWyYYO","OOOYWYOOO","..OYyYO..","...OYO...","...OYO...","....O...."],
+  wind:  ["..DDDDDD....",".Db....bD...","........D...","DDDDDDDD....","............","DDDDDDDDDD..","..........D.","...DDD....D.","..D...DDDD..","...Db.......","....DD......"],
+  star:  ["....OO....","....OYO...","...OYYO...","OOOOYyYOOO","OYYYyWyYYO",".OYyWWWyO.","..OYyWyO..","..OYYOYYO.",".OYYO.OYO.",".OOO...OO."],
+  bolt:  ["...OOOO","..OYYO.",".OYYO..","OYYYOOO","OOOYYYO","..OYYO.",".OYYO..","OYO....","OO....."],
+  book:  ["OOOOO.OOOOO","OWWWOOOWWWO","OWNNWOWNNWO","OWWWWOWWWWO","OWNNWOWNNWO","OWWWWOWWWWO","OKKKKOKKKKO","OOOOOOOOOOO"],
+  check: [".......OO","......OGO",".....OGO.","OO..OGO..","OGOOGO...",".OGGO....","..OO....."],
+  trophy:["OOOOOOOOOO","OOYYYYYYOO","OYOYyYYOYO","OYOYyYYOYO",".OOYYYYOO.","..OYYYYO..","...OYYO...","....OO....","...OYYO...","..OOOOOO..","..ONNNNO..","..OOOOOO.."],
+};
+const ic = k => PX(ART[k], C);
 const MAXHP = 30, MAXEN = 6;
 const MOVES = {
-  atk:    { n:"攻擊", i:"👊", cost:0, d:"4 傷害・快，閃避躲不掉" },
-  heavy:  { n:"重擊", i:"💥", cost:2, d:"7 傷害・可以打破防禦" },
-  def:    { n:"防禦", i:"🛡️", cost:0, d:"完全擋下攻擊，還 +1 能量" },
-  charge: { n:"蓄力", i:"✨", cost:0, d:"+2 能量，但被打會多受傷" },
-  dodge:  { n:"閃避", i:"💨", cost:1, d:"躲開重擊和必殺並反擊" },
-  special:{ n:"必殺", i:"🌟", cost:5, d:"12 傷害的超強一擊" },
+  atk:    { n:"攻擊", i:"paw", cost:0, d:"4 傷害・快，閃避躲不掉" },
+  heavy:  { n:"重擊", i:"burst", cost:2, d:"7 傷害・可以打破防禦" },
+  def:    { n:"防禦", i:"shield", cost:0, d:"完全擋下攻擊，還 +1 能量" },
+  charge: { n:"蓄力", i:"spark", cost:0, d:"+2 能量，但被打會多受傷" },
+  dodge:  { n:"閃避", i:"wind", cost:1, d:"躲開重擊和必殺並反擊" },
+  special:{ n:"必殺", i:"star", cost:5, d:"12 傷害的超強一擊" },
 };
 const BASE = { atk:4, heavy:7, special:12 };
 // how much damage `m` does to someone who chose `o`; also returns counter damage to the attacker
@@ -71,7 +89,7 @@ App.registerGame({
       <div class="ftStage" id="ftStage"></div>
       <div class="ftMsg" id="ftMsg"></div>
       <div class="ftMoves" id="ftMoves"></div>
-      <div class="ftFoot"><button class="btn sub" id="ftHelp">📖 招式相剋表</button><button class="btn sub" id="ftNew">重新開一局</button></div>
+      <div class="ftFoot"><button class="btn sub" id="ftHelp">${ic("book")}<span>招式相剋表</span></button><button class="btn sub" id="ftNew">重新開一局</button></div>
       <div class="ftHelpBox hidden" id="ftHelpBox"></div></div>`;
     const $ = q => el.querySelector(q);
     const ids = () => ctx.players();
@@ -79,12 +97,12 @@ App.registerGame({
     const opp = () => ids().find(i=>i!==me());
 
     $("#ftHelpBox").innerHTML = `<table><tr><th>你出</th><th>贏過</th><th>怕</th></tr>
-      <tr><td>👊 攻擊</td><td>閃避、蓄力</td><td>防禦</td></tr>
-      <tr><td>💥 重擊</td><td>防禦、蓄力</td><td>閃避</td></tr>
-      <tr><td>🛡️ 防禦</td><td>攻擊</td><td>重擊、蓄力時被拖時間</td></tr>
-      <tr><td>✨ 蓄力</td><td>（存能量）</td><td>所有攻擊</td></tr>
-      <tr><td>💨 閃避</td><td>重擊、必殺</td><td>攻擊</td></tr>
-      <tr><td>🌟 必殺</td><td>幾乎所有</td><td>閃避、防禦（減半）</td></tr></table>
+      <tr><td>${ic("paw")}<span>攻擊</span></td><td>閃避、蓄力</td><td>防禦</td></tr>
+      <tr><td>${ic("burst")}<span>重擊</span></td><td>防禦、蓄力</td><td>閃避</td></tr>
+      <tr><td>${ic("shield")}<span>防禦</span></td><td>攻擊</td><td>重擊、蓄力時被拖時間</td></tr>
+      <tr><td>${ic("spark")}<span>蓄力</span></td><td>（存能量）</td><td>所有攻擊</td></tr>
+      <tr><td>${ic("wind")}<span>閃避</span></td><td>重擊、必殺</td><td>攻擊</td></tr>
+      <tr><td>${ic("star")}<span>必殺</span></td><td>幾乎所有</td><td>閃避、防禦（減半）</td></tr></table>
       <div>每回合兩個人<b>同時偷偷</b>選一招，選好就會一起亮牌。每回合自動 +1 能量，先把對方打到 0 血就贏！</div>`;
     $("#ftHelp").addEventListener("click", ()=>{ helpOpen=!helpOpen; $("#ftHelpBox").classList.toggle("hidden", !helpOpen); });
 
@@ -98,21 +116,21 @@ App.registerGame({
           <div class="ftHp"><i style="width:${hp/MAXHP*100}%" class="${hp<=8?"low":""}"></i><span>${hp}</span></div>
           <div class="ftEn">${[...Array(MAXEN)].map((_,k)=>`<i class="${k<en?"on":""}"></i>`).join("")}</div>
           <div class="ftCat">${sprite(ctx.catOf(u), face)}</div>
-          <div class="ftReady">${!s.win && s.pick[u] && s.pick[u].r===s.round ? (u===me() ? MOVES[s.pick[u].m].i : "✔ 已出招") : ""}</div></div>`;
+          <div class="ftReady">${!s.win && s.pick[u] && s.pick[u].r===s.round ? (u===me() ? ic(MOVES[s.pick[u].m].i) : `${ic("check")}<span>已出招</span>`) : ""}</div></div>`;
       };
       $("#ftStage").innerHTML = fighter(L,"l") + `<div class="ftVs">VS</div>` + fighter(R,"r");
     }
     function msg(){
       const p = ctx.partner();
       if(!p){ $("#ftMsg").textContent = `等${ctx.pw()}加入小窩…`; return; }
-      if(s.win){ $("#ftMsg").innerHTML = s.win==="draw" ? "同歸於盡！平手 🤝" : s.win===me() ? "<b>你贏了！</b> 🏆" : `${esc(ctx.nameOf(s.win))} 贏了～ 再來一局報仇！`; return; }
+      if(s.win){ $("#ftMsg").innerHTML = s.win==="draw" ? "<span>同歸於盡！平手</span>" : s.win===me() ? `<b>你贏了！</b>${ic("trophy")}` : `${esc(ctx.nameOf(s.win))} 贏了～ 再來一局報仇！`; return; }
       const mine = s.pick[me()] && s.pick[me()].r===s.round, theirs = s.pick[opp()] && s.pick[opp()].r===s.round;
       $("#ftMsg").innerHTML = `第 ${s.round} 回合・` + (mine && !theirs ? `等 ${esc(p.name)} 出招…（可以改）` : !mine && theirs ? `<b>${esc(p.name)} 已出招，換你！</b>` : "選一招，兩人同時亮牌");
     }
     function moves(){
       const myEn = s ? s.en[me()] : 0, picked = s && s.pick[me()] && s.pick[me()].r===s.round ? s.pick[me()].m : null;
       $("#ftMoves").innerHTML = Object.entries(MOVES).map(([k,v])=>`<button data-m="${k}" class="${picked===k?"on":""}" ${(!s||s.win||myEn<v.cost||busy)?"disabled":""}>
-        <span class="i">${v.i}</span><b>${v.n}</b><span class="c">${v.cost?`⚡${v.cost}`:"免費"}</span><span class="d">${v.d}</span></button>`).join("");
+        <span class="i">${ic(v.i)}</span><b>${v.n}</b><span class="c">${v.cost?`${ic("bolt")}${v.cost}`:"免費"}</span><span class="d">${v.d}</span></button>`).join("");
       $("#ftMoves").querySelectorAll("button").forEach(b=>b.addEventListener("click", ()=>pick(b.dataset.m)));
     }
     function render(){ if(!s) return; stage(); msg(); moves(); }
@@ -140,7 +158,7 @@ App.registerGame({
       const side = u => u===L ? "l" : "r";
       for(const u of [L,R]){
         const f = $("#ftF_"+side(u)); if(!f) continue;
-        const card = document.createElement("div"); card.className = "ftCard"; card.innerHTML = `${MOVES[last.moves[u]].i}<b>${MOVES[last.moves[u]].n}</b>`; f.appendChild(card);
+        const card = document.createElement("div"); card.className = "ftCard"; card.innerHTML = `${ic(MOVES[last.moves[u]].i)}<b>${MOVES[last.moves[u]].n}</b>`; f.appendChild(card);
         card.animate([{transform:"translateX(-50%) scale(.2) rotateY(90deg)",opacity:0},{transform:"translateX(-50%) scale(1.2) rotateY(0)",opacity:1,offset:.6},{transform:"translateX(-50%) scale(1)",opacity:1}],{duration:420,easing:"ease-out",fill:"forwards"});
       }
       SFX.beep(true);

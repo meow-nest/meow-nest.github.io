@@ -8435,3 +8435,21 @@ body.rcOn #fab,body.rcOn #dpet,body.rcOn #admFab{display:none!important}
 .rcmT{font-size:18px;font-weight:normal;color:#fff;text-shadow:2px 2px 0 #14102e;line-height:1.3}
 .rcmN{font-size:11px;color:#b8aee0}
 .rcmGo{margin-top:8px;padding:6px 14px;border:0;border-radius:8px;background:#ffd76a;color:#3a2a10;font:inherit;font-size:13px;box-shadow:0 3px 0 #b8872a;cursor:pointer}
+/* 12/31 格鬥、快槍手：emoji 換成像素圖示 */
+.ft .pxi,.qd .pxi{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
+.ftMoves button .i{display:block;height:28px;line-height:0}
+.ftMoves button .i .pxi{width:28px;height:28px}
+.ftMoves button .c .pxi{width:12px;height:12px;vertical-align:-2px;margin-right:1px}
+.ftCard .pxi{width:28px;height:28px}
+.ftReady .pxi{width:18px;height:18px;vertical-align:-4px}
+.ftReady span{margin-left:3px}
+#ftHelp{display:inline-flex;align-items:center;gap:5px}
+.ftHelpBox td .pxi{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.ftMsg .pxi{width:22px;height:22px;vertical-align:-5px;margin-left:5px}
+.qdWeed{font-size:0}
+.qdWeed .pxi{width:34px;height:34px}
+.qdC .hat{top:-14px;font-size:0;line-height:0}
+.qdC .hat .pxi{width:46px;height:46px}
+.qdBest .pxi{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
+.qdStats li .pxi{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
+.ftCard b{white-space:nowrap}

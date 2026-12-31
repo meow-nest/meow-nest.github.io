@@ -8741,4 +8741,11 @@ window.I18N_EN = {
   "這一年聊了多少、誰先開口、你們各自的稱號，整理成一本小小的回顧": "How much you chatted this year, who spoke first and everyone's own title, all in a little recap",
   "看完可以存成圖卡分享，或傳到聊天室給對方看": "Save it as an image card to share, or send it to the chat for the others to see",
   "12/31～1/7 在首頁打開，1 月底前也能從設定看": "Open it from the home page 12/31–1/7, or from Settings until the end of January",
+  "招式相剋表": "Move chart",
+  "已出招": "Move chosen",
+  "同歸於盡！平手": "Both knocked out! Draw",
+  "你贏": "You win",
+  "{a} 贏": "{a} wins",
+  "最快紀錄：你 {a}{b}": "Fastest: you {a}{b}",
+  "新紀錄 {a}！": "New record {a}!",
 };
