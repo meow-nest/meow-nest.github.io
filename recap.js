@@ -278,8 +278,12 @@
         if(rh >= 100){ g.fillStyle = "#d9ccff"; g.font = F(26); g.fillText(nm, tx + 10, y + 32); g.fillStyle = "#ffe9a8"; g.font = F(42); g.fillText(x.t[0], tx + 10, y + 78); g.fillStyle = "#b8aee0"; g.font = F(22); g.fillText(wrap(x.t[1], bxx + bw - tx - 40, 1)[0] || "", tx + 10, y + 108); }
         else if(rh >= 70){ g.fillStyle = "#d9ccff"; g.font = F(24); g.fillText(nm, tx, y + 30); g.fillStyle = "#ffe9a8"; g.font = F(34); g.fillText(x.t[0], tx, y + 68); }
         else { g.fillStyle = "#ffe9a8"; g.font = F(32); g.fillText(x.t[0], tx, y + rh / 2 + 11); const tw = g.measureText(x.t[0]).width; g.fillStyle = "#d9ccff"; g.font = F(24); g.fillText(nm, tx + tw + 24, y + rh / 2 + 9); } });  }
-    if(/^(en|ja|ko)$/.test(LG())){ g.textAlign = "center"; g.fillStyle = "#ffffff"; g.font = F(40); g.fillText("Meow Nest", W / 2, 1320); }
-    else { g.textAlign = "center"; g.fillStyle = "#ffffff"; g.font = F(40); g.fillText(tt("喵"), W / 2 - 60, 1320); g.fillStyle = "#7fd1a8"; g.font = F(30); g.fillText(tt("的"), W / 2 - 14, 1320); g.fillStyle = "#ffb3c6"; g.font = F(40); g.fillText(tt("小窩"), W / 2 + 46, 1320); }
+    // 頁尾：網站名字＋網址（分享到 IG、脆時別人才知道去哪裡）
+    g.textAlign = "center"; g.fillStyle = "#ffffff"; g.font = F(36);
+    if(/^(en|ja|ko)$/.test(LG())) g.fillText("Meow Nest", W / 2, 1306);
+    else { const a = tt("喵"), b = tt("的"), c = tt("小窩"); g.font = F(36); const wa = g.measureText(a).width, wc = g.measureText(c).width; g.font = F(27); const wb = g.measureText(b).width; const x0 = W / 2 - (wa + wb + wc) / 2;
+      g.textAlign = "left"; g.font = F(36); g.fillStyle = "#ffffff"; g.fillText(a, x0, 1306); g.font = F(27); g.fillStyle = "#9ef0c8"; g.fillText(b, x0 + wa, 1306); g.font = F(36); g.fillStyle = "#ffffff"; g.fillText(c, x0 + wa + wb, 1306); }
+    g.textAlign = "center"; g.fillStyle = "#b8aee0"; g.font = F(22); g.fillText("meow-nest.github.io", W / 2, 1338);
     return cv;
   }
   async function endPage(stage, L){
@@ -291,7 +295,7 @@
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); A.toast(tt("圖片存好了")); };
     const cb = stage.querySelector("[data-chat]"); if(cb) cb.onclick = async e => { e.stopPropagation(); if(cb.disabled) return; cb.disabled = true; snd(); const r = R;
       const t = "📅 " + tt("我們的 2026") + "\n" + (r.total ? tt("一起傳了 {n} 則訊息，最熱鬧的是 {d}", { n:r.total.toLocaleString(), d:fmtD(r.bestDay) }) + "\n" + tt("{w}是「{h}」的小窩", { w:tt(WE[A.mode] || "你們"), h:hrTxt(r.bestHr) }) + "\n" : "") + tt("年度稱號：{t}", { t:r.award.t }) + "\n" + tt("2027 也請多多指教！");
-      const ok = await A.say(t); A.toast(tt(ok ? "傳到聊天室了" : "沒有傳出去，等一下再試試")); if(!ok) cb.disabled = false; };
+      const ok = await A.say(t, JSON.stringify({ rc:1, t:String(r.award.t).slice(0, 24), n:r.total || 0 })); A.toast(tt(ok ? "傳到聊天室了" : "沒有傳出去，等一下再試試")); if(!ok) cb.disabled = false; };
   }
 
   // ---------- 入口 ----------

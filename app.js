@@ -1278,6 +1278,7 @@ const App = (function(){
     else if(m.kind==="image") bub = `<span class="pic"><img data-media="${esc(m.media||"")}" ${imgCache[m.media]?`src="${esc(imgCache[m.media])}"`:""} alt="照片"></span>`;
     else if(m.kind==="poke") bub = `<div class="bub">戳了${mine?"對方":"你"}一下 🐾</div>`;
     else if(fzOf(m)) bub = fzMsgHtml(m, fzOf(m), mine);
+    else if(rcOf(m)) bub = rcMsgHtml(m, rcOf(m), mine);
     else if(isSched(m)) bub = `<div class="bub schBub"><span class="schTag">${icon("hourglass")}定時訊息</span>${esc(m.body)}</div>`;
     else bub = `<div class="bub ${quote?"rqBub":""}">${quote}${esc(m.body)}</div>`;
     const p = partner(); let read = mine && p && (p.last_read||0) >= m.id;
@@ -1536,7 +1537,7 @@ const App = (function(){
     L.querySelectorAll(".pic img").forEach(im=>im.addEventListener("load",()=>{ if(atBottom && !keep) L.scrollTop=L.scrollHeight; }));
     fillImages();
     if(!L._rxBound){ L._rxBound = true; let lt = 0, lid = 0;   // 點兩下文字泡泡＝愛心（再點兩下拿掉）
-      L.addEventListener("click", e => { const b = e.target.closest(".bub,.stk,.fzMsg"); const w = b && b.closest("[data-mid]");
+      L.addEventListener("click", e => { const b = e.target.closest(".bub,.stk,.fzMsg,.rcMsg"); const w = b && b.closest("[data-mid]");
         if(!w || w.classList.contains("sys") || !B.msgReact || e.target.closest("button,a,[data-voice],img")) return;
         const id = +w.dataset.mid, m = messages.find(x => x.id === id); if(!m || !m.sender || !MRX_KINDS.test(m.kind)) return;
         const now = Date.now(); if(id === lid && now - lt < 320){ lt = 0; mRxSet(id, (MRX[id] || {})[me.uid] === "heart" ? "" : "heart"); } else { lt = now; lid = id; } }); }
@@ -5109,7 +5110,8 @@ const App = (function(){
   const tyCol = d => { const x = TY_DOUGH.find(t => t[0] === d) || TY_DOUGH[0], p = Pix.TY_COL[x[2]][1]; return { A:p.A, Z:p.Z, O:p.O }; };
   // ---- 年度回顧「我們的 2026」（recap.js，12/31）：先只給站長小窩看，RC_OPEN 改 true＝大家 12/31～1/7 都看得到 ----
   const RC_OPEN = false;
-  const rcOn = () => !!window.Recap && (isAdmin || (RC_OPEN && tpDay() >= "2026-12-31" && tpDay() <= "2027-01-07"));
+  const rcOn = () => !!window.Recap && (isAdmin || (RC_OPEN && tpDay() >= "2026-12-31" && tpDay() <= "2027-01-07"));       // 首頁卡片、打開 App 的邀請
+  const rcAny = () => !!window.Recap && (isAdmin || (RC_OPEN && tpDay() >= "2026-12-31" && tpDay() <= "2027-01-31"));     // 設定頁入口、聊天室圖卡的按鈕（晚回來的人也看得到）
   function rcCardRefresh(){ const w = $("rcCardW"); if(!w) return;
     if(!rcOn()){ w.innerHTML = ""; return; }
     const ppl = [me.cat].concat(others().map(m => m.cat)).slice(0, isSolo() ? 1 : 2);
@@ -5122,6 +5124,27 @@ const App = (function(){
     try{ catList = (await ctx.myCats()).map(c => typeof c === "string" ? c : c && (c.id || c.c)).filter(Boolean); cats = catList.length; }catch(e){ try{ catList = ownedCats(); cats = catList.length; }catch(x){} }
     Recap.open({ B, me, members: members.slice(), mode: roomMode, solo: isSolo(), daily, dayDone, hearts, cats, catList, ttl: myTtl(hearts), sprite, icon, esc, SFX, toast, say: ctx.say });
   }
+  // 打開 App 跳一次邀請（每人一次，mw_rcAsk）：等到在小窩首頁、沒有其他彈窗才跳
+  async function maybeRcInvite(){
+    if(store.get("mw_rcAsk") === "2026") return;
+    for(let i = 0; i < 600; i++){ if(rcOn() && onNest() && !document.querySelector(".careModal, .pcGift, .lockOv, .mwTour, .rcp") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
+    if(!rcOn() || !onNest() || store.get("mw_rcAsk") === "2026" || document.querySelector(".careModal, .rcp")) return;
+    store.set("mw_rcAsk", "2026");
+    const t = Recap.tt, cs = [me.cat].concat(others().map(m => m.cat)).slice(0, isSolo() ? 1 : 4);
+    const o = modal(`<div class="rcInv" data-noi18n><div class="rcIvSky"><i class="s1"></i><i class="s2"></i><i class="s3"></i><b>2026</b></div><div class="rcIvCats">${cs.map(c => `<span>${sprite(c || "orange", "happy")}</span>`).join("")}</div>
+      <h3>${t(isSolo() ? "你的 2026 回顧做好了" : "你們的 2026 回顧做好了")}</h3><p>${t(isSolo() ? "這一年在小窩的點點滴滴，整理成一本小小的回憶" : "這一年一起聊的、玩的、說過的話，整理成一本小小的回憶")}</p>
+      <button class="btn" id="rcIvGo" style="width:100%">${t("打開看看")}</button><button class="btn sub" id="rcIvLater" style="width:100%;margin-top:8px">${t("等一下再看")}</button><small>${t("之後也可以從首頁的活動卡片打開")}</small></div>`, "rcInvM");
+    o.querySelector("#rcIvGo").addEventListener("click", () => { SFX.select(); o.remove(); rcOpen(); });
+    o.querySelector("#rcIvLater").addEventListener("click", () => { SFX.tap(); o.remove(); });
+  }
+  // 傳到聊天室的回顧＝圖卡（kind text，media＝{"rc":1,t:年度稱號,n:訊息數}；內文照舊是整段文字給舊版、推播看）。別人也能寫，先檢查
+  function rcOf(m){ if(!m || m.kind !== "text" || typeof m.media !== "string" || !m.media.startsWith('{"rc":1')) return null;
+    let o; try{ o = JSON.parse(m.media); }catch(e){ return null; } if(!o || typeof o.t !== "string") return null;
+    return { t:o.t.slice(0, 24), n:Number.isInteger(o.n) && o.n >= 0 ? Math.min(o.n, 9999999) : 0 }; }
+  function rcMsgHtml(m, o, mine){ const t = window.Recap ? Recap.tt : (x => x), cs = [msgCat(m)].concat(members.filter(x => x.user_id !== m.sender).map(x => x.cat)).slice(0, 2);
+    return `<div class="rcMsg" data-noi18n><span class="rcmH">${t("我們的 2026")}</span><span class="rcmC">${cs.map(c => `<i>${sprite(c || "orange", "happy")}</i>`).join("")}</span><span class="rcmK">${t("2026 年度稱號")}</span><b class="rcmT">${esc(o.t)}</b>${o.n ? `<span class="rcmN">${t("一起傳了 {n} 則訊息", { n:o.n.toLocaleString() })}</span>` : ""}${mine ? "" : `<button class="rcmGo" data-rcgo>${t("我也來看")}</button>`}</div>`; }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-rcgo]"); if(!b) return; e.stopPropagation(); SFX.tap();
+    if(rcAny()) rcOpen(); else toast(window.Recap ? Recap.tt("回顧已經收起來了") : "回顧已經收起來了"); });
   // 一顆湯圓（像素 SVG）：dough 粉的顏色、fill 內餡（有餡的前面開一個小缺口）
   function tyBallSvg(dough, fill, cls){ const c = tyCol(dough), f = (TY_FILL.find(t => t[0] === fill) || TY_FILL[0])[2] || c.A;
     const R = ["..OOOO..",".OAHAAO.","OAHAAAAO","OAAAFFAO","OAAAFFZO",".OAZZZO."], P = { O:c.O, A:c.A, H:"#ffffff", Z:c.Z, F:f };
@@ -7232,7 +7255,7 @@ const App = (function(){
       <div class="box set hidden" id="gSet"><h2>Google 帳號</h2><div id="gSetIn"></div></div>${moveBox()}
       ${lockBox()}
       ${privacyBox()}
-      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTour">新手導覽</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bLangPv">選語言預覽</button>` : ""}${(isAdmin || LANG_OPEN) ? `<button class="btn sub" id="bLang" data-noi18n>🌐 ${({zh:"語言：繁體中文",zhs:"语言：简体中文",yue:"語言：廣東話",en:"Language: English",ja:"言語：日本語",ko:"언어: 한국어"})[(window.I18N&&I18N.lang)||"zh"]}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
+      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTour">新手導覽</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bRecap" style="display:none">2026 回顧</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bLangPv">選語言預覽</button>` : ""}${(isAdmin || LANG_OPEN) ? `<button class="btn sub" id="bLang" data-noi18n>🌐 ${({zh:"語言：繁體中文",zhs:"语言：简体中文",yue:"語言：廣東話",en:"Language: English",ja:"言語：日本語",ko:"언어: 한국어"})[(window.I18N&&I18N.lang)||"zh"]}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
         <div class="fbRow"><button class="btn sub" id="bFeedback">📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}</button><div class="k">遇到 bug、有建議，或想請站長幫忙，都可以寫給站長。</div></div>
         <div class="delNest">${members.length > 1 ? `<button class="btn sub" id="bDelNest">${isFam() ? "離開這個家" : "離開小窩"}</button><div class="k">${isFam() ? "只有你會離開，家裡其他人的聊天和紀錄都會留著。" : "只有你會離開，對方的聊天和紀錄都會留著。"}</div><div class="k">小窩裡還有別人的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，刪了就救不回來。</div>`}</div>
         </div>`;
@@ -7326,6 +7349,7 @@ const App = (function(){
     gLoad().then(gSetPaint).catch(() => {});
     $("bReload").addEventListener("click", ()=>location.reload());
     $("bNews").addEventListener("click", ()=>{ SFX.tap(); showNews(true); });
+    if(rcAny() && $("bRecap")){ const b = $("bRecap"); b.style.display = ""; b.textContent = Recap.tt(isSolo() ? "我的 2026" : "我們的 2026"); b.setAttribute("data-noi18n", ""); b.addEventListener("click", () => { SFX.tap(); rcOpen(); }); }
     setTimeout(newsDot, 0);
     $("bLive") && $("bLive").addEventListener("click", ()=>{ SFX.tap(); liveOpen(); });
     $("bLiveBack") && $("bLiveBack").addEventListener("click", liveBack);
@@ -8285,6 +8309,7 @@ ${out.join("\n")}
     setTimeout(()=>wtBoot().catch(()=>{}), 1500);
     setTimeout(()=>gAfterNew().catch(()=>{}), 2400);
     setTimeout(()=>maybeOffGift().catch(()=>{}), 4200);
+    setTimeout(()=>maybeRcInvite().catch(()=>{}), 5200);
     setTimeout(checkFb, 2400);
     setInterval(refreshTiles, 60000);
     if(!NO_MEDIA){ setTimeout(cleanupVoices, 8000); setInterval(cleanupVoices, 3*3600e3); }

@@ -8414,3 +8414,24 @@ body.rcOn #fab,body.rcOn #dpet,body.rcOn #admFab{display:none!important}
 .ryLi.r{grid-template-columns:minmax(0,1fr)}.ryLi.r b{font-size:16px}.ryLi.r span{color:#d9ccff;font-size:12px}.ryLi.r small{color:#fff7ec}
 .ryLast{display:block;margin-top:10px;font-weight:normal;font-size:24px;color:#ffe9a8;text-shadow:2px 2px 0 #14102e;animation:ryLs 1.6s ease-in-out infinite alternate}
 @keyframes ryLs{to{transform:scale(1.06);text-shadow:2px 2px 0 #14102e,0 0 14px rgba(255,215,106,.7)}}
+/* 年度回顧：打開 App 的邀請、聊天室圖卡（12/31） */
+.rcInvM .cmBox{padding:0;overflow:hidden;max-width:340px}
+.rcInv{text-align:center;padding:0 18px 16px;color:#3a2a4e}
+.rcIvSky{position:relative;height:96px;margin:0 -18px;background:linear-gradient(#141238,#3a2a6e 70%,#6a4a9a);overflow:hidden}
+.rcIvSky b{position:absolute;left:0;right:0;top:20px;font-size:40px;font-weight:normal;color:#ffd76a;text-shadow:3px 3px 0 #14102e,0 0 18px rgba(255,215,106,.55);letter-spacing:2px;animation:rcIvB 2.4s ease-in-out infinite}
+.rcIvSky i{position:absolute;width:4px;height:4px;background:#fff6cf;box-shadow:0 0 6px #fff6cf;animation:rcIvT 1.6s steps(2) infinite}
+.rcIvSky .s1{left:14%;top:18px}.rcIvSky .s2{left:82%;top:30px;animation-delay:.5s}.rcIvSky .s3{left:68%;top:12px;animation-delay:1s}
+.rcIvCats{display:flex;justify-content:center;gap:4px;margin-top:-30px;position:relative}
+.rcIvCats span{width:58px;height:58px;display:block;animation:rcIvH 1.6s ease-in-out infinite}.rcIvCats span:nth-child(2){animation-delay:.2s}.rcIvCats span:nth-child(3){animation-delay:.4s}.rcIvCats span:nth-child(4){animation-delay:.6s}
+.rcIvCats svg{width:100%;height:100%}
+.rcInv h3{margin:6px 0 6px;font-size:19px;font-weight:normal;color:#3a2a4e}
+.rcInv p{margin:0 0 14px;font-size:13px;line-height:1.6;color:#6a5a80}
+.rcInv small{display:block;margin-top:10px;font-size:11px;color:#9a8ab0}
+@keyframes rcIvB{50%{transform:scale(1.06)}}@keyframes rcIvT{50%{opacity:.2}}@keyframes rcIvH{50%{transform:translateY(-5px)}}
+.rcMsg{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:200px;max-width:240px;padding:10px 12px 12px;border-radius:12px;background:linear-gradient(#1a1648,#3a2a6e);box-shadow:inset 0 0 0 2px #ffc84a,0 3px 0 #14102e;color:#fff7ec;text-align:center}
+.rcmH{font-size:12px;color:#ffd76a;letter-spacing:1px}
+.rcmC{display:flex;gap:2px;margin:2px 0}.rcmC i{width:44px;height:44px;display:block}.rcmC svg{width:100%;height:100%}
+.rcmK{font-size:11px;color:#d9ccff}
+.rcmT{font-size:18px;font-weight:normal;color:#fff;text-shadow:2px 2px 0 #14102e;line-height:1.3}
+.rcmN{font-size:11px;color:#b8aee0}
+.rcmGo{margin-top:8px;padding:6px 14px;border:0;border-radius:8px;background:#ffd76a;color:#3a2a10;font:inherit;font-size:13px;box-shadow:0 3px 0 #b8872a;cursor:pointer}
