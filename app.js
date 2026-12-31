@@ -5109,7 +5109,7 @@ const App = (function(){
   async function tyLoad(){ try{ const r = await B.rpc("ty_me"); if(r && typeof r === "object" && "c" in r){ TY.ok = true; TY.on = !!r.on; TY.c = (+r.c >= 1 && +r.c <= 10) ? +r.c : 0; TY.dough = String(r.dough || ""); TY.fill = String(r.fill || ""); TY.all = !!r.all; } }catch(e){ TY.ok = false; } return TY; }
   const tyCol = d => { const x = TY_DOUGH.find(t => t[0] === d) || TY_DOUGH[0], p = Pix.TY_COL[x[2]][1]; return { A:p.A, Z:p.Z, O:p.O }; };
   // ---- 年度回顧「我們的 2026」（recap.js，12/31）：先只給站長小窩看，RC_OPEN 改 true＝大家 12/31～1/7 都看得到 ----
-  const RC_OPEN = false;
+  const RC_OPEN = true;
   const rcOn = () => !!window.Recap && (isAdmin || (RC_OPEN && tpDay() >= "2026-12-31" && tpDay() <= "2027-01-07"));       // 首頁卡片、打開 App 的邀請
   const rcAny = () => !!window.Recap && (isAdmin || (RC_OPEN && tpDay() >= "2026-12-31" && tpDay() <= "2027-01-31"));     // 設定頁入口、聊天室圖卡的按鈕（晚回來的人也看得到）
   function rcCardRefresh(){ const w = $("rcCardW"); if(!w) return;

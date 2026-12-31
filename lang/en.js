@@ -8737,4 +8737,8 @@ window.I18N_EN = {
   "打開完整的聊天室（搜尋、通話）": "Open the full chat (search, calls)",
   "全家聊天室": "Family chat",
   "站長補發": "Gift from the owner",
+  "我們的 2026": "Our 2026",
+  "這一年聊了多少、誰先開口、你們各自的稱號，整理成一本小小的回顧": "How much you chatted this year, who spoke first and everyone's own title, all in a little recap",
+  "看完可以存成圖卡分享，或傳到聊天室給對方看": "Save it as an image card to share, or send it to the chat for the others to see",
+  "12/31～1/7 在首頁打開，1 月底前也能從設定看": "Open it from the home page 12/31–1/7, or from Settings until the end of January",
 };
