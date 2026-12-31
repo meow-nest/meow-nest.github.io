@@ -3748,7 +3748,7 @@ const App = (function(){
       if(q) q.addEventListener("focus", ()=>clearInterval(admTimer));
       body.querySelectorAll(".admSort [data-s]").forEach(b=>b.addEventListener("click", ()=>{ admSort = b.dataset.s; admShow = 20; SFX.tap(); body.querySelectorAll(".admSort [data-s]").forEach(x=>x.classList.toggle("on", x===b)); drawUsers(); })); }
     body.querySelectorAll(".admTabs [data-t]").forEach(b=>b.addEventListener("click", ()=>{ admTab = b.dataset.t; SFX.tap(); drawAdmin(); }));
-    body.querySelectorAll(".fbRow").forEach(r => r.addEventListener("click", () => { SFX.tap(); if(r.dataset.g != null) fbGroupOpen(r.dataset.g, fb); else fbOpen(+r.dataset.id, fbAll); }));
+    body.querySelectorAll(".fbRow").forEach(r => r.addEventListener("click", () => { SFX.tap(); if(r.dataset.g != null) fbGroupOpen(r.dataset.g, fb); else fbOpen(+r.dataset.id, fb); }));
     if(quiet) window.scrollTo(0, keepY);   // 自動更新後停在原本看的位置
   }
 
