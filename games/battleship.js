@@ -1,6 +1,23 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：喵喵海戰（擺好貓咪艦隊，輪流猜座標開砲；打中可以再打一次）
 (function(){
+// 12/31：撞球、海戰、釣魚的 emoji 換成像素圖示
+const PX = (rows, pal) => { const w = Math.max(...rows.map(r => r.length)), h = rows.length, S = Math.max(w, h); let r = "";
+  rows.forEach((row, y) => [...row].forEach((c, x) => { const col = pal[c]; if(col) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col}"/>`; }));
+  return `<svg class="pxi" viewBox="${-(S - w) / 2} ${-(S - h) / 2} ${S} ${S}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`; };
+const C = { O:"#5a3b2e", W:"#ffffff", P:"#f2a1ae", K:"#f0708d", L:"#ffd1dc", Y:"#f6c45f", y:"#fff0b0", R:"#e8604c", r:"#f59a4a", B:"#8fc4e8", b:"#cfe9fb", D:"#4f86b8", G:"#7cc576", g:"#4f9a4b", N:"#c98a52", n:"#9b6236", S:"#b8bfc8", s:"#e3e7ec", k:"#2b2630" };
+const ART = {
+  trophy: ["OOOOOOOOOO","OOYYYYYYOO","OYOYyYYOYO","OYOYyYYOYO",".OOYYYYOO.","..OYYYYO..","...OYYO...","....OO....","...OYYO...","..OOOOOO..","..ONNNNO..","..OOOOOO.."],
+  sad: [".OO....OO.","OPWO..OWPO","OWWWOOWWWO","OWWWWWWWWO","OWOOWWOOWO","OWBWWWWBWO","OWBWOOWBWO",".OWWWWWWO.","..OOOOOO.."],
+  burst: ["O....O....O.", ".O..ORO..O..", "..OORrROO...", "..OrryrrO..O", "OORryyyrROO.", ".ORryyyrRO..", "..ORryrRO...", ".ORROrORRO..", "ORO..O..ORO.", "O....O....O."],
+  drop: ["....O....","...OBO...","..OBBBO..",".OBbBBBO.",".ObWBBBO.","OBbBBBBBO","OBBBBBBDO",".OBBBBDO.","..OOOOO.."],
+  anchor: ["...OOO...","...ODO...","...OOO...",".OOODOOO.","...ODO...","...ODO...","O..ODO..O","OO.ODO.OO",".OOODOOO.","..OOOOO.."],
+  dice: ["OOOOOOOOO","OWWWWWWWO","OWKWWWWWO","OWWWWWWWO","OWWWKWWWO","OWWWWWWWO","OWWWWWKWO","OsssssssO","OOOOOOOOO"],
+  cat: ["O.......O","OOO...OOO","OrrOOOrrO","OrrrrrrrO","OrOrrrOrO","OLrrPrrLO",".OrrrrrO.","..OOOOO.."],
+  check: [".......OO","......OGO",".....OGO.","OO..OGO..","OGOOGO...",".OGGO....","..OO....."],
+  target: ["..OOOOO..",".ORRRRRO.","ORWWWWWRO","ORWRRRWRO","ORWRWRWRO","ORWRRRWRO","ORWWWWWRO",".ORRRRRO.","..OOOOO.."],
+};
+const ic = k => PX(ART[k], C);
 const N = 8;
 const SHIPS = [{ len:4 }, { len:3 }, { len:3 }, { len:2 }];
 
@@ -195,12 +212,12 @@ App.registerGame({
             const L = sh.len, size = sh.vert ? `width:100%;height:calc(${L*100}% + ${(L-1)*3}px)` : `height:100%;width:calc(${L*100}% + ${(L-1)*3}px)`;
             cls += " head"; return `<img class="bsCat ${kind==="place"&&si===sel?"sel":""}" src="${catImg(catOfShip(sh,si), L, sh.vert, cry)}" style="${size}" alt="">`; };
           if(kind==="enemy"){
-            if(shot){ if(si>=0){ cls += isSunk ? " sunk" : " hit"; inner = isSunk ? "" : "<i>💥</i>"; } else { cls += " miss"; inner = "💧"; } }
+            if(shot){ if(si>=0){ cls += isSunk ? " sunk" : " hit"; inner = isSunk ? "" : `<i>${ic("burst")}</i>`; } else { cls += " miss"; inner = `<i>${ic("drop")}</i>`; } }
             inner = cat(isSunk, true) + inner;
             if(c===aim) cls += " aim";
           } else {
             if(si>=0){ cls += " ship"; if(kind==="place" && si===sel) cls += " sel"; }
-            if(shot){ cls += si>=0 ? " hit" : " miss"; inner = si>=0 ? "<i>💥</i>" : "·"; }
+            if(shot){ cls += si>=0 ? " hit" : " miss"; inner = si>=0 ? `<i>${ic("burst")}</i>` : "·"; }
             inner = cat(true, isSunk) + inner;
           }
           h += `<button class="${cls}" data-c="${c}">${inner}</button>`;
@@ -216,10 +233,10 @@ App.registerGame({
       if(s.phase==="place"){
         const ready = !!s.ready[me()];
         if(!myFleet) myFleet = (s.fleets[me()] && JSON.parse(JSON.stringify(s.fleets[me()]))) || randomFleet();
-        $("#bsMsg").innerHTML = ready ? (s.ready[opp()] ? "開戰！" : `已佈陣！等 ${pn} 擺好艦隊…`) : `擺好你的貓貓艦隊 ⚓<br><small>點貓咪選取，再點空格移動；每局的貓貓都是隨機的！</small>`;
-        $("#bsBody").innerHTML = grid("place") + (ready ? "" : `<div class="bsTools"><button class="btn sub" id="bsRand">🎲 隨機擺放</button><button class="btn sub" id="bsCats">🐱 換一批貓</button><button class="btn sub" id="bsRot" ${sel<0?"disabled":""}>↻ 旋轉</button></div>
+        $("#bsMsg").innerHTML = ready ? (s.ready[opp()] ? "開戰！" : `已佈陣！等 ${pn} 擺好艦隊…`) : `擺好你的貓貓艦隊 ${ic("anchor")}<br><small>點貓咪選取，再點空格移動；每局的貓貓都是隨機的！</small>`;
+        $("#bsBody").innerHTML = grid("place") + (ready ? "" : `<div class="bsTools"><button class="btn sub" id="bsRand">${ic("dice")}隨機擺放</button><button class="btn sub" id="bsCats">${ic("cat")}換一批貓</button><button class="btn sub" id="bsRot" ${sel<0?"disabled":""}>↻ 旋轉</button></div>
           <div class="bsList">${myFleet.map((sh,i)=>{ const ct = catOfShip(sh,i); return `<span class="${i===sel?"on":""}"><img src="${headImg(ct)}" alt="">${esc(ct.name)}<i>${COATS[ct.coat].n}${ACC_N[ct.acc]?"・"+ACC_N[ct.acc]:""}・${sh.len} 格</i></span>`; }).join("")}</div>
-          <button class="btn" id="bsReady">確定佈陣！</button>`) + `<div class="bsOpp">${s.ready[opp()]?`✔ ${pn} 已經擺好了`:`${pn} 還在擺…`}</div>`;
+          <button class="btn" id="bsReady">確定佈陣！</button>`) + `<div class="bsOpp">${s.ready[opp()]?`${ic("check")} ${pn} 已經擺好了`:`${pn} 還在擺…`}</div>`;
         if(!ready){
           $("#bsBody").querySelectorAll(".bsGrid button").forEach(b=>b.addEventListener("click", ()=>tapPlace(+b.dataset.c)));
           $("#bsRand").addEventListener("click", ()=>{ myFleet = randomFleet(myFleet.map((sh,i)=>catOfShip(sh,i))); sel=-1; SFX.splash(); render(); });
@@ -232,11 +249,11 @@ App.registerGame({
       const myTurn = s.phase==="play" && s.turn===me();
       const enemyFleet = s.fleets[opp()]||[], myShots = s.shots[me()]||[];
       const leftEnemy = enemyFleet.filter(sh=>!sunk(sh, myShots)).length, leftMine = (s.fleets[me()]||[]).filter(sh=>!sunk(sh, s.shots[opp()]||[])).length;
-      $("#bsMsg").innerHTML = s.phase==="end" ? (s.win===me() ? "<b>全部擊沉！你贏了 🏆</b>" : `${pn} 贏了～ 你的艦隊沉光了 😿`)
+      $("#bsMsg").innerHTML = s.phase==="end" ? (s.win===me() ? `<b>全部擊沉！你贏了 ${ic("trophy")}</b>` : `${pn} 贏了～ 你的艦隊沉光了 ${ic("sad")}`)
         : myTurn ? `<b>輪到你開砲！</b>${s.last && s.last.by===me() && s.last.hit ? "（打中了，再來一砲！）" : ""}` : `${pn} 正在瞄準你的艦隊…`;
-      $("#bsBody").innerHTML = `<div class="bsLabel">🎯 ${pn} 的海域・剩 ${leftEnemy} 艘</div>` + grid("enemy") +
+      $("#bsBody").innerHTML = `<div class="bsLabel">${ic("target")}${pn} 的海域・剩 ${leftEnemy} 艘</div>` + grid("enemy") +
         (s.phase==="play" ? `<button class="btn bsFire" id="bsFire" ${myTurn && aim>=0 ? "" : "disabled"}>${aim>=0 ? `開砲！${ROWS[(aim/N)|0]}${aim%N+1}` : "點上面的海域瞄準"}</button>` : "") +
-        `<div class="bsLabel">⚓ 我的艦隊・剩 ${leftMine} 艘</div><div class="bsMine">${grid("mine")}</div>`;
+        `<div class="bsLabel">${ic("anchor")}我的艦隊・剩 ${leftMine} 艘</div><div class="bsMine">${grid("mine")}</div>`;
       if(myTurn) $("#bsBody").querySelectorAll(".bsGrid.enemy button").forEach(b=>b.addEventListener("click", ()=>{ const c=+b.dataset.c; if(myShots.includes(c)) return; aim = c; SFX.key(); render(); }));
       const f = $("#bsFire"); if(f) f.addEventListener("click", fire);
     }

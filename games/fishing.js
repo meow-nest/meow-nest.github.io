@@ -1,6 +1,24 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 遊戲：喵喵釣魚大賽（60 秒一場，抓準時機拉竿；收集圖鑑、比最高分）
 (function(){
+// 12/31：撞球、海戰、釣魚的 emoji 換成像素圖示
+const PX = (rows, pal) => { const w = Math.max(...rows.map(r => r.length)), h = rows.length, S = Math.max(w, h); let r = "";
+  rows.forEach((row, y) => [...row].forEach((c, x) => { const col = pal[c]; if(col) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col}"/>`; }));
+  return `<svg class="pxi" viewBox="${-(S - w) / 2} ${-(S - h) / 2} ${S} ${S}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`; };
+const C = { O:"#5a3b2e", W:"#ffffff", P:"#f2a1ae", K:"#f0708d", L:"#ffd1dc", Y:"#f6c45f", y:"#fff0b0", R:"#e8604c", r:"#f59a4a", B:"#8fc4e8", b:"#cfe9fb", D:"#4f86b8", G:"#7cc576", g:"#4f9a4b", N:"#c98a52", n:"#9b6236", S:"#b8bfc8", s:"#e3e7ec", k:"#2b2630" };
+const ART = {
+  mega: [".......OO..","......OYO..","OOOOOOYYO.K","OWWWOYYYO..","OWWWOYYYO.K","OOOOOOYYO..","..OPO.OYO.K","..OOO..OO.."],
+  book: ["OOOOO.OOOOO","OWWWOOOWWWO","OWNNWOWNNWO","OWWWWOWWWWO","OWNNWOWNNWO","OWWWWOWWWWO","OKKKKOKKKKO","OOOOOOOOOOO"],
+  heartP: ["..OO.OO..",".OKKOKKO.","OKWKKKKKO","OKKKKKKKO",".OKKKKKO.","..OKKKO..","...OKO...","....O...."],
+  heart: ["..OO.OO..",".ORRORRO.","ORWRRRRRO","ORRRRRRRO",".ORRRRRO.","..ORRRO..","...ORO...","....O...."],
+  heartX: ["..OO.OO..",".OkkOkkO.","OkSkkkkkO","OkkkkkkkO",".OkkkkkO.","..OkkkO..","...OkO...","....O...."],
+  ring: ["..OOO..",".OsssO.","OsssssO","OsssssO","OsssssO",".OsssO.","..OOO.."],
+  target: ["..OOOOO..",".ORRRRRO.","ORWWWWWRO","ORWRRRWRO","ORWRWRWRO","ORWRRRWRO","ORWWWWWRO",".ORRRRRO.","..OOOOO.."],
+  clock: ["...OOO...","....O....","..OOOOO..",".OWWWWWO.","OWWWOWWWO","OWWWOWWWO","OWWWOOOWO","OWWWWWWWO",".OWWWWWO.","..OOOOO.."],
+  flag: ["OOOOOOO.","OWWWWWWO","OWWWWWWO","OWWWWWO.","OOOOOO..","O.......","O.......","O......."],
+  sad: [".OO....OO.","OPWO..OWPO","OWWWOOWWWO","OWWWWWWWWO","OWOOWWOOWO","OWBWWWWBWO","OWBWOOWBWO",".OWWWWWWO.","..OOOOOO.."],
+};
+const ic = k => PX(ART[k], C);
 // ---- fish catalogue: [name, rarity(0-4), shape, body, belly, fin] ----
 const R = [
   { n:"普通", pts:10, w:.40, hits:1, spd:1.0, c:"#9aa3ad", p:50 },
@@ -497,10 +515,10 @@ App.registerGame({
           <div><b>${esc(ctx.me.name)}</b><span>最高 ${best[me()]||0} 分</span>${bar(me())}<span>總共釣到 ${tot(me())} 條</span></div>
           ${p?`<div><b>${esc(p.name)}</b><span>最高 ${best[p.user_id]||0} 分</span>${bar(p.user_id)}<span>總共釣到 ${tot(p.user_id)} 條</span></div>`:""}
         </div>
-        ${last ? `<div class="fsNews">📣 ${esc(ctx.nameOf(last.by))} 剛剛釣到 <b style="color:${R[FISH[last.id].r].c}">${R[FISH[last.id].r].n}・${esc(FISH[last.id].n)}</b>！</div>` : ""}
+        ${last ? `<div class="fsNews">${ic("mega")}${esc(ctx.nameOf(last.by))} 剛剛釣到 <b style="color:${R[FISH[last.id].r].c}">${R[FISH[last.id].r].n}・${esc(FISH[last.id].n)}</b>！</div>` : ""}
         ${FA ? raceHtml() : ""}
         <button class="btn ${FA ? "sub" : ""} fsGo" id="fsGo">${FA ? "自己練習（60 秒）" : "開始釣魚！（60 秒）"}</button>
-        <button class="btn sub" id="fsDex" style="width:100%;margin-top:8px">📖 圖鑑</button>
+        <button class="btn sub" id="fsDex" style="width:100%;margin-top:8px">${ic("book")}圖鑑</button>
         <div class="fsRules">拋竿 → 浮標往下沉就快按「拉竿！」→ 看指針跑進綠色區域時按下去。<br>越稀有的魚，綠色區越窄、要按中的次數越多。</div>`;
       box.querySelector("#fsGo").addEventListener("click", () => { myRace = 0; start(); });
       box.querySelector("#fsDex").addEventListener("click", () => { SFX.tap(); dexView.tab = null; dexView(); });
@@ -522,8 +540,8 @@ App.registerGame({
         ${DEEP.length ? `<div class="fsBook"><button data-bk="0" class="${sea ? "" : "on"}">淺海</button><button data-bk="1" class="${sea ? "on" : ""}">深海</button></div>` : ""}
         <div class="fsTabs">${[-1,0,1,2,3,4].map(r=>`<button data-r="${r}" class="${r===tab?"on":""}" style="${r>=0?`border-color:${R[r].c}`:""}">${r<0?"全部":R[r].n}<i>${cnt(r)}</i></button>`).join("")}</div>
         <div class="fsDex${sea ? " deep" : ""}">${list.map(f=>{ const n = mine[f.id]||0, t = theirs[f.id]||0;
-          return `<div class="fsCell ${n?"":"un"}" ${sea && n ? `data-f="${f.i}" role="button"` : ""} style="border-color:${R[f.r].c}">${artOf(f, !n)}<b>${n?esc(f.n):"？？？"}</b><i style="color:${R[f.r].c}">${R[f.r].n}</i>${n?`<span>x${n}</span>`:""}${t?`<em title="${p?esc(p.name):""}">💗</em>`:""}</div>`; }).join("")}</div>
-        <div class="fsRules">💗 = ${p?esc(p.name):"對方"} 也釣過${sea ? "<br>點一下釣過的魚，可以看牠的介紹" : ""}</div>`;
+          return `<div class="fsCell ${n?"":"un"}" ${sea && n ? `data-f="${f.i}" role="button"` : ""} style="border-color:${R[f.r].c}">${artOf(f, !n)}<b>${n?esc(f.n):"？？？"}</b><i style="color:${R[f.r].c}">${R[f.r].n}</i>${n?`<span>x${n}</span>`:""}${t?`<em title="${p?esc(p.name):""}">${ic("heartP")}</em>`:""}</div>`; }).join("")}</div>
+        <div class="fsRules">${ic("heartP")} = ${p?esc(p.name):"對方"} 也釣過${sea ? "<br>點一下釣過的魚，可以看牠的介紹" : ""}</div>`;
       box.querySelector("#fsBack").addEventListener("click", lobby);
       box.querySelectorAll("[data-r]").forEach(b=>b.addEventListener("click", ()=>{ dexView.tab = +b.dataset.r; dexView(); }));
       box.querySelectorAll("[data-bk]").forEach(b => b.addEventListener("click", () => { SFX.tap(); sea = b.dataset.bk === "1"; dexView.tab = null; try{ localStorage.setItem("mw_fsSea", sea ? "1" : "0"); }catch(e){} dexView(); }));
@@ -533,7 +551,7 @@ App.registerGame({
     function start(secs){
       view = "play"; clearT(); if(typeof secs !== "number") { secs = 60; myRace = 0; }
       game = { t:secs, score:0, caught:[], phase:"idle", fish:null, hits:0, miss:0, pos:0, dir:1, zone:0, race: myRace || 0, deep: sea && !myRace };
-      box.innerHTML = `<div class="fsTop"><span id="fsT">⏱ 60</span><button class="fsQuit" id="fsQuit">🏳️ 退出</button><span id="fsS">0 分</span></div>${game.race ? `<div class="fsLive" id="fsLive">${liveHtml()}</div>` : ""}
+      box.innerHTML = `<div class="fsTop"><span id="fsTW">${ic("clock")}<span id="fsT">60</span></span><button class="fsQuit" id="fsQuit">${ic("flag")}<span>退出</span></button><span id="fsS">0 分</span></div>${game.race ? `<div class="fsLive" id="fsLive">${liveHtml()}</div>` : ""}
         <div class="fsPond${game.deep ? " deep" : ""}" id="fsPond">${game.deep ? deepBits() : ""}<div class="fsCat">${sprite(ctx.me.cat,"normal")}</div><div class="fsLine" id="fsLine"></div><div class="fsBob" id="fsBob"></div><div class="fsBang hidden" id="fsBang">！</div><div class="fsCatch hidden" id="fsCatch"></div></div>
         <div class="fsReel hidden" id="fsReel"><div class="bar"><i class="zone" id="fsZone"></i><i class="needle" id="fsNeedle"></i></div><div class="lives" id="fsLives"></div></div>
         <button class="btn fsAct" id="fsAct">拋竿！</button>`;
@@ -543,11 +561,11 @@ App.registerGame({
       let quitT = 0;
       box.querySelector("#fsQuit").addEventListener("click", e=>{
         const q = e.currentTarget;
-        if(!q.classList.contains("ask")){ q.classList.add("ask"); q.textContent = "確定？這場不算"; SFX.tap(); clearTimeout(quitT); quitT = setTimeout(()=>{ q.classList.remove("ask"); q.textContent = "🏳️ 退出"; }, 3000); return; }
+        if(!q.classList.contains("ask")){ q.classList.add("ask"); q.querySelector("span").textContent = "確定？這場不算"; SFX.tap(); clearTimeout(quitT); quitT = setTimeout(()=>{ q.classList.remove("ask"); q.querySelector("span").textContent = "退出"; }, 3000); return; }
         clearTimeout(quitT); clearT(); game.phase = "end"; if(game.race){ const rr = game.race; ctx.update("fishrace", r => { if(!r || r.round !== rr) return undefined; r.done = r.done || {}; r.scores = r.scores || {}; r.done[me()] = true; r.scores[me()] = 0; return r; }); } game = null; SFX.next();
         ctx.toast(`${sprite(ctx.me.cat,"sleep")} 這場不算，下次再來釣～`); lobby();
       });
-      timers.push(setInterval(()=>{ const tEl = box.querySelector("#fsT"); if(!tEl || !box.isConnected){ clearT(); return; } game.t--; tEl.textContent = "⏱ "+game.t; if(game.t<=5 && game.t>0) SFX.beep(false); if(game.t<=0) finish(); }, 1000));
+      timers.push(setInterval(()=>{ const tEl = box.querySelector("#fsT"); if(!tEl || !box.isConnected){ clearT(); return; } game.t--; tEl.textContent = game.t; if(game.t<=5 && game.t>0) SFX.beep(false); if(game.t<=0) finish(); }, 1000));
     }
     function setAct(t, cls){ const a = box.querySelector("#fsAct"); if(a){ a.textContent = t; a.className = "btn fsAct "+(cls||""); } }
     function action(){
@@ -580,7 +598,7 @@ App.registerGame({
       lives();
     }
     function newZone(){ const w = R[game.fish.r].w; game.zone = Math.random()*(1-w); const z = box.querySelector("#fsZone"); z.style.left=(game.zone*100)+"%"; z.style.width=(w*100)+"%"; }
-    function lives(){ const t = R[game.fish.r]; box.querySelector("#fsLives").innerHTML = `${"🎯".repeat(game.hits)}${"⚪".repeat(t.hits-game.hits)}　${"❤️".repeat(3-game.miss)}${"🖤".repeat(game.miss)}`; }
+    function lives(){ const t = R[game.fish.r]; box.querySelector("#fsLives").innerHTML = `${ic("target").repeat(game.hits)}${ic("ring").repeat(t.hits-game.hits)}<i class="fsGap"></i>${ic("heart").repeat(3-game.miss)}${ic("heartX").repeat(game.miss)}`; }
     function reelTap(){
       const t = R[game.fish.r], w = t.w;
       if(game.pos >= game.zone && game.pos <= game.zone + w){
@@ -588,7 +606,7 @@ App.registerGame({
         if(game.hits >= t.hits){ caught(); return; }
         newZone();
       } else { game.miss++; SFX.miss(); box.querySelector("#fsReel").animate([{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"none"}],{duration:200});
-        if(game.miss >= 3){ clearT2(); flash("線斷了！魚跑掉了 😿"); reset(); return; } }
+        if(game.miss >= 3){ clearT2(); flash("線斷了！魚跑掉了" + ic("sad")); reset(); return; } }
       lives();
     }
     function clearT2(){ /* stop needle interval (keep the clock) */ const clock = timers[0]; timers.slice(1).forEach(t=>{ clearInterval(t); clearTimeout(t); }); timers = [clock]; }

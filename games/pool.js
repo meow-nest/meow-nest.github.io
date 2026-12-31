@@ -4,6 +4,19 @@
 // 在球桌上拖曳瞄準，下面的逗貓棒往右拉決定力道，放開就打出去。
 // 每一桿由打的人在自己手機上模擬，結果（球的位置）存進 state；對方手機重播同一桿的動畫，最後對齊到存下來的位置。
 (function(){
+// 12/31：撞球、海戰、釣魚的 emoji 換成像素圖示
+const PX = (rows, pal) => { const w = Math.max(...rows.map(r => r.length)), h = rows.length, S = Math.max(w, h); let r = "";
+  rows.forEach((row, y) => [...row].forEach((c, x) => { const col = pal[c]; if(col) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col}"/>`; }));
+  return `<svg class="pxi" viewBox="${-(S - w) / 2} ${-(S - h) / 2} ${S} ${S}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">${r}</svg>`; };
+const C = { O:"#5a3b2e", W:"#ffffff", P:"#f2a1ae", K:"#f0708d", L:"#ffd1dc", Y:"#f6c45f", y:"#fff0b0", R:"#e8604c", r:"#f59a4a", B:"#8fc4e8", b:"#cfe9fb", D:"#4f86b8", G:"#7cc576", g:"#4f9a4b", N:"#c98a52", n:"#9b6236", S:"#b8bfc8", s:"#e3e7ec", k:"#2b2630" };
+const ART = {
+  trophy: ["OOOOOOOOOO","OOYYYYYYOO","OYOYyYYOYO","OYOYyYYOYO",".OOYYYYOO.","..OYYYYO..","...OYYO...","....OO....","...OYYO...","..OOOOOO..","..ONNNNO..","..OOOOOO.."],
+  party: ["..K....Y..","....B.....",".Y....R.K.","...OO.....","..OYrO..B.",".OYrYrO...","OYrYrYO.Y.","OrYrYO....","OYrYO.....","OOOO......"],
+  sad: [".OO....OO.","OPWO..OWPO","OWWWOOWWWO","OWWWWWWWWO","OWOOWWOOWO","OWBWWWWBWO","OWBWOOWBWO",".OWWWWWWO.","..OOOOOO.."],
+  ball8: ["...kkkk...",".kkkkkkkk.",".ksWWWWkk.","kkWWkkWWkk","kkkWWWWkkk","kkWWkkWWkk",".kkWWWWkk.",".kkkkkkkk.","...kkkk..."],
+  paw: ["....OO.OO....","...OPPOPPO...","...OPPOPPO...",".OO.OOOOO.OO.","OPPO.....OPPO","OPPO.OOO.OPPO",".OO.OPPPO.OO.","...OPPPPPO...","..OPPLPPPPO..","..OPPPPPPPO..","...OOOOOOO..."],
+};
+const ic = k => PX(ART[k], C);
 const TW = 200, TH = 360, R = 7, RAIL = 14, SC = 2;        // felt size (units), ball radius, rail, internal canvas scale
 const CW = TW + RAIL*2, CH = TH + RAIL*2;
 const O = "#5a3b2e";
@@ -195,14 +208,14 @@ function table(o){
   function size(){ const w = $("#plWrap"), aw = w.clientWidth || innerWidth - 16, ah = w.clientHeight || innerHeight - 220; const k = Math.min(aw / CW, ah / CH); cv.style.width = Math.floor(CW*k) + "px"; cv.style.height = Math.floor(CH*k) + "px"; }
   function hud(){
     const nm = u => u === me ? "你" : o.nameOf(u);
-    $("#plTurn").innerHTML = S.win ? (S.win === me ? (o.practice ? "全部清檯了！🎉" : "你贏了！🎉") : `${esc(nm(S.win))} 贏了這局`) : anim ? (anim.who === me ? "球在滾～" : `看 ${esc(nm(anim.who))} 打的這一桿…`) : S.turn === me ? `<b>輪到你了！</b>${S.hand ? (S.hand === "head" ? "（先把白貓擺在白線下面開球）" : "（可以拖白貓換位置）") : ""}` : `等 ${esc(nm(S.turn))} 打…`;
+    $("#plTurn").innerHTML = S.win ? (S.win === me ? (o.practice ? "全部清檯了！" : "你贏了！") + ic("party") : `${esc(nm(S.win))} 贏了這局`) : anim ? (anim.who === me ? "球在滾～" : `看 ${esc(nm(anim.who))} 打的這一桿…`) : S.turn === me ? `<b>輪到你了！</b>${S.hand ? (S.hand === "head" ? "（先把白貓擺在白線下面開球）" : "（可以拖白貓換位置）") : ""}` : `等 ${esc(nm(S.turn))} 打…`;
     const row = u => { const t = S.groups && S.groups[u]; const left = t ? S.balls.filter(([n]) => typeOf(n) === t).map(([n]) => n) : [];
       return `<div class="${S.turn === u && !S.win ? "on" : ""}"><b>${esc(nm(u))}</b>${t ? `<span>${GNAME[t]}</span><i>${left.length ? left.map(n=>ballImg(n)).join("") : ballImg(8)}</i>` : `<span>${S.broke ? "還沒分組" : "等開球"}</span>`}</div>`; };
     $("#plG").innerHTML = o.practice ? `<div class="on"><b>練習模式</b><span>剩 ${S.balls.length - 1} 顆</span></div>` : S.p.map(row).join("");
     ov.classList.toggle("myTurn", myTurn());
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
-  function msg(t){ const m = $("#plMsg"); m.textContent = t || ""; m.classList.remove("on"); if(!t) return; void m.offsetWidth; m.classList.add("on"); }
+  function msg(t){ const m = $("#plMsg"); t = String(t || ""); const em = /🎉\s*$/.test(t) ? "party" : /😿\s*$/.test(t) ? "sad" : ""; t = t.replace(/\s*(🎉|😿)\s*$/, ""); m.textContent = t; if(em) m.insertAdjacentHTML("beforeend", ic(em)); m.classList.remove("on"); if(!t) return; void m.offsetWidth; m.classList.add("on"); }
   // aim helpers
   function rayHit(cx, cy, a){
     const dx = Math.cos(a), dy = Math.sin(a); let best = Infinity, hit = null;
@@ -315,14 +328,14 @@ App.registerGame({
     function lobby(){
       const p = ctx.partner(), ids = ctx.players();
       const st = s, nm = u => u === me() ? "你" : ctx.nameOf(u);
-      const status = !st ? "" : st.win ? `上一局：${esc(nm(st.win))} 贏了 🏆` : st.turn === me() ? `<b style="color:var(--pinkT);font-weight:400">輪到你打了！</b>` : `等 ${esc(nm(st.turn))} 打…`;
+      const status = !st ? "" : st.win ? `上一局：${esc(nm(st.win))} 贏了 ${ic("trophy")}` : st.turn === me() ? `<b style="color:var(--pinkT);font-weight:400">輪到你打了！</b>` : `等 ${esc(nm(st.turn))} 打…`;
       el.innerHTML = `<div class="box plLobby">
         <div class="plRack">${[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(n=>ballImg(n)).join("")}</div>
         <p class="plIntro">把<b>自己那組的貓</b>全部打進洞，最後打進 <b>8 號小黑貓</b> 就贏了！<br>${ballImg(1,"plIn")}素色貓 vs ${ballImg(9,"plIn")}條紋貓，第一顆進洞的決定分組</p>
         <div class="plHow"><span>拖曳球桌：瞄準</span><span>往右拉逗貓棒：力道</span><span>放開：打出去</span><span>犯規換對方自由擺白貓</span></div>
         ${p && st ? `<div class="plScore">${(st.p||ids).map(u => `<div><b>${esc(nm(u))}</b><span>${(st.sc && st.sc[u]) || 0} 勝</span></div>`).join("")}</div><div class="plStatus">${status}</div>` : ""}
-        ${p ? `<button class="btn" id="plGo">🎱 ${st && !st.win ? "進入球桌" : "開新的一局"}</button>${st && !st.win ? `<button class="btn sub" id="plNew" style="width:100%">重新開一局</button>` : ""}` : `<div class="k" style="text-align:center">${ctx.pw ? ctx.pw() : "另一半"}加入後就可以一起打了</div>`}
-        <button class="btn sub" id="plPr" style="width:100%">🐾 自己練習</button></div>`;
+        ${p ? `<button class="btn" id="plGo">${ic("ball8")}${st && !st.win ? "進入球桌" : "開新的一局"}</button>${st && !st.win ? `<button class="btn sub" id="plNew" style="width:100%">重新開一局</button>` : ""}` : `<div class="k" style="text-align:center">${ctx.pw ? ctx.pw() : "另一半"}加入後就可以一起打了</div>`}
+        <button class="btn sub" id="plPr" style="width:100%">${ic("paw")}自己練習</button></div>`;
       const go = el.querySelector("#plGo"); if(go) go.addEventListener("click", async () => { SFX.tap(); if(!s || s.win){ await newGame(); } openTable(false); });
       const nw = el.querySelector("#plNew"); if(nw) nw.addEventListener("click", () => { SFX.tap(); ctx.askRestart("pool"); });
       el.querySelector("#plPr").addEventListener("click", () => { SFX.tap(); practice = fresh([me(), me()]); practice.hand = "head"; openTable(true); });

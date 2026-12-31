@@ -8453,3 +8453,15 @@ body.rcOn #fab,body.rcOn #dpet,body.rcOn #admFab{display:none!important}
 .qdBest .pxi{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
 .qdStats li .pxi{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
 .ftCard b{white-space:nowrap}
+
+/* 12/31 撞球、海戰、釣魚：emoji 換成像素圖示 */
+.pl .pxi,.plLobby .pxi,.plMsg .pxi,.plTurn .pxi,.bs .pxi,.bsMsg .pxi,.bsLabel .pxi,.bsTools .pxi,.bsOpp .pxi,.fsNews .pxi,.fsRules .pxi,.fsTop .pxi,.fsMiss .pxi,#fsDex .pxi,#plGo .pxi,#plPr .pxi{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;margin-right:4px;flex:none}
+.plMsg .pxi,.plTurn .pxi,.fsMiss .pxi,.plStatus .pxi{margin:0 0 0 4px}
+.bsGrid button i .pxi{width:1.2em;height:1.2em;margin:0;vertical-align:middle}
+.bsGrid button.miss i .pxi{width:.95em;height:.95em}
+.fsCell em .pxi{width:11px;height:11px;margin:0;vertical-align:0}
+.fsTop #fsTW{display:inline-flex;align-items:center}
+.fsQuit{display:inline-flex;align-items:center}
+#fsLives .pxi{display:inline-block;width:18px;height:18px;margin:0 1px;vertical-align:-3px}
+#fsLives .fsGap{display:inline-block;width:12px}
+#bsMsg .pxi{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;margin-left:4px}
