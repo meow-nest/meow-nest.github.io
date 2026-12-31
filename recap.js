@@ -127,6 +127,7 @@
       [!solo && r.total >= 3000, "話很多的" + (PAIR[A.mode] || "一對"), tt(sn ? "這段時間說了 {n} 句話" : "一年說了 {n} 句話", { n:r.total.toLocaleString() }), "chat"],
       [r.streak >= 14, "天天見面獎", tt("連續 {n} 天都有來打卡", { n:r.streak }), "check"],
       [r.cats >= 12, "小貓收藏家", tt("收集了 {n} 隻小貓", { n:r.cats }), "paw"],
+      [r.age && r.age <= 14 && r.total < 1500, "剛開始的小窩", tt(solo ? "小窩才剛蓋好，故事才正要開始" : "故事才正要開始"), "flower"],
       [!solo && r.total > 0 && r.total < 150, "剛開始的小窩", tt("故事才正要開始"), "flower"],
       [solo, "自己也很好", tt("一個人的小窩，一樣溫暖"), "heart"],
       [true, "每天都在的小窩", tt("謝謝{w}陪喵的小窩過了 2026", { w:tt(WE[A.mode] || "你們") }), "heart"],
@@ -144,7 +145,7 @@
   function cards(){
     const r = R, ppl = everyone(), we = tt(WE[A.mode] || "你們"), pc = ppl.slice(0, 5).map(m => m.cat || "orange"), L = [], nm = m => `<span data-n>${E(m.name)}</span>`;
     const mine = (A.catList && A.catList.length ? A.catList : pc).slice(0, 12);
-    L.push({ sc:"open", d:{ cats:pc }, k:tt(A.solo ? "我的 2026" : "我們的 2026"), num:r.age ? fmt(r.age) : "", u:r.age ? tt("天") : "", pre:r.age ? tt("小窩成立第") : "", s:tt("一起來看看這一年"), open:1 });
+    L.push({ sc:"open", d:{ cats:pc }, k:tt(A.solo ? "我的 2026" : "我們的 2026"), num:r.age ? fmt(r.age) : "", u:r.age ? tt("天") : "", pre:r.age ? tt("小窩成立第") : "", s:tt(r.age && r.age <= 30 ? "一起來看看這段時間" : "一起來看看這一年"), open:1 });
     if(!A.solo && r.total){
       L.push({ sc:"msgs", d:{ cats:pc }, k:r.since ? tt("從 {d} 到現在", { d:fmtD(r.since) }) : tt("這一年"), pre:tt("{w}一共傳了", { w:we }), num:fmt(r.total), u:tt("則訊息"), short:tt("一起傳的訊息"),
         s:ppl.slice(0, 6).map(m => `${nm(m)} ${fmt(r.per[m.user_id])}`).join("・") + (r.since ? `<br><small>${tt("更早的聊天紀錄沒有留下來，從有紀錄的那天開始算")}</small>` : "") });
@@ -172,7 +173,7 @@
       if(K){ const v = r.k[K[0]]; L.push({ sc:"heart", d:{ cats:pc.slice(1).concat(pc[0]), kind:K[0] }, k:tt("小小的心意"), pre:tt(K[1]), num:fmt(v), u:tt(K[2]), short:tt(K[3]),
         s:tt(K[0] === "poke" ? (v > 30 ? "手指很忙喔" : "每一下都是想念") : K[0] === "letter" ? "每一封都好好收著" : "能用貼圖說的就不打字") }); }
     } else if(!A.solo){
-      L.push({ sc:"house", d:{ cats:pc.length > 1 ? pc : [pc[0], mine[1] || "gray"] }, k:tt("我們的小窩"), pre:tt("小窩成立第"), num:fmt(r.age), u:tt("天"), short:tt("小窩的天數"), s:tt("謝謝你們一直回來") });
+      L.push({ sc:"house", d:{ cats:pc.length > 1 ? pc : [pc[0], mine[1] || "gray"] }, k:tt("我們的小窩"), pre:tt("小窩成立第"), num:fmt(r.age), u:tt("天"), short:tt("小窩的天數"), s:tt(r.age && r.age <= 14 ? "歡迎住進喵的小窩" : "謝謝你們一直回來") });
     }
     if(!A.solo && r.streak) L.push({ sc:"streak", d:{ cats:pc, streak:r.streak }, k:tt("最長連續打卡"), num:fmt(r.streak), u:tt("天"), short:tt("連續打卡"), s:tt("早安晚安，一天都沒漏") });
     if(r.hearts > 0 && (A.solo || !r.total)) L.push({ sc:"fish", d:{ cats:pc }, k:tt(A.solo ? "小魚乾" : "親密小魚乾"), num:fmt(r.hearts), u:tt("條"), short:tt(A.solo ? "小魚乾" : "親密小魚乾"), s:tt("一條一條存起來的") });

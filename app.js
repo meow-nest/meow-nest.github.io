@@ -5112,8 +5112,11 @@ const App = (function(){
   const RC_OPEN = true;
   const rcOn = () => !!window.Recap && (isAdmin || (RC_OPEN && tpDay() >= "2026-12-31" && tpDay() <= "2027-01-07"));       // 首頁卡片、打開 App 的邀請
   const rcAny = () => !!window.Recap && (isAdmin || (RC_OPEN && tpDay() >= "2026-12-31" && tpDay() <= "2027-01-31"));     // 設定頁入口、聊天室圖卡的按鈕（晚回來的人也看得到）
+  // 剛來的人（小窩 3 天內，或還在等另一半）不跳邀請、首頁不放卡片；設定頁照樣打得開
+  const rcNew = () => { if(isAdmin) return false; if(!isSolo() && !others().length) return true;
+    const t = members.map(m => m.created_at ? new Date(m.created_at).getTime() : 0).filter(Boolean); return !t.length || Date.now() - Math.min(...t) < 3 * 864e5; };
   function rcCardRefresh(){ const w = $("rcCardW"); if(!w) return;
-    if(!rcOn()){ w.innerHTML = ""; return; }
+    if(!rcOn() || rcNew()){ w.innerHTML = ""; return; }
     const ppl = [me.cat].concat(others().map(m => m.cat)).slice(0, isSolo() ? 1 : 2);
     w.innerHTML = `<button class="box rcCard" id="rcCard"><span class="rcCc">${ppl.map(c => `<span>${sprite(c || "orange", "happy")}</span>`).join("")}</span>
       <span class="rcCx" data-noi18n><b>${Recap.tt(isSolo() ? "我的 2026" : "我們的 2026")}</b><i>${Recap.tt(isSolo() ? "看看這一年的小窩" : "一起回顧這一年的小窩")}</i><small>${Recap.tt(isAdmin && !RC_OPEN ? "站長先看・還沒開放給大家" : "12/31～1/7・做成圖卡分享")}</small></span></button>`;
@@ -5128,7 +5131,7 @@ const App = (function(){
   async function maybeRcInvite(){
     if(store.get("mw_rcAsk") === "2026") return;
     for(let i = 0; i < 600; i++){ if(rcOn() && onNest() && !document.querySelector(".careModal, .pcGift, .lockOv, .mwTour, .rcp") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
-    if(!rcOn() || !onNest() || store.get("mw_rcAsk") === "2026" || document.querySelector(".careModal, .rcp")) return;
+    if(!rcOn() || !onNest() || rcNew() || store.get("mw_rcAsk") === "2026" || document.querySelector(".careModal, .rcp")) return;
     store.set("mw_rcAsk", "2026");
     const t = Recap.tt, cs = [me.cat].concat(others().map(m => m.cat)).slice(0, isSolo() ? 1 : 4);
     const o = modal(`<div class="rcInv" data-noi18n><div class="rcIvSky"><i class="s1"></i><i class="s2"></i><i class="s3"></i><b>2026</b></div><div class="rcIvCats">${cs.map(c => `<span>${sprite(c || "orange", "happy")}</span>`).join("")}</div>
