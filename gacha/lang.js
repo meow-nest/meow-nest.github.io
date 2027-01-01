@@ -5,10 +5,10 @@
 let l='zh';try{l=localStorage.getItem('mw_lang')||'zh'}catch(e){}
 if(!/^(en|ja|ko|zhs)$/.test(l))return;
 document.documentElement.lang=l==='zhs'?'zh-Hans':l;
-const V={"en": "62bbe195", "ja": "58d1668c", "ko": "78d779be"};if(l!=='zhs')document.write('<script src="../lang_'+l+'.js?v='+V[l]+'"><\/script>');
+const V={"en": "b4cdb280", "ja": "f819b993", "ko": "5d0de1d5"};if(l!=='zhs')document.write('<script src="../lang_'+l+'.js?v='+V[l]+'"><\/script>');
 const CJ=/[\u3400-\u9fff]|？？？/,OUT=new Set;let P=null;
 const t1=s=>{const D=window.GTD||{};if(Object.hasOwn(D,s))return D[s];
- if(!P)P=Object.keys(D).filter(k=>k.includes('{')).map(k=>[new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\w\}/g,'([^　]{1,40}?)')+'$'),[...k.matchAll(/\{(\w)\}/g)].map(m=>m[1]),D[k]]);
+ if(!P)P=Object.keys(D).filter(k=>k.includes('{')).sort((a,b)=>b.replace(/\{\w\}/g,'').length-a.replace(/\{\w\}/g,'').length).map(k=>[new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\w\}/g,'([^　]{1,40}?)')+'$'),[...k.matchAll(/\{(\w)\}/g)].map(m=>m[1]),D[k]]);
  for(const[r,n,to]of P){const m=r.exec(s);if(m)return to.replace(/\{(\w)\}/g,(_,c)=>{const v=m[n.indexOf(c)+1];return t1(v)??v})}};
 const GT=window.GT=s=>{s=String(s);if(!CJ.test(s)&&!/收|碎/.test(s))return s;
  if(l==='zhs'){try{return parent.I18N.t2s(s)}catch(e){return s}}
