@@ -25,13 +25,13 @@ const SRC=i=>{const f=SRC0(i);return((window.PK||{})[(i-1)/100|0]||{})[f]||f};
 const SETS=[['皇家珠寶盒','0.png','21.png',[0,1,4],.68],['甜甜的','p0.png','a0.png',[2,3,5],.6,'p0o.png','p0b.png','am.png'],['夢幻的','p1.png','b0.png',[6,7,8],.62,0,0,'bm.png'],['熱鬧的','p2.png','c0.png',[9,10,11],.62,0,0,'cm.png'],['海底的','p3.png','d0.png',[12,13,14],.62,0,0,'dm.png'],['森林的','p4.png','e0.png',[15,16,17],.62,0,0,'em.png'],['太空的','p5.png','f0.png',[18,19,20],.62,0,0,'fm.png'],['冬天的','p6.png','g0.png',[21,22,23],.62,0,0,'gm.png'],['古風的','p7.png','h0.png',[24,25,26],.62,0,0,'hm.png'],['電玩的','p8.png','i0.png',[27,28,29],.62,0,0,'im.png'],['搞怪的','p9.png','j0.png',[30,31,32],.62,0,0,'jm.png'],['花園的','p10.png','k0.png',[33,34,35],.62,0,0,'km.png'],['變裝的','p11.png','l0.png',[36,37,38],.62,0,0,'lm.png'],['羊年特輯','p12.png','m0.png',[39,40,41],.62,0,0,'mm.png']],SK=i=>(i-1)/100|0,BK=i=>SETS[SK(i)][2],CT=i=>SETS[SK(i)][3][{29:0,30:1,50:2}[i%100]];
 const P=["甜甜的", "夢幻的", "熱鬧的", "海底的", "森林的", "太空的", "冬天的", "古風的", "電玩的", "搞怪的", "花園的", "變裝的", "羊年特輯"];
 // 存檔（game_state）R＝{v:1,c:{卡片:[張數,第一次拿到是 2027/1/1 後第幾天]},s:碎片,q:{系列:{p,u}},t:哪一天,n:那天開了幾包,x:測試多給的}；選哪一款、靜音、NEW 只記在手機
-const API=(()=>{try{return parent!==self&&parent.__gacha}catch(e){}})(),DAY0=Date.UTC(2027,0,1)/864e5,PER=3,INF=!!(API&&API.owner);   // INF＝站長小窩無限抽
+const API=(()=>{try{return parent!==self&&parent.__gacha}catch(e){}})(),DAY0=Date.UTC(2027,0,1)/864e5,PER=3,INF=!!(API&&API.owner);   // INF＝站長小窩無限抽、圖鑑全開（只有畫面上全開，存檔還是只記真的抽到的）
 if(!API)location.replace('../../?g=gacha');
 const dayI=()=>Math.floor((Date.now()+288e5)/864e5)-DAY0,int=(v,a,b)=>Math.min(b,Math.max(a,Math.floor(+v)||0)),obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const dayS=i=>{const d=new Date((DAY0+i)*864e5),p=n=>String(n).padStart(2,'0');return d.getUTCFullYear()+'.'+p(d.getUTCMonth()+1)+'.'+p(d.getUTCDate())};
 const norm=o=>{o=obj(o);const R={v:1,c:{},s:int(o.s,0,999999),q:{},t:int(o.t,0,99999),n:int(o.n,0,9999),x:int(o.x,0,9999)},c=obj(o.c),q=obj(o.q);for(const i in c)if(/^\d{1,4}$/.test(i)&&C[i-1]&&Array.isArray(c[i])){const n=int(c[i][0],0,9999);if(n)R.c[i]=[n,int(c[i][1],0,99999)]}for(const k in q)if(SETS[k]){const z=obj(q[k]);R.q[k]={p:int(z.p,0,99),u:int(z.u,0,199)}}const t=dayI();if(R.t<t){R.t=t;R.n=0;R.x=0}return R};
 let R=null,S={g:{},d:{},s:0,n:0,k:0,m:0,v:{}},ready=0,busy=0;try{const o=obj(JSON.parse(localStorage.mw_gacha||'null'));S.k=int(o.k,0,99);S.m=o.m?1:0;S.v=obj(o.v)}catch(e){}
-const take=o=>{R=norm(o);S.g={};S.d={};for(const i in R.c){S.g[i]=R.c[i][0];S.d[i]=dayS(R.c[i][1])}S.s=R.s;S.n=INF?999:Math.max(0,PER+R.x-R.n);ready=1};
+const take=o=>{R=norm(o);S.g={};S.d={};for(const i in R.c){S.g[i]=R.c[i][0];S.d[i]=dayS(R.c[i][1])}if(INF)C.forEach((c,j)=>{if(c&&!S.g[j+1])S.g[j+1]=1});S.s=R.s;S.n=INF?999:Math.max(0,PER+R.x-R.n);ready=1};
 // 改存檔都走這裡：fn 直接改 st、回傳結果；回傳 undefined＝不存。存不到回 null
 const tx=async fn=>{let out;const ns=await API.update(o=>{const st=norm(o);out=fn(st);return out===undefined?undefined:st}).catch(()=>null);if(!ns)return null;take(ns);return out};
 const add=(st,i)=>{const c=st.c[i]||(st.c[i]=[0,dayI()]);return++c[0]};
