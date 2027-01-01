@@ -19,7 +19,7 @@
     ja: '<script src="lang/en.js?v=d4e6a96a"><\/script><script src="lang/push_en.js?v=eb1dc2e7"><\/script><script src="lang/ja.js?v=9aaf6880"><\/script><script src="lang/push_ja.js?v=4c0279e4"><\/script>',
     ko: '<script src="lang/en.js?v=d4e6a96a"><\/script><script src="lang/push_en.js?v=eb1dc2e7"><\/script><script src="lang/ko.js?v=f7b38951"><\/script><script src="lang/push_ko.js?v=e80e7e78"><\/script>',
     zhs: '<script src="lang/zhs.js?v=cd376f21"><\/script>',
-    yue: '<script src="lang/yue.js?v=5f62559d"><\/script>' };
+    yue: '<script src="lang/yue.js?v=72706a72"><\/script>' };
   if (F[lang]) document.write(F[lang]);
   // 通知（sw.js）讀不到 localStorage，把語言也存一份到 Cache
   try { if (self.caches) caches.open("meow-pub-assets").then(c => c.put("__lang", new Response(lang))).catch(() => {}); } catch (e) {}
