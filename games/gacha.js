@@ -8,7 +8,7 @@ GameArt.gacha = () => [["p0",0,22,38,-12],["p12",62,22,38,12],["0",25,0,50,0]].m
 App.registerGame({ id:"gacha", name:"喵喵抽抽屋", desc:"每天開 3 包，收集貓貓卡片", solo:true, owner:true, icon:() => P("0"),
   mount(el, ctx){
     const KEY = "gacha:" + String(ctx.me.uid).slice(0, 8), subs = [], off = ctx.onState(KEY, st => subs.forEach(f => { try{ f(st); }catch(e){} }));
-    window.__gacha = { owner: ctx.isAdmin(), back: () => ctx.back(), on: f => subs.push(f),
+    window.__gacha = { owner: ctx.isAdmin(), back: () => ctx.back(), cat: () => ctx.sprite(ctx.me.cat || "orange", "happy"), on: f => subs.push(f),
       get: () => ctx.getState(KEY).then(r => r ? r.state : null),
       update: fn => ctx.update(KEY, fn) };
     const box = document.createElement("div"); box.className = "gcF";

@@ -5,7 +5,7 @@
 let l='zh';try{l=localStorage.getItem('mw_lang')||'zh'}catch(e){}
 if(!/^(en|ja|ko|zhs|yue)$/.test(l))return;
 document.documentElement.lang={zhs:'zh-Hans',yue:'zh-HK'}[l]||l;
-const V={"en": "b4cdb280", "ja": "f819b993", "ko": "5d0de1d5", "yue": "3f5565d9"};if(l!=='zhs')document.write('<script src="../lang_'+l+'.js?v='+V[l]+'"><\/script>');
+const V={"en": "0e63ac4c", "ja": "169dbdc7", "ko": "4fa4486b", "yue": "3917a462"};if(l!=='zhs')document.write('<script src="../lang_'+l+'.js?v='+V[l]+'"><\/script>');
 const CJ=/[\u3400-\u9fff]|？？？/,OUT=new Set;let P=null;
 const t1=s=>{const D=window.GTD||{};if(Object.hasOwn(D,s))return D[s];
  if(!P)P=Object.keys(D).filter(k=>k.includes('{')).sort((a,b)=>b.replace(/\{\w\}/g,'').length-a.replace(/\{\w\}/g,'').length).map(k=>[new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\w\}/g,'([^　]{1,40}?)')+'$'),[...k.matchAll(/\{(\w)\}/g)].map(m=>m[1]),D[k]]);
