@@ -8465,3 +8465,10 @@ body.rcOn #fab,body.rcOn #dpet,body.rcOn #admFab{display:none!important}
 #fsLives .pxi{display:inline-block;width:18px;height:18px;margin:0 1px;vertical-align:-3px}
 #fsLives .fsGap{display:inline-block;width:12px}
 #bsMsg .pxi{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;margin-left:4px}
+
+/* 喵喵抽抽屋（1/2）：整頁蓋上去 */
+.gcF{position:fixed;inset:0;z-index:150;background:#efdcd9;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.gcF{zoom:calc(1 / var(--z,1))}   /* 抽抽屋自己會照螢幕大小排，不用網站的放大 */
+.gcF iframe{display:block;width:100%;height:100%;border:0}
+body.gcOn{overflow:hidden}body.gcOn .stkFab,body.gcOn #fab,body.gcOn #dpet,body.gcOn #admFab{display:none!important}
+.ga .gcP img{width:100%;image-rendering:auto}

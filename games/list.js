@@ -27,6 +27,7 @@ App.setGames({ base:["games/petdeco.js?v=b9b7f544","games/petcatch.js?v=99b42062
   {"id":"match3","solo":true,"name":"喵喵消消樂","desc":"三個連成一線就消掉，60 秒比分數","w":1,"f":["games/minikit.js?v=90cc3d40","games/match3.js?v=0d952b90"]},
   {"id":"nobump","solo":true,"added":"2026-11-28","name":"喵喵別亂碰","desc":"東西跑過來就點掉，碰到小貓就完蛋","w":1,"f":["games/nobump_fate.js?v=819a1de4","games/nobump.js?v=d30f203d"]},
   {"id":"typing","solo":true,"added":"2026-11-29","name":"喵喵打字","desc":"一分鐘挑戰、全站排行，也能跟朋友比賽","w":1,"f":["games/typing.js?v=0b24e1da"]},
+  {"id":"gacha","name":"喵喵抽抽屋","desc":"每天開 3 包，收集貓貓卡片","solo":true,"owner":true,"w":1,"f":["games/gacha.js?v=9f0b3174"]},
   {"id":"squish","solo":true,"added":"2026-12-08","name":"捏捏喵","desc":"按扁、拉長、揉一揉，QQ 的貓咪最舒壓","f":["games/squish.js?v=c007e9ca"]},
   {"id":"crispy","solo":true,"added":"2026-12-09","name":"脆皮捏捏","desc":"逛超市挑捏捏，放到桌上喀嚓喀嚓捏碎","w":1,"f":["games/crispy.js?v=b6529b11"]},
   {"id":"bowl","solo":true,"added":"2026-12-14","name":"咪的小碗","desc":"跟對面的貓輪流掀碗，玩偶要推給對方！","w":1,"f":["games/bowl.js?v=ff2b5c14"]},

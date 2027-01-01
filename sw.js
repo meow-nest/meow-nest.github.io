@@ -1,6 +1,6 @@
 /*! 喵的小窩 Meow Nest © 2026 jeanlike-catanddog. All rights reserved. 保留所有權利，未經書面同意禁止複製、改作（含用 AI 重新生成仿作）、散布與商用。https://meow-nest.github.io/ ・ 授權：LICENSE */
 // 喵的小窩 service worker：負責跳通知、點通知打開 App
-const CACHE = "meow-pub-v610";
+const CACHE = "meow-pub-v611";
 const SHELL = ["./", "index.html"];   // 其他檔案用到時才存（帶版本號，存在 ASSET 裡，更新時沒改到的不用重新下載）
 const ASSET = "meow-pub-assets";
 // 英文通知（12/24）：語言存在 Cache 的 __lang（i18n.js 寫的），句子在 lang/push_en.js。讀不到就照中文
@@ -29,9 +29,9 @@ self.addEventListener("activate", e => { e.waitUntil((async () => { for (const k
 // 首頁永遠先問網路（更新才會馬上出現）；帶版本號的檔案、字型、圖示內容不會變，直接用手機裡存好的，開啟才快
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.origin !== location.origin || u.searchParams.has("__speed") || /\/notice\.json$/.test(u.pathname)) return;   // 測速用的不經過快取
+  if (e.request.method !== "GET" || u.origin !== location.origin || u.searchParams.has("__speed") || /\/notice\.json$|\/gacha\/.*\.mp4$/.test(u.pathname)) return;   // 測速用的不經過快取
   const net = () => fetch(e.request, { cache: "no-cache" }).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)).catch(() => {}); } return r; });
-  const fixed = e.request.mode !== "navigate" && (u.searchParams.has("v") || /\/(fonts|icons)\//.test(u.pathname) || /zhuyin\.txt$/.test(u.pathname));
+  const fixed = e.request.mode !== "navigate" && (u.searchParams.has("v") || /\/(fonts|icons|gacha\/a\d+)\//.test(u.pathname) || /zhuyin\.txt$/.test(u.pathname));
   if (fixed) {
     // 帶版本號的檔案：同一個版本內容永遠一樣，存一次就好；換新版本時把同一個檔案的舊版本刪掉，手機空間不會越來越多
     const getA = () => fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(ASSET).then(async x => {
