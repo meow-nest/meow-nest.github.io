@@ -5,7 +5,7 @@
 let l='zh';try{l=localStorage.getItem('mw_lang')||'zh'}catch(e){}
 if(!/^(en|ja|ko|zhs)$/.test(l))return;
 document.documentElement.lang=l==='zhs'?'zh-Hans':l;
-const V={"en": "30ae8e9e", "ja": "0786401f", "ko": "600baec3"};if(l!=='zhs')document.write('<script src="../lang_'+l+'.js?v='+V[l]+'"><\/script>');
+const V={"en": "62bbe195", "ja": "58d1668c", "ko": "78d779be"};if(l!=='zhs')document.write('<script src="../lang_'+l+'.js?v='+V[l]+'"><\/script>');
 const CJ=/[\u3400-\u9fff]|？？？/,OUT=new Set;let P=null;
 const t1=s=>{const D=window.GTD||{};if(Object.hasOwn(D,s))return D[s];
  if(!P)P=Object.keys(D).filter(k=>k.includes('{')).map(k=>[new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\w\}/g,'([^　]{1,40}?)')+'$'),[...k.matchAll(/\{(\w)\}/g)].map(m=>m[1]),D[k]]);

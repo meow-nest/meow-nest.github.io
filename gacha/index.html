@@ -15,32 +15,43 @@ img{image-rendering:pixelated;display:block;-webkit-user-drag:none;-webkit-touch
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-#hd{max-width:980px;margin:auto;padding:16px 18px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-@media(max-width:560px){#hd h1{order:-1;flex:0 0 100%;text-align:center;font-size:28px}#hd #bye{margin-right:auto}}:root:not([lang^=zh]) .trio>div{max-width:min(112px,28vw)}:root:not([lang^=zh]) #sb .b{padding-left:12px;padding-right:12px}:root:not([lang^=zh]) .trio small{overflow-wrap:anywhere}:root[lang=ko] body{word-break:keep-all}@media(max-width:350px){:root:not([lang^=zh]) #hd h1{font-size:24px}:root:not([lang^=zh]) #sv .svt0 .b{font-size:13px;padding-left:5px;padding-right:5px}}h1{white-space:nowrap;font-size:30px;line-height:1.1;margin:0;font-weight:400;flex:1}
-#hd .b{min-height:44px;padding:6px 14px;margin:3px}
-</style>
-<header id="hd"><button class="b" id="bye">◀ 回小窩</button><h1>喵喵抽抽屋</h1><button class="b" id="snd">聲音 開</button><button class="b" id="odd">機率</button></header>
-<style>
-main{max-width:980px;margin:auto;padding:12px 18px 40px}
-#shop{text-align:center}
-.awn{height:34px;margin:8px 0 0;background:repeating-linear-gradient(90deg,#c98a9b 0 26px,#fffaf5 26px 52px);box-shadow:0 -6px 0 var(--gold),0 -9px 0 var(--gd);-webkit-mask:radial-gradient(circle at 13px 21px,#000 13px,#0000 13.5px) 0 0/26px 100%,linear-gradient(#000 0 0) 0 0/100% 21px no-repeat;mask:radial-gradient(circle at 13px 21px,#000 13px,#0000 13.5px) 0 0/26px 100%,linear-gradient(#000 0 0) 0 0/100% 21px no-repeat}
-.win{background:#7d4858 radial-gradient(circle at 50% 42%,#b97b87,#7d4858 62%,#643646);padding:14px 10px 0;box-shadow:inset 0 0 0 4px var(--gold),inset 0 0 0 7px var(--gd)}
-#hero{position:relative;width:208px;margin:auto;display:block}#hero img{width:208px;height:288px;animation:fl 3.4s ease-in-out infinite}
-@keyframes fl{50%{transform:translateY(-8px)}}
-.tag{display:inline-block;background:var(--wine);color:#fbe6c4;padding:4px 14px;box-shadow:0 0 0 3px var(--gold);margin:4px 0 14px}
-.sh{height:16px;margin:0 -10px;background:linear-gradient(#e8cf9c 0 4px,#d0ab6c 4px 11px,#8a6a3e 11px)}
-#row{display:flex;gap:14px;overflow-x:auto;padding:14px 12px 0;margin:0 -10px;scrollbar-width:none}
-#row button{flex:none;width:96px;text-align:center;color:#fbe9e2;font-size:14px;line-height:1.2;display:flex;flex-direction:column}#row img{width:104px;height:144px;margin:-6px -4px -10px}#row span{display:block;flex:1;padding:5px 0 7px;background:#5a3040}#row button:disabled{cursor:default}#row button:disabled img{filter:brightness(.62) saturate(.6)}#row button:disabled span{color:#cfa9ae}#row .on span{background:#fbe6c4;color:#583846}#row .on img{animation:fl 2.2s ease-in-out infinite}
-.bar{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:22px 0 10px}
+/* 首頁：每款一個世界（背景 wK.png＝s20/world.py，左右滑換卡包）。顏色 --hi 字、--ol 外框、--bt 按鈕、--be 按鈕邊，由 WT 設定 */
+#bg,#bg i,#fx{position:fixed;inset:0}#bg i{background:bottom center/var(--bz) no-repeat;image-rendering:pixelated;opacity:0;transition:opacity .45s}#bg i.on{opacity:1}#fx{width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+#hd{position:relative;z-index:2;max-width:980px;margin:auto;padding:14px 16px 0;display:flex;align-items:center;gap:12px}
+#hd h1{flex:1;order:0;font-size:22px;line-height:1.1;margin:0;font-weight:400;text-align:center;color:var(--hi);white-space:nowrap}
+#hd h1,#nm{text-shadow:0 2px 0 var(--ol),0 -2px 0 var(--ol),2px 0 0 var(--ol),-2px 0 0 var(--ol),2px 2px 0 var(--ol),-2px 2px 0 var(--ol),2px -2px 0 var(--ol),-2px -2px 0 var(--ol),0 4px 0 var(--ol)}
+.pb{min-height:46px;padding:6px 16px;background:#fffaf0;color:var(--ol);box-shadow:0 -4px 0 var(--be),0 4px 0 var(--be),-4px 0 0 var(--be),4px 0 0 var(--be),0 9px 0 var(--ol);margin:4px}
+.pb:active{transform:translateY(3px)}.pb:disabled{opacity:.6}.pb.m{background:var(--bt);color:#fff;--be:#ffe9a8}
+#hd .pb{width:42px;min-height:42px;padding:0;display:grid;place-items:center;flex:none}#hd .pb svg{width:22px;height:22px;display:block;fill:var(--ol)}#snd .n{display:none}#snd.off .n{display:block}#snd.off .y{display:none}
+#shop{position:relative;z-index:1;text-align:center;max-width:980px;margin:auto;padding:0 0 30px}
+#nm{display:block;font-size:48px;line-height:1.15;color:var(--hi);margin-top:max(clamp(4px,2.4vh,22px),calc((100vh - 810px)*.38));padding:0 12px}
+#cnt,#dayN,#tsN{width:fit-content;max-width:92vw;margin:6px auto;padding:1px 12px;font-size:15px;color:var(--hi);background:var(--ol)}#cnt{font-size:16px;margin:8px auto 0;padding:1px 14px 0}#prg{width:160px;height:13px;margin:auto;background:var(--ol);padding:3px}#prg b{display:block;height:7px;background:#ffd86a;transition:width .3s}
+#car{--pw:208px;position:relative;height:calc(var(--pw)*1.385 + 34px);margin:10px calc(50% - 50vw) 0;touch-action:pan-y;overflow:hidden;overflow:clip;cursor:grab}
+#car img{position:absolute;left:50%;top:12px;width:var(--pw);height:auto;margin-left:calc(var(--pw)/-2);pointer-events:none;transition:transform .32s cubic-bezier(.2,.9,.3,1),filter .32s}#car.dr img{transition:none}
+#car .gl{position:absolute;left:50%;top:50%;width:calc(var(--pw)*1.5);height:calc(var(--pw)*1.5);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#fff8 0 45%,#fff3 46% 62%,#fff1 63% 70%,#0000 71%);pointer-events:none}
+#hero{position:absolute;left:50%;top:0;width:calc(var(--pw)*.9);height:100%;transform:translateX(-50%)}
+#car .ar{position:absolute;top:0;width:calc(50% - var(--pw)*.45);height:100%}#car .ar.l{left:0}#car .ar.r{right:0}
+#dot{display:flex;justify-content:center;margin:2px 0 8px}#dot button{width:22px;height:26px;display:grid;place-items:center}#dot i{width:10px;height:10px;background:var(--hi);box-shadow:0 0 0 2px var(--ol)}#dot .on i{width:14px;height:14px;background:#ffd86a}
+.bar{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:22px 0 10px}#shop .bar{margin:0 0 14px}
+#go{width:min(270px,80vw);min-height:60px;font-size:26px}#shop .b2 .pb{width:min(127px,37vw);font-size:18px;padding:6px}
 .sub{margin:6px 0;font-size:15px}
+#row{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:16px 10px;text-align:center}#row button{font-size:15px;line-height:1.25}#row img{width:78px;height:108px;margin:auto}#row small{display:block;font-size:13px;opacity:.8}#row .on{background:#f4d9cf;box-shadow:0 0 0 4px #f4d9cf}
+@keyframes fl{50%{transform:translateY(-8px)}}
+@media(max-height:760px){#car{--pw:156px}#nm{font-size:40px;margin-top:2px}}
+@media(max-width:350px){#nm{font-size:36px}#hd{gap:6px;padding:12px 10px 0}#hd h1{font-size:18px}#dot button{width:20px}}
+@media(max-height:500px) and (orientation:landscape){#shop{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:0 16px 20px}#car{grid-column:1;grid-row:1/8;margin:0;height:260px;-webkit-mask:linear-gradient(90deg,#0000,#000 14% 86%,#0000);mask:linear-gradient(90deg,#0000,#000 14% 86%,#0000)}#shop>:not(#car){grid-column:2}#nm{font-size:32px}#shop .bar{margin-bottom:10px}#go{min-height:48px;font-size:20px}}
 </style>
+<div id="bg" aria-hidden="true"><i></i><i></i></div><canvas id="fx" aria-hidden="true"></canvas>
+<header id="hd"><button class="pb" id="bye" aria-label="回小窩"><svg viewBox="0 0 11 11" shape-rendering="crispEdges"><path d="M7 1h1v9H7zM6 2h1v7H6zM5 3h1v5H5zM4 4h1v3H4zM3 5h1v1H3z"/></svg></button><h1>喵喵抽抽屋</h1><button class="pb" id="snd" aria-label="聲音"><svg viewBox="0 0 11 11" shape-rendering="crispEdges"><path d="M0 4h2v3H0zM2 3h1v5H2zM3 2h1v7H3zM4 1h1v9H4z"/><path class="y" d="M6 4h1v3H6zM8 2h1v1H8zM9 3h1v5H9zM8 8h1v1H8z"/><path class="n" d="M6 3h1v1H6zM7 4h1v1H7zM8 5h1v1H8zM9 6h1v1H9zM10 7h1v1h-1zM10 3h1v1h-1zM9 4h1v1H9zM7 6h1v1H7zM6 7h1v1H6z"/></svg></button><button class="pb" id="odd" aria-label="機率"><svg viewBox="0 0 11 11" shape-rendering="crispEdges"><path d="M3 1h5v1H3zM2 2h2v2H2zM7 2h2v3H7zM6 5h2v1H6zM5 6h2v2H5zM5 9h2v2H5z"/></svg></button></header>
 <main id="shop">
- <div class="awn"></div>
- <div class="win"><button id="hero" aria-label="打開皇家珠寶盒"><img src="0.png" alt=""></button><div><span class="tag" id="nm"></span></div><div class="sh"></div><div id="row"></div><div class="sh"></div></div>
- <div class="bar"><button class="b m" id="go">開一包</button><button class="b" id="bk">收藏冊</button></div>
- <p class="sub" id="dayN">讀取中…</p><p class="sub" id="tsN" style="text-align:center" hidden>下面四顆是測試用的，只有站長看得到</p>
- <div class="bar ts" id="ts" hidden><button class="b" id="more">再給 3 包</button><button class="b" id="uu">下一包出 UR</button><button class="b" id="tl">試聽音樂</button><button class="b" id="rs">清空圖鑑</button></div>
-</main><style>#ts[hidden]{display:none}#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#3a1f2b;color:#fff3e6;padding:10px 18px;box-shadow:0 0 0 3px var(--gold);z-index:30;display:none;width:max-content;max-width:88vw;text-align:center}#toast.on{display:block}#dayN{text-align:center}.ts{gap:12px;opacity:.85}.ts .b{padding:8px 10px;font-size:15px}.trio small{text-shadow:0 2px 0 #3a1826,0 -2px 0 #3a1826,2px 0 0 #3a1826,-2px 0 0 #3a1826}</style>
+ <span id="nm"></span><div id="cnt"></div><div id="prg"><b></b></div>
+ <div id="car"><div class="gl"></div><button class="ar l" aria-label="上一款"></button><button class="ar r" aria-label="下一款"></button><button id="hero"></button></div>
+ <div id="dot"></div>
+ <div class="bar"><button class="pb m" id="go">開一包</button></div>
+ <div class="bar b2"><button class="pb" id="bk">收藏冊</button><button class="pb" id="all">全部卡包</button></div>
+ <p class="sub" id="dayN">讀取中…</p><p class="sub" id="tsN" style="text-align:center" hidden>下面三顆是測試用的，只有站長看得到</p>
+ <div class="bar ts" id="ts" hidden><button class="b" id="more" hidden>再給 3 包</button><button class="b" id="uu">下一包出 UR</button><button class="b" id="tl">試聽音樂</button><button class="b" id="rs">清空圖鑑</button></div>
+</main><style>:root:not([lang^=zh]) .trio>div{max-width:min(112px,28vw)}:root:not([lang^=zh]) #sb .b{padding-left:12px;padding-right:12px}:root:not([lang^=zh]) .trio small{overflow-wrap:anywhere}:root:not([lang^=zh]) #shop .b2 .pb{font-size:16px;padding:4px}:root:not([lang^=zh]) #go{font-size:21px;padding:6px}:root:not([lang^=zh]) #nm{font-size:min(40px,10.5vw)}:root[lang=ko] body{word-break:keep-all}@media(max-width:350px){:root:not([lang^=zh]) #hd h1{font-size:12px}:root:not([lang^=zh]) #sv .svt0 .b{font-size:13px;padding-left:5px;padding-right:5px}}#ts[hidden],#more[hidden]{display:none}#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#3a1f2b;color:#fff3e6;padding:10px 18px;box-shadow:0 0 0 3px var(--gold);z-index:30;display:none;width:max-content;max-width:88vw;text-align:center}#toast.on{display:block}#dayN{text-align:center}.ts{gap:12px;opacity:.85}.ts .b{padding:8px 10px;font-size:15px}.trio small{text-shadow:0 2px 0 #3a1826,0 -2px 0 #3a1826,2px 0 0 #3a1826,-2px 0 0 #3a1826}</style>
 <style>
 #st{position:fixed;inset:0;background:#4c2938 radial-gradient(circle at 50% 44%,#a96c7a,#6d3c4c 48%,#40212f);color:#fff3e6;display:none;overflow:hidden;overflow:clip;z-index:5;cursor:pointer}
 #st.on{display:block}
@@ -108,6 +119,7 @@ main{max-width:980px;margin:auto;padding:12px 18px 40px}
 table{width:100%;border-collapse:collapse;margin:12px 0}td,th{padding:9px 6px;border-bottom:2px solid #e8cfc9;text-align:left;font-weight:400}
 #dl{position:fixed;inset:0;background:#3a1f2bdd;display:none;place-items:center;z-index:12;padding:16px;text-align:center;color:#fff3e6}#dl.on{display:grid}#dl .card{margin:auto}#dl{--w:min(290px,66vw,46vh)}#dl .fc{margin:0 auto 34px}#dl .bar{color:var(--ink)}
 </style>
+<section class="sheet" id="pl"><div class="in"><div class="top"><h2>全部卡包</h2><button class="b" data-x>關閉</button></div><div id="row"></div></div></section>
 <section class="sheet" id="al"><div class="in"><div class="top"><h2>收藏冊</h2><button class="b" data-x>關閉</button></div><div class="bar" id="tb" style="justify-content:flex-start;margin:6px 4px 14px"></div><p class="sub" id="cn"></p><div id="pg"><b></b></div><div id="gr"></div></div></section>
 <section class="sheet" id="ls"><div class="in"><div class="top"><h2>試聽</h2><button class="b" data-x>關閉</button></div><div id="lb"></div></div></section>
 <section class="sheet" id="od"><div class="in"><div class="top"><h2>機率說明</h2><button class="b" data-x>關閉</button></div>
@@ -122,4 +134,4 @@ table{width:100%;border-collapse:collapse;margin:12px 0}td,th{padding:9px 6px;bo
 #sv p{margin:10px 0}#sv .bar{color:var(--ink)}.svr{font-size:14px;opacity:.85}
 </style>
 
-<script src="../lang.js?v=d7a84245"></script><script src="../save.js?v=24aa67b8"></script><script src="../cut.js?v=70cf7cfd"></script><script src="../app.js?v=f72cf613"></script></body></html>
+<script src="../lang.js?v=307fc2da"></script><script src="../save.js?v=24aa67b8"></script><script src="../cut.js?v=70cf7cfd"></script><script src="../app.js?v=e5ffa4c6"></script></body></html>
