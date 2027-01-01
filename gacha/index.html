@@ -16,7 +16,7 @@ img{image-rendering:pixelated;display:block;-webkit-user-drag:none;-webkit-touch
 </style></head><body>
 <style>
 #hd{max-width:980px;margin:auto;padding:16px 18px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-@media(max-width:560px){#hd h1{order:-1;flex:0 0 100%;text-align:center;font-size:28px}#hd #bye{margin-right:auto}}h1{white-space:nowrap;font-size:30px;line-height:1.1;margin:0;font-weight:400;flex:1}
+@media(max-width:560px){#hd h1{order:-1;flex:0 0 100%;text-align:center;font-size:28px}#hd #bye{margin-right:auto}}:root:not([lang^=zh]) .trio>div{max-width:min(112px,28vw)}:root:not([lang^=zh]) #sb .b{padding-left:12px;padding-right:12px}:root:not([lang^=zh]) .trio small{overflow-wrap:anywhere}:root[lang=ko] body{word-break:keep-all}@media(max-width:350px){:root:not([lang^=zh]) #hd h1{font-size:24px}:root:not([lang^=zh]) #sv .svt0 .b{font-size:13px;padding-left:5px;padding-right:5px}}h1{white-space:nowrap;font-size:30px;line-height:1.1;margin:0;font-weight:400;flex:1}
 #hd .b{min-height:44px;padding:6px 14px;margin:3px}
 </style>
 <header id="hd"><button class="b" id="bye">◀ 回小窩</button><h1>喵喵抽抽屋</h1><button class="b" id="snd">聲音 開</button><button class="b" id="odd">機率</button></header>
@@ -112,7 +112,7 @@ table{width:100%;border-collapse:collapse;margin:12px 0}td,th{padding:9px 6px;bo
 <section class="sheet" id="ls"><div class="in"><div class="top"><h2>試聽</h2><button class="b" data-x>關閉</button></div><div id="lb"></div></div></section>
 <section class="sheet" id="od"><div class="in"><div class="top"><h2>機率說明</h2><button class="b" data-x>關閉</button></div>
 <table><tr><th>品質</th><th>第 1、2 張</th><th>第 3 張</th></tr><tr><td>N 普通</td><td>75%</td><td>不會出現</td></tr><tr><td>R 稀有</td><td>20%</td><td>80%</td></tr><tr><td>SR 超稀有</td><td>4%</td><td>17%</td></tr><tr><td>SSR 傳說</td><td>0.9%</td><td>2.5%</td></tr><tr><td>UR 會動的卡</td><td>0.1%</td><td>0.5%</td></tr></table>
-<p>每包 3 張，第 3 張一定是 R 以上。</p><p>保底：連續 30 包都沒有 SSR 以上，第 30 包一定有 SSR。連續 100 包都沒有 UR，第 100 包一定有 UR。</p><p>一套 50 張：N 20、R 15、SR 8、SSR 4、UR 3。</p>
+<p>每包 3 張，第 3 張一定是 R 以上。</p><p>保底：連續 30 包都沒有 SSR 以上，第 30 包一定有 SSR。連續 100 包都沒有 UR，第 100 包一定有 UR。每一款分開算。</p><p>一套 50 張：N 20、R 15、SR 8、SSR 4、UR 3。</p>
 <table><tr><th>品質</th><th>重複時得到</th><th>換一張要</th></tr><tr><td>N</td><td>2 碎片</td><td>10 碎片</td></tr><tr><td>R</td><td>5 碎片</td><td>25 碎片</td></tr><tr><td>SR</td><td>15 碎片</td><td>75 碎片</td></tr><tr><td>SSR</td><td>40 碎片</td><td>200 碎片</td></tr><tr><td>UR</td><td>100 碎片</td><td>500 碎片</td></tr></table><p class="sub">每天給 3 包，半夜 12 點重新給，沒開完的不會累積。不用花錢，也買不到。</p></div></section>
 <div id="dl"></div><div id="toast" role="status"></div>
 <style>
@@ -122,4 +122,4 @@ table{width:100%;border-collapse:collapse;margin:12px 0}td,th{padding:9px 6px;bo
 #sv p{margin:10px 0}#sv .bar{color:var(--ink)}.svr{font-size:14px;opacity:.85}
 </style>
 
-<script src="../save.js?v=f2834aa6"></script><script src="../cut.js?v=70cf7cfd"></script><script src="../app.js?v=f72cf613"></script></body></html>
+<script src="../lang.js?v=d7a84245"></script><script src="../save.js?v=24aa67b8"></script><script src="../cut.js?v=70cf7cfd"></script><script src="../app.js?v=f72cf613"></script></body></html>

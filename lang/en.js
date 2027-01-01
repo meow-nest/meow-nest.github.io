@@ -8766,4 +8766,6 @@ window.I18N_EN = {
   "{a} 的海域・剩 {b} 艘": "{a}'s waters・{b} left",
   "我的艦隊・剩 {a} 艘": "My fleet・{a} left",
   "= {a} 也釣過": "= {a} caught it too",
+  "喵喵抽抽屋": "Meow Card Shop",
+  "每天開 3 包，收集貓貓卡片": "Open 3 packs a day and collect cat cards",
 };

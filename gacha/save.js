@@ -9,13 +9,14 @@ const dark=c=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.substr(i,2),16)*.93).toSt
 const paw=(g,x,y,r)=>{const e=(a,b,p,q)=>{g.beginPath();g.ellipse(a,b,p,q,0,0,7);g.fill()};e(x,y+r*.25,r,r*.75);[[-1.05,-.55],[-.38,-1.1],[.38,-1.1],[1.05,-.55]].forEach(([a,b])=>e(x+a*r,y+b*r,r*.36,r*.42))};
 const base=(W,H,bg)=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=W;c.height=H;g.fillStyle=bg;g.fillRect(0,0,W,H);g.fillStyle=dark(bg);for(let j=0;j<=H/90;j++)for(let i=-1;i<=W/120;i++)paw(g,i*120+60+(j%2)*60,j*90+45,11);g.imageSmoothingEnabled=false;g.textBaseline='top';return[c,g]};
 const put=(g,m,x,y,k)=>{const s=document.createElement('canvas'),q=s.getContext('2d');s.width=104;s.height=144;q.drawImage(m,0,0,104,144);q.globalCompositeOperation='source-in';q.fillStyle='rgba(0,0,0,.27)';q.fillRect(0,0,104,144);g.drawImage(s,x+8,y+12,104*k,144*k);g.drawImage(m,x,y,104*k,144*k)};
+const L=s=>window.GT?GT(s):s;   // 網站版的翻譯（lang.js）；試玩頁沒有就照中文
 // 字太長就縮小，再放不下就 …
 const txt=(g,t,x,y,s,max,right)=>{g.font=s+'px '+F;while(g.measureText(t).width>max&&s>26)g.font=(s-=2)+'px '+F;if(g.measureText(t).width>max){const a=[...t];while(a.length&&g.measureText(a.join('')+'…').width>max)a.pop();t=a.join('')+'…'}g.textAlign=right?'right':'left';g.fillText(t,x,y)};
 async function draw(kind,o){const[bg,ac,ink]=TH[o.k]||TH[0];await font();const m=await img(o.src);
- if(kind==='w'){const[c,g]=base(1080,2400,bg);put(g,m,124,720,8);g.fillStyle=ink;g.font='28px '+F;g.textAlign='center';g.fillText('喵的小窩 meow-nest.github.io',540,1930);return c}
+ if(kind==='w'){const[c,g]=base(1080,2400,bg);put(g,m,124,720,8);g.fillStyle=ink;g.font='28px '+F;g.textAlign='center';g.fillText(L('喵的小窩')+' meow-nest.github.io',540,1930);return c}
  const[c,g]=base(1080,1350,bg);put(g,m,176,64,7);g.fillStyle=ac;g.fillRect(60,1098,960,198);g.fillStyle='#fffdf8';g.fillRect(66,1104,948,186);g.fillStyle=ink;
- txt(g,o.name,96,1120,56,600);txt(g,o.series+'・'+o.q+'・'+o.date+' 收藏',96,1190,30,530);if(o.who)txt(g,'收藏者：'+o.who,96,1240,30,500);
- txt(g,'喵的小窩',984,1128,40,300,1);txt(g,'meow-nest.github.io',984,1184,24,400,1);txt(g,'© 2027 歡迎分享・禁止商用和改圖',984,1246,20,400,1);return c}
+ txt(g,L(o.name),96,1120,56,600);txt(g,L(o.series)+'・'+o.q+'・'+L(o.date+' 收藏'),96,1190,30,530);if(o.who)txt(g,L('收藏者：')+o.who,96,1240,30,500);
+ txt(g,L('喵的小窩'),984,1128,40,300,1);txt(g,'meow-nest.github.io',984,1184,24,400,1);txt(g,L('© 2027 歡迎分享・禁止商用和改圖'),984,1246,20,400,1);return c}
 let who='';try{who=localStorage.gacha_who||''}catch(e){}
 const cap=()=>{};
 async function store(b,f){
@@ -33,6 +34,6 @@ function open(o){cap();let kind='c',b=null,url='',n=0,t;const ur=o.vid!=null,s=d
   box.replaceChildren(e);btn.disabled=false;if(K==='v'){e.muted=!!o.mute;const q=e.play();q&&q.catch(()=>{if(e.isConnected){e.muted=true;const z=e.play();z&&z.catch(()=>{})}})}}catch(x){if(k===n)box.textContent='沒有準備好，請再點一次上面的按鈕'}};
  const pick=k=>{kind=k;s.querySelectorAll('[data-k]').forEach(x=>{const y=x.dataset.k===k;x.classList.toggle('m',y);x.setAttribute('aria-pressed',y)});lab.style.display=k==='c'?'':'none';tip.textContent=TIP[k];btn.textContent='存到手機';clearTimeout(t);box.innerHTML='<span>'+(k==='v'?'影片準備中…':k==='g'?'GIF 準備中…':'畫圖中…')+'</span>';go()};
  inp.value=who;inp.oninput=()=>{who=inp.value;try{localStorage.gacha_who=who}catch(e){}btn.disabled=true;n++;clearTimeout(t);t=setTimeout(go,250)};
- btn.onclick=async()=>{if(!b)return;const K=kind;btn.disabled=true;const r=await store(b,'喵的小窩_'+o.name+({c:'.png',w:'_桌布.png',v:'.mp4',g:'.gif'})[K]);if(K!==kind)return;btn.disabled=false;tip.textContent=r?'存好了！在相簿或「下載」裡':K==='v'?'這裡不能直接存，請點影片右下角的選單下載':'這裡不能直接存，請長按圖片儲存'};
+ btn.onclick=async()=>{if(!b)return;const K=kind;btn.disabled=true;const r=await store(b,L('喵的小窩')+'_'+L(o.name)+({c:'.png',w:'_'+L('桌布')+'.png',v:'.mp4',g:'.gif'})[K]);if(K!==kind)return;btn.disabled=false;tip.textContent=r?'存好了！在相簿或「下載」裡':K==='v'?'這裡不能直接存，請點影片右下角的選單下載':'這裡不能直接存，請長按圖片儲存'};
  s.onclick=e=>{const k=e.target.closest('[data-k]');if(k)return pick(k.dataset.k);if(e.target===s||e.target.closest('[data-c]')){n++;clearTimeout(t);free();s.remove()}};pick('c')}
 return{open,draw}})();
