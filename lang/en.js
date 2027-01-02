@@ -8769,4 +8769,7 @@ window.I18N_EN = {
   "喵喵抽抽屋": "Meow Card Shop",
   "每天開 3 包，收集貓貓卡片": "Open 3 packs a day and collect cat cards",
   "帳號代碼（站長問你才需要）": "Account code (only if the site owner asks)",
+  "博士貓只送到 1/8": "Professor Cat: last chance, until 1/8",
+  "填問卷就能帶走限定博士貓，在「設定」最上面": "Take the survey to bring the limited Professor Cat home — it's at the top of Settings",
+  "已經有的會一直留著": "If you already have one, it stays with you forever",
 };
