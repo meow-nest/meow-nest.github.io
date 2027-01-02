@@ -1008,11 +1008,6 @@ const App = (function(){
     ptEntryBind(); homePagesBind(v);
     bindTiles();
     const bi=$("bInv"); if(bi) bi.addEventListener("click", shareInvite);
-    if(!p && !isSolo() && !store.get("mw_waitWarn")){ store.set("mw_waitWarn","1");
-      setTimeout(()=>{ if(route!=="home" || partner() || document.querySelector(".careModal, .mwTour")) { store.set("mw_waitWarn",""); return; }
-        const o = modal(`<h3>⚠️ 重要提醒</h3><p style="text-align:left;line-height:1.8">你的小窩還在等 ${esc(pw())} 加入。<br><b style="color:var(--pinkT);font-weight:400">開了 14 天都沒人加入、你也沒打開的話，小窩會自動刪除</b>，裡面的紀錄也會一起不見。<br><br>記得把邀請碼 <b style="font-weight:400;color:var(--pinkT);letter-spacing:2px">${esc(B.code||"")}</b> 傳給 ta 喔！只想自己玩的話，可以重新開一個「單人模式」的小窩。</p><button class="btn" id="wwInv" style="width:100%">💌 現在傳邀請給 ta</button><button class="btn sub" id="wwOk" style="width:100%;margin-top:8px">我知道了</button>`, "waitModal");
-        o.querySelector("#wwInv").addEventListener("click", ()=>{ o.remove(); shareInvite(); });
-        o.querySelector("#wwOk").addEventListener("click", ()=>o.remove()); }, 2200); }
     const ba=$("bAlbum"); if(ba) ba.addEventListener("click", ()=>go("album"));
     const bp=$("bPush"); if(bp) bp.addEventListener("click", ()=>enablePush().then(()=>render()));
     const bih=$("bInstH"); if(bih) bih.addEventListener("click", doInstall);
@@ -4488,7 +4483,7 @@ const App = (function(){
     if(!at || Date.now() - at < 3 * 864e5) return;
     await svLoad(); const S = svSt(); if(!S.on || S.done || S.declines >= 2 || S.today) return;
     const tryShow = (n) => { if(SV.shown || svSt().done) return; if(document.querySelector(".careModal")){ if(n < 40) setTimeout(()=>tryShow(n+1), 1500); return; }
-      SV.shown = true; svDeclined = false; svIntro(); };
+      SV.shown = true; svDeclined = false; popDone(); svIntro(); };
     tryShow(0);
   }
 
@@ -5206,11 +5201,9 @@ const App = (function(){
     try{ catList = (await ctx.myCats()).map(c => typeof c === "string" ? c : c && (c.id || c.c)).filter(Boolean); cats = catList.length; }catch(e){ try{ catList = ownedCats(); cats = catList.length; }catch(x){} }
     Recap.open({ B, me, members: members.slice(), mode: roomMode, solo: isSolo(), daily, dayDone, hearts, cats, catList, ttl: myTtl(hearts), sprite, icon, esc, SFX, toast, say: ctx.say });
   }
-  // 打開 App 跳一次邀請（每人一次，mw_rcAsk）：等到在小窩首頁、沒有其他彈窗才跳
-  async function maybeRcInvite(){
-    if(store.get("mw_rcAsk") === "2026") return;
-    for(let i = 0; i < 600; i++){ if(rcOn() && onNest() && !document.querySelector(".careModal, .pcGift, .lockOv, .mwTour, .rcp") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
-    if(!rcOn() || !onNest() || rcNew() || store.get("mw_rcAsk") === "2026" || document.querySelector(".careModal, .rcp")) return;
+  // 打開 App 跳一次邀請（每人一次，mw_rcAsk），排隊看 dayPop
+  const rcAskNeed = () => store.get("mw_rcAsk") !== "2026" && rcOn() && !rcNew();
+  function rcInvShow(){
     store.set("mw_rcAsk", "2026");
     const t = Recap.tt, cs = [me.cat].concat(others().map(m => m.cat)).slice(0, isSolo() ? 1 : 4);
     const o = modal(`<div class="rcInv" data-noi18n><div class="rcIvSky"><i class="s1"></i><i class="s2"></i><i class="s3"></i><b>2026</b></div><div class="rcIvCats">${cs.map(c => `<span>${sprite(c || "orange", "happy")}</span>`).join("")}</div>
@@ -5602,10 +5595,8 @@ const App = (function(){
   // 女僕貓禮物（update_121）：站長送給 3 人以上家人小窩的女僕貓；maid_me 沒有（後端還沒跑）就當沒有
   const MDG = { ok:false, gift:false, vip:false, ld:false };   // vip：VIP 小窩（update_127），全部限定貓都能選
   async function mdgLoad(){ try{ const r = await B.rpc("maid_me"); MDG.ok = !!(r && r.ok); MDG.gift = !!(r && r.gift); MDG.vip = !!(r && r.vip); }catch(e){ MDG.ok = false; MDG.gift = false; MDG.vip = false; } MDG.ld = true; return MDG; }
-  async function maybeMaidGift(){
-    await mdgLoad(); if(!MDG.gift || isAdmin || store.get("mw_mdGift") === "1") return;
-    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv, .mwTour") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
-    if(route !== "home") return;
+  const mdgNeed = () => MDG.gift && !isAdmin && store.get("mw_mdGift") !== "1";
+  function mdgShow(){
     store.set("mw_mdGift", "1");
     const cats = Pix.MD_IDS.map(c => `<span class="mdgC">${sprite(c, "happy")}</span>`).join("");
     const o = modal(`<div class="mdgT">${icon("gift")}站長送給全家的禮物</div><div class="mdgRow">${cats}</div>
@@ -5614,23 +5605,46 @@ const App = (function(){
     o.querySelector("#mdgOk").addEventListener("click", () => o.remove());
     o.querySelector("#mdgWear").addEventListener("click", async () => { o.remove(); const c = { orange:"md1", white:"md2", calico:"md3", gray:"md4", black:"md5" }[me.cat] || "md1"; if(await wearCat(c)) toast(`${sprite(c,"happy")} 換上「${esc(CNAME[c]||"")}」了！`); });
   }
-  async function maybePcGift(){
-    await pcLoad(); if(!pcNeed()) return;
-    // 等到在小窩首頁、沒有其他彈窗時才跳出來（玩遊戲、聊天到一半不會被打斷）
-    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv, .mwTour") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
-    if(onNest()) pcGiftOpen(false);
+  function waitWarnShow(){
+    store.set("mw_waitWarn", "1");
+    const o = modal(`<h3>⚠️ 重要提醒</h3><p style="text-align:left;line-height:1.8">你的小窩還在等 ${esc(pw())} 加入。<br><b style="color:var(--pinkT);font-weight:400">開了 14 天都沒人加入、你也沒打開的話，小窩會自動刪除</b>，裡面的紀錄也會一起不見。<br><br>記得把邀請碼 <b style="font-weight:400;color:var(--pinkT);letter-spacing:2px">${esc(B.code||"")}</b> 傳給 ta 喔！只想自己玩的話，可以重新開一個「單人模式」的小窩。</p><button class="btn" id="wwInv" style="width:100%">💌 現在傳邀請給 ta</button><button class="btn sub" id="wwOk" style="width:100%;margin-top:8px">我知道了</button>`, "waitModal");
+    o.querySelector("#wwInv").addEventListener("click", ()=>{ o.remove(); shareInvite(); });
+    o.querySelector("#wwOk").addEventListener("click", ()=>o.remove());
   }
-  // 斷線喵（off，11/30）：伺服器很卡的時候站長送大家的貓，每個人第一次看到跳一次小動畫（mw_offSeen）
-  async function maybeOffGift(){
-    if(store.get("mw_offSeen") === "1") return;
-    for(let i = 0; i < 600; i++){ if(onNest() && !document.querySelector(".careModal, .pcGift, .lockOv, .mwTour") && !document.hidden) break; await new Promise(r => setTimeout(r, 1000)); }
-    if(route !== "home" || store.get("mw_offSeen") === "1") return;
-    offGiftOpen();
+  // ---- 自動跳出來的小禮物和提醒（1/2）：第一天只有新手導覽，之後一天最多跳一個，前面的先跳；設定裡照樣隨時可以自己打開 ----
+  // 生日、問卷、綁定 Google 不在這裡排隊（問卷那天跳過，禮物就改天）。mw_popDay＝今天已經跳過了
+  const joinDay = () => { const m = members.find(x => x.user_id === me.uid), t = m && m.created_at ? new Date(m.created_at).getTime() : 0; if(!t) return -1;
+    return Math.round((Date.parse(tpDay()) - Date.parse(new Date(t + 8 * 3600e3).toISOString().slice(0, 10))) / 864e5); };   // 加入那天＝0
+  const popDone = () => store.set("mw_popDay", tpDay());
+  const pcAsk = () => +(store.get("mw_pcAsk") || 0);   // 禮物盒按「等一下再開」：自動跳最多 2 次，不再每次打開都跳
+  const DAY_POP = [   // [加入第幾天以後, 要不要跳, 跳出來]
+    [1, () => !isSolo() && !isAdmin && !partner() && !store.get("mw_waitWarn"), () => waitWarnShow()],
+    [1, () => rcAskNeed(), () => rcInvShow()],
+    [1, () => mdgNeed(), () => mdgShow()],
+    [1, () => pcNeed() && pcAsk() < 2, () => { store.set("mw_pcAsk", String(pcAsk() + 1)); pcGiftOpen(false); }],
+    [1, () => isSolo() && store.get("mw_moveTip") === "1", () => { store.set("mw_moveTip", ""); showMoveTip(); }],
+    [2, () => !isAdmin && store.get("mw_offSeen") !== "1", () => offGiftOpen()],
+  ];
+  let popOn = false;
+  async function dayPop(){
+    if(popOn || store.get("mw_popDay") === tpDay() || joinDay() < 1) return;
+    popOn = true;
+    try{
+      await Promise.all([pcLoad(), MDG.ld ? 0 : mdgLoad()]);
+      const next = () => { const d = joinDay(); return DAY_POP.find(x => d >= x[0] && x[1]()); };
+      if(!next()) return;
+      // 等到在小窩首頁、沒有其他彈窗、導覽看完才跳（玩遊戲、聊天到一半不會被打斷）
+      const free = () => onNest() && !document.hidden && !document.querySelector(".careModal, .pcGift, .lockOv, .mwTour, .rcp") && !(store.get("mw_tourNew") === "1" && store.get("mw_tour") !== "1");
+      for(let i = 0; i < 600 && !free(); i++) await new Promise(r => setTimeout(r, 1000));
+      const x = free() && store.get("mw_popDay") !== tpDay() && next(); if(!x) return;
+      popDone(); x[2]();
+    }finally{ popOn = false; }
   }
+  // 斷線喵（off，11/30）：每個人第一次看到跳一次小動畫（mw_offSeen）
   function offGiftOpen(){
     store.set("mw_offSeen", "1");
     const o = modal(`<div class="offGift"><div class="ogScr"><div class="ogBar"><i></i></div><div class="ogTxt" id="ogT">連線中…</div><div class="ogCat">${sprite("off", "normal")}</div></div>
-      <h3>斷線喵來報到！</h3><p>小窩最近卡卡的，站長送大家一隻<b>斷線喵</b> 🐾<br>連不上的時候，就讓牠陪你等一下吧～</p>
+      <h3>斷線喵來報到！</h3><p>站長送你一隻老是在找訊號的<b>斷線喵</b> 🐾<br>連不上的時候，就讓牠陪你等一下吧～</p>
       <button class="btn" id="ogWear" style="width:100%">馬上換上斷線喵</button><button class="btn sub" id="ogLater" style="width:100%;margin-top:8px">之後再說（設定 → 我的貓）</button></div>`, "offGiftM");
     const T = o.querySelector("#ogT"), C = o.querySelector(".ogCat"), steps = [[900, "連線中…", "normal"], [1900, "連線失敗 ✕", "surprised"], [2900, "再試一次…", "normal"], [3900, "還是連不上…", "cry"], [5000, "算了，先睡一下 💤", "sleep"], [6400, "斷線喵 來了！", "happy"]];
     steps.forEach(([t, txt, f]) => setTimeout(() => { if(!o.isConnected) return; T.textContent = txt; C.innerHTML = sprite("off", f); C.classList.remove("hop"); void C.offsetWidth; C.classList.add("hop"); if(f === "happy"){ SFX.level && SFX.level(); o.querySelector(".offGift").classList.add("done"); } else SFX.tap(); }, t));
@@ -8259,7 +8273,7 @@ ${out.join("\n")}
     const pt = nb("party");
     if(pt) L.push({ el: pt, t: "連線", d: "想找人一起玩？這裡可以跟其他小窩的喵友配對、開房間。" });
     const st = nb("settings");
-    if(st) L.push({ el: st, t: "設定", d: "換貓咪、整體風格、字體大小都在這裡。想再看一次導覽，也在設定的「其他」。" });
+    if(st) L.push({ el: st, t: "設定", d: "換貓咪、整體風格、字體大小都在這裡。換手機前，先來這裡看「換手機」怎麼做。" });
     return L;
   }
   function tourStart(){
@@ -8384,14 +8398,12 @@ ${out.join("\n")}
     setTimeout(()=>lvCheckin().catch(()=>{}), 1500);
     bdLoad().then(()=>setTimeout(()=>maybeBday().catch(()=>{}), 2500)).catch(()=>{});
     setTimeout(()=>maybeTour().catch(()=>{}), 1400);
-    setTimeout(()=>maybePcGift().catch(()=>{}), 3200);
-    setTimeout(()=>maybeMaidGift().catch(()=>{}), 4200);
     setTimeout(()=>qsBoot().catch(()=>{}), 2600);
     setTimeout(()=>tyBoot().catch(()=>{}), 1800);
     setTimeout(()=>wtBoot().catch(()=>{}), 1500);
     setTimeout(()=>gAfterNew().catch(()=>{}), 2400);
-    setTimeout(()=>maybeOffGift().catch(()=>{}), 4200);
-    setTimeout(()=>maybeRcInvite().catch(()=>{}), 5200);
+    setTimeout(()=>dayPop().catch(()=>{}), 5200);
+    document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) setTimeout(()=>dayPop().catch(()=>{}), 3000); });   // App 一直開著、隔天才回來的人
     setTimeout(checkFb, 2400);
     setInterval(refreshTiles, 60000);
     if(!NO_MEDIA){ setTimeout(cleanupVoices, 8000); setInterval(cleanupVoices, 3*3600e3); }
@@ -8417,8 +8429,7 @@ ${out.join("\n")}
         location.hash = "party"; } }
     if(!/^#(game-|chat|party|watch)/.test(location.hash)) await Promise.race([gHome(), new Promise(r => setTimeout(r, 2500))]);   // 首頁的養貓、寵物機小圖一次畫好，不要先空著
     render(); gBg();
-    // 換手機的提醒：直接進遊戲的人先讓他玩，回到首頁再說
-    if(justCreated && isSolo()){ const mv = () => { if(onNest() && !document.querySelector(".careModal, .mwTour")) return showMoveTip(); setTimeout(mv, 700); }; setTimeout(mv, 900); }
+    if(justCreated && isSolo()) store.set("mw_moveTip", "1");   // 換手機的提醒：第一天先好好玩，之後再跳（dayPop），導覽的「設定」那步也有說
     if(justCreated && !wgOk) setTimeout(()=>toast(isSolo() ? `${sprite(me.cat,"wave")} 小窩建好了！挑一個遊戲開始玩吧` : `${sprite(me.cat,"wave")} 小窩建好了！把邀請碼傳給${pw()}吧`, 5000), 300);
     if(pushState()==="on") subscribePush().catch(()=>{});
     clearNotifs();
