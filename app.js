@@ -982,7 +982,8 @@ const App = (function(){
     const gArt = g => window.GameArt && GameArt[g.id] ? `<span class="ga">${GameArt[g.id]()}</span>` : g.icon();
     const gSeen = !!store.get("mw_gSeen"), gNew = gl.find(isNewG);
     // 12/20 首頁整理（A 版）：「來玩遊戲」卡拿掉（下面有遊戲按鈕）；聖誕樹、冬日任務、六日修 bug 放進同一格「活動」左右滑
-    html = html.replace('<div class="hTiles" id="hTiles">', () => `<div class="hSec">活動<span id="hActN"></span></div><div class="hAct" id="hAct" data-noswipe><div class="hActS" id="rcCardW"></div><div class="hActS" id="wtCardW"></div><div class="hActS" id="tyCardW"></div><div class="hActS">${xmCardHtml()}</div><div class="hActS" id="qsCardW"></div><div class="hActS">${bugCardHtml()}</div></div><div class="hActDots" id="hActDots"></div><div class="hSec">小工具</div><div class="hTiles" id="hTiles">`);
+    html = html.replace('<div class="hTiles" id="hTiles">', () => `<div class="hSec">活動<span id="hActN"></span></div><div class="hAct" id="hAct" data-noswipe><div class="hActS" id="rcCardW"></div><div class="hActS" id="wtCardW"></div><div class="hActS" id="tyCardW"></div>${xmasOn() ? `<div class="hActS">${xmCardHtml()}</div>` : ""}<div class="hActS" id="qsCardW"></div>${xmasOn() ? "" : `<div class="hActS" id="xmEndW">${xmCardHtml()}</div>`}</div><div class="hActDots" id="hActDots"></div><div class="hSec">小工具</div><div class="hTiles" id="hTiles">`);
+    html += bugCardHtml();   // 1/2 六日修 bug 不是活動，改成最下面一條細的
     hMode = route === "games" ? "games" : "home";
     v.innerHTML = homePagesHtml(html, gamesHtml + gNote);
     xmCardBind(); qsCardRefresh(); tyCardRefresh(); wtCardRefresh(); rcCardRefresh(); bugCardBind(); iaHomeBind(); hActBind();
@@ -3157,12 +3158,7 @@ const App = (function(){
   const tpWeekday = () => new Date(Date.now() + 8*3600e3).getUTCDay();   // 台灣時間星期幾（0＝日）
   function bugCardHtml(){
     const wd = tpWeekday(), fixDay = wd === 0 || wd === 6;
-    const days = ["一","二","三","四","五","六","日"].map((d, i) => { const n = (i + 1) % 7;
-      return `<i class="${n === 0 || n === 6 ? "fx" : ""}${n === wd ? " td" : ""}">${d}</i>`; }).join("");
-    return `<button class="box bugCard${fixDay ? " today" : ""}" id="bugCard" data-notap>
-      <span class="bugArt">${sprite(me.cat || "orange", fixDay ? "wave" : "happy")}<span class="bugW">${icon("wrench", { G:"#9aa7b0", L:"#e4ebef" })}</span></span>
-      <span class="bugT"><b>六日修 bug 回報區</b><small>遇到問題寫這裡，六日統一修</small><span class="bugDays">${days}</span></span>
-      <span class="bugGo">${fixDay ? "今天在修" : "我要回報"}</span></button>`;
+    return `<button class="bugRow${fixDay ? " today" : ""}" id="bugCard" data-notap><span class="bugRi">${icon("wrench", { G:"#9aa7b0", L:"#e4ebef" })}</span><span class="bugRt">遇到問題寫這裡，六日統一修</span><span class="bugRg">${fixDay ? "今天在修" : "我要回報"}</span></button>`;
   }
   function bugCardBind(){ const b = $("bugCard"); if(b) b.addEventListener("click", () => bugReport()); }
   function bugReport(){
@@ -5292,7 +5288,7 @@ const App = (function(){
   const wtDefSvg = k => Winter.draw(Winter.DEF, k || "normal");
   function wtCardRefresh(){ const w = $("wtCardW"); if(!w) return;
     if(!WT.ok || !(WT.on || WT.all)){ w.innerHTML = ""; return; }
-    const mine = wtCan() && WT.d;
+    const mine = wtCan() && WT.d, qw = $("qsCardW"); if(mine && qw && !(w.compareDocumentPosition(qw) & 2)) qw.after(w);   // 1/2 已經畫好的排到任務後面
     w.innerHTML = `<button class="box wtCard" id="wtCard"><span class="wtCc">${mine ? sprite(WT.id, "happy") : wtDefSvg("happy")}</span>
       <span class="wtCx"><b>冬季喵喵</b><i>${mine ? "點一下再改改圍巾和毛色" : wtCan() ? "領到了！來畫你的冬季喵喵" : "圍著圍巾、吸著鼻涕的冬天小貓"}</i><small>12/25～2/28 限定・領了一直都能用</small></span></button>`;
     $("wtCard").addEventListener("click", () => { SFX.tap(); wtOpen(); }); }
