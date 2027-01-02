@@ -8768,4 +8768,5 @@ window.I18N_EN = {
   "= {a} 也釣過": "= {a} caught it too",
   "喵喵抽抽屋": "Meow Card Shop",
   "每天開 3 包，收集貓貓卡片": "Open 3 packs a day and collect cat cards",
+  "帳號代碼（站長問你才需要）": "Account code (only if the site owner asks)",
 };

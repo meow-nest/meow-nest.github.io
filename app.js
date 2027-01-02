@@ -3672,8 +3672,10 @@ const App = (function(){
           if(!r || !r.ok){ box.innerHTML = `<div class="k">找不到這個小窩，檢查一下邀請碼</div>`; return; }
           const G = r.gone || [], M = r.members || [];
           let old = null, nw = null;
+          const TD = (Array.isArray(r.todo) ? r.todo : []).slice(0, 3).map(t => { const w = M.find(y => y.uid === t.new), s = !t.done ? "排隊中，大約 1 分鐘" : /^error/.test(t.res || "") ? "失敗：" + String(t.res).slice(7, 70) : t.res === "skip" ? "沒有接（舊帳號又回來了）" : "接好了，請 ta 重新整理";
+            return `<div class="k">最近接回「${esc(w ? w.name : "")}」：${esc(s)}</div>`; }).join("");
           const row = (x, k, sub) => `<button class="gfRow mgRow" data-k="${k}" data-u="${esc(x.uid)}"><span class="gfCat">${sprite(x.cat || "gray", k === "g" ? "sleep" : "happy")}</span><span class="gfWho"><b>${esc(x.name || "（沒有暱稱）")}</b><i>${sub}・${esc(String(x.uid).slice(0, 8))}</i></span><span class="mgTag"></span></button>`;
-          box.innerHTML = `<div class="mgH">① 舊帳號（已經不在小窩）</div>${G.length ? G.map(x => row(x, "g", `最後出現 ${day(x.last)}`)).join("") : `<div class="k">沒有找到舊帳號（90 天內沒說過話的找不到）</div>`}
+          box.innerHTML = `${TD}<div class="mgH">① 舊帳號（已經不在小窩）</div>${G.length ? G.map(x => row(x, "g", `最後出現 ${day(x.last)}`)).join("") : `<div class="k">沒有找到舊帳號（90 天內沒說過話的找不到）</div>`}
             <div class="mgH">② 現在的帳號</div>${M.map(x => row(x, "m", `${day(x.joined)} 加入`)).join("")}
             <div class="k" style="margin-top:4px">舊帳號還佔著位置的話，第一下直接點「現在的帳號」裡的那個舊帳號就好（接回時會把它移出小窩）。</div>
             <div class="mgDo"><div id="mgSum" class="k">先點舊帳號，再點現在的帳號</div><button class="btn" id="mgGo" disabled>接回</button></div>`;
@@ -3696,10 +3698,11 @@ const App = (function(){
             if(go.dataset.arm !== "1"){ go.dataset.arm = "1"; go.textContent = "再按一次確定接回"; setTimeout(() => { if(go.isConnected && go.dataset.arm === "1"){ go.dataset.arm = ""; go.textContent = "接回"; } }, 3000); return; }
             go.disabled = true; go.textContent = "接回中…";
             try{ const x = await B.rpc("admin_merge_do", { p_code:c, p_old:old, p_new:nw });
-              if(x && x.ok){ SFX.select(); const m = (x.res && x.res.merge) || {}; toast(`接回好了！搬了 ${+m.saves || 0} 份遊戲存檔${x.res && x.res.stars ? `、${x.res.stars} 顆星星` : ""}<br>請 ta 重新整理就看得到`, 5000); draw(); }
+              if(x && x.ok && x.queued){ SFX.select(); toast("排好了，大約 1 分鐘後接好<br>再按一次「查詢」可以看結果", 5000); go.textContent = "已經排好"; }
+              else if(x && x.ok){ SFX.select(); const m = (x.res && x.res.merge) || {}; toast(`接回好了！搬了 ${+m.saves || 0} 份遊戲存檔${x.res && x.res.stars ? `、${x.res.stars} 顆星星` : ""}<br>請 ta 重新整理就看得到`, 5000); draw(); }
               else { const R = { new_not_here:"「現在的帳號」不在這個小窩", old_other_nest:"舊帳號現在在別的小窩，不能接", old_not_here:"舊帳號不是這個小窩的", bad:"選錯了，再選一次", not_found:"找不到這個小窩" };
                 toast(R[x && x.reason] || "沒有成功，再試一次", 4000); paint(); } }
-            catch(e){ toast("沒有成功：" + esc(String(e && e.message || e).slice(0, 60)), 4000); paint(); } });
+            catch(e){ const em = String(e && e.message || e); toast(/not_yours/.test(em) ? "被防作弊擋下來了，ta 的資料沒有動到<br>要請後端跑更新 145 才能接回" : "沒有成功：" + esc(em.slice(0, 60)), 5000); paint(); } });
           paint(); };
         draw(); }); }
     /* 限定小貓查詢／補發（update_99） */
@@ -7906,7 +7909,7 @@ const App = (function(){
     // 12/26：表單先收起來，畫面才不會太擠；按「跟別人一起玩」才打開
     const nf = $("nestForm"), openForm = () => { nf.classList.remove("hidden"); const n2 = $("hiNew"); if(n2) n2.classList.add("on"); setTimeout(() => nf.scrollIntoView({ block:"start", behavior:"smooth" }), 60); };
     if($("hiNew")){ nf.classList.add("fromHi"); $("hiNew").addEventListener("click", openForm);
-      $("hiOld").addEventListener("click", () => { const o = modal(`<h3>回到我的小窩</h3><div class="hiBack"><button class="btn" data-k="bHave">我有邀請碼／換手機</button><button class="btn sub" data-k="bLinkIn">用已登入的裝置連結</button><button class="btn sub" data-k="bGIn">用 Google 登入</button></div>`);
+      $("hiOld").addEventListener("click", () => { const o = modal(`<h3>回到我的小窩</h3><div class="hiBack"><button class="btn" data-k="bHave">我有邀請碼／換手機</button><button class="btn sub" data-k="bLinkIn">用已登入的裝置連結</button><button class="btn sub" data-k="bGIn">用 Google 登入</button></div>${B.uid ? `<div class="hiUid"><span>帳號代碼（站長問你才需要）</span> <b data-noi18n>${esc(String(B.uid).slice(0, 8))}</b></div>` : ""}`);
         o.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => { o.remove(); if(b.dataset.k === "bHave"){ openForm(); nf.classList.add("joinOnly"); } $(b.dataset.k).click(); })); }); 
       $("hiNew").addEventListener("click", () => { nf.classList.remove("joinOnly"); $("joinBox").classList.add("hidden"); }); }
     v.querySelectorAll("[data-try]").forEach(b => b.addEventListener("click", () => quickPlay(b.dataset.try, $("nm").value.trim().slice(0,10), pick, b)));
