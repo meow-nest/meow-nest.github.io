@@ -868,23 +868,23 @@ const App = (function(){
     return L; }
   const g2Art = id => `<span class="g2I">${window.GameArt && GameArt[id] ? `<span class="ga">${GameArt[id]()}</span>` : icon("paw")}</span>`;
   const g2Hw = () => hmPrev || g2New ? [] : HW.map((w, i) => ({ id: w.g, n: w.n, i })).filter((w, i, a) => a.findIndex(x => x.id === w.id) === i);
-  // 接著玩：換你了 → 剛出的新遊戲（7 天內、還沒玩過）→ 置頂 → 最近玩的。全部都在，左右滑
-  function g2RowHtml(){ const E = g2Env, has = id => E.gl.some(g => g.id === id), hw = g2Hw().filter(w => has(w.id)), rc = g2New ? [] : gRecent().filter(has), pn = g2New ? [] : E.pins.filter(has);
+  // 置頂自己一排（照置頂的先後；換你了的直接標在上面）。接著玩：換你了 → 剛出的新遊戲（7 天內、還沒玩過）→ 最近玩的，不重複放置頂的
+  function g2RowHtml(){ const E = g2Env, gm = id => E.gl.find(g => g.id === id), hw = g2Hw().filter(w => gm(w.id)), rc = g2New ? [] : gRecent().filter(gm), pn = g2New ? [] : E.pins.filter(gm);
     if(!hw.length && !rc.length && !pn.length) return "";
-    const nw = E.gl.filter(g => E.gAge(g) < 7*86400e3 && !rc.includes(g.id) && !pn.includes(g.id)).slice(0, 1).map(g => g.id), seen = {}, out = [];
-    hw.forEach(w => { seen[w.id] = 1; out.push(`<button class="g2S turn" data-hw="${w.i}"><em>換你了</em>${g2Art(w.id)}<b>${esc(E.gl.find(g => g.id === w.id).name)}</b></button>`); });
-    [...nw, ...pn, ...rc].forEach(id => { if(seen[id]) return; seen[id] = 1; out.push(`<button class="g2S" data-g="${id}">${nw.includes(id) ? `<em class="nw">NEW</em>` : ""}${g2Art(id)}<b>${esc(E.gl.find(g => g.id === id).name)}</b></button>`); });
-    return `<div class="gSecH">接著玩</div><div class="g2R" data-noswipe>${out.join("")}</div>`; }
+    const nw = E.gl.filter(g => E.gAge(g) < 7*86400e3 && !rc.includes(g.id) && !pn.includes(g.id)).slice(0, 1).map(g => g.id);
+    const card = id => { const w = hw.find(x => x.id === id); return `<button class="g2S${w ? " turn" : ""}" ${w ? `data-hw="${w.i}"` : `data-g="${id}"`}>${w ? `<em>換你了</em>` : nw.includes(id) ? `<em class="nw">NEW</em>` : ""}${g2Art(id)}<b>${esc(gm(id).name)}</b></button>`; };
+    const row = (t, L, c) => L.length ? `<div class="gSecH">${t}</div><div class="g2R ${c}" data-noswipe>${L.map(card).join("")}</div>` : "";
+    return row(icon("star") + "置頂", pn, "pn") + row("接著玩", [...new Set([...hw.map(w => w.id), ...nw, ...rc])].filter(id => !pn.includes(id)), "nx"); }
   // 還沒玩過的人：只推薦一個。ta 不在就不推薦要兩個人同時玩的；第一個跟首頁那件小事一樣
   function g2RecHtml(){ const E = g2Env, p = partner(), on = !!p && isOnline(p.user_id), all = on && (!g2Big() || others().every(m => isOnline(m.user_id)));
     const A = isSolo() || E.waitingTa ? ["nobump","catstack","tetris","dog","runaway"] : g2Big() ? (all ? ["draw","bingo","poison"] : ["bingo","moqi","meld"]) : ((({ bestie:["draw","kitchen","meld"], bro:["quickdraw","defense","gomoku"] })[roomMode]) || ["boat","kitchen","moqi"]).filter(id => on || !G2.now.includes(id)).concat(on ? [] : roomMode === "bro" ? ["pool","fight"] : roomMode === "bestie" ? ["moqi","bingo"] : ["meld","gomoku"]);
     const L = A.map(id => E.gl.find(g => g.id === id)).filter(Boolean); if(!L.length) return ""; const g = L[g2K % L.length], two = !(isSolo() || E.waitingTa || g.solo && g.id !== "bingo");
     return `<div class="gSecH">先玩這個<button class="g2X" id="g2X">換一個</button></div><button class="g2B" data-g="${g.id}">${g2Art(g.id)}<span class="g2W"><b>${esc(g.name)}</b><i>${esc(g.desc)}</i>${two ? `<i>${all ? g2Big() ? "大家都在線上，現在就能玩" : "ta 在線上，現在就能玩" : "ta 不在也能先玩"}</i>` : ""}<u>${two && roomMode === "bro" ? "比一場" : "開始玩"}</u></span></button>`; }
   const g2TopHtml = () => g2RowHtml() || g2RecHtml();
-  const g2Row = () => { const e = $("g2R"); if(e && g2Env && route === "games") hmAs(() => { const h = g2TopHtml(); if(e._h !== h){ const o = e.querySelector(".g2R"), x = o ? o.scrollLeft : 0; e.innerHTML = e._h = h; const r = e.querySelector(".g2R"); if(r) r.scrollLeft = x; g2BindTop(); } }); };
+  const g2Row = () => { const e = $("g2R"); if(e && g2Env && route === "games") hmAs(() => { const h = g2TopHtml(); if(e._h !== h){ const x = {}; e.querySelectorAll(".g2R").forEach(o => x[o.className] = o.scrollLeft); e.innerHTML = e._h = h; e.querySelectorAll(".g2R").forEach(o => o.scrollLeft = x[o.className] || 0); g2BindTop(); } }); };
   function g2Html(E){ g2Env = E; const keys = g2Keys(E.waitingTa);
     if(gSub && gSub !== "all" && !(keys.includes(gSub) && gSub !== "net")) gSub = "all";
-    const grid = L => `<div class="games gGrid${pinEdit ? " pinEdit" : ""}">${L.map(g => E.gCard(g)).join("")}</div>`, note = pinEdit ? `<p class="g2N pin">點遊戲就能置頂或取消，置頂的會放在「接著玩」</p>` : "";
+    const grid = L => `<div class="games gGrid${pinEdit ? " pinEdit" : ""}">${L.map(g => E.gCard(g)).join("")}</div>`, note = pinEdit ? `<p class="g2N pin">點遊戲就能置頂或取消，置頂的會放在遊戲頁最上面</p>` : "";
     const head = (t, back) => `<div class="g2H">${back ? `<button class="g2Bk" id="g2Bk">◀ 遊戲</button>` : ""}<h2>${t}</h2><button class="g2Pn${pinEdit ? " on" : ""}" id="g2Pn">${pinEdit ? "完成" : "置頂"}</button></div>`;
     if(!gSub){ pinEdit = false;
       const nm = { slow: g2Big() ? "兩人慢慢玩" : roomMode === "bro" ? "慢慢輪流比" : "", now: g2Big() ? "兩人現在玩" : "" }, hw = g2Hw();
@@ -896,7 +896,7 @@ const App = (function(){
         <button class="g2A" data-g2="all">看全部遊戲<small>${E.gl.length} 個</small></button>
         <div class="g2F">${E.waitingTa ? `<button id="g2Inv">邀請 ta 加入</button>` : g2Big() ? `<button data-g2="net">跟朋友連線</button>` : ""}<button id="gThx">感謝走廊</button></div></div>`; }
     if(gSub === "all"){ const seen = {}; return `<div id="gPanel" class="g2">${head("全部遊戲", 1)}${note}${keys.concat(keys.includes("net") ? [] : ["net"]).sort((a, b) => (a === "fort") - (b === "fort")).map(k => { const L = g2List(k, E.gl, keys).filter(g => !seen[g.id] && (seen[g.id] = 1)); return L.length ? `<div class="gSecH">${G2_T[k][0]}<small>${L.length} 個</small></div>` + grid(L) : ""; }).join("")}</div>`; }
-    const hot = g2Hw().map(w => w.id), L = g2List(gSub, E.gl, keys).sort((a, b) => hot.includes(b.id) - hot.includes(a.id));
+    const hot = g2Hw().map(w => w.id), pw = id => hot.includes(id) ? 2 : E.pins.includes(id) ? 1 : 0, L = g2List(gSub, E.gl, keys).sort((a, b) => pw(b.id) - pw(a.id));
     return `<div id="gPanel" class="g2">${head(G2_T[gSub][0], 1)}${note || `<p class="g2N">${G2_T[gSub][2]}</p>`}${grid(L)}</div>`; }
   function g2BindTop(){ const e = $("g2R"); if(!e) return; e.querySelectorAll("[data-g]").forEach(b => { b.onclick = () => { SFX.tap(); gScrSave(); gRecentAdd(b.dataset.g); go("game-" + b.dataset.g); }; }); const x = $("g2X"); if(x) x.onclick = ev => { ev.stopPropagation(); SFX.tap(); g2K++; g2Row(); }; }
   function g2Bind(v){ const P = $("gPanel"); if(!P || !P.classList.contains("g2")) return; const R = $("g2R"); if(R){ R._h = g2TopHtml(); g2BindTop(); }
