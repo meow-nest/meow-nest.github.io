@@ -458,6 +458,7 @@ ICON.hourglass = ["OOOOOOO",".OYYYO.","..OYO..","...O...","..OWO..",".OWYWO.","O
 ICON.crown = ["O..O..O","OO.O.OO","OYOYOYO","OYYYYYO","OYKYKYO","OOOOOOO"];
 ICON.bottle = ["..OO..","..OO..",".OGGO.","OGGGGO","OGWGGO","OGGGGO","OGGGGO","OOOOOO"];
 ICON.dots = ["OO.OO.OO","OO.OO.OO"];
+ICON.globe = ["...OOO...","..OBGBO..",".OBGGGBO.","OBBGGBBBO","OBBBBBGBO","OGBBBGGGO",".OGBBGGO.","..OBBGO..","...OOO..."];
 ICON.drop = ["..O..",".OBO.","OBBBO","OBWBO",".OOO."];
 ICON.headband = ["OOOOOOOOOOOOOO...","ORRRRRRRRRRRRRO.O","ORRRRRWRRRRRRROOO","ORRRRRRRRRRRRRO.O","OOOOOOOOOOOOOO..."];
 ICON.flame = ["...O.....","..ORO....","..ORRO.O.",".ORRYRORO",".ORYYRRRO","ORRYYYRRO","ORYYWYYRO",".ORYYYRO.","..OOOOO.."];

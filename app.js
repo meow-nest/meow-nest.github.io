@@ -5700,9 +5700,11 @@ const App = (function(){
       if(on && !d){ d = document.createElement("i"); d.className = "nDot"; el.appendChild(d); }
       if(!on && d) d.remove();
     });
+    // 設定最上面的「更新紀錄」寫有幾則新的（以前另外放一條橫幅 nwBan）
+    const nn = document.getElementById("nwN"); if(nn) nn.textContent = on ? `有 ${newsUnseen()} 則新的` : "看看多了什麼";
     // 12/24 站長：設定裡紅點找不到 → 設定頁最上面放一條「有新的更新」，點了直接打開更新紀錄
     const v = document.getElementById("view"), ban = document.getElementById("nwBan");
-    if(on && route === "settings" && v && !ban){ const n = newsUnseen(), b = document.createElement("button"); b.className = "box nwBan"; b.id = "nwBan";
+    if(on && !SG() && route === "settings" && v && !ban){ const n = newsUnseen(), b = document.createElement("button"); b.className = "box nwBan"; b.id = "nwBan";
       b.innerHTML = `<span class="nwBanI">${icon("bell")}</span><span class="nwBanT"><b>有 ${n} 則新的更新</b><small>點這裡看看多了什麼</small></span><em>▶</em><i class="nDot"></i>`;
       b.addEventListener("click", () => { SFX.tap(); showNews(true); }); v.prepend(b); }
     if(ban && (!on || route !== "settings")) ban.remove();
@@ -7329,6 +7331,8 @@ const App = (function(){
     "想把所有資料刪掉的話，小窩裡只剩自己時可以到「設定」刪除小窩，聊天、遊戲紀錄、記事會全部一起刪除。",
   ];
   const privacyList = () => `<ul class="privList">${PRIVACY.map(t=>`<li>${t}</li>`).join("")}</ul>`;
+  const SG = () => isAdmin;   // 設定分組（1/2）：先只有站長小窩看得到；開放給大家＝回傳 true，再把 viewSettings 裡舊的「其他」那段、newsDot 的橫幅刪掉，更新通知 setgrp 一起發
+  const langNow = () => ({zh:"語言：繁體中文",zhs:"语言：简体中文",yue:"語言：廣東話",en:"Language: English",ja:"言語：日本語",ko:"언어: 한국어"})[(window.I18N&&I18N.lang)||"zh"];
   const privacyBox = () => `<div class="box set"><h2>隱私說明</h2>${privacyList()}</div>`;
   function viewSettings(v){
     const ps=pushState();
@@ -7351,10 +7355,15 @@ const App = (function(){
       <div class="box set hidden" id="gSet"><h2>Google 帳號</h2><div id="gSetIn"></div></div>${moveBox()}
       ${lockBox()}
       ${privacyBox()}
-      <div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTour">新手導覽</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bRecap" style="display:none">2026 回顧</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bLangPv">選語言預覽</button>` : ""}${(isAdmin || LANG_OPEN) ? `<button class="btn sub" id="bLang" data-noi18n>🌐 ${({zh:"語言：繁體中文",zhs:"语言：简体中文",yue:"語言：廣東話",en:"Language: English",ja:"言語：日本語",ko:"언어: 한국어"})[(window.I18N&&I18N.lang)||"zh"]}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
+      ${SG() ? `<div class="setTop"><button class="btn sub" id="bFeedback">${icon("mail")}<span>回報問題<small>寫信給站長</small></span>${fbUnread ? `<i class="fbDot">${fbUnread}</i>` : ""}</button><button class="btn sub" id="bNews">${icon("horn")}<span>更新紀錄<small id="nwN">看看多了什麼</small></span></button></div>
+      <div class="box set"><h2>語言</h2><button class="btn sub" id="bLang" data-noi18n>${langNow()}</button></div>
+      <div class="box set"><h2>音效和特效</h2><div class="row setRow"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}</div></div>
+      ${isAdmin ? `<div class="box set"><h2>站長預覽</h2><div class="row setRow"><button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button><button class="btn sub" id="bLangPv">選語言預覽</button></div></div>` : ""}
+      <div class="setFoot"><button class="btn sub" id="bTour">新手導覽</button><button class="btn sub" id="bRecap" style="display:none">2026 回顧</button><button class="btn sub" id="bThx">感謝走廊</button><button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html">網站聲明</a></div>
+      <div class="box set setBye"><h2>${members.length < 2 ? "刪除小窩" : isFam() ? "離開這個家" : "離開小窩"}</h2>${members.length > 1 ? `<button class="btn sub" id="bDelNest">${isFam() ? "離開這個家" : "離開小窩"}</button><div class="k">${isFam() ? "只有你會離開，家裡其他人的聊天和紀錄都會留著。" : "只有你會離開，對方的聊天和紀錄都會留著。"}</div><div class="k">小窩裡還有別人的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，刪了就救不回來。</div>`}</div>` : `<div class="box set"><h2>其他</h2><div class="row" style="justify-content:flex-start"><button class="btn sub" id="bSnd">${SFX.on?"♪ 音效 開":"♪ 音效 關"}</button><button class="btn sub" id="bTour">新手導覽</button><button class="btn sub" id="bTapFx">${store.get("mw_tapfx")!=="0"?"點螢幕特效 開":"點螢幕特效 關"}</button><button class="btn sub" id="bLob">${lobOff()?"配對提醒 關":"配對提醒 開"}</button><button class="btn sub" id="bRecap" style="display:none">2026 回顧</button><button class="btn sub" id="bNews">📢 更新紀錄</button><button class="btn sub" id="bThx">💌 感謝走廊</button>${xmasDeco() ? `<button class="btn sub" id="bSnow">${store.get("mw_snow")!=="0"?"下雪 開":"下雪 關"}</button>` : ""}${xmasOn() ? `<button class="btn sub" id="bXmBgm" data-xmbgm>${xmBgmLabel()}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bXmPrev">${store.get("mw_xmasPrev")==="1"?"聖誕預覽 開":"聖誕預覽 關"}</button><button class="btn sub" id="bXmEve">${store.get("mw_xmasEve")==="1"?"聖誕夜預覽 開":"聖誕夜預覽 關"}</button><button class="btn sub" id="bQsPrev">${store.get("mw_qsPrev")==="1"?"任務卡預覽 開":"任務卡預覽 關"}</button><button class="btn sub" id="bTyPrev">${store.get("mw_tyPrev")==="1"?"湯圓預覽 開":"湯圓預覽 關"}</button>` : ""}${isAdmin ? `<button class="btn sub" id="bLangPv">選語言預覽</button>` : ""}${(isAdmin || LANG_OPEN) ? `<button class="btn sub" id="bLang" data-noi18n>🌐 ${({zh:"語言：繁體中文",zhs:"语言：简体中文",yue:"語言：廣東話",en:"Language: English",ja:"言語：日本語",ko:"언어: 한국어"})[(window.I18N&&I18N.lang)||"zh"]}</button>` : ""}<button class="btn sub" id="bReload">重新整理</button><a class="btn sub" href="about.html" style="text-decoration:none;color:inherit">📜 網站聲明</a></div>
         <div class="fbRow"><button class="btn sub" id="bFeedback">📮 站長信箱・回報問題${fbUnread ? ` <span class="fbDot">${fbUnread}</span>` : ""}</button><div class="k">遇到 bug、有建議，或想請站長幫忙，都可以寫給站長。</div></div>
         <div class="delNest">${members.length > 1 ? `<button class="btn sub" id="bDelNest">${isFam() ? "離開這個家" : "離開小窩"}</button><div class="k">${isFam() ? "只有你會離開，家裡其他人的聊天和紀錄都會留著。" : "只有你會離開，對方的聊天和紀錄都會留著。"}</div><div class="k">小窩裡還有別人的時候，為了安全不能一個人刪掉整個小窩。</div>` : `<button class="btn sub" id="bDelNest">🗑 刪除小窩</button><div class="k">把這個小窩的聊天、遊戲紀錄、記事本全部刪掉，刪了就救不回來。</div>`}</div>
-        </div>`;
+        </div>`}`;
     let pick = me.cat||"orange";
     const drawPk=()=>{ const pk=$("pk"); if(!pk) return; const star = SV.done || me.cat==="star" || PC.cats;
       const pkH=COLORS.map(c=>`<button class="${c===pick?"on":""}" data-c="${c}">${sprite(c,"normal")}</button>`).join("")
@@ -7494,10 +7503,10 @@ const App = (function(){
     const th = SITE_THEMES.find(x=>x[0]===(store.get("mw_theme")||"cream")), kt = KB_THEMES.find(x=>x[0]===(store.get("mw_kb")||"strawberry")),
           an = KB_ANIMS.find(x=>x[0]===(store.get("mw_anim")||"jelly")), wl = WALLS.find(x=>x[0]===(store.get("mw_wall")||"paws"));
     return ({ "稱號翅膀": roomWing==="devil" ? "小惡魔" : "小天使", "我的生日": BD.md ? bdTxt(BD.md) + (BD.can && !BD.got ? "・可以領壽星貓！" : "") : "還沒填", "我的貓": me.name||"", "小窩模式": MI().name, "整體風格": th?th[1]:"", "字體": (store.get("mw_font")==="sys"?"一般字":"像素字") + (fszCur()!=="1" ? "・" + FSZ.find(x=>x[0]===fszCur())[1] : ""),
-      "鍵盤設定": ({s:"小",m:"中",l:"大"})[store.get("mw_kbsize")||"m"]+"鍵", "鍵盤配色": kt?kt[1]:"", "打字動畫": an?an[1]:"", "聊天背景": wl?wl[1]:"", "通知": pushState()==="on"?"已開啟":"未開啟", "邀請碼": B.code||"", "下載 App": standalone ? "已下載" : "還沒下載", "換手機": "邀請碼＋暱稱", "Google 帳號": GG.linked ? `已綁定・${GG.n || 1} 個帳號` : "還沒綁定", "密碼鎖": Lock.on() ? "已開啟" : "未開啟" })[t] || "";
+      "鍵盤設定": ({s:"小",m:"中",l:"大"})[store.get("mw_kbsize")||"m"]+"鍵", "鍵盤配色": kt?kt[1]:"", "打字動畫": an?an[1]:"", "聊天背景": wl?wl[1]:"", "通知": pushState()==="on"?"已開啟":"未開啟", "邀請碼": B.code||"", "下載 App": standalone ? "已下載" : "還沒下載", "換手機": "邀請碼＋暱稱", "Google 帳號": GG.linked ? `已綁定・${GG.n || 1} 個帳號` : "還沒綁定", "密碼鎖": Lock.on() ? "已開啟" : "未開啟", "音效和特效": SFX.on ? "已開啟" : "未開啟", "語言": langNow().split(/[：:]\s?/)[1] })[t] || "";
   }
   const SET_ICON = { "稱號翅膀":()=>WING_SVG[roomWing]("#8a7cf0"), "我的生日":()=>sprite(Pix.isBd(me.cat) ? me.cat : "bd1","happy",{plain:true}), "我的貓":()=>sprite(me.cat||"orange","happy"), "小窩模式":()=>icon("heart"), "整體風格":()=>icon("star"), "字體":()=>icon("chat"), "鍵盤設定":()=>icon("keys"), "鍵盤配色":()=>icon("star",{Y:"#f0708d"}),
-    "打字動畫":()=>icon("spark"), "聊天背景":()=>icon("paw"), "聊天紀錄":()=>icon("chat"), "通知":()=>icon("bell"), "邀請碼":()=>icon("home"), "換手機":()=>icon("phone"), "Google 帳號":()=>icon("lock"), "下載 App":()=>icon("home"), "密碼鎖":()=>icon("lock"), "其他":()=>icon("gear") };
+    "打字動畫":()=>icon("spark"), "聊天背景":()=>icon("paw"), "聊天紀錄":()=>icon("chat"), "通知":()=>icon("bell"), "邀請碼":()=>icon("home"), "換手機":()=>icon("phone"), "Google 帳號":()=>icon("lock"), "下載 App":()=>icon("home"), "密碼鎖":()=>icon("lock"), "語言":()=>icon("globe"), "音效和特效":()=>icon("note"), "隱私說明":()=>SG() ? icon("mail") : "", "其他":()=>icon("gear"), "站長預覽":()=>icon("crown") };
   // 單人小窩換成多人（12/30）：同一個小窩只改模式，紀錄都在。room.so＝以前是單人，還沒人加入時可以換回去。伺服器看模式決定能不能加人，不用後端
   const canSoloBack = () => !isSolo() && members.length === 1 && !!(stateCache.room && stateCache.room.state && stateCache.room.state.so === 1);
   const liveGo = msg => { toast(msg); setTimeout(()=>{ location.hash = "#home"; location.reload(); }, 900); };
@@ -7519,6 +7528,15 @@ const App = (function(){
     if(n > 1){ toast("已經有人加入了，不能換回單人小窩"); return; }
     if(!await update("room", st=>{ st = Object.assign(st||{}, { mode:"solo" }); delete st.so; return st; })){ toast("沒有換成功，請再試一次"); return; }
     liveGo("換回單人小窩了"); }
+  // 設定分組（1/2 整理第 2 項）：上面回報問題＋更新紀錄，中間四組一組一張卡，最下面一排不常用的，最後才是離開小窩。照 h2 的中文標題分，新的設定加一行就好；沒列到的放進「帳號和安全」
+  const SET_G = [["我和小窩", ["我的貓", "我的生日", "小窩模式", "稱號翅膀", "邀請碼"]], ["外觀", ["整體風格", "字體", "聊天背景", "語言"]], ["通知和聲音", ["通知", "音效和特效"]], ["帳號和安全", ["Google 帳號", "換手機", "密碼鎖", "聊天紀錄", "下載 App", "隱私說明"]], ["站長專用", ["站長預覽"]]];
+  function groupSettings(v){
+    const box = {}, rest = []; v.querySelectorAll(":scope > .box.set").forEach(b => { const h = b.querySelector(".setHd"); if(!h) return; box[h.dataset.t] = b; if(!b.classList.contains("setBye") && !SET_G.some(g => g[1].includes(h.dataset.t))) rest.push(h.dataset.t); });
+    const foot = v.querySelector(".setFoot"); foot.classList.toggle("n4", [...foot.children].filter(x => x.style.display !== "none").length === 4);   // 一排 3 個＋2 個；年度回顧收起來以後 2 個＋2 個
+    const sv = v.querySelector("#svSet"); v.prepend(v.querySelector(".setTop")); if(sv) v.querySelector(".setTop").after(sv);
+    SET_G.forEach(([n, l], i) => { const bs = l.concat(i === 3 ? rest : []).map(t => box[t]).filter(Boolean); if(!bs.length) return;
+      const g = document.createElement("div"); g.className = "box setGrp"; g.innerHTML = `<div class="setGt">${n}</div>`; bs.forEach(b => g.appendChild(b)); foot.before(g); });
+  }
   function collapseSettings(v){
     // 單人模式：沒有邀請碼、聊天背景；其他模式不能切成單人
     v.querySelectorAll(".box.set").forEach(box=>{ const h = box.querySelector("h2"), t = h ? I18N.zh(h) : "";
@@ -7540,6 +7558,7 @@ const App = (function(){
         } else if(body && !(n.nodeType===3 && !n.textContent.trim())) body.appendChild(n);
       });
     });
+    if(SG()) groupSettings(v);
     { const h = v.querySelector('.setHd[data-t="通知"]'); if(h){ let n=0, tm=0; h.addEventListener("click", ()=>{ n++; clearTimeout(tm); tm=setTimeout(()=>n=0, 2500); if(n>=5){ n=0; store.set("mw_diag", store.get("mw_diag")==="1" ? "0" : "1"); render(); } }); } }   // 連點「通知」標題 5 次：顯示／隱藏推播診斷（只有需要查問題的人才會知道）
     v.addEventListener("click", ()=>setTimeout(()=>v.querySelectorAll(".setHd").forEach(h=>h._paint && h._paint()), 60));
   }
