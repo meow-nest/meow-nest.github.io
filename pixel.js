@@ -400,9 +400,11 @@ const ICON = {
   sweat: ["..O..",".OBO.","OBBBO","OBWBO",".OOO."],
 };
 const IPAL = {O:'#5a3b2e',K:'#f0708d',W:'#ffd1dc',B:'#8fc4e8',E:'#2b1d18',P:'#f2a1ae',Y:'#f6c45f'};
-function icon(n, pal){ const k='i'+n+(pal?JSON.stringify(pal):''); return cache[k]||(cache[k]=pix(ICON[n], Object.assign({},IPAL,pal||{}), {pad:1})); }
+function icon(n, pal){ if(n === 'paw' && icon.paw4) n = 'paw4'; const k='i'+n+(pal?JSON.stringify(pal):''); return cache[k]||(cache[k]=pix(ICON[n], Object.assign({},IPAL,pal||{}), {pad:1})); }
 
 
+// 1/2 站長：paw 只有兩個趾頭像小熊 → 四個趾頭的新貓掌。先只有站長小窩換（icon.paw4 = true）；開放給大家＝直接把 ICON.paw 換成這個
+ICON.paw4 = ["....OO.OO....","...OPPOPPO...",".OOOPPOPPOOO.","OPPOOO.OOOPPO","OPPO.OOO.OPPO",".OO.OPPPO.OO.","...OPPPPPO...","..OPPPPPPPO..","..OPPPPPPPO..","...OOOOOOO..."];
 ICON.bigpaw = [
 "...OO.OO...",
 "..OPPOPPO..",
