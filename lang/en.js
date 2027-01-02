@@ -8784,4 +8784,7 @@ window.I18N_EN = {
   "博士貓只送到 1/8": "Professor Cat: last chance, until 1/8",
   "填問卷就能帶走限定博士貓，在「設定」最上面": "Take the survey to bring the limited Professor Cat home — it's at the top of Settings",
   "已經有的會一直留著": "If you already have one, it stays with you forever",
+  "設定變好找了": "Settings are easier to find",
+  "設定分成四組，要找什麼看標題就知道": "Settings are now in four groups, so you can find things by their heading",
+  "回報問題和更新紀錄搬到最上面": "Report a problem and What's new are now at the top",
 };
