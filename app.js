@@ -933,8 +933,11 @@ const App = (function(){
     paint(); setTimeout(paint, 900); setTimeout(paint, 2500); }
   function viewHome(v, force){
     if(isAdmin && !force) return viewAdmin(v);
+    // 站長預覽單人首頁：只在畫首頁這一下當作單人，畫完馬上換回來
+    if(hmPrev && onNest() && !hmIn){ const m0 = roomMode, l0 = members; hmIn = true; roomMode = "solo"; members = l0.filter(m => m.user_id === me.uid); try{ viewHome(v, force); }finally{ roomMode = m0; members = l0; hmIn = false; } return; }
+    document.body.classList.toggle("hm2", HM2() && route !== "games"); document.body.classList.toggle("hmSolo", hdOn());
     const p = partner();
-    let html = `<div class="title">喵<i class="ttlDe">的</i><b>小窩</b>${isBestie()||isSolo()||isFam()?`<span class="modeTag">${modeArt(roomMode)}${MI().name}</span>`:""}</div><div class="ttlRow" id="ttlRow"></div>${isFam() ? `<div id="famLive"></div><div class="box famBox" id="famBox">${famHtml()}</div>` : ""}<div id="truceHome">${truceBar()}</div><div class="hStat cmp${p ? "" : " one"}">${p ? `<div class="box ckCard" id="ckCard">${ckHtml()}</div>` : ""}<button class="box fishCard" id="meter"></button></div><div class="hTiles" id="hTiles">${homeTiles()}</div>`;
+    let html = `<div class="title">喵<i class="ttlDe">的</i><b>小窩</b>${isBestie()||isSolo()||isFam()?`<span class="modeTag">${modeArt(roomMode)}${MI().name}</span>`:""}</div><div class="ttlRow" id="ttlRow"></div>${isFam() ? `<div id="famLive"></div><div class="box famBox" id="famBox">${famHtml()}</div>` : ""}<div id="truceHome">${truceBar()}</div><div class="hStat cmp${p ? "" : " one"}">${p ? `<div class="box ckCard" id="ckCard">${ckHtml()}</div>` : hdOn() ? `<div class="box hdCard" id="hdCard">${hdHtml()}</div>` : ""}<button class="box fishCard" id="meter"></button></div><div class="hTiles" id="hTiles">${homeTiles()}</div>`;
     if(!p && !isSolo()) html += `<div class="box banner warn waitBan"><span class="bi">⚠️</span><div style="flex:1">${pw()}還沒加入！把邀請碼 <b style="font-weight:400;color:var(--pinkT);letter-spacing:2px">${esc(B.code||"")}</b> 傳給 ta<div class="waitWarn">⏰ <b>14 天</b>都沒人加入、你也沒打開的話，<b>小窩會自動刪除</b>，裡面的紀錄也會不見！</div></div><button class="btn" id="bInv">傳邀請</button></div>`;
     const alb = stateCache.album && stateCache.album.state, apct = alb ? (alb.bytes||0)/albumLimit : 0;
     if(apct >= .7 && !NO_MEDIA) html = html.replace('<div id="truceHome">', `<div class="box banner ${apct>=.85?"warn":""}" id="albBan"><span class="bi">${icon("camera")}</span><div style="flex:1">相簿已經用了 ${Math.round(apct*100)}%${apct>=.85?"，該刪一些照片了 🥺":"，可以開始整理照片囉"}</div><button class="btn" id="bAlbum">去整理</button></div><div id="truceHome">`);
@@ -986,8 +989,11 @@ const App = (function(){
     html += bugCardHtml();   // 1/2 六日修 bug 不是活動，改成最下面一條細的
     hMode = route === "games" ? "games" : "home";
     v.innerHTML = homePagesHtml(html, gamesHtml + gNote);
+    if(HM2() && hMode === "home"){ const sec = v.querySelector(".hSec"), xe = $("xmEndW"), xc = xe && xe.querySelector("#xmCard");   // 結束的聖誕樹（留到 1/10）縮成「活動」旁邊的小按鈕
+      if(xc && sec){ xe.remove(); sec.insertAdjacentHTML("afterbegin", `<button class="hEnd" id="hEndX">聖誕樹</button>`); $("hEndX").addEventListener("click", () => { SFX.tap(); go("xmas"); });}
+      if(isAdmin){ v.insertAdjacentHTML("afterbegin", `<div class="hmSw">站長預覽<button class="${hmPrev ? "" : "on"}" data-hmp="0">我的小窩</button><button class="${hmPrev ? "on" : ""}" data-hmp="1">單人首頁</button></div>`); v.querySelectorAll("[data-hmp]").forEach(b => b.addEventListener("click", () => { hmPrev = b.dataset.hmp === "1"; SFX.tap(); render(); })); } }
     xmCardBind(); qsCardRefresh(); tyCardRefresh(); wtCardRefresh(); rcCardRefresh(); bugCardBind(); iaHomeBind(); hActBind();
-    renderMeter(); if(p) ckRefresh(); if(isFam()){ famBind(v); famLiveLoad(); }
+    renderMeter(); if(p){ ckRefresh(); hwRefresh(); } else if(hdOn() && hMode === "home"){ hdPaint(); hdRefresh(); } if(isFam()){ famBind(v); famLiveLoad(); }
     const bfh=$("bFbH"); if(bfh) bfh.addEventListener("click", ()=>askFeedback());
     const gpBind = () => {
       $("gPanel").querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{ if(pinEdit){ SFX.tap(); gPinToggle(b.dataset.g); render(); return; } gRecentAdd(b.dataset.g); if(b.classList.contains("fzCard")){ if(b.classList.contains("in")) return; SFX.tap(); b.classList.add("in"); setTimeout(() => { if(b.isConnected) go("game-"+b.dataset.g); }, 420); return; } go("game-"+b.dataset.g); }));
@@ -4486,6 +4492,55 @@ const App = (function(){
     tryShow(0);
   }
 
+  // ---------- 1/2 首頁整理 2：單人「今天的小窩」＋簽到卡裡的「換你了」＋活動變細（先只有站長小窩看得到，開放給大家＝HM2 回傳 true＋補翻譯）----------
+  const HM2 = () => isAdmin;
+  let hmPrev = false, hmIn = false;   // hmPrev：站長預覽單人首頁（只改首頁的畫面，小窩模式不變）
+  const HD_KEY = () => "hday:" + String(me.uid).slice(0, 8), HD_DAY = /^\d{4}-\d\d-\d\d$/;
+  // 存檔 {v:1, d:哪一天, t:{p 看寵物, f 抽運勢, g 玩遊戲}, s:今天蓋過章, n:總共幾個章}。漏掉一天不會歸零；沒有獎勵、沒有排行
+  const hdNorm = o => { o = o && typeof o === "object" ? o : {}; const t = o.t && typeof o.t === "object" ? o.t : {}, n = Math.min(99999, Math.max(0, Math.floor(+o.n) || 0)), ok = HD_DAY.test(o.d) && o.d === tpDay();
+    return { v:1, d: tpDay(), t: ok ? { p: t.p ? 1 : 0, f: t.f ? 1 : 0, g: t.g ? 1 : 0 } : { p:0, f:0, g:0 }, s: ok && o.s ? 1 : 0, n }; };
+  let HD = null, hdNew = false;
+  const hdOn = () => HM2() && (isSolo() || hmPrev);
+  async function hdTick(k){ if(!HM2() || !(isSolo() || isAdmin) || (HD && HD.d === tpDay() && HD.t[k])) return;
+    const ns = await update(HD_KEY(), o => { const x = hdNorm(o); if(x.t[k]) return undefined; x.t[k] = 1; if(x.t.p && x.t.f && x.t.g && !x.s){ x.s = 1; x.n++; } return x; });
+    if(ns){ const was = HD && HD.d === tpDay() ? HD.s : 0; HD = hdNorm(ns); if(HD.s && !was) hdNew = true; hdPaint(); } }
+  async function hdRefresh(){
+    try{ const r = await getState(HD_KEY()); HD = hdNorm(r && r.state); hdPaint(); }catch(e){}
+    if(!HD || !HD.t.f) try{ const f = await getState("fortune"), u = f && f.state && f.state.u && f.state.u[String(me.uid).slice(0, 8)]; if(u && u.d === tpDay()) hdTick("f"); }catch(e){} }
+  const HD_T = [["p", "看看寵物", "pet"], ["f", "今日運勢", "game-fdaily"], ["g", "玩個遊戲", "games"]];
+  function hdHtml(){
+    const h = HD && HD.d === tpDay() ? HD : hdNorm(HD), done = HD_T.filter(([k]) => h.t[k]).length, on = h.n ? ((h.n - 1) % 10) + 1 : 0;
+    const ic = k => { if(k === "p") try{ return `<span class="hdEgg">${MpetNavArt().img}</span>`; }catch(e){ return icon("yarn"); } return k === "f" ? `<img src="fortune/back.webp" alt="">` : icon("paw"); };
+    return `<div class="hdT"><b>今天的小窩</b><small>${done === 3 ? "今天都做完了，明天見！" : "做完三件小事，蓋一個貓掌章"}</small></div>
+      <div class="hdB">${HD_T.map(([k, n, to]) => `<button class="${h.t[k] ? "ok" : ""}" data-hd="${to}"><span class="hdI">${ic(k)}</span><b>${n}</b><i>${h.t[k] ? "完成" : "還沒"}</i></button>`).join("")}</div>
+      <div class="hdP">${Array.from({ length:10 }, (_, i) => `<span class="${i < on ? "on" : ""}${hdNew && i === on - 1 ? " nw" : ""}">${i < on ? icon("bigpaw") : ""}</span>`).join("")}</div>
+      <div class="hdS">${h.n ? `已經蓋了 <b>${h.n}</b> 個章` : "蓋過的章會一直留著"}・休息幾天也不會不見</div>`; }
+  function hdPaint(){ const e = $("hdCard"); if(!e) return; e.innerHTML = hdHtml(); if(hdNew && onNest()){ hdNew = false; SFX.level(); }
+    e.querySelectorAll("[data-hd]").forEach(b => b.addEventListener("click", () => { SFX.tap(); go(b.dataset.hd); })); }
+  // ---- 換你了：兩個人輪流的遊戲，對方下好了、答好了就寫在簽到卡最下面（一次問全部，只拿要看的幾格）----
+  const HW_G = ["gomoku", "chess", "banqi", "pool", "battleship", "moqi", "meld", "fduo"];
+  let HW = [], hwAt = 0, hwSig = "";
+  function hwMine(g, r, ta){ const u = me.uid, o = v => v && typeof v === "object" ? v : {}, win = r.win;
+    if(g === "moqi"){ const a = o(r.ans), x = o(a[ta]), y = o(a[u]); return x.r === r.round && r.round != null && y.r !== r.round; }
+    if(g === "fduo"){ const a = o(r.u), x = o(a[ta.slice(0, 8)]), y = o(a[u.slice(0, 8)]); return x.d === tpDay() && y.d !== tpDay(); }
+    if(g === "meld"){ const c = o(r.cur); if(c.done || c.quit || c.lost || !Array.isArray(c.rounds) || !c.rounds.length) return false; const w = o(o(c.rounds[c.rounds.length - 1]).w); return w[ta] != null && w[u] == null; }
+    if(win) return false;
+    if(g === "gomoku") return (r.b === ta || r.w === ta) && (r.turn === "b" ? r.b : r.w) === u;
+    if(g === "chess") return Array.isArray(r.p) && r.p.includes(ta) && r.p[r.turn === "w" ? 0 : 1] === u;
+    if(g === "battleship"){ const y = o(r.ready); return r.phase === "place" ? !!y[ta] && !y[u] : r.phase === "play" && r.turn === u && o(r.shots)[ta] !== undefined; }
+    return Array.isArray(r.p) && r.p.includes(ta) && r.turn === u; }
+  async function hwRefresh(force){
+    if(!HM2() || isSolo() || !partner() || !B.turnGames ) return; const sig = roomMode + members.map(m => m.user_id).join(); if(!force && sig === hwSig && Date.now() - hwAt < 20000) return; hwAt = Date.now(); hwSig = sig;
+    const keys = {}, a8 = String(me.uid).slice(0, 8), many = isFam();
+    others().forEach(m => HW_G.forEach(g => { const pair = many && PAIR_GAMES.has(g) && !(g === "moqi" && others().length < 2); keys[pair ? g + ":" + [a8, String(m.user_id).slice(0, 8)].sort().join("-") : g] = [g, m]; }));
+    try{ const rows = await B.turnGames(Object.keys(keys), 7); HW = rows.filter(r => keys[r.game] && games.some(x => x.id === keys[r.game][0]) && hwMine(keys[r.game][0], r, keys[r.game][1].user_id)).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at))).map(r => ({ g: keys[r.game][0], u: keys[r.game][1].user_id, n: keys[r.game][1].name })); hwPaint(); }catch(e){ console.warn("turnGames", e && e.message); } }
+  setInterval(() => { if(HM2() && !document.hidden && onNest() && !hmPrev && $("ckCard")) hwRefresh(true); }, 60000);
+  document.addEventListener("visibilitychange", () => { if(!document.hidden && HM2() && onNest() && !hmPrev) hwRefresh(); });
+  const hwHtml = () => { if(!HM2() || !HW.length) return ""; const w = HW[0], g = games.find(x => x.id === w.g);
+    return `<button class="ckW" data-hw="0"><span class="ckWi">${window.GameArt && GameArt[w.g] ? `<span class="ga">${GameArt[w.g]()}</span>` : ""}</span><span class="ckWt"><b>換你了！</b><i>${esc(w.n)} 在「${esc(g ? g.name : "")}」等你${HW.length > 1 ? `・還有 ${HW.length - 1} 個` : ""}</i></span><em>▶</em></button>`; };
+  function hwPaint(){ const c = $("ckCard"); if(c){ const o = c.querySelector(".ckW"); if(o) o.remove(); c.insertAdjacentHTML("beforeend", hwHtml()); } }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-hw]"); if(!b || !HW[0]) return; const w = HW[0]; SFX.tap(); if(isFam()) setBuddy(w.u); HW = HW.slice(1); hwAt = 0; go("game-" + w.g); });
+
   // ---------- 首頁「今日簽到」小卡 ----------
   let CK = null;
   // 印章：粉色小翅膀（天使翅膀左右各一隻）
@@ -4500,7 +4555,7 @@ const App = (function(){
       <div class="ckCats">${cat(me.cat, meIn)}<span class="ckH">${icon("heart")}</span>${cat(p.cat, taIn)}</div>
       <div class="ckLab">${meIn ? `<b>${esc(me.name)} 來了</b>` : `<i>${esc(me.name)} 還沒來</i>`}${taIn ? `<b>${esc(p.name)} 來了</b>` : `<i>${esc(p.name)} 還沒來</i>`}</div>
       <div class="ckPaws">${Array.from({length:7},(_,i)=>`<span class="${i<inWeek?"on":""} ${i===6?"gift":""}">${i===6 ? icon("gift") : i<inWeek ? wingStamp() : ""}</span>`).join("")}</div>
-      <div class="ckS">已連續 <b>${st}</b> 天${left === 0 && both ? "・今天拿到 7 天大獎 +5！" : `・再 <b>${left}</b> 天拿大獎 +5`}</div>`;
+      <div class="ckS">已連續 <b>${st}</b> 天${left === 0 && both ? "・今天拿到 7 天大獎 +5！" : `・再 <b>${left}</b> 天拿大獎 +5`}</div>${hwHtml()}`;
   }
   async function ckRefresh(){
     try{ const r = await B.rpc("lv_status"); if(r && Array.isArray(r.in)){ CK = r; const el = $("ckCard"); if(el) el.innerHTML = ckHtml(); } }catch(e){}
@@ -5939,7 +5994,7 @@ const App = (function(){
     if(up){ const d = new Date(up.rem.at); return `⏰ ${d.toDateString()===new Date().toDateString() ? "" : (d.getMonth()+1)+"/"+d.getDate()+" "}${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
     return mnNew() ? "記帳存錢" : L.length ? `${L.length} 則` : "寫點什麼"; }
   function bindTiles(){ const h = $("hTiles"); if(!h) return; h.querySelectorAll("[data-tile]").forEach(b=>b.addEventListener("click", ()=>openTile(b.dataset.tile))); }
-  function refreshTiles(){ const h = $("hTiles"); if(!h || route!=="home") return; h.innerHTML = homeTiles(); bindTiles(); }
+  function refreshTiles(){ const h = $("hTiles"); if(!h || route!=="home" || hmPrev) return; h.innerHTML = homeTiles(); bindTiles(); }
   function openTile(k){
     SFX.tap();
     if(k==="pet"){ go("game-pet"); return; }
@@ -7773,7 +7828,7 @@ const App = (function(){
       const g = games.find(x=>x.id===r.slice(5));
       if(!g || ((g.wip || g.owner) && !isAdmin)){ go("home"); return; }
       if(famHides(g)){ toast("家人版的默契大考驗還在做，敬請期待～"); go("home"); return; }
-      if(!g.hidden) gRecentAdd(g.id);
+      if(!g.hidden) gRecentAdd(g.id); if(!["pet","notes","fdaily","ftarot","fask","fduo"].includes(g.id)) hdTick("g");
       if(!g.mount){ lastGame = r; v.innerHTML = `<div class="gtop"><button class="btn sub" id="bBack">◀ 回小窩</button><span class="gname">${esc(g.id==="pet" && isSolo() ? "我的貓" : g.name)}</span></div><div id="gArea"></div>`;
         $("bBack").addEventListener("click", ()=>go("games")); gWait($("gArea"), g.id, render); }
       else {
@@ -7790,7 +7845,7 @@ const App = (function(){
       }
     } else if(route==="pet"){ // 12/20 電子寵物：下面選單中間的「寵物機」，獨立一頁（不是遊戲列表裡的遊戲）
       const g = games.find(x => x.id === "mpet"); if(!g){ go("home"); return; }
-      v.innerHTML = `<div id="gArea" class="petPage"></div>`; if(!g.mount) gWait($("gArea"), "mpet", render); else { curGame = g; g.mount($("gArea"), ctx); }
+      v.innerHTML = `<div id="gArea" class="petPage"></div>`; hdTick("p"); if(!g.mount) gWait($("gArea"), "mpet", render); else { curGame = g; g.mount($("gArea"), ctx); }
     } else if(route==="nest"){ if(!isAdmin){ go("home"); return; } lastGame = null; viewHome(v, true);
     } else if(route==="games"){ lastGame = null; viewHome(v, true); if(isAdmin)
       if(isSolo()) v.insertAdjacentHTML("afterbegin", `<div class="box banner admGamesTip"><span class="bi">👑</span><div style="flex:1">站長測試區：你的小窩是單人模式，這裡只看得到單人也能玩的遊戲。<br>雙人遊戲要用另一支手機開一個雙人小窩、兩個人一起測。</div></div>`); }

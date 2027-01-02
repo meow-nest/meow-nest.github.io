@@ -276,6 +276,12 @@
       const { data, error } = await sb.from("game_state").select("game,updated_at,win:state->win").eq("couple_id", B.coupleId).gt("updated_at", since).or(games.map(g => `game.like.${g}:*`).join(","));
       if (error) throw error; return data || [];
     };
+    // 首頁「換你了」：一次問幾個輪流玩的遊戲輪到誰（只拿要看的欄位，不拿整份存檔）
+    B.turnGames = async (keys, days) => {
+      const since = new Date(Date.now() - days * 864e5).toISOString(), F = ["turn","win","p","b","w","phase","ready","shots","ans","round","u","cur"];
+      const { data, error } = await sb.from("game_state").select("game,updated_at," + F.map(f => `${f}:state->${f}`).join(",")).eq("couple_id", B.coupleId).gt("updated_at", since).in("game", keys);
+      if (error) throw error; return data || [];
+    };
     B.getState = async (game) => {
       const { data, error } = await sb.from("game_state").select("version,state").eq("couple_id", B.coupleId).eq("game", game).maybeSingle();
       if (error) throw error; return data;
@@ -500,6 +506,7 @@
     B.leaveNest = async () => call("leavenest", { cid: B.coupleId, uid: B.uid });
     B.deletePhotos = async (rows) => call("delphotos", { cid: B.coupleId, ids: rows.map(r => r.id) });
     B.getState = async (game) => call("get", { cid: B.coupleId, game });
+    B.turnGames = async (keys) => { const o = []; for(const k of keys){ const r = await B.getState(k); if(r && r.state) o.push(Object.assign({}, r.state, { game: k, updated_at: new Date().toISOString() })); } return o; };
     B.liveGames = async (games, mins) => call("live", { cid: B.coupleId, games, mins });
     B.casState = async (game, version, state) => call("cas", { cid: B.coupleId, game, version, state });
     B.savePush = async () => {};
