@@ -410,7 +410,7 @@ App.registerGame({
           box.innerHTML = `<div class="drHd"><b>第 ${N(s.round)} 回合・換你畫！</b></div><p class="drSub">選一個你想畫的題目（${esc(p.name)} 看不到喔）</p>
             <div class="drPick">${s.opts.map((o,i)=>`<button data-o="${i}"><i>${esc(o[1])}</i><b>${esc(o[0])}</b></button>`).join("")}</div>
             <div class="drPickBtns"><button class="btn sub" id="drRe">🔄 換一組題目</button></div>
-            ${ctx.isOnline(p.user_id)?"":`<p class="drWarn">${esc(p.name)} 現在不在線上，選好題目後會通知 ta 來猜</p>`}${stats}`;
+            ${ctx.isOnline(p.user_id)?"":`<p class="drWarn">${esc(p.name)} ${ctx.gp2 && ctx.gp2() ? "現在不在線上。選好題目只有 100 秒可以猜，等 ta 上線再選比較好" : "現在不在線上，選好題目後會通知 ta 來猜"}</p>`}${stats}`;
           box.querySelectorAll("[data-o]").forEach(b=>b.addEventListener("click", ()=>start(+b.dataset.o)));
           $("#drRe").addEventListener("click", ()=>{ SFX.tap(); upd(x=>{ if(!x || x.phase!=="pick" || x.drawer!==me()) return undefined; x.opts = pickWords(x.used, x.only); return x; }); });
         } else {
