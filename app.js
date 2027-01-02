@@ -4505,10 +4505,10 @@ const App = (function(){
   async function hdRefresh(){
     try{ const r = await getState(HD_KEY()); HD = hdNorm(r && r.state); hdPaint(); }catch(e){}
     if(!HD || !HD.t.f) try{ const f = await getState("fortune"), u = f && f.state && f.state.u && f.state.u[String(me.uid).slice(0, 8)]; if(u && u.d === tpDay()) hdTick("f"); }catch(e){} }
-  const HD_T = [["p", "看看寵物", "pet"], ["f", "今日運勢", "game-fdaily"], ["g", "玩個遊戲", "games"]];
+  const HD_T = [["p", "看寵物", "pet"], ["f", "抽運勢", "game-fdaily"], ["g", "玩遊戲", "games"]];
   // ---- 兩個人以上「今天的小窩」：放在簽到卡裡，打卡和養貓從「小工具」搬上來，所以首頁沒有變多。每個模式第二件事不一樣，誰做的就出現誰的貓 ----
   // 存檔 hday（全小窩共用）{v:1, d:哪一天, w:{b:[uid8], c:[uid8]}}；打卡看原本的 daily。沒有獎勵
-  const H2_T = { couple:["默契一題", "moqi", "game-moqi"], bestie:["畫給 ta 猜", "draw", "game-draw"], bro:["比一場", "gomoku", "duo"], family:["一起玩", "bingo", "games"] };
+  const H2_T = { couple:["默契題", "moqi", "game-moqi"], bestie:["畫一張", "draw", "game-draw"], bro:["比一場", "gomoku", "duo"], family:["一起玩", "bingo", "games"] };
   const H2_DUEL = ["gomoku", "chess", "banqi", "pool", "battleship", "fight", "quickdraw", "typing"];
   const h2Norm = o => { o = o && typeof o === "object" ? o : {}; const w = o.d === tpDay() && o.w && typeof o.w === "object" ? o.w : {}, l = a => Array.isArray(a) ? [...new Set(a.filter(x => /^[0-9a-z-]{1,8}$/i.test(x)))].slice(0, 6) : []; return { v:1, d: tpDay(), w:{ b: l(w.b), c: l(w.c) } }; };
   let H2 = null;
@@ -4520,21 +4520,22 @@ const App = (function(){
   function h2Html(){ const T = H2_T[roomMode]; if(!HM2() || !T || !partner()) return "";
     const h = h2Norm(H2), all = members.slice(0, 6), slot = greetSlot(), dst = stateCache.daily && stateCache.daily.state, dx = (dst && dst.days && dst.days[dayKeyOf()] && dst.days[dayKeyOf()][slot]) || {};
     const P = window.PetLogic, pet = P && stateCache.pet ? P.norm(stateCache.pet.state) : null, cats = (pet && pet.cats) || [], hungry = cats.some(c => P.mood(c).hungry);
-    const by = f => { const l = all.filter(f); return l.length ? `<i class="by">${l.map(m => sprite(m.cat || "orange", "happy")).join("")}</i>` : ""; }, by8 = k => by(m => h.w[k].includes(String(m.user_id).slice(0, 8)));
+    const by = f => { const l = all.filter(f); return l.length ? `<i class="by${l.length > 1 ? " m" : ""}">${l.slice(0, 2).map(m => sprite(m.cat || "orange", "happy")).join("")}</i>` : ""; }, by8 = k => by(m => h.w[k].includes(String(m.user_id).slice(0, 8)));
     const art = id => `<span class="ckWi">${window.GameArt && GameArt[id] ? `<span class="ga">${GameArt[id]()}</span>` : ""}</span>`;
-    const L = [["daily", icon(slot === "n" ? "moon" : "sun"), slot === "n" ? "說晚安" : "說早安", by(m => dx[m.user_id]), !!dx[me.uid], "還沒"],
-      [T[2], art(T[1]), T[0], by8("b"), h.w.b.length > 0, "還沒"],
-      ["game-pet", cats.length ? sprite(cats[0].color, P.mood(cats[0]).face) : sprite("white", "curl", { soft:true }), "看看貓", by8("c"), h.w.c.length > 0 && !hungry, !cats.length ? "去領養" : hungry ? "肚子餓了" : "還沒"]];
-    return `<div class="hdB h2B">${L.map(([to, ic, n, who, ok, no]) => `<button class="${ok ? "ok" : ""}" data-h2="${to}"><span class="hdI">${ic}</span><b>${n}</b>${who && !(to === "game-pet" && hungry) ? who : `<i>${no}</i>`}</button>`).join("")}</div>`; }
+    const L = [["daily", icon(slot === "n" ? "moon" : "sun"), slot === "n" ? "說晚安" : "說早安", by(m => dx[m.user_id]), !!dx[me.uid]],
+      [T[2], art(T[1]), T[0], by8("b"), h.w.b.length > 0],
+      ["game-pet", cats.length ? sprite(cats[0].color, P.mood(cats[0]).face) : sprite("white", "curl", { soft:true }), !cats.length ? "去領養" : hungry ? "貓餓了" : "看看貓", cats.length ? by8("c") : "", cats.length > 0 && h.w.c.length > 0 && !hungry]];
+    const w = HW[0], wg = w && games.find(x => x.id === w.g);   // 有人在等你：中間那格換成「換你了」
+    return `<div class="hdB h2B${w ? " tn" : ""}">${L.map(([to, ic, n, who, ok], i) => i === 1 && w ? `<button class="wt" data-hw="0"><span class="hdI">${art(w.g)}</span><span class="wtT"><b>換你了！${HW.length > 1 ? `<em>${HW.length}</em>` : ""}</b><i>${isFam() ? esc(w.n) + "・" : ""}${esc(wg ? wg.name : "")}</i></span></button>`
+      : `<button class="${ok ? "ok" : ""}${to === "game-pet" && hungry ? " al" : ""}" data-h2="${to}"><span class="hdI">${who && !(to === "game-pet" && hungry) ? who : ic}</span><b>${n}</b></button>`).join("")}</div>`; }
   function ckPaint(){ hmAs(() => { const c = $("ckCard"); if(c && onNest()) c.innerHTML = ckHtml(); }); }
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-h2]"); if(!b) return; const k = b.dataset.h2; if(k === "daily") return openTile("daily"); SFX.tap(); if(k === "duo"){ gTab = "duo"; go("games"); } else go(k); });
   function hdHtml(){
     const h = HD && HD.d === tpDay() ? HD : hdNorm(HD), done = HD_T.filter(([k]) => h.t[k]).length, on = h.n ? ((h.n - 1) % 10) + 1 : 0;
     const ic = k => { if(k === "p") try{ return `<span class="hdEgg">${MpetNavArt().img}</span>`; }catch(e){ return icon("yarn"); } return k === "f" ? `<img src="fortune/back.webp" alt="">` : icon("paw"); };
-    return `<div class="hdT"><b>今天的小窩</b><small>${done === 3 ? "今天都做完了，明天見！" : "做完三件小事，蓋一個貓掌章"}</small></div>
-      <div class="hdB">${HD_T.map(([k, n, to]) => `<button class="${h.t[k] ? "ok" : ""}" data-hd="${to}"><span class="hdI">${ic(k)}</span><b>${n}</b><i>${h.t[k] ? "完成" : "還沒"}</i></button>`).join("")}</div>
-      <div class="hdP">${Array.from({ length:10 }, (_, i) => `<span class="${i < on ? "on" : ""}${hdNew && i === on - 1 ? " nw" : ""}">${i < on ? icon("bigpaw") : ""}</span>`).join("")}</div>
-      <div class="hdS">${h.n ? `已經蓋了 <b>${h.n}</b> 個章` : "蓋過的章會一直留著"}・休息幾天也不會不見</div>`; }
+    return `<div class="hdT"><b>今天的小窩</b><small>${done === 3 ? "都做完了，明天見！" : h.n ? `已經蓋了 ${h.n} 個章` : "做完三件，蓋一個章"}</small></div>
+      <div class="hdB">${HD_T.map(([k, n, to]) => `<button class="${h.t[k] ? "ok" : ""}" data-hd="${to}"><span class="hdI">${ic(k)}</span><b>${n}</b></button>`).join("")}</div>
+      <div class="hdP">${Array.from({ length:10 }, (_, i) => `<span class="${i < on ? "on" : ""}${hdNew && i === on - 1 ? " nw" : ""}">${i < on ? icon("bigpaw") : ""}</span>`).join("")}</div>`; }
   function hdPaint(){ const e = $("hdCard"); if(!e) return; e.innerHTML = hdHtml(); if(hdNew && onNest()){ hdNew = false; SFX.level(); }
     e.querySelectorAll("[data-hd]").forEach(b => b.addEventListener("click", () => { SFX.tap(); go(b.dataset.hd); })); }
   // ---- 換你了：兩個人輪流的遊戲，對方下好了、答好了就寫在簽到卡最下面（一次問全部，只拿要看的幾格）----
@@ -4556,9 +4557,7 @@ const App = (function(){
     try{ const rows = await B.turnGames(Object.keys(keys), 7); HW = rows.filter(r => keys[r.game] && games.some(x => x.id === keys[r.game][0]) && hwMine(keys[r.game][0], r, keys[r.game][1].user_id)).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at))).map(r => ({ g: keys[r.game][0], u: keys[r.game][1].user_id, n: keys[r.game][1].name })); hwPaint(); }catch(e){ console.warn("turnGames", e && e.message); } }
   setInterval(() => { if(HM2() && !document.hidden && onNest() && !hmPrev && $("ckCard")) hwRefresh(true); }, 60000);
   document.addEventListener("visibilitychange", () => { if(!document.hidden && HM2() && onNest() && !hmPrev) hwRefresh(); });
-  const hwHtml = () => { if(!HM2() || !HW.length) return ""; const w = HW[0], g = games.find(x => x.id === w.g);
-    return `<button class="ckW" data-hw="0"><span class="ckWi">${window.GameArt && GameArt[w.g] ? `<span class="ga">${GameArt[w.g]()}</span>` : ""}</span><span class="ckWt"><b>換你了！</b><i>${esc(w.n)} 在「${esc(g ? g.name : "")}」等你${HW.length > 1 ? `・還有 ${HW.length - 1} 個` : ""}</i></span><em>▶</em></button>`; };
-  function hwPaint(){ const c = $("ckCard"); if(c){ const o = c.querySelector(".ckW"); if(o) o.remove(); c.insertAdjacentHTML("beforeend", hwHtml()); } }
+  const hwPaint = () => ckPaint();
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-hw]"); if(!b || !HW[0]) return; const w = HW[0]; SFX.tap(); if(isFam()) setBuddy(w.u); HW = HW.slice(1); hwAt = 0; go("game-" + w.g); });
 
   // ---------- 首頁「今日簽到」小卡 ----------
@@ -4571,11 +4570,11 @@ const App = (function(){
     const ins = (CK && CK.in) || [], meIn = ins.includes(me.uid) || !CK, taIn = ins.includes(p.user_id);
     const st = (CK && CK.streak) || 0, both = CK && CK.both, inWeek = both ? ((st - 1) % 7) + 1 : st % 7, left = 7 - inWeek;
     const cat = (c, ok) => `<span class="ckC ${ok?"":"no"}">${sprite(c||"orange", ok?"happy":"sleep")}</span>`;
-    return `<div class="ckT">今日簽到<small>${both ? "今天親密小魚乾 +2 拿到了！" : "兩個人今天都來，親密小魚乾 +2"}</small></div>
+    return `<div class="ckT">今日簽到<small>${HM2() ? (both ? (left === 0 ? "連續 7 天，拿到大獎 +5！" : `連續 ${st} 天・小魚乾 +2 拿到了`) : `${st ? `連續 ${st} 天・` : ""}兩個人都來，小魚乾 +2`) : both ? "今天親密小魚乾 +2 拿到了！" : "兩個人今天都來，親密小魚乾 +2"}</small></div>
       <div class="ckCats">${cat(me.cat, meIn)}<span class="ckH">${icon("heart")}</span>${cat(p.cat, taIn)}</div>
       <div class="ckLab">${meIn ? `<b>${esc(me.name)} 來了</b>` : `<i>${esc(me.name)} 還沒來</i>`}${taIn ? `<b>${esc(p.name)} 來了</b>` : `<i>${esc(p.name)} 還沒來</i>`}</div>
       <div class="ckPaws">${Array.from({length:7},(_,i)=>`<span class="${i<inWeek?"on":""} ${i===6?"gift":""}">${i===6 ? icon("gift") : i<inWeek ? wingStamp() : ""}</span>`).join("")}</div>
-      <div class="ckS">已連續 <b>${st}</b> 天${left === 0 && both ? "・今天拿到 7 天大獎 +5！" : `・再 <b>${left}</b> 天拿大獎 +5`}</div>${h2Html()}${hwHtml()}`;
+      ${HM2() ? h2Html() : `<div class="ckS">已連續 <b>${st}</b> 天${left === 0 && both ? "・今天拿到 7 天大獎 +5！" : `・再 <b>${left}</b> 天拿大獎 +5`}</div>`}`;
   }
   async function ckRefresh(){
     try{ const r = await B.rpc("lv_status"); if(r && Array.isArray(r.in)){ CK = r; ckPaint(); } }catch(e){}
